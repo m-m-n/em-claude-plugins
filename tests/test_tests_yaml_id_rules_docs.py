@@ -102,7 +102,7 @@ RULE1_PHRASES = (
 )
 
 RULE2_PHRASES = (
-    "After writing the record, run `project_commands.test` again",
+    "After writing the record, run `project_commands.test` once",
     "no failure absent from the baseline you recorded in Step 4a remains",
     "A failure caused by the record is fixed in the record",
 )

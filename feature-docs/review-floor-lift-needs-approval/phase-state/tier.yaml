@@ -1,0 +1,65 @@
+schema_version: 2
+feature: review-floor-lift-needs-approval
+tier: reduced
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.01
+    confidence: 0.95
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.02
+      '1': 0.95
+      '2': 0.03
+      '3': 0.0
+  observed_at: '2026-12-12T00:10:03+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.01
+    confidence: 0.97
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.01
+      '1': 0.97
+      '2': 0.02
+      '3': 0.0
+  observed_at: '2026-12-12T00:13:32+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/references/review-phase.md
+  - em-workflow/references/review-evaluation-contract.md
+  - em-workflow/references/batch-mode.md
+  - tests/test_reproduction_review_phase_workflow.py
+  - tests/test_occurrence_condition_review_phase.py
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_tier_record_schema_v2.py
+  changed_lines_approx: 0
+  new_functions_needed: false
+  new_files_needed: false
+  new_dependencies_needed: false
+  covering_tests_exist: false
+  spillover_modules: []
+  work_still_required: true
+  evidence: '修正は必要。R3b は未記録の指摘を報告元の識別子付きで復元する（em-workflow/references/review-phase.md:700–729）。R4 の本文は復元した指摘を承認対象に挙げている。出所に関する条件式と無人実行での見送り条件は、どちらも sources が ["claude:evaluator"] の場合を参照する。このため、他の候補条件を満たす復元指摘は、規則をたどると構造検査済みの単独差分なら承認なしの編集依頼に、文章の修正案なら無人実行での Apply as-is に進みうる（em-workflow/references/review-phase.md:905–970）。評価契約も復元を claude:evaluator 帰属に含め、適用判断を R4 に委ねる。無人実行の表は Apply as-is を既定とし、詳細を R4 に委ねる（em-workflow/references/review-evaluation-contract.md:195–204、em-workflow/references/batch-mode.md:70）。当該指摘はレビュー記録上も deferred だった（feature-docs/review-accountability-findings-run-match/reviews/round1.yaml:63–90）。確認できたのは規則の不整合で、実際のレビュー実行での再現は未確認。
+
+    R4 で復元経路を独立した承認条件として扱い、無人実行では見送る規則を明示する。評価契約と無人実行表の記述もそろえる。この案は既存の承認経路と編集役の入力形式を使える（em-workflow/references/review-phase.md:948–982）。em-review はレビュアー報告を直接集約する独自の R3 と R4 を持つ（em-review/references/review-phase.md:273–287、em-review/references/review-phase.md:398–438）。変更箇所の外側で数えた直接の呼び出し元と依存先は、単体レビュー、develop、評価役、編集役の計4件（em-workflow/skills/review/SKILL.md:21、em-workflow/skills/develop/SKILL.md:872、em-workflow/agents/review-evaluator.md:29、em-workflow/references/review-phase.md:972）。
+
+    既存テストは復元時の報告元識別子、R4 の sources 条件式、無人実行表の項目を個別に固定している。報告元付きで復元された指摘が R4 で承認待ちになり、無人実行で見送られることを検査するテストは確認できなかった（tests/test_review_phase_llm_led.py:756、tests/test_reproduction_review_phase_workflow.py:459、tests/test_reproduction_unverified_not_declined.py:597、tests/test_batch_policies.py:513）。追加候補は単独差分と文章の2ケース。R4 の編集は R5 より前の範囲、特定行を除いた全文、全文の3つの SHA-256 固定検査にかかる（tests/test_occurrence_condition_review_phase.py:492、tests/test_cyber_policy_refused_routing_em_workflow.py:179、tests/test_tier_record_schema_v2.py:549）。R3b の復元段落自体を編集する場合は段落単位の固定検査にもかかる（tests/test_vulnerability_composite_file_rules.py:164）。関連する既存テスト7件は通過した。変更行数の 0 は未算出を表す。'
+  added_test_cases_approx: 2
+  body_change_kind: wording_or_rule_addition
+  caller_and_dependency_count: 4
+  change_containment: single_module
+  changes_behavior: true
+  changes_external_contract: false
+  test_change_kind: new_behavior_tests
+decided_at: '2026-12-12T00:13:32+09:00'

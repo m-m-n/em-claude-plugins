@@ -26,6 +26,13 @@ Covers the task's Acceptance Criteria
 AC-2 (the lockfile job form and the unchanged invariants) lives in
 tests/test_sca_scan_invocation.py next to that module's other job-form tests.
 
+pip-audit-prep-unlink-failure task0001 (feature-docs/pip-audit-prep-unlink-failure/
+tasks/task0001.md) adds `TestOnePreparedFileAtATime` and rewrites the two scope
+tests of `TestTemporaryFiles`: at most one prepared file exists at any time,
+and a failed removal stops the unit with the fixed reason
+`pip_prepared_file_removal_failed` (never a path). Removal failures are
+injected into `os.unlink` for the prepared files only (`RemovalFault`).
+
 Per the task's Test Notes: no real pip-audit and no network. A stub
 `pip-audit` (a Python script with an absolute-interpreter shebang) sits on a
 PATH restricted to its own directory. On each launch it records the argument
@@ -39,10 +46,12 @@ module.
 """
 
 import ast
+import errno
 import importlib.util
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -78,6 +87,10 @@ CRITICAL_VECTOR = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
 # and does not begin with '-'.
 FR11_LINE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*==[^\s;#\-][^\s;#]*")
 
+# The fixed reason a failed removal of a prepared file adds (a literal here, so
+# the behaviour tests fail on behaviour rather than on a missing constant).
+REMOVAL_FAILED = "pip_prepared_file_removal_failed"
+
 
 # ---------------------------------------------------------------------------
 # Stub pip-audit and small file builders (local to this module).
@@ -104,6 +117,7 @@ with open(CONFIG["record"], "a", encoding="utf-8") as rec:
         "mode": mode,
         "path": req_path,
         "cwd": os.getcwd(),
+        "prepared_dir_entries": sorted(os.listdir(os.path.dirname(req_path))) if req_path else [],
     }) + "\\n")
 lines = [line for line in content.splitlines() if line.strip()]
 if any(marker in lines for marker in CONFIG["fail_lines"]):
@@ -216,6 +230,80 @@ def pin(version, **extra):
     entry = {"hashes": ["sha256:deadbeefdeadbeef"], "index": "pypi", "version": f"=={version}"}
     entry.update(extra)
     return entry
+
+
+class RemovalFault:
+    """Injects failures into the removal of the PREPARED files only. Inside the
+    block `os.unlink` is replaced by a function that passes every call whose
+    target is not directly inside `directory` (the fixtures' own cleanup, the
+    interpreter's) to the real removal, and numbers the calls that are (1-based,
+    in call order; `attempts` holds their paths). Attempt n in `fail_on` raises
+    `error` and leaves the file in place; attempt n in `already_absent_on`
+    removes the file and then reports it as absent. On exit the files a failure
+    left behind are recorded (`left_behind`: path -> permission bits) and then
+    removed with the real removal."""
+
+    def __init__(self, directory, fail_on=(), error=None, already_absent_on=()):
+        self.directory = str(directory)
+        self.fail_on = set(fail_on)
+        self.error = error
+        self.already_absent_on = set(already_absent_on)
+        self.attempts = []
+        self.left_behind = {}
+        self._real_unlink = os.unlink
+        self._patch = None
+
+    def _is_prepared(self, path):
+        try:
+            return os.path.dirname(os.fspath(path)) == self.directory
+        except TypeError:
+            return False
+
+    def _unlink(self, path, *args, **kwargs):
+        if not self._is_prepared(path):
+            return self._real_unlink(path, *args, **kwargs)
+        self.attempts.append(os.fspath(path))
+        number = len(self.attempts)
+        if number in self.already_absent_on:
+            self._real_unlink(path)
+            raise FileNotFoundError(errno.ENOENT, "No such file or directory", os.fspath(path))
+        if number in self.fail_on:
+            raise self.error
+        return self._real_unlink(path, *args, **kwargs)
+
+    def __enter__(self):
+        self._patch = mock.patch.object(os, "unlink", self._unlink)
+        self._patch.start()
+        return self
+
+    def __exit__(self, *exc_info):
+        self._patch.stop()
+        for name in sorted(os.listdir(self.directory)):
+            path = os.path.join(self.directory, name)
+            self.left_behind[path] = stat.S_IMODE(os.stat(path).st_mode)
+            self._real_unlink(path)
+        return False
+
+
+class CountingStep:
+    """A stand-in execution step for `_audit_prepared_groups`: at each launch
+    it records how many files the redirected temporary directory holds and the
+    prepared path in the job, then returns a completed outcome with no
+    dependencies -- or raises the exception given for that launch."""
+
+    def __init__(self, directory, raises=None):
+        self.directory = str(directory)
+        self.raises = dict(raises or {})  # 0-based launch index -> exception
+        self.file_counts = []
+        self.paths = []
+
+    def __call__(self, job):
+        index = len(self.file_counts)
+        self.file_counts.append(len(os.listdir(self.directory)))
+        self.paths.append(job["argv"][2])
+        if index in self.raises:
+            raise self.raises[index]
+        return SCAN.OUTCOME_COMPLETED, {"dependencies": []}
 
 
 PYPROJECT_DJANGO = (
@@ -378,7 +466,9 @@ class TestLockfileFormIsTheOnlyLaunch(LockfileScanCase):
         self.install_pip_audit(vulnerable=["django==3.2.0"])
         result = self.scan(["requirements.txt", "pyproject.toml", "poetry.lock"])
         self.assertEqual(len(self.calls()), 1)
-        self.assertEqual({f["file"] for f in result["findings"]}, {"poetry.lock"})
+        self.assertEqual(
+            {f["file"] for f in result["findings"]}, {"poetry.lock#django@PYSEC-django-3.2.0"}
+        )
 
     def test_the_first_of_two_lockfiles_is_the_one_audited(self):
         self.write("Pipfile.lock", pipfile_lock_text(default={"django": pin("3.2.0")}))
@@ -388,7 +478,9 @@ class TestLockfileFormIsTheOnlyLaunch(LockfileScanCase):
         self.install_pip_audit(vulnerable=["django==3.2.0"])
         result = self.scan(["Pipfile.lock", "poetry.lock"])
         self.assertEqual(len(self.calls()), 1)
-        self.assertEqual({f["file"] for f in result["findings"]}, {"Pipfile.lock"})
+        self.assertEqual(
+            {f["file"] for f in result["findings"]}, {"Pipfile.lock#django@PYSEC-django-3.2.0"}
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -402,7 +494,7 @@ class TestEndToEndFindings(LockfileScanCase):
         django = [f for f in result["findings"] if f["title"].startswith("django:")]
         self.assertGreaterEqual(len(django), 1)
         for finding in django:
-            self.assertEqual(finding["file"], lockfile)
+            self.assertEqual(finding["file"], f"{lockfile}#django@PYSEC-django-3.2.0")
             self.assertIn("affected: 3.2.0", finding["description"])
             self.assertEqual(finding["category"], "vulnerability")
             self.assertEqual(finding["severity"], "critical")
@@ -574,7 +666,10 @@ class TestSplitRuns(LockfileScanCase):
         result = self.scan(["poetry.lock"])
         self.assertFalse(result["skipped"], result)
         self.assertEqual(self.finding_ids(result), ["PYSEC-foo-1.0", "PYSEC-foo-2.0"])
-        self.assertEqual({f["file"] for f in result["findings"]}, {"poetry.lock"})
+        self.assertEqual(
+            {f["file"] for f in result["findings"]},
+            {"poetry.lock#foo@PYSEC-foo-1.0", "poetry.lock#foo@PYSEC-foo-2.0"},
+        )
 
     def test_split_names_are_compared_in_canonical_form(self):
         self.write(
@@ -827,7 +922,7 @@ class TestUnconvertibleLockfiles(LockfileScanCase):
         self.write("pyproject.toml", PYPROJECT_DJANGO)
         self.write("requirements.txt", "django==3.2.0\n")
         result = self.scan(["pyproject.toml", "requirements.txt", "poetry.lock"])
-        self.assertSkipped(result, "pip_lockfile_unconvertible")
+        self.assertSkipped(result, "pip_lockfile_unconvertible+pip_unselected_targets")
         self.assertNotLaunched()
 
     def test_with_cargo_absent_and_npm_completing_the_reasons_combine_and_npm_findings_stay(self):
@@ -1436,20 +1531,46 @@ class TestTemporaryFiles(LockfileScanCase):
                 SCAN.run_scan(self.root, ["poetry.lock"], SCAN.DEFAULT_REGISTRY_PATH)
         self.assertEqual(os.listdir(self.systmp), [])
 
-    def test_the_prepared_file_scope_removes_files_on_normal_and_exceptional_exit(self):
+    def test_the_prepared_file_scope_holds_one_group_and_removes_its_file_on_normal_and_exceptional_exit(self):
         with mock.patch.object(tempfile, "tempdir", str(self.systmp)):
-            with SCAN.prepared_requirements_files([["a==1.0"], ["b==2.0", "c==3.0"]]) as paths:
-                self.assertEqual(len(paths), 2)
-                contents = [Path(p).read_text(encoding="utf-8") for p in paths]
-                self.assertEqual(contents, ["a==1.0\n", "b==2.0\nc==3.0\n"])
+            with SCAN.prepared_requirements_file(["b==2.0", "c==3.0"]) as path:
+                self.assertIsInstance(path, str)
+                self.assertEqual(os.listdir(self.systmp), [os.path.basename(path)])
+                self.assertEqual(Path(path).read_text(encoding="utf-8"), "b==2.0\nc==3.0\n")
             self.assertEqual(os.listdir(self.systmp), [])
             with self.assertRaises(ValueError):
-                with SCAN.prepared_requirements_files([["a==1.0"], ["b==2.0"]]):
-                    self.assertEqual(len(os.listdir(self.systmp)), 2)
+                with SCAN.prepared_requirements_file(["a==1.0"]):
+                    self.assertEqual(len(os.listdir(self.systmp)), 1)
                     raise ValueError("inside the scope")
             self.assertEqual(os.listdir(self.systmp), [])
 
+    def test_a_creation_failure_does_not_enter_the_scope_and_leaves_nothing(self):
+        def failing_mkstemp(*args, **kwargs):
+            raise OSError("no space left")
+
+        with mock.patch.object(tempfile, "tempdir", str(self.systmp)), \
+                mock.patch.object(tempfile, "mkstemp", side_effect=failing_mkstemp):
+            with self.assertRaises(OSError):
+                with SCAN.prepared_requirements_file(["a==1.0"]):
+                    self.fail("the scope must not be entered")
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_a_write_failure_does_not_enter_the_scope_and_removes_what_was_created(self):
+        def failing_fdopen(fd, *args, **kwargs):
+            os.close(fd)
+            raise OSError("write failed")
+
+        with mock.patch.object(tempfile, "tempdir", str(self.systmp)), \
+                mock.patch.object(os, "fdopen", side_effect=failing_fdopen):
+            with self.assertRaises(OSError):
+                with SCAN.prepared_requirements_file(["a==1.0"]):
+                    self.fail("the scope must not be entered")
+        self.assertEqual(os.listdir(self.systmp), [])
+
     def test_the_scope_removes_earlier_files_when_creating_a_later_one_fails(self):
+        # The loop opens one scope per group: when the second group's file
+        # cannot be created, the first group's file was already removed, the
+        # exception propagates and nothing remains.
         real_mkstemp = tempfile.mkstemp
         counter = {"n": 0}
 
@@ -1459,12 +1580,29 @@ class TestTemporaryFiles(LockfileScanCase):
                 raise OSError("no space left")
             return real_mkstemp(*args, **kwargs)
 
+        registry = SCAN.load_registry(SCAN.DEFAULT_REGISTRY_PATH)
+        pip_entry = {e["ecosystem"]: e for e in registry["ecosystems"]}["pip"]
+        step = CountingStep(self.systmp)
+        audit = SCAN._new_pip_audit()
         with mock.patch.object(tempfile, "tempdir", str(self.systmp)), \
-                mock.patch.object(tempfile, "mkstemp", side_effect=flaky_mkstemp):
+                mock.patch.object(tempfile, "mkstemp", side_effect=flaky_mkstemp), \
+                mock.patch.object(SCAN, "run_ecosystem_command", step):
             with self.assertRaises(OSError):
-                with SCAN.prepared_requirements_files([["a==1.0"], ["b==2.0"]]):
-                    self.fail("the scope must not be entered")
+                SCAN._audit_prepared_groups(
+                    pip_entry, "poetry.lock", [["a==1.0"], ["b==2.0"]], self.root, "/stub/pip-audit", audit
+                )
+        self.assertEqual(step.file_counts, [1])
         self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_the_scope_discards_a_removal_error_while_an_exception_propagates(self):
+        error = PermissionError(errno.EACCES, "Permission denied")
+        with mock.patch.object(tempfile, "tempdir", str(self.systmp)), \
+                RemovalFault(self.systmp, fail_on={1}, error=error) as fault:
+            with self.assertRaises(ValueError) as caught:
+                with SCAN.prepared_requirements_file(["a==1.0"]):
+                    raise ValueError("inside the scope")
+        self.assertNotIsInstance(caught.exception, OSError)
+        self.assertEqual(len(fault.attempts), 1)
 
     def test_git_status_porcelain_is_identical_before_and_after_a_lockfile_scan(self):
         self.project()
@@ -1499,6 +1637,656 @@ class TestTemporaryFiles(LockfileScanCase):
         before = snapshot()
         self.scan(["poetry.lock"])
         self.assertEqual(snapshot(), before)
+
+
+# ---------------------------------------------------------------------------
+# pip-audit-group-cap task0001: at most 4 version groups per pip unit, and one
+# prepared file at a time.
+# ---------------------------------------------------------------------------
+
+CAP_TOKEN = "pip_version_groups_exceeded"
+PREPARED_NAME = re.compile(r"pip-lockfile-.+\.txt")
+
+
+class LaunchRecorder:
+    """Stands in for the execution step (`run_ecosystem_command`). At each
+    call it records the listing of the test's redirected system temporary
+    directory and what the job's prepared file holds, then returns a
+    completed outcome with an empty dependency list -- or raises the exception
+    the case scripted for that call (`effects[k]` is an exception instance to
+    raise at call k, or None)."""
+
+    def __init__(self, case, effects=()):
+        self.case = case
+        self.effects = list(effects)
+        self.events = []
+
+    def __call__(self, job):
+        argv = job["argv"]
+        path = argv[argv.index("-r") + 1]
+        self.events.append(
+            {
+                "listing": sorted(os.listdir(self.case.systmp)),
+                "path": path,
+                "mode": os.stat(path).st_mode & 0o777,
+                "content": Path(path).read_text(encoding="utf-8"),
+            }
+        )
+        index = len(self.events) - 1
+        effect = self.effects[index] if index < len(self.effects) else None
+        if effect is not None:
+            raise effect
+        return SCAN.OUTCOME_COMPLETED, {"dependencies": []}
+
+
+class VersionGroupCase(LockfileScanCase):
+    PYPROJECT_FOO_BAR = (
+        "[tool.poetry.dependencies]\n"
+        'python = "^3.9"\n'
+        'foo = "*"\n'
+        'bar = "*"\n'
+    )
+
+    def foo_project(self, count, extra=()):
+        """A poetry.lock holding the name `foo` at `count` versions, plus any
+        `extra` package dicts, with its valid declaration file."""
+        versions = [f"{n}.0" for n in range(1, count + 1)]
+        packages = [{"name": "foo", "version": v} for v in versions] + list(extra)
+        self.write("poetry.lock", poetry_lock_text(packages))
+        self.write("pyproject.toml", self.PYPROJECT_FOO_BAR)
+        return versions
+
+    def scan_counting_creations(self, changed_files):
+        """The scan result with the number of calls of the temporary-file
+        creation primitive and of the prepared-file scope made during it."""
+        with mock.patch.object(tempfile, "mkstemp", wraps=tempfile.mkstemp) as mkstemp, \
+                mock.patch.object(
+                    SCAN, "prepared_requirements_file", wraps=SCAN.prepared_requirements_file
+                ) as scope:
+            result = self.scan(changed_files)
+        return result, mkstemp.call_count, scope.call_count
+
+    def scan_with(self, execution_step, changed_files):
+        """Runs `run_scan` with the execution step replaced. Unlike `scan`, it
+        does not assert on the temporary directory, because the case may
+        expect an exception."""
+        # The scanner is resolved on PATH before any launch; the stub is
+        # never started because the execution step is replaced.
+        self.install_pip_audit()
+        with mock.patch.dict(os.environ, {"PATH": str(self.bin_dir)}), \
+                mock.patch.object(tempfile, "tempdir", str(self.systmp)), \
+                mock.patch.object(SCAN, "run_ecosystem_command", side_effect=execution_step):
+            return SCAN.run_scan(self.root, changed_files, SCAN.DEFAULT_REGISTRY_PATH)
+
+
+class TestVersionGroupCap(VersionGroupCase):
+    def test_the_cap_and_its_reason_are_module_level_constants(self):
+        self.assertEqual(SCAN.PIP_MAX_VERSION_GROUPS, 4)
+        self.assertEqual(SCAN.PIP_VERSION_GROUPS_EXCEEDED, CAP_TOKEN)
+
+    def test_one_name_at_five_versions_launches_nothing_and_creates_no_prepared_file(self):
+        self.foo_project(5)
+        self.install_pip_audit()
+        result, mkstemp_calls, scope_calls = self.scan_counting_creations(["poetry.lock"])
+        self.assertTrue(result["skipped"], result)
+        self.assertIn(CAP_TOKEN, result["skip_reason"])
+        self.assertEqual(result["findings"], [])
+        self.assertNotLaunched()
+        self.assertEqual(mkstemp_calls, 0)
+        self.assertEqual(scope_calls, 0)
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_an_over_cap_unit_that_is_the_only_pip_unit_does_not_count_as_scanned(self):
+        self.foo_project(5)
+        self.install_pip_audit()
+        result = self.scan(["poetry.lock"])
+        self.assertSkipped(result, CAP_TOKEN)
+        self.assertNotIn("Scanned pip", result["summary"])
+        self.assertTrue(result["summary"].startswith("Scan skipped:"), result["summary"])
+
+    def test_one_name_at_exactly_four_versions_launches_four_times_in_plain_string_order(self):
+        versions = self.foo_project(4)
+        self.install_pip_audit()
+        result, mkstemp_calls, scope_calls = self.scan_counting_creations(["poetry.lock"])
+        self.assertEqual([self.lines_of(c) for c in self.calls()], [[f"foo=={v}"] for v in sorted(versions)])
+        self.assertEqual(mkstemp_calls, 4)
+        self.assertEqual(scope_calls, 4)
+        self.assertFalse(result["skipped"], result)
+        self.assertIsNone(result["skip_reason"])
+        self.assertNotIn(CAP_TOKEN, result["summary"])
+
+    def test_the_plain_string_order_decides_the_group_a_version_goes_to_within_the_cap(self):
+        packages = [{"name": "foo", "version": v} for v in ("9.0", "10.0", "2.0", "100.0")]
+        self.write("poetry.lock", poetry_lock_text(packages))
+        self.write("pyproject.toml", self.PYPROJECT_FOO_BAR)
+        self.install_pip_audit()
+        self.scan(["poetry.lock"])
+        self.assertEqual(
+            [self.lines_of(c) for c in self.calls()],
+            [["foo==10.0"], ["foo==100.0"], ["foo==2.0"], ["foo==9.0"]],
+        )
+
+    def test_many_names_in_one_group_do_not_count_toward_the_cap(self):
+        extra = [{"name": f"pkg{n}", "version": "1.0"} for n in range(12)]
+        self.foo_project(4, extra=extra)
+        self.install_pip_audit()
+        result = self.scan(["poetry.lock"])
+        self.assertEqual(len(self.calls()), 4)
+        self.assertNotIn(CAP_TOKEN, result["skip_reason"] or "")
+
+    def test_a_pipfile_lock_over_the_cap_launches_nothing_too(self):
+        # Pipfile.lock holds one version per name, so the cap is reached
+        # through the conversion stand-in: five groups from the real route.
+        self.write("Pipfile.lock", pipfile_lock_text(default={"foo": pin("1.0")}))
+        self.write("Pipfile", PIPFILE_DJANGO)
+        self.install_pip_audit()
+        groups = [[f"foo=={n}.0"] for n in range(1, 6)]
+        with mock.patch.object(SCAN, "convert_pip_lockfile", return_value=(groups, 0)):
+            result = self.scan(["Pipfile.lock"])
+        self.assertSkipped(result, CAP_TOKEN)
+        self.assertNotLaunched()
+
+    def test_the_launch_loop_decides_the_cap_from_the_group_count_alone(self):
+        audit = SCAN._new_pip_audit()
+        with mock.patch.object(SCAN, "run_ecosystem_command") as run, \
+                mock.patch.object(SCAN, "prepared_requirements_file") as scope, \
+                mock.patch.object(SCAN, "build_scan_job") as build:
+            launched = SCAN._audit_prepared_groups(None, "poetry.lock", [None] * 5, None, None, audit)
+        self.assertIs(launched, False)
+        self.assertEqual(audit["reasons"], [CAP_TOKEN])
+        self.assertFalse(audit["completed"])
+        self.assertEqual(audit["findings"], [])
+        run.assert_not_called()
+        scope.assert_not_called()
+        build.assert_not_called()
+
+    def test_the_launch_loop_returns_true_when_it_ran(self):
+        audit = SCAN._new_pip_audit()
+        outcome = (SCAN.OUTCOME_NOT_COMPLETED, "pip_empty_output")
+        with mock.patch.object(tempfile, "tempdir", str(self.systmp)), \
+                mock.patch.object(SCAN, "run_ecosystem_command", return_value=outcome) as run, \
+                mock.patch.object(SCAN, "build_scan_job", return_value={"argv": []}):
+            launched = SCAN._audit_prepared_groups(
+                None, "poetry.lock", [["a==1.0"], ["b==2.0"]], None, None, audit
+            )
+        self.assertIs(launched, True)
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(audit["reasons"], ["pip_empty_output"])
+        self.assertEqual(os.listdir(self.systmp), [])
+
+
+class TestVersionGroupCapPrecedence(VersionGroupCase):
+    def test_a_missing_declaration_file_is_reported_alone_for_an_over_cap_lockfile(self):
+        versions = [f"{n}.0" for n in range(1, 6)]
+        self.write("poetry.lock", poetry_lock_text([{"name": "foo", "version": v} for v in versions]))
+        self.install_pip_audit()
+        result = self.scan(["poetry.lock"])
+        self.assertSkipped(result, "pip_direct_manifest_not_found")
+        self.assertNotLaunched()
+
+    def test_an_unavailable_toml_parser_makes_an_over_cap_poetry_lock_report_the_unconvertible_reason_alone(self):
+        # TS-3 (b): the same fixture as the next test (one name at five
+        # versions beside its valid pyproject.toml), which reports the cap
+        # alone while the TOML parser is available. Only the parser is
+        # unavailable here -- a fresh copy of the script is loaded while the
+        # module cannot be imported -- and the real conversion and
+        # declaration checks run: the lockfile cannot be parsed, so the unit
+        # reports the unconvertible reason before the cap is ever reached.
+        self.foo_project(5)
+        with mock.patch.dict(sys.modules, {"tomllib": None}):
+            module = _load_script("scan_dependencies_without_tomllib_over_cap")
+        self.install_pip_audit()
+        result = self.scan(["poetry.lock"], module=module)
+        self.assertSkipped(result, "pip_lockfile_unconvertible")
+        self.assertNotLaunched()
+
+    def test_an_over_cap_lockfile_that_passes_every_check_reports_the_cap_alone(self):
+        self.foo_project(5)
+        self.install_pip_audit()
+        result = self.scan(["poetry.lock"])
+        self.assertSkipped(result, CAP_TOKEN)
+
+    def test_a_completed_unit_in_the_same_scan_keeps_its_findings_beside_an_over_cap_unit(self):
+        self.write("big/poetry.lock", poetry_lock_text([{"name": "foo", "version": f"{n}.0"} for n in range(1, 6)]))
+        self.write("big/pyproject.toml", self.PYPROJECT_FOO_BAR)
+        self.write("small/poetry.lock", poetry_lock_text([{"name": "django", "version": "3.2.0"}]))
+        self.write("small/pyproject.toml", PYPROJECT_DJANGO)
+        self.install_pip_audit(vulnerable=["django==3.2.0"])
+        result = self.scan(["big/poetry.lock", "small/poetry.lock"])
+        self.assertSkipped(result, CAP_TOKEN)
+        self.assertEqual(len(result["findings"]), 1)
+        self.assertEqual(result["findings"][0]["file"], "small/poetry.lock#django@PYSEC-django-3.2.0")
+        self.assertEqual([self.lines_of(c) for c in self.calls()], [["django==3.2.0"]])
+        self.assertIn("Scanned pip", result["summary"])
+
+
+class TestOnePreparedFileAtATimeInAScan(VersionGroupCase):
+    def test_each_launch_sees_exactly_its_own_prepared_file(self):
+        self.foo_project(3, extra=[{"name": "bar", "version": "1.0"}])
+        recorder = LaunchRecorder(self)
+        result = self.scan_with(recorder, ["poetry.lock"])
+        self.assertFalse(result["skipped"], result)
+        events = recorder.events
+        self.assertEqual(len(events), 3)
+        root = os.path.realpath(self.root)
+        for event in events:
+            with self.subTest(path=event["path"]):
+                self.assertEqual(event["listing"], [os.path.basename(event["path"])])
+                self.assertRegex(os.path.basename(event["path"]), PREPARED_NAME)
+                self.assertEqual(os.path.dirname(os.path.realpath(event["path"])), str(self.systmp))
+                real = os.path.realpath(event["path"])
+                self.assertFalse(real == root or real.startswith(root + os.sep), real)
+                self.assertEqual(event["mode"] & 0o077, 0, oct(event["mode"]))
+                self.assertEqual(event["mode"] & 0o600, 0o600, oct(event["mode"]))
+        self.assertEqual(len({e["path"] for e in events}), 3)
+        self.assertEqual(
+            [e["content"] for e in events],
+            ["bar==1.0\nfoo==1.0\n", "foo==2.0\n", "foo==3.0\n"],
+        )
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_the_first_groups_file_is_gone_before_the_second_is_created(self):
+        self.foo_project(2)
+        created = []
+        listings_at_creation = []
+        real_mkstemp = tempfile.mkstemp
+
+        def recording_mkstemp(*args, **kwargs):
+            listings_at_creation.append(sorted(os.listdir(self.systmp)))
+            fd, path = real_mkstemp(*args, **kwargs)
+            created.append(path)
+            return fd, path
+
+        recorder = LaunchRecorder(self)
+        with mock.patch.object(tempfile, "mkstemp", side_effect=recording_mkstemp):
+            self.scan_with(recorder, ["poetry.lock"])
+        self.assertEqual(len(created), 2)
+        self.assertEqual(listings_at_creation, [[], []])
+
+    def test_an_exception_on_the_first_launch_propagates_with_one_file_present_and_none_left(self):
+        self.foo_project(3)
+        recorder = LaunchRecorder(self, effects=[RuntimeError("boom")])
+        with self.assertRaises(RuntimeError):
+            self.scan_with(recorder, ["poetry.lock"])
+        self.assertEqual(len(recorder.events), 1)
+        self.assertEqual(len(recorder.events[0]["listing"]), 1)
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_an_exception_on_the_second_launch_propagates_with_one_file_present_and_none_left(self):
+        self.foo_project(3)
+        recorder = LaunchRecorder(self, effects=[None, RuntimeError("boom")])
+        with self.assertRaises(RuntimeError):
+            self.scan_with(recorder, ["poetry.lock"])
+        self.assertEqual(len(recorder.events), 2)
+        self.assertEqual(len(recorder.events[1]["listing"]), 1)
+        self.assertNotEqual(recorder.events[0]["path"], recorder.events[1]["path"])
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_a_failing_second_creation_finds_the_first_file_already_gone_and_propagates(self):
+        self.foo_project(3)
+        real_mkstemp = tempfile.mkstemp
+        counter = {"n": 0}
+        listing_at_failure = []
+
+        def flaky_mkstemp(*args, **kwargs):
+            counter["n"] += 1
+            if counter["n"] == 2:
+                listing_at_failure.append(sorted(os.listdir(self.systmp)))
+                raise OSError("no space left")
+            return real_mkstemp(*args, **kwargs)
+
+        recorder = LaunchRecorder(self)
+        with mock.patch.object(tempfile, "mkstemp", side_effect=flaky_mkstemp):
+            with self.assertRaises(OSError):
+                self.scan_with(recorder, ["poetry.lock"])
+        self.assertEqual(listing_at_failure, [[]])
+        self.assertEqual(len(recorder.events), 1)
+        self.assertEqual(os.listdir(self.systmp), [])
+
+
+class TestOverCapResultCarriesNoUntrustedText(VersionGroupCase):
+    # Seven versions: the digit 7 appears nowhere else in the result, the
+    # versions below contain none, and the lockfile has one excluded entry.
+    VERSIONS = ("1.101.0", "1.102.0", "1.103.0", "1.104.0", "1.105.0", "1.106.0", "1.108.0")
+    NAMES = ("zqx-many-pkg", "zqx-git-pkg")
+    EXCLUDED_VERSION = "3.14.15"
+
+    def project(self):
+        packages = [{"name": "zqx-many-pkg", "version": v} for v in self.VERSIONS]
+        packages.append({"name": "zqx-git-pkg", "version": self.EXCLUDED_VERSION, "source": "git"})
+        self.write("zqx-svc/poetry.lock", poetry_lock_text(packages))
+        self.write(
+            "zqx-svc/pyproject.toml",
+            '[tool.poetry.dependencies]\npython = "^3.9"\nzqx-many-pkg = "*"\nzqx-git-pkg = "*"\n',
+        )
+
+    def test_neither_skip_reason_nor_summary_names_the_input_or_counts_its_groups(self):
+        self.project()
+        self.install_pip_audit()
+        result = self.scan(["zqx-svc/poetry.lock"])
+        self.assertSkipped(result, CAP_TOKEN)
+        self.assertNotLaunched()
+        needles = (
+            self.NAMES
+            + self.VERSIONS
+            + (self.EXCLUDED_VERSION, "zqx-svc/poetry.lock", "zqx-svc", str(self.root), str(self.base), self.root.name)
+        )
+        for field in ("skip_reason", "summary"):
+            text = result[field]
+            for needle in needles:
+                with self.subTest(field=field, needle=needle):
+                    self.assertNotIn(needle, text)
+            with self.subTest(field=field, needle="the group count"):
+                self.assertNotIn("7", text)
+
+    def test_the_summary_has_no_excluded_entries_note(self):
+        self.project()
+        self.install_pip_audit()
+        result = self.scan(["zqx-svc/poetry.lock"])
+        self.assertNotIn("pip_lockfile_entries_unpinnable", result["summary"])
+        self.assertNotIn("not auditable", result["summary"])
+
+    def test_scanning_the_same_input_twice_gives_byte_identical_result_json(self):
+        self.project()
+        self.install_pip_audit()
+        first = json.dumps(self.scan(["zqx-svc/poetry.lock"]), ensure_ascii=False)
+        second = json.dumps(self.scan(["zqx-svc/poetry.lock"]), ensure_ascii=False)
+        self.assertEqual(first, second)
+
+    def test_the_same_lockfile_within_the_cap_still_reports_its_excluded_entry(self):
+        packages = [{"name": "zqx-many-pkg", "version": v} for v in self.VERSIONS[:4]]
+        packages.append({"name": "zqx-git-pkg", "version": self.EXCLUDED_VERSION, "source": "git"})
+        self.write("zqx-svc/poetry.lock", poetry_lock_text(packages))
+        self.write(
+            "zqx-svc/pyproject.toml",
+            '[tool.poetry.dependencies]\npython = "^3.9"\nzqx-many-pkg = "*"\nzqx-git-pkg = "*"\n',
+        )
+        self.install_pip_audit()
+        result = self.scan(["zqx-svc/poetry.lock"])
+        self.assertEqual(len(self.calls()), 4)
+        self.assertTrue(
+            result["summary"].endswith(" 1 pip lockfile entry not auditable (pip_lockfile_entries_unpinnable)."),
+            result["summary"],
+        )
+
+
+class TestVersionGroupCapIsDocumented(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tree = ast.parse(SCRIPT_PATH.read_text(encoding="utf-8"))
+        cls.docs = {}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef):
+                cls.docs[node.name] = " ".join((ast.get_docstring(node) or "").split())
+
+    def test_the_two_routes_and_run_scan_name_the_reason_token(self):
+        for name in ("_scan_pip_lockfile", "_scan_pip_manifest", "run_scan"):
+            with self.subTest(function=name):
+                self.assertIn(CAP_TOKEN, self.docs[name])
+
+    def test_run_scan_states_the_cap_of_four_version_groups(self):
+        self.assertRegex(self.docs["run_scan"], r"\b4 version groups\b")
+
+    def test_the_prepared_file_scope_and_the_launch_loop_describe_the_per_group_lifecycle(self):
+        for name in ("prepared_requirements_file", "_audit_prepared_groups"):
+            with self.subTest(function=name):
+                self.assertRegex(self.docs[name], r"(?i)\bone group\b|\beach group\b|\bper group\b")
+        self.assertIn(CAP_TOKEN, self.docs["_audit_prepared_groups"])
+
+    def test_the_pinned_run_scan_phrases_stay(self):
+        for phrase in ("build_scan_jobs", "npm_isolation_failed", "cargo_isolation_failed", "isolation directory"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.docs["run_scan"])
+
+
+# ---------------------------------------------------------------------------
+# pip-audit-prep-unlink-failure task0001: one prepared file at a time, and a
+# failed removal stops the unit.
+# ---------------------------------------------------------------------------
+
+class TestOnePreparedFileAtATime(LockfileScanCase):
+    DENIED = PermissionError(errno.EACCES, "Permission denied")
+
+    @classmethod
+    def setUpClass(cls):
+        registry = SCAN.load_registry(SCAN.DEFAULT_REGISTRY_PATH)
+        cls.pip_entry = {e["ecosystem"]: e for e in registry["ecosystems"]}["pip"]
+
+    def two_version_project(self):
+        self.write("poetry.lock", poetry_lock_text(
+            [{"name": "foo", "version": "1.0"}, {"name": "foo", "version": "2.0"}]
+        ))
+        self.write("pyproject.toml", TestSplitRuns.PYPROJECT)
+
+    def loop(self, groups, step=None, audit=None, executable="/stub/pip-audit"):
+        """Calls `_audit_prepared_groups` directly with the registry's pip
+        entry, a fresh audit mapping and the redirected temporary directory;
+        `step` stands in for the execution step when given."""
+        audit = SCAN._new_pip_audit() if audit is None else audit
+        with mock.patch.object(tempfile, "tempdir", str(self.systmp)):
+            if step is None:
+                SCAN._audit_prepared_groups(
+                    self.pip_entry, "poetry.lock", groups, self.root, executable, audit
+                )
+            else:
+                with mock.patch.object(SCAN, "run_ecosystem_command", step):
+                    SCAN._audit_prepared_groups(
+                        self.pip_entry, "poetry.lock", groups, self.root, executable, audit
+                    )
+        return audit
+
+    # -- the reason token -------------------------------------------------
+
+    def test_the_reason_token_is_the_fixed_path_free_string(self):
+        self.assertEqual(SCAN.PIP_PREPARED_FILE_REMOVAL_FAILED, REMOVAL_FAILED)
+
+    # -- AC-1 / TS-1: the reproduction ------------------------------------
+
+    def run_first_removal_failing(self):
+        step = CountingStep(self.systmp)
+        real_mkstemp = tempfile.mkstemp
+        with mock.patch.object(tempfile, "mkstemp", wraps=real_mkstemp) as mkstemp, \
+                RemovalFault(self.systmp, fail_on={1}, error=self.DENIED) as fault:
+            audit = self.loop([["a==1.0"], ["a==2.0"]], step)
+        return audit, step, mkstemp, fault
+
+    def test_a_failed_removal_stops_the_unit_before_the_next_group_is_prepared(self):
+        audit, step, mkstemp, fault = self.run_first_removal_failing()
+        self.assertEqual(len(step.file_counts), 1, "the execution step must run exactly once")
+        self.assertEqual(mkstemp.call_count, 1, "no second file may be created")
+        self.assertEqual(step.file_counts, [1], "exactly one prepared file exists at the launch")
+        self.assertEqual(len(fault.attempts), 1, "the removal is attempted once, never retried")
+        self.assertFalse(audit["completed"])
+        self.assertEqual(audit["reasons"].count(REMOVAL_FAILED), 1)
+
+    def test_a_failed_removal_leaves_the_file_in_place_and_owner_only_outside_the_project(self):
+        _audit, step, _mkstemp, fault = self.run_first_removal_failing()
+        self.assertEqual(list(fault.left_behind), step.paths)
+        root = os.path.realpath(self.root)
+        for path, mode in fault.left_behind.items():
+            real = os.path.realpath(path)
+            self.assertEqual(os.path.dirname(real), str(self.systmp))
+            self.assertFalse(real == root or real.startswith(root + os.sep), real)
+            self.assertEqual(mode & 0o077, 0, oct(mode))
+            self.assertEqual(mode & 0o600, 0o600, oct(mode))
+
+    def test_the_findings_and_reasons_gathered_before_the_failure_stay(self):
+        audit = SCAN._new_pip_audit()
+        audit["reasons"].append("pip_empty_output")
+        audit["findings"].append({"kept": True})
+        step = CountingStep(self.systmp)
+        with RemovalFault(self.systmp, fail_on={1}, error=self.DENIED):
+            self.loop([["a==1.0"], ["a==2.0"]], step, audit)
+        self.assertEqual(audit["reasons"], ["pip_empty_output", REMOVAL_FAILED])
+        self.assertEqual(audit["findings"], [{"kept": True}])
+
+    # -- composition with the version-group cap (pip-audit-group-cap) -----
+
+    def test_the_launch_loop_returns_true_when_a_failed_removal_stops_it(self):
+        # The loop ran (one launch happened), so it reports True like a loop
+        # that ran to the end; only an over-cap unit returns False.
+        audit = SCAN._new_pip_audit()
+        with mock.patch.object(tempfile, "tempdir", str(self.systmp)), \
+                mock.patch.object(SCAN, "run_ecosystem_command", CountingStep(self.systmp)), \
+                RemovalFault(self.systmp, fail_on={1}, error=self.DENIED):
+            launched = SCAN._audit_prepared_groups(
+                self.pip_entry, "poetry.lock", [["a==1.0"], ["a==2.0"]], self.root, "/stub/pip-audit", audit
+            )
+        self.assertIs(launched, True)
+        self.assertFalse(audit["completed"])
+        self.assertEqual(audit["reasons"], [REMOVAL_FAILED])
+
+    def test_a_lockfile_unit_stopped_by_a_failed_removal_keeps_its_excluded_count(self):
+        # D3: at least one run was launched, so the excluded count is recorded.
+        self.write("poetry.lock", poetry_lock_text([
+            {"name": "foo", "version": "1.0"},
+            {"name": "foo", "version": "2.0"},
+            {"name": "bar", "version": "3.0", "source": "git"},
+        ]))
+        self.write(
+            "pyproject.toml",
+            '[tool.poetry.dependencies]\npython = "^3.9"\nfoo = "*"\nbar = "*"\n',
+        )
+        step = CountingStep(self.systmp)
+        with mock.patch.object(tempfile, "tempdir", str(self.systmp)), \
+                mock.patch.object(SCAN, "run_ecosystem_command", step), \
+                RemovalFault(self.systmp, fail_on={1}, error=self.DENIED):
+            audit = SCAN._scan_pip_lockfile(self.pip_entry, "poetry.lock", self.root, "/stub/pip-audit")
+        self.assertEqual(len(step.file_counts), 1)
+        self.assertEqual(audit["excluded"], 1)
+        self.assertEqual(audit["reasons"], [REMOVAL_FAILED])
+        self.assertFalse(audit["completed"])
+
+    def test_an_over_cap_group_list_creates_no_file_even_where_removals_would_fail(self):
+        audit = SCAN._new_pip_audit()
+        step = CountingStep(self.systmp)
+        with mock.patch.object(tempfile, "mkstemp", wraps=tempfile.mkstemp) as mkstemp, \
+                RemovalFault(self.systmp, fail_on={1}, error=self.DENIED) as fault:
+            audit = self.loop([[f"a=={n}.0"] for n in range(1, 6)], step, audit)
+        self.assertEqual(mkstemp.call_count, 0)
+        self.assertEqual(step.file_counts, [])
+        self.assertEqual(fault.attempts, [])
+        self.assertEqual(audit["reasons"], ["pip_version_groups_exceeded"])
+        self.assertFalse(audit["completed"])
+
+    def test_the_token_is_not_added_twice(self):
+        audit = SCAN._new_pip_audit()
+        audit["reasons"].append(REMOVAL_FAILED)
+        with RemovalFault(self.systmp, fail_on={1}, error=self.DENIED):
+            self.loop([["a==1.0"]], CountingStep(self.systmp), audit)
+        self.assertEqual(audit["reasons"], [REMOVAL_FAILED])
+
+    # -- AC-2 / TS-2: no failure ------------------------------------------
+
+    def test_exactly_one_prepared_file_exists_at_each_launch_without_a_failure(self):
+        step = CountingStep(self.systmp)
+        real_mkstemp = tempfile.mkstemp
+        with mock.patch.object(tempfile, "mkstemp", wraps=real_mkstemp) as mkstemp, \
+                RemovalFault(self.systmp) as fault:
+            audit = self.loop([["a==1.0"], ["a==2.0"]], step)
+        self.assertEqual(step.file_counts, [1, 1])
+        self.assertEqual(mkstemp.call_count, 2)
+        self.assertEqual(len(set(step.paths)), 2, "each group's file is a fresh creation")
+        self.assertEqual(fault.attempts, step.paths)
+        self.assertEqual(fault.left_behind, {})
+        self.assertTrue(audit["completed"])
+        self.assertEqual(audit["reasons"], [])
+
+    def test_exactly_one_prepared_file_exists_at_each_launch_of_a_lockfile_unit(self):
+        self.two_version_project()
+        self.install_pip_audit()
+        result = self.scan(["poetry.lock"])  # asserts nothing remains afterwards
+        calls = self.calls()
+        self.assertEqual([self.lines_of(c) for c in calls], [["foo==1.0"], ["foo==2.0"]])
+        for call in calls:
+            self.assertEqual(call["prepared_dir_entries"], [os.path.basename(call["path"])])
+        self.assertFalse(result["skipped"], result)
+        self.assertNotIn(REMOVAL_FAILED, result["summary"])
+
+    # -- AC-3 / TS-3: only the last group's removal fails -----------------
+
+    def test_a_failed_removal_of_the_last_group_keeps_the_earlier_findings(self):
+        self.two_version_project()
+        self.install_pip_audit(vulnerable=["foo==1.0"])
+        executable = str(self.bin_dir / "pip-audit")
+        with RemovalFault(self.systmp, fail_on={2}, error=self.DENIED) as fault:
+            audit = self.loop([["foo==1.0"], ["foo==2.0"]], executable=executable)
+        calls = self.calls()
+        self.assertEqual([self.lines_of(c) for c in calls], [["foo==1.0"], ["foo==2.0"]])
+        self.assertEqual(len(fault.attempts), 2)
+        self.assertEqual(
+            [SCAN.recover_package_advisory(f)[1] for f in audit["findings"]], ["PYSEC-foo-1.0"]
+        )
+        self.assertFalse(audit["completed"])
+        self.assertEqual(audit["reasons"].count(REMOVAL_FAILED), 1)
+
+    # -- AC-5 / TS-5: exceptions ------------------------------------------
+
+    def test_an_execution_step_exception_on_the_first_launch_propagates_with_one_file_then_none(self):
+        boom = RuntimeError("boom")
+        step = CountingStep(self.systmp, raises={0: boom})
+        with self.assertRaises(RuntimeError) as caught:
+            self.loop([["a==1.0"], ["a==2.0"]], step)
+        self.assertIs(caught.exception, boom)
+        self.assertEqual(step.file_counts, [1])
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_an_execution_step_exception_on_the_second_launch_propagates_with_one_file_then_none(self):
+        boom = RuntimeError("boom")
+        step = CountingStep(self.systmp, raises={1: boom})
+        with self.assertRaises(RuntimeError) as caught:
+            self.loop([["a==1.0"], ["a==2.0"]], step)
+        self.assertIs(caught.exception, boom)
+        self.assertEqual(step.file_counts, [1, 1])
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_a_creation_failure_on_the_first_group_propagates_and_launches_nothing(self):
+        step = CountingStep(self.systmp)
+        with mock.patch.object(tempfile, "mkstemp", side_effect=OSError("no space left")):
+            with self.assertRaises(OSError):
+                self.loop([["a==1.0"], ["a==2.0"]], step)
+        self.assertEqual(step.file_counts, [])
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_a_write_failure_on_the_first_group_propagates_and_leaves_no_file(self):
+        step = CountingStep(self.systmp)
+        with self.assertRaises(UnicodeEncodeError):
+            self.loop([["a==\ud800"], ["a==2.0"]], step)
+        self.assertEqual(step.file_counts, [])
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_a_write_failure_on_the_second_group_propagates_after_the_first_file_was_removed(self):
+        step = CountingStep(self.systmp)
+        audit = SCAN._new_pip_audit()
+        with self.assertRaises(UnicodeEncodeError):
+            self.loop([["a==1.0"], ["a==\ud800"]], step, audit)
+        self.assertEqual(step.file_counts, [1])
+        self.assertEqual(os.listdir(self.systmp), [])
+        self.assertEqual(audit["reasons"], [])
+
+    # -- AC-6: an absent file counts as removed; the original exception wins
+
+    def test_a_removal_that_reports_the_file_absent_counts_as_removed(self):
+        step = CountingStep(self.systmp)
+        with RemovalFault(self.systmp, already_absent_on={1, 2}) as fault:
+            audit = self.loop([["a==1.0"], ["a==2.0"]], step)
+        self.assertEqual(step.file_counts, [1, 1], "the next group runs")
+        self.assertEqual(len(fault.attempts), 2)
+        self.assertTrue(audit["completed"])
+        self.assertEqual(audit["reasons"], [])
+
+    def test_the_execution_step_exception_propagates_unchanged_when_the_removal_also_fails(self):
+        boom = RuntimeError("boom")
+        step = CountingStep(self.systmp, raises={0: boom})
+        audit = SCAN._new_pip_audit()
+        with RemovalFault(self.systmp, fail_on={1}, error=self.DENIED) as fault:
+            with self.assertRaises(RuntimeError) as caught:
+                self.loop([["a==1.0"], ["a==2.0"]], step, audit)
+        self.assertIs(caught.exception, boom)
+        self.assertEqual(len(fault.attempts), 1, "one removal attempt, discarded")
+        self.assertEqual(step.file_counts, [1])
+        self.assertEqual(audit["reasons"], [])
+        self.assertFalse(audit["completed"])
 
 
 # ---------------------------------------------------------------------------

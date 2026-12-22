@@ -1,0 +1,337 @@
+schema_version: 1
+feature: orphan-recovery-plan
+created: '2026-12-14'
+base_branch: main
+goal: |
+  # em-workflow develop: implement の orphan 回復をスクリプトの指示に従う形にする
+
+  ## やりたいこと
+  implement の wake フェーズにある生存確認と orphan 回復（references/implement-phase.md:939-1158、約 220 行）を、スクリプトが次の行動を返す形にし、モデルはその指示どおり TaskStop して再実行するだけにする。
+
+  ## 背景・なぜ
+  散文が、候補の条件・Agent index の参照・確認順序（9 段）・7 種の証拠引数を説明している。確認順序と理由コードは scripts/recover-orphaned-task.py の docstring と引数（:892-960）の写しになっている。
+
+  ## 受け入れ条件 / 完了の定義
+  - queue-state.py か recover-orphaned-task.py --plan が、タスクごとに {action: "taskstop", target} / {action: "append", reason} / {action: "residual", code} を返す
+  - 実行中の自分の Task() 呼び出しは、モデルが --outstanding T1,T2 として渡す
+  - implement-phase.md の該当区間を「launched のまま Task() が戻っていないタスクは、スクリプトの指示どおりに TaskStop して再実行する」の形に縮める
+  - 今の確認順序のケースを先にテストに落とし、失敗を確かめてから実装する
+
+  ## 制約・前提
+  - TaskStop は harness の道具なのでスクリプトからは呼べない。呼ぶのはモデル
+  - 判定の結果は変えない
+
+  ## 追加指示（起動時）
+
+  - 実装が終わったら integration ブランチを remote に push し、gh pr create で base_branch への Pull Request を作る。integration ブランチはローカルにも remote にも残す（base_branch へ自動でマージしない）
+  - 不明点は Codex に相談し、比較的よいと判断した案を採用する
+  - その議論の内容を Notion に記録する
+parent_branch: em-workflow/orphan-recovery-plan/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.01
+      '1': 0.24
+      '2': 0.73
+      '3': 0.02
+    description_plus_code:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.97
+      '3': 0.02
+  at: '2026-12-14T22:55:10+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 66e1e9d69fc910e168a1d616e5e851385ab75010
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI のない変更（Python スクリプトと Markdown の手順書）
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: b4183007249bfd0685ff8dbfe3768b0ac887cb49
+- id: implement
+  status: completed
+  base_commit: d31004714f4b7cb68a4593f59dada961414d4c9e
+  completed_at_commit: 889b0f490a922768b9b1327f9ff7e0003113815c
+- id: review
+  status: completed
+  completed_at_commit: fa98d58c915443b0639154f9304a4a4c483ddb86
+- id: verify
+  status: completed
+  completed_at_commit: fba46feb1231beff6aa2fdd623dcd661ac16ef86
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - TS-13
+  - TS-14
+  - TS-15
+  - TS-16
+  - TS-17
+  - TS-18
+  - TS-19
+  - TS-20
+  - TS-21
+  - TS-22
+  - TS-23
+  - TS-24
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+  - AC-5
+  - AC-6
+  - AC-7
+  - AC-8
+  - AC-9
+  - AC-10
+  - AC-11
+  - TM-1
+  - TM-2
+  - TM-3
+  - TM-4
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: b46d1600ebaa6887f65381ed115d7da989cc07a5
+tasks:
+  task0001:
+    title: Add plan mode to recover-orphaned-task.py
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/recover-orphaned-task.py
+    - tests/test_recover_orphaned_task_plan.py
+    - tests/test_stale_launched_recovery_chain.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - external-io
+    - data-persistence
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - FR9
+    - FR11
+    - FR12
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    notes: null
+    branch: em-workflow/orphan-recovery-plan/task0001
+  task0002:
+    title: Shorten I.2.b step 1 to the plan-mode protocol and convert its doc-contract tests
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/references/implement-phase.md
+    - tests/test_implement_routeback_gate.py
+    - tests/test_merge_unverified_exit_doc_contract.py
+    - tests/test_orphan_recovery_plugin_root_path_doc_contract.py
+    - tests/test_stale_launched_missing_artifacts_doc_contract.py
+    - tests/test_stale_launched_doc_contract.py
+    - tests/test_routeback_ssot_drift_i2b_retention.py
+    - tests/test_resume_launched_reconcile.py
+    - tests/test_queue_state_script_docs.py
+    skills: []
+    domains:
+    - api-contract
+    - input-handling
+    complexity: high
+    requirements:
+    - FR8
+    - FR10
+    status: merged
+    notes: null
+    branch: em-workflow/orphan-recovery-plan/task0002
+review:
+  status: completed
+  rounds_completed: 1
+  perspectives: [comprehensive, security, performance, architecture, spec]
+  residual_critical_high: 0
+  needs_rework: false
+  plan:
+    floor: [comprehensive, security, performance, architecture, spec]
+    discretionary: []
+    cross_validation: true
+requirements:
+  FR1:
+    title: 計画モード --plan
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0001]
+    tests: [TS-1, TS-2, TS-21]
+  FR2:
+    title: 実行中の Task() 呼び出しの受け渡し
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0001]
+    tests: [TS-3, TS-4]
+  FR3:
+    title: 対象タスクの条件
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0001]
+    tests: [TS-3, TS-18, TS-19]
+  FR4:
+    title: 判定順序と結果を変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0001]
+    tests: [TS-1, TS-2, TS-5, TS-6, TS-7, TS-8, TS-9, TS-10, TS-11, TS-12, TS-13]
+  FR5:
+    title: スクリプトが自分で集める証拠
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0001]
+    tests: [TS-12, TS-14, TS-15, TS-18]
+  FR6:
+    title: TaskStop の後の再実行
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0001]
+    tests: [TS-12, TS-14, TS-15, TS-19, TS-20]
+  FR7:
+    title: append の実行者と報告
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0001]
+    tests: [TS-10, TS-12, TS-16, TS-17]
+  FR8:
+    title: implement-phase.md の短縮
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0002]
+    tests: [TS-24]
+  FR9:
+    title: 既存 CLI の維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0001]
+    tests: [TS-23]
+  FR10:
+    title: 参照側の文書・テストの追従
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0002]
+    tests: [TS-24]
+  FR11:
+    title: テスト先行
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0001]
+    tests: [TS-1, TS-2, TS-3, TS-5, TS-6, TS-7, TS-8, TS-9, TS-10, TS-11, TS-12, TS-13, TS-14, TS-15, TS-16, TS-17, TS-20]
+  FR12:
+    title: 同一セッション拡張判定に入る条件
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0001]
+    tests: [TS-11]
+  NFR1:
+    title: Python 標準ライブラリだけを import する
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0001]
+    tests: [TS-23]
+  NFR2:
+    title: --plan の stdout は 1 つの JSON 文書、終了コードの使い分け
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0001]
+    tests: [TS-4, TS-21]
+  NFR3:
+    title: 疑わしい段は residual にする
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0001]
+    tests: [TS-13, TS-14, TS-15]
+  NFR4:
+    title: helper 呼び出し以外で journal を書き換えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0001]
+    tests: [TS-17, TS-21, TS-22]
+  NFR5:
+    title: 読み込み時にバイトコードを書かない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: [task0001]
+    tests: [TS-23]
+  NFR6:
+    title: SPEC・計画・受け入れ条件に version の変更を書かない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

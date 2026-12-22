@@ -1,0 +1,56 @@
+schema_version: 2
+feature: review-accountability-run-id-match
+tier: reduced
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.06
+    confidence: 0.94
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.94
+      '2': 0.06
+      '3': 0.0
+  observed_at: '2026-12-10T23:58:02+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.04
+    confidence: 0.95
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.01
+      '1': 0.95
+      '2': 0.04
+      '3': 0.0
+  observed_at: '2026-12-10T23:59:33+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/references/review-phase.md
+  - tests/test_review_phase_llm_led.py
+  changed_lines_approx: 25
+  new_functions_needed: false
+  new_files_needed: false
+  new_dependencies_needed: false
+  covering_tests_exist: true
+  spillover_modules: []
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 2
+  body_change_kind: wording_or_rule_addition
+  change_containment: single_module
+  caller_and_dependency_count: 3
+  changes_external_contract: false
+  changes_behavior: true
+  evidence: 現行のR3bは同じファイルの5行以内なら、却下記録のrun_idや理由を照合せず処理済みとする。40行目のsecurityのhighは43行目の別実行のmedium却下で復元されない。em-workflow/references/review-phase.md:626,666。R5はmediumの却下も保存し、元の重大度はrun_id付きの報告にある。同ファイル:556,1169,1226。既存テストは現行の照合文を検査し、近接する別の却下による復元漏れは検査していない。tests/test_review_phase_llm_led.py:735。呼び出し元はreviewとdevelopで、評価結果の定義は評価契約にある。em-workflow/skills/review/SKILL.md:21、em-workflow/skills/develop/SKILL.md:872、em-workflow/references/review-evaluation-contract.md:98
+decided_at: '2026-12-10T23:59:33+09:00'

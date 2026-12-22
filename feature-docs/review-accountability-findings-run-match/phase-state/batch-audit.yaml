@@ -1,0 +1,78 @@
+schema_version: 1
+feature: review-accountability-findings-run-match
+records:
+- question_id: create-spec.requirement-clarification.findings-side-match
+  packet_id: null
+  answered_at: '2026-12-11T09:03:45+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - e
+  freeform: null
+  normalized_answer: An entry of the evaluation's findings accounts for a critical/high site a run reported only
+    when the entry is same_site with the site, the entry's sources name the run that reported the site, and the
+    entry's severity is critical or high. When that run reported more than one critical/high site (distinct file
+    and line pairs) that is same_site with the entry, the entry accounts only for the site whose file and line equal
+    the entry's own. The same_site formula itself does not change.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch);
+    codex_consulted: true; opus_escalation: false; options: (a) same_site + sources name the reporting run + severity
+    critical/high, (b) (a) with exact file and line instead of same_site, (c) (a) + one entry accounts for at most
+    one site of each run, (d) same_site + run only, no severity condition, (e) (a) + exact file and line when the
+    run reported more than one such site; choice: e; not chosen: a, b, c, d. Key points: turn 1 Codex preferred
+    (a) and named its limit (two highs of one run at lines 40 and 43 with only line 43 kept still hide line 40);
+    the orchestrator raised (e) because the task''s expected behavior covers that case and the predecessor feature
+    closed the same variant on the dismissed_sites side; turn 2 Codex agreed on (e). (b) lifts legitimate cross-run
+    merges whose lines differ by a few; (c) needs a tie-break; (d) hides a high lowered to medium without a record.
+    Known limits: two findings of one run at the same file and line are not told apart; a merged entry placed on
+    neither reported line, without duplicate records, lifts both; when the run has only one critical/high site nearby,
+    an unrelated critical/high entry that names the run still accounts for it.'
+- question_id: create-spec.requirement-clarification.compared-run-ids
+  packet_id: null
+  answered_at: '2026-12-11T09:03:45+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: The floor compares the run ids the evaluator wrote in the entry's sources, counting only ids
+    the orchestrator assigned this round, before step 6 rebuilds sources into source identities. Severity is the
+    entry's own value before the dedupe merge.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch);
+    codex_consulted: true; opus_escalation: false; options: (a) evaluator-supplied run ids before the rebuild, (b)
+    the rebuilt source identities; choice: a; not chosen: b. Key points: in a split pass several shards of one perspective
+    share one source identity (for example codex:security), so (b) lets one shard''s entry hide another shard''s
+    omitted high.'
+- question_id: create-spec.requirement-clarification.dropped-entries
+  packet_id: null
+  answered_at: '2026-12-11T09:03:45+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: Only an entry of findings that passed the per-finding gates of steps 1 to 3 accounts for a
+    site.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch);
+    codex_consulted: true; opus_escalation: false; options: (a) state it, (b) leave the text silent; choice: a;
+    not chosen: b. Key points: an entry dropped for a bad file, a bad severity or a category mismatch is not in
+    the result, so counting it as accounting for the site loses the site from the result; Codex judged it inside
+    the scope of the defect. The same gate already applies to the dismissed_sites side (Phase R5).'
+- question_id: create-spec.requirement-clarification.evaluator-side-text
+  packet_id: null
+  answered_at: '2026-12-11T09:03:45+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: 'review-evaluation-contract.md''s Output Object section and review-evaluator.md Step 2 state
+    the matching recording rule: a critical/high site counts as carried into findings only under the floor''s findings-side
+    condition; a site kept at a lower severity is also recorded in dismissed_sites with reason demoted, and a site
+    merged into an entry that does not account for it is also recorded with reason duplicate of another finding,
+    each with the reporting run''s run_id, file and line. The reason list does not change. em-review/ does not change.'
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch);
+    codex_consulted: true; opus_escalation: false; options: (a) change the evaluator-side text too, (b) change review-phase.md
+    only; choice: a; not chosen: b. Key points: without the text, a legitimate demotion to medium is lifted again
+    as the original high. Codex named three sentences to revise: the dismissed_sites root definition and the unverifiable
+    outcome in review-evaluation-contract.md, and the carry-or-dismiss sentence in review-evaluator.md Step 2. em-review/
+    has no evaluator and no accountability floor.'

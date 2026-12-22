@@ -1,0 +1,779 @@
+round: 1
+executed_at: '2026-12-16T23:29:33+09:00'
+scope:
+  review_mode: diff
+  base_commit: 817f2512fdd963bd77b39bd24c6e93cd24f4fc20
+  head_commit: b2aec34b2e7674bca3e802dbcae6387506984663
+  changed_files:
+  - em-workflow/scripts/bounded_yaml.py
+  - em-workflow/scripts/collect-retrospect.py
+  - em-workflow/scripts/tier.py
+  - em-workflow/scripts/verify-record.py
+  - test-docs/yaml-load-expansion-limits/task0001.tests.yaml
+  - tests/test_bounded_yaml.py
+  - tests/test_collect_retrospect.py
+  - tests/test_tier_decide_record.py
+  - tests/test_tier_upgrade.py
+  - tests/test_verify_record.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance#loop1.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance#loop1.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop1.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop1.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#loop2.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance#loop2.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance#loop2.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture#loop2.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#loop2.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop2.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop2.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop2.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security#loop3.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#loop3.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance#loop3.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance#loop3.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture#loop3.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#loop3.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop3.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop3.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop3.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 2f28196965a14865
+  severity: high
+  category: security
+  file: em-workflow/scripts/bounded_yaml.py
+  line: 86
+  title: '%TAG で定義した接頭辞がノードごとに展開され、ノード数の上限内でメモリを使い切れる'
+  description: PyYAML のパーサーは、`%TAG` で定義したハンドルを使うノードごとに「接頭辞 + 接尾辞」を連結した新しい文字列を作り、各ノードの tag に持たせる。_CheckedLoader.compose_node
+    が見るのはノード数・深さ・マージタグだけで、展開後のタグの文字量はどこでも数えていない。保持する文字量は接頭辞長 × 使用回数になる。たとえば約 4 MiB の接頭辞を 10 万回使うと、入力は
+    8 MiB 未満のままで数百 GB 規模の割り当てが起きる。未知のタグとして構築段階で拒否されるのは composition がすべて終わった後なので、それより前にメモリを使い切る。tier.py（upgrade
+    / upgrade-complete / record）、collect-retrospect.py、verify-record.py（compose_limited / load_limited）の全経路が共通モジュールを通るため、すべてが該当する。SPEC
+    の Objectives（feature-docs の YAML を書き換えられる者に、メモリを使い切らせない）に反する。
+  suggestion: '既定のハンドル（`!` / `!!`）以外を定義する `%TAG` 宣言を拒否する。または compose_node で peek したイベントの tag の長さを累計し、上限（例:
+    MAX_BYTES）を超えた時点で BoundedYamlError にする（超過分は最大でもタグ 1 つ分で済む）。長い接頭辞の `%TAG` を多数回使う入力が拒否されることを、NFR4 の時間・アドレス空間上限付きの子プロセスで確かめるテストを足す。'
+  reproduction: 同じ独自タグを複数の値に付けた小さな workflow.yaml を例に、tier.py の upgrade から `_load_limited()`、`compose_node()`
+    までをたどる。入力には一度だけ書かれた接頭辞が各 `ScalarNode.tag` に個別に格納され、保持する文字量が接頭辞長と使用回数の積になることを確認できる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 85
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 22b2979725f2fd90
+  severity: high
+  category: security
+  file: em-workflow/scripts/verify-record.py
+  line: 579
+  title: batch 失敗時、verify_rework の共有文字列が参照ごとに全文出力され、サイズ検査より前にメモリを使い切る
+  description: '`--mode batch --result fail` では、record() が `dict(state.section)` で verify_rework の全メンバーを引き継ぐ。rounds
+    / failed_id_counts 以外の追加メンバーも型を検査されずに残る。plan_edits() はそれを emit()（yaml.safe_dump）に渡す。batch が flow 形式などのときは
+    `emit("batch", whole)` で batch 全体を渡す。SafeRepresenter は文字列に別名を付けないので、別名で共有された長い文字列は参照のたびに全文が出力テキストに書かれる。別名参照の拒否が数えるのは
+    dict / list だけで、文字列の共有は止めない。8 MiB の上限内で、約 7 MiB の文字列を 10 万回参照する追加メンバーを置くと、出力は数百 GB 規模になる。そのため 579
+    行目の check_edited_text による上限検査に届く前にメモリを使い切る。collect-retrospect.py は dump の前に check_expanded_size で参照ごとの文字量を数えているが、verify-record.py
+    には同じ検査がない。'
+  suggestion: emit に渡す前に、再出力する値（section または whole）の文字列のバイト数を参照ごとに足し合わせ、MAX_BYTES を超えたら edit-failed にする（collect-retrospect.py
+    の check_expanded_size と同じ形）。または verify_rework の未知メンバーを workflow-invalid として拒否する。NFR4 の子プロセス上限付きテストで確かめる。
+  reproduction: workflow.yaml の `batch.verify_rework` に、同じ文字列を複数回参照する追加メンバーがある場合をたどる。バッチ失敗時には `record()`
+    がそのメンバーを保持し、`plan_edits()` が `emit()` で文字列を参照回数分だけ出力する。`check_edited_text()` が呼ばれるのは、編集後の全文を組み立てた後になる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 85
+  resolution: fixed
+  resolution_reason: auto-applied loop 1; the bytes path that remained was re-reported as b7b297b3a5239408
+    and fixed in loop 2
+- stable_id: d2fd7b3c71bcddef
+  severity: medium
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 1308
+  title: 判定記録の上限を検査する前に、記録全体を YAML に変換している
+  description: command_record は `_dump_yaml(record)` で記録全体を YAML に変換し、その後で `_checked_record` が上限（RECORD_MAX_NODES
+    など）を検査する。_validate_decided は辞書でさえあれば pre_survey_estimate を受け入れる。そのため要素の多い決定は、変換を終えてから decision-invalid
+    になる。読むことで再現を確かめた。ただし判定 JSON の読み込みは A6 で本機能の対象外になっている。消費するメモリも入力 JSON の大きさに比例するだけで増幅はなく、決定はオーケストレーター自身が作る。このため
+    high から medium に下げた。同じ順序が原因で、決定の入れ子がおよそ 330 段を超えると `_dump_yaml` の再帰が RecursionError になり、decision-invalid
+    ではなく internal-error が返る（spec#1 の報告。これ単独では通常の利用で起きない）。
+  suggestion: '`_dump_yaml(record)` の前に `_check_record_limits(record, ERR_DECISION_INVALID)` をかける。この走査は再帰しないので、深い入れ子も
+    decision-invalid で止まる。変換後のテキストを `_checked_record` で読み戻す検査は残す。'
+  reproduction: 既存の tier.yaml がない状態で、`pre_survey_estimate` に多数の短い要素を含む判定 JSON が `tier.py record` に渡る経路を確認する。`_validate_decided()`
+    はこの辞書を受理し、`_dump_yaml()` が全要素を処理した後に初めてノード超過が `decision-invalid` になる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: not an auto-fix candidate (severity medium); left for the human evaluator
+- stable_id: bbe12fc0ab050e00
+  severity: medium
+  category: security
+  file: em-workflow/scripts/bounded_yaml.py
+  line: 204
+  title: ハッシュ値が衝突する整数キーで、辞書の構築時間がキー数の二乗で増える
+  description: load_limited は、検査を通った文書を construct_document で Python の辞書に組み立てる。Python の整数のハッシュ値は 2^61-1
+    を法とする剰余なので、k×(2^61-1)+c の形の整数キーはすべて同じハッシュ値になる。上限内（ノード 100,000、入力は 1 MB 台）の 1 つのマッピングに、こうしたキーを数万個置ける。すると挿入のたびに先行するキーを順にたどることになり、比較回数はキー数の二乗（10^9
+    回前後）に達し、数十秒規模の CPU を使う。構築は各スクリプトのフィールド検証より先に走るので、スクリプトが使わない追加フィールドに置いても起きる。SPEC の Objectives（CPU を使い切らせない）と
+    TS-1 の時間上限の趣旨に反する。
+  suggestion: 構築前の _walk で、1 つのマッピングの中で数値として解決されるキーの数、または同じハッシュ値を持つ数値キーの数を制限し、超えたら BoundedYamlError にする。NFR4
+    の子プロセス上限付きテストで確かめる。
+  reproduction: workflow.yaml の追加フィールドにある整数キーのマッピングを、`read_workflow()` から `load_limited()`、`construct_document()`
+    までたどる。同じハッシュ値を持つ異なるキーでは、挿入のたびに先行キーとの比較が増える。現在のノード検査はこの比較回数を数えない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: not an auto-fix candidate (severity medium); left for the human evaluator
+- stable_id: db9843586a6245ab
+  severity: medium
+  category: architecture
+  file: em-workflow/scripts/bounded_yaml.py
+  line: 187
+  title: ローダーの初期化で送出される ReaderError が BoundedYamlError に変換されない
+  description: compose_limited と load_limited は、例外を変換する _compose の外で `_CheckedLoader(_text_of(data))`
+    を生成している。PyYAML の Reader は文字列を受け取ると初期化時に check_printable を走らせるので、制御文字（NUL など）を含む入力では yaml.reader.ReaderError
+    がそのまま送出される。その文言には入力の文字と位置が入っている。これはモジュールの docstring の約束（「a character the reader rejects」も固定文の BoundedYamlError
+    に変換する）と、IMPLEMENTATION.md の Shared Components の契約に反する。いまの 3 スクリプトは (Exception, SystemExit) を捕捉して各経路の失敗コードにしているため、CLI
+    の出力には影響しない。architecture#1 と comprehensive#1 がそれぞれ実行して再現している。
+  suggestion: ローダーの生成も例外変換の内側に入れる（たとえば生成を共通関数にまとめ、except 節の外で固定文の BoundedYamlError を送出し、元の例外は残さない）。compose_limited
+    と load_limited の両方に、制御文字を含む入力の回帰テストを足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: not an auto-fix candidate (severity medium); left for the human evaluator
+- stable_id: 00411b51fc3c055e
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/verify-record.py
+  line: 559
+  title: same が共有された長い文字列を参照ごとに全文比較し、FR12 の比較時間に収まらない
+  description: check_edited_text は、new_text を読み戻した reloaded と、元の文書を deepcopy した expected を same で比べる。行単位の編集では元の別名・アンカーの行がそのまま残る。そのため
+    reloaded と expected は共有された文字列をそれぞれ別のオブジェクトとして持ち、same は参照のたびに == で全文を比較する。8 MiB 未満の入力で数 MiB の文字列を 10
+    万回近く参照すると、比較量は参照回数 × 文字列長（数百 GB 規模）になる。FR12（比較時間は FR4 の上限内のノード数に比例する）と AC-6 に反する。
+  suggestion: 1 回の same 呼び出しの中で、比較済みの (id(left), id(right)) の組を記録し、同じ組を再比較しない。文字列も記録の対象に含める。共有した長い文字列を含む
+    workflow.yaml の update が時間上限内に終わることを、NFR4 の子プロセスで確かめるテストを足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: not an auto-fix candidate (severity medium); left for the human evaluator
+- stable_id: 4c93909d0d6ccac3
+  severity: medium
+  category: spec
+  file: tests/test_bounded_yaml.py
+  line: 670
+  title: 再帰する別名とマージ連鎖の構築テストを、資源上限のない親プロセスで実行している
+  description: TestNoConstructionOnRefusal.test_no_document_that_violates_a_check_is_constructed は、RECURSIVE
+    と MERGE_KEYS（merge_chain(8) を含む）をテスト本体のプロセスで直接 load_limited に渡している。NFR4 は、敵対的な入力のテストを時間とアドレス空間の上限付きの子プロセスで実行するよう求めている。このテストファイル自身の
+    docstring も「Every adversarial input ... runs in a child process」と書いている。拒否処理が退行したとき、このテストが使う時間やメモリは打ち切れない。spec#1
+    と comprehensive#1 が同じ点を報告している。
+  suggestion: 構築回数の計測を既存の子プロセス用プローブ（PROBE / run_child）に組み込み、RECURSIVE と MERGE_KEYS が拒否されて構築回数が 0 になることを、BOUNDED_SECONDS
+    / BOUNDED_MEMORY の上限下で確かめる。親プロセスには良性の入力と上限ちょうどの入力だけを残す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 95
+  resolution: unresolved
+  resolution_reason: not an auto-fix candidate (severity medium); left for the human evaluator
+- stable_id: b7b297b3a5239408
+  severity: high
+  category: security
+  file: em-workflow/scripts/verify-record.py
+  line: 419
+  title: バイナリ値の別名参照で、検証記録の更新時にメモリを使い切る
+  description: check_expanded_size が str だけを数え、bytes は参照ごとに Base64 で再出力される。
+  suggestion: bytes を Base64 化した長さで参照ごとに計上する。
+  reproduction: 'in-memory: !!binary の共有参照で独立した bytes が生成されることを確認'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: be74d65e0b50be63
+  severity: high
+  category: security
+  file: em-workflow/scripts/bounded_yaml.py
+  line: 205
+  title: 共有スカラーから構築するバイナリ値の合計サイズが制限されない
+  description: '!!binary {=: *x} のマッピングが共有スカラーを参照ごとに独立した bytes に変換する。'
+  suggestion: スカラー専用タグの付いたコレクションを構築前に拒否する。
+  reproduction: 'in-memory: yaml.safe_load で 2 つの独立した bytes が生成された'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: da28e72522635af3
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/verify-record.py
+  line: 412
+  title: 共有コンテナの重複計上で上限内の更新を拒否する
+  description: check_expanded_size は共有コンテナの中身を参照ごとに加算するが、safe_dump は共有コンテナを別名で出力するため、上限内の更新が edit-failed
+    になる（NFR5）。loop 1 の修正で生じ、architecture・spec の再レビューも同じ箇所を報告した。
+  suggestion: 別名で出力されるコンテナは一度だけ数える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: not an auto-fix candidate (severity medium); left for the human evaluator
+- stable_id: c40712d0dc9b3554
+  severity: medium
+  category: performance
+  file: tests/test_collect_retrospect.py
+  line: 1402
+  title: 同じノード上限の検証を複数のテストで繰り返している
+  description: 10 万ノードの文書を 3 テストで計 24 回解析し、約 20 秒かかる。
+  suggestion: 境界値の検証は共通ローダーのテストに集約し、各コマンドは上限を下げた構成で確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: not an auto-fix candidate (severity medium); left for the human evaluator
+- stable_id: a141f18b49781547
+  severity: high
+  category: comprehensive
+  file: em-workflow/scripts/tier.py
+  line: 1312
+  title: 保存前検査が読み戻した記録の内容変化を見逃す
+  description: _checked_record の戻り値を捨てるため、U+0085 を含む文字列が読み戻しで変化しても書き込む。
+  suggestion: 読み戻した記録と保存前の記録を比較し、違えば decision-invalid にする。
+  reproduction: 'in-memory: ''あ\x85い'' が読み戻しで ''あ い'' になった'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: e346dfea86e34fd7
+  severity: high
+  category: security
+  file: em-workflow/scripts/verify-record.py
+  line: 443
+  title: 整数の別名参照を出力サイズに計上していない
+  description: check_expanded_size が整数を数えず、共有整数は参照ごとに十進表記で出力される。
+  suggestion: 数値の表記長を参照ごとに計上する。
+  reproduction: 'in-memory: 4000 桁の整数を 50 回参照すると出力が約 200 KB になった'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: ca99b37aa79c4223
+  severity: high
+  category: security
+  file: em-workflow/scripts/verify-record.py
+  line: 449
+  title: 入力由来の字下げによって、サイズ検査後の編集結果が膨張する
+  description: indent_text が入力由来の列数ぶんの空白を各行に付け、積に上限がない。
+  suggestion: 字下げ後のサイズを結合前に計算して上限を適用する。
+  reproduction: 'static: indent_text の列数は key_node.start_mark.column 由来'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: 61ef805cebc6a1d8
+  severity: high
+  category: security
+  file: em-workflow/scripts/bounded_yaml.py
+  line: 219
+  title: 長い六十進整数の変換がバッチ処理を占有する
+  description: 六十進表記の整数は 1 ノードだが、変換時間が部分数の二乗で増える。loop 1 の再レビューでは medium（bounded_yaml.py:210）として報告された。
+  suggestion: 区切りの数に上限を設ける。
+  reproduction: 'in-memory: 25000 部分 0.1 秒、50000 部分 0.36 秒、100000 部分 1.38 秒'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: f22d9f41ced3fd48
+  severity: medium
+  category: performance
+  file: tests/test_bounded_yaml.py
+  line: 341
+  title: 通常のテスト実行で実寸のYAML境界値を繰り返し解析している
+  description: 8 MiB と 10 万ノードの境界テストが同じ入力を何度も解析し、4 件で約 16 秒かかる。
+  suggestion: 実寸の境界値は代表ケースに絞り、ほかは上限を下げた構成を使う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: not an auto-fix candidate (severity medium); left for the human evaluator
+- stable_id: ad123f688920631a
+  severity: high
+  category: security
+  file: em-workflow/scripts/verify-record.py
+  line: 493
+  title: 同じブロックスカラーの末尾を参照のたびに走査し直す
+  description: last_line がブロックスカラー末尾の空行を参照ごとに走査し直すため、処理量が空行数と参照数の積になる。
+  suggestion: 1 回の編集計画内でノードごとの最終行を記憶する。
+  reproduction: 'static: last_line の while ループが同じノードの空行を参照ごとに走査する（verify-record.py 489-496）'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual at loop cap; routed to batch auto-rework
+- stable_id: 35249d7109d49fbb
+  severity: high
+  category: security
+  file: em-workflow/scripts/collect-retrospect.py
+  line: 352
+  title: 整数を繰り返し参照すると振り返り記録の出力上限を超えられる
+  description: collect-retrospect.py の check_expanded_size は str だけを数え、共有整数は dump_yaml が参照ごとに十進表記で出力する。
+  suggestion: 整数を含む各スカラーの出力サイズを参照ごとに数える。
+  reproduction: 'static: check_expanded_size（collect-retrospect.py 345-361）は str 以外を加算しない'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual at loop cap; routed to batch auto-rework
+- stable_id: d23a844d48664203
+  severity: high
+  category: security
+  file: em-workflow/scripts/verify-record.py
+  line: 451
+  title: YAML 出力時の字下げがサイズ検査より先にメモリを消費する
+  description: emit の事前検査は複数行文字列の継続行に付く字下げを数えず、safe_dump が全文を確保した後で検査する。
+  suggestion: safe_dump の出力先に累計バイト数を検査するストリームを渡す。
+  reproduction: 'in-memory: 深さ 5 の 2000 バイトの複数行文字列が 15051 バイトで出力された'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: residual at loop cap; routed to batch auto-rework
+- stable_id: 88bc0a6562cf8f4c
+  severity: medium
+  category: security
+  file: em-workflow/scripts/verify-record.py
+  line: 612
+  title: 編集後の照合で共有文字列の内容を参照回数分比較する
+  description: same が比較済みの組を記録せず、共有文字列を参照ごとに全文比較する（spec の FR12 指摘と同じ箇所）。
+  suggestion: 比較済みのオブジェクトの組を記憶する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: not an auto-fix candidate (severity medium); left for the human evaluator
+- stable_id: ce75376a5fa9901c
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/verify-record.py
+  line: 461
+  title: 改行の二重計上で上限内の編集結果を拒否する
+  description: indent_text のサイズ見積もりが改行を二重に数え、上限ちょうどの編集を拒否する。loop 3 の修正で生じた。
+  suggestion: 各行・字下げ・改行を一度だけ計上する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: not an auto-fix candidate (severity medium); left for the human evaluator
+- stable_id: 1fc95c246b644b62
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/bounded_yaml.py
+  line: 61
+  title: バッファ付きのファイル読み込みが上限より先まで読む
+  description: バッファ付きファイルが下位ストリームから上限を超えて先読みする（FR2）。evaluator は loop 0 でこの指摘を誤検知と判定した。
+  suggestion: バッファなしのストリームで読む。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: not an auto-fix candidate (severity medium); left for the human evaluator
+evaluation:
+  round_summary: 'ラウンド 1（diff、cross_validation=true）。5 観点とも agy の primary（#0）は rate_limited でスキップされ、codex
+    の run（#1）は完了した。reviewer 出力に指示の注入の試みは無かった。cross_validation が true なので、critical / high の主張はすべてコードを読んでたどった。security
+    の再現の確認結果: bounded_yaml.py:86（%TAG の展開）は reproduced（プロジェクト側の経路と、PyYAML のパーサーがノードごとに接頭辞を連結する動作）、verify-record.py:579
+    は reproduced、tier.py:1308 は reproduced だが medium に下げて運んだ（demoted を記録）、bounded_yaml.py:204 は reproduced。除外したもの:
+    spec#1 tier.py:1308（決定が約 330 段以上の入れ子だと internal-error になる。事実だが通常の利用で起きない。security#1 の同じ箇所の修正で一緒に直る）と
+    spec#1 tier.py:856（シンボリックリンクにした workflow.yaml の扱いが upgrade と upgrade-complete で違う。変更前からの動きで、通常の利用で起きない）は
+    no realistic occurrence として記録した。spec#1 bounded_yaml.py:54（FR2 の先読み）は false positive。read_limited がストリームから取るのは最大
+    MAX+1 バイトで、テストも tell()==MAX+1 を固定している。バッファ層が最大 1 バッファ分を先読みしても、失敗につながる経路は無い。performance#1 tests/test_collect_retrospect.py:1413（境界テストの実行時間）も
+    false positive。TS-3 は境界を各スクリプトの経路を通して実寸で確かめるよう求めており、重複とした部分は要求された範囲にあたる。comprehensive#1 の bounded_yaml.py:187
+    は architecture#1 の、tests/test_bounded_yaml.py:670 は spec#1 の指摘と重複するので統合した。観点ごとの確認状況: security — corroborated。performance
+    — findings（performance#1 が報告したのはテストの実行時間だけだった。本体には %TAG の展開、verify_rework の再出力、same の文字列比較、ハッシュ衝突する整数キーという
+    CPU とメモリの問題があり、security#1 / spec#1 の項目として運んだので、evaluator 独自の項目は足していない）。architecture — corroborated。spec
+    — findings（%TAG の展開と verify_rework の再出力は SPEC の Objectives に反する。security#1 の項目として運んだ）。comprehensive
+    — findings（報告された 2 件は裏付けが取れた。報告されなかった security 側の問題は security#1 の項目として運んだ）。読んだのは予算 10 ファイルのうち 7 つ:
+    bounded_yaml.py、SPEC.md、tier.py、verify-record.py、collect-retrospect.py、tests/test_bounded_yaml.py、tests/test_collect_retrospect.py。読んでいないのは
+    tests/test_tier_decide_record.py、tests/test_tier_upgrade.py、tests/test_verify_record.py、test-docs/yaml-load-expansion-limits/task0001.tests.yaml
+    の 4 つ。'
+  recommended_action: auto_fix
+  action_rationale: high 2 件は、本機能の目的（feature-docs の YAML からメモリや CPU を使い切らせない）をすり抜ける実際の穴になっている。ただし修正先は
+    bounded_yaml.py（%TAG の拒否か、タグの文字量の累計上限）と verify-record.py（emit 前に参照ごとの文字量を検査）に絞れる。medium 5 件も、それぞれ
+    1 か所の修正とテストの追加で済み、設計のやり直しは要らない。
+dismissed_sites:
+- file: em-workflow/scripts/tier.py
+  line: 1308
+  run_id: security#1
+  reason: demoted
+- file: em-workflow/scripts/tier.py
+  line: 1308
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/tier.py
+  line: 856
+  run_id: spec#1
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 3
+  applied_total: 8
+  termination: loop-cap
+residual_critical_high: 3
+rework_required: true
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-yaml-load-expansion-limits-20261216T142839Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

@@ -1,0 +1,72 @@
+schema_version: 2
+feature: batch-nonterminal-turn-result
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.99
+    confidence: 0.96
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.02
+      '2': 0.96
+      '3': 0.02
+  observed_at: '2026-12-03T00:59:05+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 2.01
+    confidence: 0.97
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.97
+      '3': 0.02
+  observed_at: '2026-12-03T01:00:57+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/references/batch-mode.md
+  - em-workflow/references/batch-terminal-line.md
+  - em-workflow/references/implement-phase.md
+  - em-workflow/skills/develop/SKILL.md
+  - tests/test_batch_quiet_output_discipline.py
+  - tests/test_batch_quiet_output_phase_wiring.py
+  - tests/test_batch_quiet_output_skill_wiring.py
+  - tests/test_batch_stop_contract.py
+  - tests/test_batch_stop_contract_skill_wiring.py
+  - tests/test_structured_result_conformance.py
+  changed_lines_approx: 70
+  new_functions_needed: 0
+  new_files_needed: 0
+  new_dependencies_needed: 0
+  covering_tests_exist: false
+  spillover_modules:
+  - claude-batch
+  - loop-develop
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 3
+  body_change_kind: wording_or_rule_addition
+  change_containment: multiple_modules
+  caller_and_dependency_count: 4
+  changes_external_contract: true
+  changes_behavior: true
+  evidence: 現行の終端契約は8キーと3状態（completed、stopped、phase_done）を定める。launch・wake・停止条件5は進捗行だけを出す。進捗行はYAMLで1キーとして読め、branchを欠く。FR19もこの形式を対象外としており、既存テストは文書と終端結果例を検査するが、非終端ターンでの実行打ち切りは検査していない。変更候補と行数は出力側の規則を改める場合のローカル概算で、追加テストは3種のターンを各1件とした。関係先4件はdevelop、implement、claude-batch、loop-develop。指定先にloop-developはなく、外部実装と実行時の再現は未確認。
+decided_at: '2026-12-03T01:01:11+09:00'

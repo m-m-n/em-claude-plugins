@@ -1,0 +1,56 @@
+task_id: task0001
+baseline_failures: []          # 4a, before any file was touched: python3 test/run-tests.py -> every unit passed (units of 108, 107, 107 and 107 files)
+final_failures: []             # re-executed after the implementation and after this record: python3 test/run-tests.py -> every unit passed (6431, 5663, 5994 and 6194 tests); no __pycache__ or .pyc under em-workflow/ or em-review/ afterwards
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_plugin_bytecode_leak.TestLoadFunctionsKeepTheFlag.test_ac1_the_flag_is_true_while_the_sibling_body_runs
+      - tests.test_plugin_bytecode_leak.TestLoadFunctionsKeepTheFlag.test_ac1_the_flag_holds_the_starting_value_after_a_normal_return
+      - tests.test_plugin_bytecode_leak.TestLoadFunctionsKeepTheFlag.test_ac1_a_raising_sibling_reaches_the_caller_with_the_flag_true_in_its_body
+      - tests.test_plugin_bytecode_leak.TestLoadFunctionsKeepTheFlag.test_ac1_the_flag_holds_the_starting_value_after_an_exception
+      - tests.test_plugin_bytecode_leak.TestLoadFunctionsKeepTheFlag.test_ac1_the_module_returned_is_the_sibling_next_to_the_script
+    red_confirmed: true
+    red_reason: "Against the unchanged loaders, test_ac1_the_flag_is_true_while_the_sibling_body_runs failed for all three load functions with the starting value False (AssertionError: False is not True: the probe body recorded the flag as False), and test_ac1_a_raising_sibling_reaches_the_caller_with_the_flag_true_in_its_body failed for the same three (the raised text was 'probe body raised; flag=False', not 'flag=True'). The restore tests passed before the change, because the unchanged loaders never touched the flag; they were observed to discriminate by temporary copies of the two scripts with a mutated loader (the restore line removed: the normal-return and exception restore tests failed for all three functions; the restore on a normal return only, without try/finally: the exception restore test failed for all three functions). The scripts in the worktree were not mutated."
+  AC-2:
+    tests:
+      - tests.test_plugin_bytecode_leak.TestTargetsWriteNoPluginBytecode.test_ac2_each_target_module_exits_zero_and_leaves_no_plugin_bytecode
+    red_confirmed: true
+    red_reason: "Against the base contents of the nine modules and the two scripts, all nine subtests failed with AssertionError: <module>: bytecode was written for sources under em-workflow/ or em-review/ (for example test_agy_wrapper.py: the .pyc of run_agy_exec.py under both em-workflow/scripts and em-review/scripts; the other modules: validate-worker-output, self-write-digest, check-plugin-invariants, feature-docs-entry and report-name-entry). Every child exited 0, so the failures came from the leak detector alone."
+  AC-3:
+    tests:
+      - tests.test_plugin_bytecode_leak.TestTargetsWriteNoPluginBytecode.test_ac3_each_entry_script_exits_zero_and_leaves_no_plugin_bytecode
+    red_confirmed: true
+    red_reason: "Against the base contents of the two scripts, both subtests failed with AssertionError: <script>: bytecode was written for sources under em-workflow/ or em-review/: the feature-docs-entry.py child wrote the .pyc of report-name-entry.py and validate-worker-output.py under em-workflow/scripts, and the report-name-entry.py child wrote the .pyc of validate-worker-output.py. Both children exited 0."
+  AC-4:
+    tests:
+      - tests.test_plugin_bytecode_leak.TestTargetTable.test_ac4_the_table_holds_exactly_the_nine_modules
+      - tests.test_plugin_bytecode_leak.TestTargetTable.test_ac4_the_table_holds_exactly_the_two_scripts
+      - tests.test_plugin_bytecode_leak.TestTargetTable.test_ac4_every_target_exists
+      - tests.test_plugin_bytecode_leak.TestTargetTable.test_ac4_this_module_is_not_a_target
+      - tests.test_plugin_bytecode_leak.TestDetectionIsNotVacuous.test_ac4_a_pyc_under_each_plugin_directory_is_reported_and_one_outside_is_not
+      - tests.test_plugin_bytecode_leak.TestDetectionIsNotVacuous.test_ac4_the_judgement_names_the_target_and_lists_the_reported_files
+      - tests.test_plugin_bytecode_leak.TestDetectionIsNotVacuous.test_ac4_a_child_that_exits_non_zero_is_judged_a_failure
+      - tests.test_plugin_bytecode_leak.TestDetectionIsNotVacuous.test_ac4_a_child_that_exits_zero_without_bytecode_passes
+      - tests.test_plugin_bytecode_leak.TestDetectionIsNotVacuous.test_the_root_is_matched_as_found_and_as_resolved
+    red_confirmed: true
+    red_reason: "The table tests describe data written together with the test module and passed on their first run. The non-vacuity tests were observed to fail with their component stubbed in-process, the module file unchanged: with find_plugin_bytecode returning [], the reported-for-each-plugin-directory test, the judgement test and both subtests of the as-found and as-resolved test failed; with the judgement ignoring the child's exit status, test_ac4_a_child_that_exits_non_zero_is_judged_a_failure failed; with the detector matching only the root as found, the as-resolved subtest failed."
+  AC-5:
+    tests:
+      - tests.test_plugin_bytecode_leak.TestTargetsWriteNoPluginBytecode.test_ac2_each_target_module_exits_zero_and_leaves_no_plugin_bytecode
+      - tests.test_plugin_bytecode_leak.TestTargetsWriteNoPluginBytecode.test_ac3_each_entry_script_exits_zero_and_leaves_no_plugin_bytecode
+    red_confirmed: true
+    red_reason: "Run in this worktree before any change to the two scripts or the nine modules (their base contents plus the new module), the new module ended FAILED with 17 failures: the nine subtests of test_ac2 and the two of test_ac3 among them. The output names the .pyc files of validate-worker-output (7 lines) and report-name-entry (2 lines), for example validate-worker-output.cpython-314.pyc and report-name-entry.cpython-314.pyc under em-workflow/scripts in the cache-prefix directory. After the change the module passed."
+  AC-6:
+    tests:
+      - tests.test_feature_docs_entry.TestSharedPrecondition.test_the_blocking_conditions_come_from_the_validator_function
+      - tests.test_feature_docs_entry.TestSharedPrecondition.test_the_failed_task_selection_is_the_one_of_report_name_entry
+      - tests.test_feature_docs_entry.TestMalformedInput.test_ac4_a_missing_argument_exits_2
+      - tests.test_report_name_entry.TestEntryDocstring.test_the_docstring_states_fr4_and_the_two_steps
+      - tests.test_report_name_entry.TestEntryWidened.test_the_exit_codes_are_unchanged
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests/test_feature_docs_entry.py and tests/test_report_name_entry.py (found by a search of tests/ for the repository-relative path and the file name of both scripts) detect a renamed load function, a lost report-name-entry.py reference, a changed docstring phrase and a changed exit code of the two scripts; no red state occurred for this change. Both modules, run whole, passed before and after the change."
+  AC-7:
+    tests:
+      - tests.test_plugin_bytecode_leak.TestModuleImportsStdlibOnly.test_only_stdlib_imports
+    red_confirmed: false
+    red_reason: "The import check belongs to the new module and passed on its first run, because the module imports only the standard library; it was observed to discriminate by pointing it at a temporary source with a non-standard-library import, which made it fail. The remaining part of the criterion is the full run of python3 test/run-tests.py compared with the baseline, which passed before the change, so no red state occurred; the imports the diff adds to modified test modules (sys, in three of them) were checked by inspection."

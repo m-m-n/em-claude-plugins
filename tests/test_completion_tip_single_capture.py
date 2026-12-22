@@ -29,6 +29,16 @@ AC-5 / AC-6 / AC-7 are covered by the existing tests passing unmodified
 `tests/test_tip_capture_idiom_uniformity.py`), a full-suite run, and the
 task's diff scope; they are not re-asserted here.
 
+Later change (workflow-transition-script/task0003): Step I.3 no longer spells
+the four-step capture, refresh, write and commit sequence; it runs the
+`complete` op of `workflow-transition.py`, and the op is the single source of
+`completed_at_commit` -- the value it writes is the tip it captured, which is
+also the commit's third argument (rule R2), on every attempt. The matchers
+below therefore pin the op's wording: the binding of `completed_at_commit` to
+the captured tip, the absence of any command substitution of the orchestrator's
+own in Step I.3, and the re-write from the re-captured tip on an exit-4 retry.
+The verbatim pre-change samples stay as pre-change samples.
+
 This module reads only `em-workflow/references/implement-phase.md`. It does
 not import from, and is not imported by, any other test module.
 """
@@ -43,24 +53,26 @@ IMPLEMENT_PHASE_PATH = PLUGIN_ROOT / "references" / "implement-phase.md"
 STEP_I3_HEADING = "## Step I.3: Phase completion"
 FAILURE_CONTAINMENT_HEADING = "## Failure containment"
 
-# The write anchor: step 3 of Step I.3's normative sequence. Also the anchor
-# used by tests/test_exit4_tip_argument_consistency.py.
-WRITE_ANCHOR = "on the worktree just refreshed"
+# The op anchor: the sentence of Step I.3 that states what the `complete` op
+# writes.
+OP_CALL = (
+    "python3 {transition_script} --op complete --feature {feature} "
+    "--project-root {project_root}"
+)
+WRITE_ANCHOR = "The op sets the `implement` step's `status = completed`"
 COMMIT_DOCS = "commit-docs.sh"
 COMPLETED_AT_COMMIT = "completed_at_commit"
 COMPLETION_TIP = "$COMPLETION_TIP"
 
-STEP3_MARKER = "3. **write**"
-STEP4_MARKER = "4. **commit**"
-
-# Binding wording asserted in step 3 (AC-1). Each constant is read by its
-# positive test; the pre-change sample below lacks both.
-BINDING_PHRASE = "captured in step 1"
-NOT_EVALUATED_PHRASE = "is not evaluated as a separate command"
+# Binding wording asserted in Step I.3 (AC-1). Each constant is read by its
+# positive test; the pre-change samples below lack them.
+BINDING_PHRASE = "`completed_at_commit` to the tip it captured from the branch ref"
+SAME_CAPTURE_PHRASE = "are both the one captured tip (rule R2)"
+SAME_COMMIT_PHRASE = "so they denote the SAME commit"
 
 # Exit-4 retry wording asserted in Step I.3 (AC-3).
 EXIT4_RETRY_PHRASE = "exit-4 retry"
-REWRITTEN_PHRASE = "re-written"
+REWRITTEN_PHRASE = "re-writes"
 RECAPTURED_PHRASE = "re-captured"
 THIRD_ARGUMENT_PHRASE = "third argument"
 
@@ -85,6 +97,28 @@ SAMPLE_CLOSING_PARAGRAPH_PRE_CHANGE = (
 )
 
 
+# Wording this feature added and task0003 of workflow-transition-script then
+# replaced; verbatim from the base revision of implement-phase.md.
+SAMPLE_PRE_SCRIPT_STEP3 = (
+    "3. **write**, on the worktree just refreshed, the `implement` step's\n"
+    "   `status = completed` and `completed_at_commit` set above — the\n"
+    "   `completed_at_commit` value written is the value of `$COMPLETION_TIP`\n"
+    "   captured in step 1, and the command substitution in this section's\n"
+    "   opening sentence is not evaluated as a separate command; its value is\n"
+    "   the one step 1 captured\n"
+)
+
+SAMPLE_PRE_SCRIPT_CLOSING_PARAGRAPH = (
+    "`$COMPLETION_TIP` and the `completed_at_commit` value above are both\n"
+    "derived from the same step-1 capture (step 3 binds them), so they denote\n"
+    "the SAME commit. On an exit-4 retry (the Branch & Worktree Model's exit-4\n"
+    "recovery), `completed_at_commit` is re-written with the freshly\n"
+    "re-captured `$COMPLETION_TIP` — the same value passed as\n"
+    "`commit-docs.sh`'s third argument on that retry — so the two values still\n"
+    "name the same commit across retries.\n"
+)
+
+
 def _read():
     return IMPLEMENT_PHASE_PATH.read_text(encoding="utf-8")
 
@@ -103,34 +137,26 @@ def _i3_section(text):
 
 
 def _write_span(normalized):
-    """The text from the first write anchor up to the next `commit-docs.sh`
-    in an already whitespace-normalized text. Fails explicitly when either
-    end is missing -- a missing anchor never yields an empty span that a
-    matcher could pass or fail vacuously."""
+    """The text from the op's write sentence up to the end of the paragraph
+    that states the binding, in an already whitespace-normalized text. Fails
+    explicitly when the anchor is missing -- a missing anchor never yields an
+    empty span that a matcher could pass or fail vacuously."""
     start = normalized.find(WRITE_ANCHOR)
     if start == -1:
         raise AssertionError(f"write anchor {WRITE_ANCHOR!r} not found")
-    end = normalized.find(COMMIT_DOCS, start)
+    end = normalized.find(SAME_COMMIT_PHRASE, start)
     if end == -1:
         raise AssertionError(
-            f"{COMMIT_DOCS!r} not found after the write anchor"
+            f"{SAME_COMMIT_PHRASE!r} not found after the write anchor"
         )
-    return normalized[start:end]
+    return normalized[start : end + len(SAME_COMMIT_PHRASE)]
 
 
 def _ts1_matches(text):
-    """TS1 matcher: the write span contains `completed_at_commit` and
-    `$COMPLETION_TIP`."""
+    """TS1 matcher: the write span states that `completed_at_commit` is the
+    tip the op captured and that it is the commit's third argument too."""
     span = _write_span(_normalize_ws(text))
-    return COMPLETED_AT_COMMIT in span and COMPLETION_TIP in span
-
-
-def _step3_text(normalized_section):
-    """Step 3 of the normative sequence, from its marker up to step 4's
-    marker, in an already whitespace-normalized section."""
-    start = normalized_section.index(STEP3_MARKER)
-    end = normalized_section.index(STEP4_MARKER, start)
-    return normalized_section[start:end]
+    return BINDING_PHRASE in span and SAME_CAPTURE_PHRASE in span
 
 
 def _paragraphs(raw_section):
@@ -145,75 +171,68 @@ def _paragraphs(raw_section):
 
 def _is_exit4_retry_rewrite_unit(unit):
     """TS3 matcher: a unit (sentence-or-paragraph) that refers to the
-    exit-4 retry, contains `completed_at_commit` and `$COMPLETION_TIP`, and
-    states the re-write from the re-captured value passed as
-    `commit-docs.sh`'s third argument. Excludes the step 1-4 list block,
-    which carries the exit-4 cross-reference and both tokens but is not the
-    retry statement."""
+    exit-4 retry, contains `completed_at_commit`, and states the re-write from
+    the re-captured value passed as `commit-docs.sh`'s third argument."""
     return (
         WRITE_ANCHOR not in unit
         and EXIT4_RETRY_PHRASE in unit
         and COMPLETED_AT_COMMIT in unit
-        and COMPLETION_TIP in unit
         and REWRITTEN_PHRASE in unit
         and RECAPTURED_PHRASE in unit
         and THIRD_ARGUMENT_PHRASE in unit
     )
 
 
-class TestStep3BindsCompletedAtCommitToStepOneCapture(unittest.TestCase):
-    """AC-1 / TS1: step 3's span names step 1's `$COMPLETION_TIP` as the
-    `completed_at_commit` value and says the opening sentence's command
-    substitution is not evaluated separately."""
+class TestOpBindsCompletedAtCommitToItsCapture(unittest.TestCase):
+    """AC-1 / TS1 (task0003 form): Step I.3 names the tip the `complete` op
+    captured as the `completed_at_commit` value, and as the third argument of
+    the commit."""
 
     @classmethod
     def setUpClass(cls):
         cls.section = _normalize_ws(_i3_section(_read()))
         cls.span = _write_span(cls.section)
 
-    def test_span_contains_completed_at_commit_and_completion_tip(self):
-        self.assertIn(COMPLETED_AT_COMMIT, self.span)
-        self.assertIn(COMPLETION_TIP, self.span)
+    def test_span_binds_the_written_value_to_the_captured_tip(self):
+        self.assertIn(BINDING_PHRASE, self.span)
         self.assertTrue(_ts1_matches(_i3_section(_read())))
 
-    def test_span_binds_the_written_value_to_the_step_one_capture(self):
-        self.assertIn(BINDING_PHRASE, self.span)
+    def test_span_states_the_value_and_the_third_argument_are_one_capture(self):
+        self.assertIn(SAME_CAPTURE_PHRASE, self.span)
+        self.assertIn(SAME_COMMIT_PHRASE, self.span)
 
-    def test_span_states_the_opening_substitution_is_not_evaluated(self):
-        self.assertIn(NOT_EVALUATED_PHRASE, self.span)
+    def test_the_op_is_invoked_once_before_the_binding_statement(self):
+        self.assertEqual(self.section.count(OP_CALL), 1)
+        self.assertLess(self.section.index(OP_CALL), self.section.index(WRITE_ANCHOR))
 
     def test_binding_wording_does_not_repeat_the_write_anchor(self):
         self.assertEqual(self.section.count(WRITE_ANCHOR), 1)
 
 
-class TestStep3HasNoCommandSubstitutionOfItsOwn(unittest.TestCase):
-    """AC-2 / TS2: the write span and step 3 as a whole carry no capture
-    expression of their own."""
+class TestSectionHasNoCommandSubstitutionOfItsOwn(unittest.TestCase):
+    """AC-2 / TS2 (task0003 form): Step I.3 carries no capture expression of
+    the orchestrator's own."""
 
     @classmethod
     def setUpClass(cls):
         cls.section = _normalize_ws(_i3_section(_read()))
-        cls.span = _write_span(cls.section)
-        cls.step3 = _step3_text(cls.section)
 
-    def test_span_contains_no_rev_parse(self):
-        self.assertNotIn("rev-parse", self.span)
+    def test_section_contains_no_rev_parse(self):
+        self.assertNotIn("rev-parse", self.section)
 
-    def test_span_contains_no_git_command_substitution(self):
-        self.assertNotIn("$(git", self.span)
+    def test_section_contains_no_command_substitution(self):
+        self.assertNotIn("$(", self.section)
+        self.assertNotIn(COMPLETION_TIP, self.section)
 
-    def test_step3_as_a_whole_contains_no_rev_parse(self):
-        self.assertNotIn("rev-parse", self.step3)
-
-    def test_step3_as_a_whole_contains_no_command_substitution(self):
-        self.assertNotIn("$(", self.step3)
+    def test_section_contains_no_hard_reset(self):
+        self.assertNotIn("reset --hard", self.section)
 
 
 class TestExit4RetryRewritesFromRecapturedTip(unittest.TestCase):
-    """AC-3 / TS3: Step I.3 states, in one unit, that on an exit-4 retry
-    `completed_at_commit` is re-written with the freshly re-captured
-    `$COMPLETION_TIP`, the value passed as `commit-docs.sh`'s third argument
-    on that retry."""
+    """AC-3 / TS3 (task0003 form): Step I.3 states, in one unit, that on an
+    exit-4 retry the op re-writes `completed_at_commit` with the freshly
+    re-captured tip, the value passed as `commit-docs.sh`'s third argument on
+    that retry."""
 
     @classmethod
     def setUpClass(cls):
@@ -223,50 +242,40 @@ class TestExit4RetryRewritesFromRecapturedTip(unittest.TestCase):
         matching = [u for u in self.units if _is_exit4_retry_rewrite_unit(u)]
         self.assertTrue(
             matching,
-            "no Step I.3 paragraph states that completed_at_commit is "
-            "re-written from the re-captured $COMPLETION_TIP on an exit-4 "
-            "retry",
+            "no Step I.3 paragraph states that the op re-writes "
+            "completed_at_commit from the re-captured tip on an exit-4 retry",
         )
 
-    def test_retry_statement_sits_after_the_commit_step(self):
+    def test_retry_statement_sits_after_the_op_invocation(self):
         section = _normalize_ws(_i3_section(_read()))
-        commit_idx = section.index(COMMIT_DOCS, section.index(WRITE_ANCHOR))
+        call_idx = section.index(OP_CALL)
         statement = next(
             (u for u in self.units if _is_exit4_retry_rewrite_unit(u)), None
         )
         self.assertIsNotNone(statement, "exit-4 retry statement not found")
-        self.assertGreater(section.index(statement), commit_idx)
+        self.assertGreater(section.index(statement), call_idx)
+
+    def test_the_retry_value_is_stated_on_every_attempt(self):
+        statement = next(u for u in self.units if _is_exit4_retry_rewrite_unit(u))
+        self.assertIn("name the same commit on every attempt", statement)
 
 
-class TestWritePathIsNotRewordedAroundThePinnedSentence(unittest.TestCase):
-    """Guard for the section-wide constraints the new wording must obey
-    (the existing modules assert the same things on the whole section; this
-    pins the part this task adds)."""
+class TestOpIsTheOnlyWritePathOfTheCompletion(unittest.TestCase):
+    """Guard for the section-wide constraints the new wording must obey."""
 
     @classmethod
     def setUpClass(cls):
         cls.section = _normalize_ws(_i3_section(_read()))
 
-    def test_section_has_exactly_one_tip_capture_expression(self):
-        self.assertEqual(self.section.count("COMPLETION_TIP=$(git"), 1)
+    def test_section_has_exactly_one_invocation(self):
+        self.assertEqual(self.section.count("python3 {transition_script}"), 1)
 
-    def test_section_has_exactly_one_hard_reset(self):
-        self.assertEqual(self.section.count("reset --hard"), 1)
+    def test_section_runs_no_commit_docs_invocation_of_its_own(self):
+        self.assertIsNone(re.search(r"commit-docs\.sh [\"${]", self.section))
 
     def test_no_hard_reset_onto_the_completion_tip(self):
         self.assertNotIn('reset --hard "$COMPLETION_TIP"', self.section)
         self.assertNotIn("reset --hard $COMPLETION_TIP", self.section)
-
-    def test_first_commit_docs_after_the_anchor_is_step_fours_invocation(self):
-        span_end = self.section.index(WRITE_ANCHOR)
-        span_end = self.section.index(COMMIT_DOCS, span_end)
-        invocation = self.section[span_end:]
-        self.assertTrue(
-            invocation.startswith(
-                'commit-docs.sh {integration_worktree} "docs({feature}): '
-                'implement phase completed" "$COMPLETION_TIP"'
-            )
-        )
 
 
 class TestValidationDetectsRegressions(unittest.TestCase):
@@ -274,28 +283,34 @@ class TestValidationDetectsRegressions(unittest.TestCase):
     against verbatim pre-change samples, each with a non-vacuity guard so
     the proof cannot silently degrade into a tautology."""
 
-    def test_ts1_matcher_yields_no_match_on_pre_change_step3(self):
-        self.assertFalse(_ts1_matches(SAMPLE_STEP3_PRE_CHANGE))
+    def test_ts1_matcher_flags_the_pre_change_step3(self):
+        # The pre-change step 3 has no write anchor at all: the matcher
+        # fails explicitly rather than matching.
+        with self.assertRaises(AssertionError):
+            _ts1_matches(SAMPLE_STEP3_PRE_CHANGE)
 
     def test_pre_change_sample_is_non_vacuous(self):
-        # Non-vacuity guard: the sample is non-empty, still carries
-        # `completed_at_commit`, and still has both ends of the span, so the
-        # no-match above comes from the missing `$COMPLETION_TIP` rather than
-        # from a missing anchor.
+        # Non-vacuity guard: the sample is non-empty and still carries
+        # `completed_at_commit`, so the failure above comes from the missing
+        # op wording rather than from an empty sample.
         self.assertTrue(SAMPLE_STEP3_PRE_CHANGE.strip())
         self.assertIn(COMPLETED_AT_COMMIT, SAMPLE_STEP3_PRE_CHANGE)
         self.assertIn(
             "`status = completed` and `completed_at_commit` set above",
             _normalize_ws(SAMPLE_STEP3_PRE_CHANGE),
         )
-        span = _write_span(_normalize_ws(SAMPLE_STEP3_PRE_CHANGE))
-        self.assertIn(COMPLETED_AT_COMMIT, span)
-        self.assertNotIn(COMPLETION_TIP, span)
 
     def test_binding_phrases_absent_from_pre_change_sample(self):
         sample = _normalize_ws(SAMPLE_STEP3_PRE_CHANGE)
         self.assertNotIn(BINDING_PHRASE, sample)
-        self.assertNotIn(NOT_EVALUATED_PHRASE, sample)
+        self.assertNotIn(SAME_CAPTURE_PHRASE, sample)
+
+    def test_the_pre_script_step3_binding_is_not_the_op_binding(self):
+        # The wording the earlier feature added to step 3 (verbatim): it
+        # bound the value to the step-1 capture, which no longer exists.
+        sample = _normalize_ws(SAMPLE_PRE_SCRIPT_STEP3)
+        self.assertIn("the value of `$COMPLETION_TIP` captured in step 1", sample)
+        self.assertNotIn(BINDING_PHRASE, sample)
 
     def test_ts3_matcher_yields_no_match_on_pre_change_closing_paragraph(self):
         self.assertFalse(
@@ -304,24 +319,32 @@ class TestValidationDetectsRegressions(unittest.TestCase):
             )
         )
 
-    def test_pre_change_closing_paragraph_is_non_vacuous(self):
-        # Non-vacuity guard: the paragraph carries the exit-4 reference and
-        # both tokens, so only the re-write / re-capture statement is
-        # missing.
-        unit = _normalize_ws(SAMPLE_CLOSING_PARAGRAPH_PRE_CHANGE)
-        self.assertIn(EXIT4_RETRY_PHRASE, unit)
-        self.assertIn(COMPLETED_AT_COMMIT, unit)
-        self.assertIn(COMPLETION_TIP, unit)
+    def test_ts3_matcher_yields_no_match_on_the_pre_script_closing_paragraph(self):
+        self.assertFalse(
+            _is_exit4_retry_rewrite_unit(
+                _normalize_ws(SAMPLE_PRE_SCRIPT_CLOSING_PARAGRAPH)
+            )
+        )
+
+    def test_pre_change_closing_paragraphs_are_non_vacuous(self):
+        # Non-vacuity guard: the paragraphs carry the exit-4 reference and
+        # `completed_at_commit`, so only the new re-write wording is missing.
+        for sample in (
+            SAMPLE_CLOSING_PARAGRAPH_PRE_CHANGE,
+            SAMPLE_PRE_SCRIPT_CLOSING_PARAGRAPH,
+        ):
+            unit = _normalize_ws(sample)
+            self.assertIn(EXIT4_RETRY_PHRASE, unit)
+            self.assertIn(COMPLETED_AT_COMMIT, unit)
+            self.assertIn(COMPLETION_TIP, unit)
 
     def test_write_span_fails_explicitly_when_anchor_is_missing(self):
         with self.assertRaises(AssertionError):
             _write_span(_normalize_ws("3. **write** the status, then commit"))
 
-    def test_write_span_fails_explicitly_when_commit_docs_is_missing(self):
+    def test_write_span_fails_explicitly_when_the_binding_end_is_missing(self):
         with self.assertRaises(AssertionError):
-            _write_span(
-                _normalize_ws("3. **write**, on the worktree just refreshed, x")
-            )
+            _write_span(_normalize_ws(WRITE_ANCHOR + " and nothing else"))
 
 
 if __name__ == "__main__":

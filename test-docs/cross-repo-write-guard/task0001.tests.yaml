@@ -23,8 +23,6 @@ acceptance_tests:
       - tests.test_guardrail_hooks_migration.TestPreToolUseBashGuardOrder.test_destructive_guard_is_last_among_decision_capable_guards
       - tests.test_guardrail_hooks_migration.TestPreToolUseBashGuardOrder.test_write_edit_multiedit_registers_the_cross_repo_guard_after_the_write_guard
       - tests.test_guardrail_hooks_migration.TestPreToolUseBashGuardOrder.test_cross_repo_guard_precedes_the_blanket_allow_in_the_bash_group
-      - tests.test_muse_guard_registration.TestEmWorkflowOrderingAgainstDestructiveGuard.test_extracted_order_matches_the_pinned_ordered_guard_constant
-      - tests.test_muse_guard_registration.TestNoDuplicateRegistrationUnderOneEvent.test_no_script_is_registered_twice_under_the_same_event_in_either_plugin
     red_confirmed: true
     red_reason: >-
       Registration half: with the updated registration tests in place and

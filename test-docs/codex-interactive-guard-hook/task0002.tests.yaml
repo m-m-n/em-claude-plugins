@@ -1,4 +1,5 @@
 task_id: task0002
+# retire-muse-spark task0004 (feature-docs/retire-muse-spark/tasks/task0004.md): AC-2's test IDs of the retired `--litellm` route were dropped or replaced by the `-m MODEL` successor; nothing else in this record changed.
 baseline_failures: []          # python3 -m unittest discover -s tests: 7263 tests OK; check-plugin-invariants.py: all PASS (run before any edit)
 final_failures: []             # re-executed after implementation: 7301 tests OK (7263 + 38 new); check-plugin-invariants.py: all PASS
 acceptance_tests:
@@ -12,9 +13,7 @@ acceptance_tests:
     red_reason: "AssertionError: --dangerously-bypass-hook-trust must appear exactly once in ['exec', '--color', 'never', '--skip-git-repo-check', '--ignore-rules', '-s', 'read-only', '-c', 'model_reasoning_effort=\"xhigh\"', '--ignore-user-config', ...] (observed before the wrappers were edited)"
   AC-2:
     tests:
-      - tests.test_codex_hook_wrapper_args.TestHookRegistrationOnEveryLaunch.test_ac2_workflow_litellm_path_readonly
-      - tests.test_codex_hook_wrapper_args.TestHookRegistrationOnEveryLaunch.test_ac2_workflow_litellm_path_readwrite
-      - tests.test_codex_hook_wrapper_args.TestConfigIsolationIsPreserved.test_litellm_profile_words_stay_adjacent_with_every_extra_flag
+      - tests.test_codex_hook_wrapper_args.TestConfigIsolationIsPreserved.test_model_words_stay_adjacent_with_every_extra_flag
     red_confirmed: true
     red_reason: "AssertionError: --dangerously-bypass-hook-trust must appear exactly once in [..., '-p', 'litellm', '-m', 'test-model-xyz', ...] (observed before the wrappers were edited)"
   AC-3:

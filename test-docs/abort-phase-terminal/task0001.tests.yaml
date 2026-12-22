@@ -5,11 +5,11 @@ acceptance_tests:
   AC-1:
     tests:
       - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_abort_bullet_opens_with_exact_literal
-      - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_states_worktree_refresh
-      - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_states_tip_capture
+      - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_states_no_hand_written_worktree_refresh
+      - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_states_no_hand_written_tip_capture
       - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_states_implement_failed_write
-      - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_states_commit_docs_sh_with_captured_tip
-      - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_order_refresh_before_tip_before_write_before_commit
+      - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_states_the_commit_by_the_op_and_no_direct_commit_docs_call
+      - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_order_invocation_before_write_before_commit_subject
       - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_old_manual_handling_phrase_absent
       - tests.test_implement_routeback_gate.TestAbortPhaseOptionHasSC1Terminal.test_heading_still_byte_identical
       - tests.test_implement_routeback_gate.TestValidationDetectsRegressions.test_old_abort_manual_handling_phrase_matcher_flags_pre_change_wording
@@ -27,12 +27,11 @@ acceptance_tests:
   AC-2:
     tests:
       - tests.test_recycled_task_id_consistency.TestBatchModeParagraphRestatesSC1Terminal.test_names_non_packet_gates_table_and_gate_id
-      - tests.test_recycled_task_id_consistency.TestBatchModeParagraphRestatesSC1Terminal.test_states_refresh
-      - tests.test_recycled_task_id_consistency.TestBatchModeParagraphRestatesSC1Terminal.test_states_implement_failed_write_via_commit_docs_sh
+      - tests.test_recycled_task_id_consistency.TestBatchModeParagraphRestatesSC1Terminal.test_runs_the_abort_op_which_performs_the_refresh
+      - tests.test_recycled_task_id_consistency.TestBatchModeParagraphRestatesSC1Terminal.test_states_implement_failed_write_via_the_abort_op
       - tests.test_recycled_task_id_consistency.TestBatchModeParagraphRestatesSC1Terminal.test_states_report_and_stop
       - tests.test_recycled_task_id_consistency.TestBatchModeParagraphRestatesSC1Terminal.test_old_stays_failed_report_and_stop_phrase_absent
       - tests.test_recycled_task_id_consistency.TestBatchModeParagraphRestatesSC1Terminal.test_paragraph_still_final_content_before_supporting_cast
-      - tests.test_recycled_task_id_consistency.TestBatchModeParagraphRestatesSC1Terminal.test_retains_auto_retry_once_per_task_rule
       - tests.test_recycled_task_id_consistency.TestBatchModeParagraphRestatesSC1Terminal.test_retains_route_back_never_automatic
       - tests.test_recycled_task_id_consistency.TestBatchModeParagraphRestatesSC1Terminal.test_retains_retry_consumed_state_note
       - tests.test_recycled_task_id_consistency.TestValidationDetectsRegressions.test_old_batch_mode_stays_failed_phrase_matcher_flags_pre_change_wording

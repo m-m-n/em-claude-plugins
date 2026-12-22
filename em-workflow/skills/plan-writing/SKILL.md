@@ -19,8 +19,6 @@ Not allowed: language-specific code blocks, specific library/API calls
 snippets, struct/enum definitions, exhaustive step-by-step implementation
 order.
 
-Conversion example: `filepath.Base(p.path)` → "extract last segment of path".
-
 ## IMPLEMENTATION.md (thin, cross-task ONLY)
 
 Contains ONLY decisions that two or more tasks share. Per-task content
@@ -89,10 +87,7 @@ there.
    permitted to compile against a clearly-marked placeholder for a component
    another task builds, exactly one task's plan (or a dedicated integration
    task) must own replacing that placeholder with the real wiring, stated in
-   its Acceptance Criteria. "Integration wires it later" without an owning
-   task means nobody wires it until review.
-   (Evidence: braille-ar-overlay 2026-07-11 — MainActivity placeholder
-   reached review unwired; high findings b1f3fbd049a5cb53 / b1d63678861295ba)
+   its Acceptance Criteria.
 
 ## Plugin Version Handling
 
@@ -204,6 +199,17 @@ different trust: user or external input, an external service, a file from
 outside the project, another process, untrusted text interpolated into an
 LLM prompt, or a privilege change. Each boundary found becomes one `TB-n`
 subsection in THREAT-MODEL.md.
+
+Every `TB-n` names, on its `Supplied by:` line, who supplies the input that
+crosses it. Who is not counted as an attacker follows the attacker-input
+condition in the `## Severity` section of `references/review-protocol.md`. A
+party that can commit to the repository is excluded only where that condition
+excludes it; a path by which its attack reaches beyond its own privileges is
+not excluded. Whether a file that only such a party or the local user can write
+is a trust boundary follows the same condition; a file through which an attack
+gets beyond the writer's own privileges is not excluded. This covers a process
+restricted by a permission system, a sandbox or a guard hook whose attack gets
+past that restriction.
 
 ### Picking applicable STRIDE categories
 

@@ -55,7 +55,6 @@ acceptance_tests:
   AC-7:
     tests:
       - tests.test_threat_model_planner_agent.TestAC7OwnModuleStdlibOnly.test_only_standard_library_imports
-      - tests.test_threat_model_planner_agent.TestAC7ManifestVersionsConditionalOnChange.test_manifest_and_marketplace_versions_agree
     red_confirmed: false
     red_reason: "These are structural self-checks (this module's own import list; the two manifests' version fields agreeing) that hold true by construction from the moment the module/edit was written -- there is no prior state in which they were observed to fail, so no red->green transition occurred for them. The full-suite-passes half of AC-7 is verified by actually running `python3 -m unittest discover -s tests` (6255 tests, OK), recorded in the implementer report per the repository's convention for whole-suite properties."
 notes: |

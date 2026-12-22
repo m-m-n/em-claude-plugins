@@ -1,0 +1,72 @@
+task_id: task0002
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_develop_once_option.TestStopListNamesNextActionResults.test_items_1_to_8_in_order_with_next_action_results
+      - tests.test_develop_once_option.TestStopListNamesNextActionResults.test_closing_paragraph_says_next_action_is_called_after_each_phase
+      - tests.test_develop_once_option.TestStopListMatcherCanFail.test_matcher_rejects_an_item_without_its_result_name
+      - tests.test_develop_once_option.TestStopCondition7AppendedWithoutAlteringExisting.test_items_1_to_6_immediately_followed_by_item_7_unchanged
+      - tests.test_nonterminal_result_develop_skill.TestItems1To8Unchanged.test_items_1_to_8_digest_matches_the_base_revision
+    red_confirmed: true
+    red_reason: "against the base SKILL.md test_items_1_to_8_in_order_with_next_action_results failed with 10 problems (item 1 does not say that next-action decides it; item 1 does not name `step_c`; items 2, 3, 4 and 7 likewise) and test_closing_paragraph_says_next_action_is_called_after_each_phase failed with AssertionError: 'next-action' not found in the closing paragraph"
+  AC-2:
+    tests:
+      - tests.test_develop_skill_rewiring.TestStepBCallsNextAction.test_call_names_the_script_and_every_c1_argument
+      - tests.test_develop_skill_rewiring.TestStepBCallsNextAction.test_call_description_sits_before_the_backfill_and_the_auto_resume_block
+      - tests.test_develop_skill_rewiring.TestStepBNextActionMatchersCanFail.test_a_misspelled_argument_is_rejected
+      - tests.test_develop_skill_rewiring.TestStepBNextActionMatchersCanFail.test_a_misspelled_kind_is_rejected
+      - tests.test_develop_skill_rewiring.TestStepBNextActionMatchersCanFail.test_a_dropped_script_path_is_rejected
+      - tests.test_develop_skill_rewiring.TestStepBNextActionMatchersCanFail.test_a_dropped_abort_stop_point_value_is_rejected
+    red_confirmed: true
+    red_reason: "against the base SKILL.md test_call_names_the_script_and_every_c1_argument failed (the script path via the plugin root is missing; every one of the seven C1 arguments is not described) and test_call_description_sits_before_the_backfill_and_the_auto_resume_block raised ValueError: substring not found for the script path"
+  AC-3:
+    tests:
+      - tests.test_develop_skill_rewiring.TestStepBReadsTheResult.test_every_action_and_the_non_zero_exit_has_its_handling
+      - tests.test_develop_skill_rewiring.TestStepBReadsTheResult.test_the_result_members_are_named
+      - tests.test_develop_skill_rewiring.TestStepBNextActionMatchersCanFail.test_a_missing_non_zero_exit_handling_is_rejected
+      - tests.test_develop_skill_rewiring.TestStepBNextActionMatchersCanFail.test_the_live_text_is_accepted_by_every_matcher
+    red_confirmed: true
+    red_reason: "against the base SKILL.md test_every_action_and_the_non_zero_exit_has_its_handling failed (0 bullets handle run_step, auto_resume, stop, step_c and a non-zero exit, expected 1 each) and test_the_result_members_are_named failed for action, step, stop_point, reason_code and write_set"
+  AC-4:
+    tests:
+      - tests.test_develop_skill_rewiring.TestStepBKeepsProceduresAndAddsNoNewValues.test_each_c4_label_appears_exactly_once_verbatim
+      - tests.test_develop_skill_rewiring.TestStepBKeepsProceduresAndAddsNoNewValues.test_every_a2_procedure_is_still_named
+      - tests.test_develop_skill_rewiring.TestStepBKeepsProceduresAndAddsNoNewValues.test_the_call_description_adds_no_new_value
+      - tests.test_develop_once_option.TestBoundaryTableMapsLastCommitKinds.test_table_has_the_kind_column_and_each_row_names_its_kind
+      - tests.test_develop_once_option.TestBoundaryTableMapsLastCommitKinds.test_turn_end_is_decided_by_next_actions_boundary_stop
+      - tests.test_develop_once_option.TestBoundaryTableMatchersCanFail.test_swapped_kinds_are_rejected
+      - tests.test_failed_kind_stop_condition.TestAC8ExistingBlocksUnchangedAndIndependenceDeclared.test_anchor_labels_reused_by_the_new_block_are_not_bare_duplicates
+      - tests.test_failed_kind_stop_condition.TestAC8ExistingBlocksUnchangedAndIndependenceDeclared.test_verify_cap_exception_four_bullets_present
+    red_confirmed: true
+    red_reason: "against the base SKILL.md test_each_c4_label_appears_exactly_once_verbatim failed (the three bold labels occur 4, 2 and 2 times, expected exactly once each) and test_table_has_the_kind_column_and_each_row_names_its_kind failed (the table header has no `--last-commit` kind column). test_every_a2_procedure_is_still_named, test_the_call_description_adds_no_new_value and test_verify_cap_exception_four_bullets_present are retention guards that pass on the base and on the rewritten text (the procedures and the four bullets are kept, not added), so they have no red state of their own"
+  AC-5:
+    tests:
+      - tests.test_develop_skill_rewiring.TestRewrittenRegionsLiteralDiscipline.test_no_forbidden_literal_in_any_rewritten_region
+      - tests.test_develop_skill_rewiring.TestRewrittenRegionsLiteralDiscipline.test_auto_resume_block_keeps_its_own_literal_ban
+      - tests.test_develop_skill_rewiring.TestRewrittenRegionsLiteralDiscipline.test_item_5_batch_note_and_non_boundary_note_name_no_terminal_line_key
+      - tests.test_develop_skill_rewiring.TestRewrittenRegionsLiteralMatchersCanFail.test_auto_resume_block_ban_fires_on_each_literal
+      - tests.test_orphaned_infra_resume_skill_block.TestAC6LiteralDiscipline.test_block_proper_carries_no_forbidden_literal
+    red_confirmed: false
+    red_reason: "the base SKILL.md carries none of the forbidden literals in the three regions, so these checks already pass on the base and no failing state occurs before the rewrite; the existing tests/test_orphaned_infra_resume_skill_block.py TestAC6LiteralDiscipline and tests/test_nonterminal_result_develop_skill.py detect the same property, and the new TestRewrittenRegionsLiteralMatchersCanFail forgeries prove each matcher can fail"
+  AC-6:
+    tests:
+      - tests.test_develop_once_option.TestStopCondition7AppendedWithoutAlteringExisting.test_items_1_to_6_immediately_followed_by_item_7_unchanged
+      - tests.test_nonterminal_result_develop_skill.TestItems1To8Unchanged.test_digest_changes_on_a_one_character_edit
+      - tests.test_spec_change_verify_pending.TestAC4SkillItem6.test_ac4_stop_condition_list_is_byte_identical_to_the_base_revision
+      - tests.test_failed_kind_stop_condition.TestAC3CapAndAtCapNoWrite.test_states_at_cap_treated_as_decision_required
+      - tests.test_failed_kind_stop_condition.TestAC9StopConditionListPointsAtNewBlock.test_adds_pointer_to_new_block_for_implement_failed
+      - tests.test_develop_skill_rewiring.TestStopCondition3AutomaticReentryCarveOut.test_bullet_3_is_generalized_and_points_at_the_step_b_block
+      - tests.test_review_gate_abort_skill_wiring.TestStopConditionThreeTextsUnchanged.test_every_protected_anchor_is_present
+      - tests.test_orphaned_infra_resume_skill_block.TestAC2UnchangedRegionsAreByteIdentical.test_only_step4_second_paragraph_differs_from_the_base_revision
+      - tests.test_failed_entry_develop_docs.TestStepBPointer.test_block_numbered_steps_are_kept
+      - tests.test_verify_cap_run_continuation.TestTurnEndConditionsReferenceTheNewClause.test_item_7_text_is_still_present_verbatim
+    red_confirmed: true
+    red_reason: "the refreshed modules run against the base SKILL.md: 66 failures and 1 error over 1219 tests (the refreshed pins and verbatim constants no longer match the old text, for example the two SHA-256 digests and ITEMS_1_TO_6_VERBATIM), and all of them pass against the rewritten SKILL.md; no test was deleted, renamed or skipped and each pin keeps its negative proof"
+  AC-7:
+    tests:
+      - tests.test_develop_skill_rewiring.TestRewrittenRegionsLiteralDiscipline.test_whole_file_carries_no_notion_url_home_path_or_version_value
+      - tests.test_develop_skill_rewiring.TestRewrittenRegionsLiteralMatchersCanFail.test_a_version_value_is_detected
+    red_confirmed: false
+    red_reason: "the base SKILL.md has no concrete version value, Notion URL or home path, so the check passes before and after the rewrite and no failing state occurs; the matcher's ability to fail is proven by test_a_version_value_is_detected; the no-new-failure part is the full-suite run recorded in final_failures"

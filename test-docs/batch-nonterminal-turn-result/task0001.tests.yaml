@@ -1,0 +1,124 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_nonterminal_result_contract.TestNewSectionWording.test_real_ssot_states_the_section
+      - tests.test_nonterminal_result_contract.TestNewSectionWording.test_section_sits_where_the_wait_turn_section_sat
+      - tests.test_nonterminal_result_contract.TestNewSectionWording.test_forged_ssot_with_the_pre_change_section_is_rejected
+      - tests.test_nonterminal_result_contract.TestNewSectionWording.test_forged_ssot_with_the_old_heading_only_is_rejected
+      - tests.test_nonterminal_result_contract.TestNewSectionWording.test_each_forged_clause_removal_is_rejected
+      - tests.test_nonterminal_result_contract.TestNewSectionWording.test_forged_ssot_that_carries_the_old_marker_literal_is_rejected
+      - tests.test_batch_stop_contract.TestNoResultOnWaitTurnAndSentinel.test_non_terminal_section_is_stated
+      - tests.test_batch_stop_contract.TestNoResultOnWaitTurnAndSentinel.test_old_wait_turn_heading_is_gone
+      - tests.test_batch_stop_contract.TestNonTerminalSectionMatcherNegativeProof
+    red_confirmed: true
+    red_reason: >-
+      Observed before the SSOT edit. test_real_ssot_states_the_section failed
+      with "Lists differ: [... 'No result on a wait turn' ...] != [... 'Result
+      on a non-terminal turn' ...]". test_old_wait_turn_heading_is_gone failed
+      with "'No result on a wait turn' unexpectedly found". The tests that read
+      the section errored with KeyError: 'Result on a non-terminal turn'.
+  AC-2:
+    tests:
+      - tests.test_nonterminal_result_contract.TestStateBulletWording.test_real_ssot_states_the_two_turn_ends
+      - tests.test_nonterminal_result_contract.TestStateBulletWording.test_the_bullet_is_a_single_top_level_bullet
+      - tests.test_nonterminal_result_contract.TestStateBulletWording.test_forged_ssot_with_the_pre_change_bullet_is_rejected
+      - tests.test_nonterminal_result_contract.TestStateBulletWording.test_each_forged_omission_is_rejected
+      - tests.test_nonterminal_result_contract.TestPreservedText
+      - tests.test_batch_stop_contract.TestNoResultOnWaitTurnAndSentinel.test_phase_done_marks_one_of_two_turn_ends
+      - tests.test_batch_stop_contract.TestPhaseDoneTwoTurnEndsMatcherNegativeProof
+      - tests.test_batch_once_relaunch_contract.TestC2StateBulletTwoTurnEnds
+    red_confirmed: true
+    red_reason: >-
+      Observed before the SSOT edit. test_real_ssot_states_the_two_turn_ends
+      failed with "'`phase_done` marks one of two turn ends' not found in
+      '- `state` ...'", and TestC2StateBulletTwoTurnEnds failed with "missing
+      phrase: '`phase_done` marks one of two turn ends'". The unchanged half
+      of the criterion (the reason and step bullets, Stop reason codes,
+      Consumer constraints) is a regression pin: TestPreservedText was already
+      green before the edit and stays green, so no red state occurred for
+      that half.
+  AC-3:
+    tests:
+      - tests.test_nonterminal_result_contract.TestScopeWording.test_real_ssot_states_the_scope
+      - tests.test_nonterminal_result_contract.TestScopeWording.test_forged_ssot_with_the_pre_change_scope_is_rejected
+      - tests.test_nonterminal_result_contract.TestScopeWording.test_each_forged_omission_is_rejected
+      - tests.test_nonterminal_result_contract.TestScopeWording.test_the_scope_names_no_marker_line
+      - tests.test_nonterminal_result_contract.TestPreservedText
+      - tests.test_stop_reason_catch_all.TestScopeMatcher
+    red_confirmed: true
+    red_reason: >-
+      Observed before the SSOT edit. test_real_ssot_states_the_scope and
+      tests.test_stop_reason_catch_all.TestScopeMatcher.test_scope_exclusions_stated
+      failed with "'a `phase_done` that is not a stop' not found in 'Scope:
+      the fallback applies only to a stop ... a wait turn ...'", and
+      test_scope_cites_the_new_heading_and_not_the_old_one failed because the
+      new heading was not cited. The byte-identity half (Purpose, Result
+      format, Escaping, Responsibility boundary and the coverage rows) is a
+      regression pin that was already green before the edit.
+  AC-4:
+    tests:
+      - tests.test_nonterminal_result_contract.TestNonTerminalResultPerPoint
+      - tests.test_nonterminal_result_contract.TestCheckerNegativeProofs
+      - tests.test_nonterminal_result_contract.TestShapeChecker
+      - tests.test_nonterminal_result_contract.TestEscapingBoundToSsot
+    red_confirmed: true
+    red_reason: >-
+      Observed before the SSOT edit. TestNonTerminalResultPerPoint,
+      TestCheckerNegativeProofs and TestShapeChecker errored in setUpClass
+      with KeyError: 'Result on a non-terminal turn', because the result of
+      each point is assembled from the new SSOT section, which did not exist.
+      TestEscapingBoundToSsot reads only the unchanged Escaping section and
+      was green before and after.
+  AC-5:
+    tests:
+      - tests.test_nonterminal_result_contract.TestOldMarkerLineIsRejected
+    red_confirmed: true
+    red_reason: >-
+      Observed before the SSOT edit. TestOldMarkerLineIsRejected errored in
+      setUpClass with KeyError: 'Result on a non-terminal turn', because the
+      non-vacuity half assembles the AC-4 result from the SSOT. The rejection
+      half (the checker reports a shape violation for the old marker line)
+      does not read the new section, and held before the edit as well.
+  AC-6:
+    tests:
+      - tests.test_batch_stop_contract.TestContractDocumentStructure.test_nine_level_2_headings_in_order
+      - tests.test_batch_stop_contract.TestNonTerminalSectionMatcherNegativeProof
+      - tests.test_batch_stop_contract.TestPhaseDoneTwoTurnEndsMatcherNegativeProof
+      - tests.test_resume_steps_actor_labels.TestAC1AC2RuleInBullet.test_ac1_heading_set_is_unchanged
+      - tests.test_resume_steps_actor_labels.TestAC1AC2NegativeProofs.test_pre_change_heading_set_is_rejected
+      - tests.test_failed_kind_batch_docs.TestPrecedenceSliceEndAnchor
+      - tests.test_failed_kind_batch_docs.TestPrecedenceParagraphStatesBothRestrictions
+      - tests.test_stop_reason_catch_all.TestScopeMatcher
+      - tests.test_batch_quiet_output_discipline.TestContractDocumentUnchangedExceptOneSentence
+      - tests.test_batch_once_relaunch_contract.TestC2StateBulletTwoTurnEnds
+    red_confirmed: true
+    red_reason: >-
+      Observed before the SSOT edit, against the retargeted pins.
+      test_nine_level_2_headings_in_order, test_ac1_heading_set_is_unchanged
+      and test_seven_headings_unchanged_and_in_order failed with "Lists
+      differ ... 'No result on a wait turn' != 'Result on a non-terminal
+      turn'". TestPrecedenceSliceEndAnchor.test_new_end_anchor_is_present_exactly_once
+      failed with "0 != 1". The Scope and state pins failed as listed under
+      AC-2 and AC-3. The negative proofs over the pre-change wording reject
+      that wording by construction and were green before the edit; each is
+      paired with a non-vacuity guard.
+  AC-7:
+    tests:
+      - tests.test_structured_result_conformance
+      - tests.test_structured_result_consumer_constraints
+      - tests.test_no_work_required_stop
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_structured_result_conformance,
+      tests.test_structured_result_consumer_constraints and
+      tests.test_no_work_required_stop detect a change to the structured
+      result's format, domains and no-work-required wording; no red state
+      occurred for this change, and the three modules were not modified. The
+      criterion that the whole suite shows no new failure compared with
+      base_commit is the regression floor of the full run
+      python3 -m unittest discover -s tests, which has no single executable
+      check that can be made to fail first.

@@ -42,8 +42,8 @@ of the decision-capable check; both are updated accordingly.
 Extended again by loop-command-guard task0001 (FR9, FR10, AC-6): a ninth
 PreToolUse(Bash) entry, `loop-command-guard.py`, is inserted directly after
 `interpreter-mismatch-guard.py` and directly before `destructive-guard.py`.
-It denies (never allows or asks). Like `muse_guard.py` and
-`interpreter-mismatch-guard.py` before it, its place in the declared order
+It denies (never allows or asks). Like `interpreter-mismatch-guard.py`
+before it, its place in the declared order
 is pinned by `EXPECTED_BASH_GUARD_ORDER`, which reflects the insertion, and
 `test_destructive_guard_is_last_among_decision_capable_guards` keeps
 excluding only `heredoc-stdin-guard.py` from the decision-capable tail
@@ -61,6 +61,11 @@ pinned by `EXPECTED_BASH_GUARD_ORDER`, which reflects the insertion. The
 same script is also registered under the PreToolUse
 `Write|Edit|MultiEdit` matcher, after `gitleaks-write-guard.sh`
 (`test_write_edit_multiedit_registers_the_cross_repo_guard_after_the_write_guard`).
+
+Extended again by retire-muse-spark task0007 (FR8, AC-2): the `muse_guard.py`
+entry left the PreToolUse(Bash) group, so the group declares nine scripts and
+`EXPECTED_BASH_GUARD_ORDER` is the same order with that one name removed.
+The relative order of every other script is unchanged.
 
 Standard library only, per test/README.md.
 """
@@ -90,25 +95,23 @@ MIGRATED_HOOK_FILES = (
 # The order in which the PreToolUse(Bash) group declares its guards,
 # verbatim. `failed-run-cleanup-guard.py` is declared after `bash_guard.py`
 # and before `destructive-guard.py` (failed-run-cleanup-guard
-# IMPLEMENTATION.md decision D1). `muse_guard.py` is declared immediately
-# ahead of `destructive-guard.py` too (muse-spark-contributor-consent
-# task0001.md Design, "Registration"). `interpreter-mismatch-guard.py` is
-# declared before `destructive-guard.py` as well, directly after
-# `muse_guard.py`. `loop-command-guard.py` is declared directly after
-# `interpreter-mismatch-guard.py` and directly before `destructive-guard.py`
-# (loop-command-guard task0001.md Design, "Registration").
-# `cross-repo-write-guard.py` is declared directly after
+# IMPLEMENTATION.md decision D1). `interpreter-mismatch-guard.py` is declared
+# before `destructive-guard.py` as well, directly after
+# `failed-run-cleanup-guard.py`. `loop-command-guard.py` is declared directly
+# after `interpreter-mismatch-guard.py` and directly before
+# `destructive-guard.py` (loop-command-guard task0001.md Design,
+# "Registration"). `cross-repo-write-guard.py` is declared directly after
 # `loop-command-guard.py` and directly before `destructive-guard.py`
 # (cross-repo-write-guard IMPLEMENTATION.md C1).
-# `heredoc-stdin-guard.py` is declared last of all ten (heredoc-stdin-guard
+# `heredoc-stdin-guard.py` is declared last of all nine (heredoc-stdin-guard
 # task0001.md D3): it returns no decision, only an `updatedInput` rewrite of
-# `command`, so it goes at the end of the declared order.
+# `command`, so it goes at the end of the declared order. The nine are the
+# order of retire-muse-spark IMPLEMENTATION.md C11.
 EXPECTED_BASH_GUARD_ORDER = [
     "gitleaks-precommit.sh",
     "kill-guard.py",
     "bash_guard.py",
     "failed-run-cleanup-guard.py",
-    "muse_guard.py",
     "interpreter-mismatch-guard.py",
     "loop-command-guard.py",
     "cross-repo-write-guard.py",

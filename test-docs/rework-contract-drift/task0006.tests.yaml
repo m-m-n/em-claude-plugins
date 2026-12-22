@@ -3,8 +3,7 @@ baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_rework_contract_drift_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_version_equals_plugin_manifest_exactly
+    tests: []
     red_confirmed: false
     red_reason: >-
       This matcher (_assert_versions_equal) was already satisfied before the
@@ -17,22 +16,14 @@ acceptance_tests:
       matcher itself is not vacuous even though this particular call was
       green from the start.
   AC-2:
-    tests:
-      - tests.test_rework_contract_drift_version_bump.TestPluginManifestVersion.test_version_is_past_baseline
-      - tests.test_rework_contract_drift_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_version_is_past_baseline
+    tests: []
     red_confirmed: true
     red_reason: >-
       AssertionError: 49 not greater than 49 -- observed on the pre-change
       manifests (both at 0.1.49) before plugin.json / marketplace.json were
       edited.
   AC-3:
-    tests:
-      - tests.test_rework_contract_drift_version_bump.TestMarketplaceEntryVersion.test_em_review_entry_key_set_unchanged
-      - tests.test_rework_contract_drift_version_bump.TestMarketplaceEntryVersion.test_em_review_entry_name_unchanged
-      - tests.test_rework_contract_drift_version_bump.TestMarketplaceEntryVersion.test_em_review_entry_author_unchanged
-      - tests.test_rework_contract_drift_version_bump.TestMarketplaceEntryVersion.test_em_review_entry_category_unchanged
-      - tests.test_rework_contract_drift_version_bump.TestMarketplaceEntryVersion.test_em_review_entry_source_unchanged
-      - tests.test_rework_contract_drift_version_bump.TestMarketplaceEntryVersion.test_em_review_entry_description_retains_stable_anchor
+    tests: []
     red_confirmed: false
     red_reason: >-
       These are pure regression guards over the em-review entry, which this

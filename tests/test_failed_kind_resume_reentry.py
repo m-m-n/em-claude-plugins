@@ -13,16 +13,17 @@ Covers task0006 Acceptance Criteria
 
 - AC-1: `implement-phase.md` Step I.0 names the entry routes into
   `implement: pending` (three when this task was written; four since the
-  SPEC-change re-entry was added by spec-change-rework-reentry task0003,
-  which is why the opening and ABORT constants below carry that wording),
-  states the auto-resume route's own satisfying condition (at least one
-  task whose reconciled state is `failed`) and that no `pending` task is
-  required on it; the fresh-first-pass route, the rework route and the
-  immediate ABORT for a non-fresh entry that is not a SPEC-change re-entry
-  and satisfies neither condition are otherwise unchanged; the auto-resume
-  branch is cited to the develop skill, not restated. The class and test
-  names keep their original "three" wording because other records
-  reference those test IDs.
+  SPEC-change re-entry was added by spec-change-rework-reentry task0003;
+  the seven routes of the entry script since implement-entry-script
+  task0002, which rewrote Step I.0 to call the script and act on its
+  result). Step I.0 now handles the auto-resume as the `infra_resume` route
+  (no condition of it restated, no `pending` task required of it), the
+  fresh first pass and the rework route as `fresh` and `rework`, and the
+  immediate ABORT as the non-zero exit and `protocol_error` case; the
+  auto-resume branch is cited to the develop skill, not restated. The class
+  and test names keep their original "three" wording because other records
+  reference those test IDs, and the constants below keep the pre-change
+  wording as verbatim negative samples.
 - AC-2: `rework-task-synthesis.md` Invariant 1 is scoped to rework-derived
   transitions and names the infra auto-resume as a transition outside its
   scope, citing the implement phase's Step I.0 for that route's
@@ -95,24 +96,35 @@ PRE_SPEC_CHANGE_THREE_ROUTES_OPENING = (
     "— a fresh first pass, a rework re-entry, and the\n   develop skill's "
     "batch infra auto-resume"
 )
-FOUR_ROUTES_OPENING = (
+FOUR_ROUTES_OPENING_PRE_SCRIPT = (
     "Step I.0 recognises four entry routes into\n   `implement: pending` "
     "— a fresh first pass, a rework re-entry, the\n   SPEC-change "
     "re-entry, and the develop skill's batch infra auto-resume"
+)
+# The new item 5 (implement-entry-script/task0002): the seven routes of the
+# entry script.
+SEVEN_ROUTES_OPENING = (
+    "`route` is one of `fresh`, `rework`, `infra_resume`, `mid_resume`, "
+    "`spec_change`, `all_merged` and `protocol_error`"
 )
 AUTO_RESUME_CITED_NOT_RESTATED = (
     "(`skills/develop/SKILL.md`, the auto-resume block; its own "
     "precondition\n   and write set are stated there, not restated here)"
 )
-FRESH_FIRST_PASS_NO_CONDITION = "A fresh first pass carries no further condition"
+FRESH_FIRST_PASS_NO_CONDITION = (
+    "`fresh`, `rework` and `infra_resume`: Step I.1, then Step I.2 as usual"
+)
 REWORK_ROUTE_UNCHANGED = (
+    "That restoration is returned as the `rework` route and is handled as "
+    "that route"
+)
+AUTO_RESUME_SATISFYING_CONDITION = "arrives as `infra_resume`"
+# The pre-change statements, which Step I.0 no longer holds (the script owns
+# the conditions).
+PRE_SCRIPT_REWORK_CONDITION = (
     "require at least one task in `tasks` whose\n   `status == pending`"
 )
-AUTO_RESUME_SATISFYING_CONDITION = (
-    "require at least one task whose Step\n   I.2.b step 1's reconciled "
-    "state is `failed`"
-)
-AUTO_RESUME_NO_PENDING_REQUIRED = (
+PRE_SCRIPT_AUTO_RESUME_NO_PENDING_REQUIRED = (
     "no `pending` task is required on this\n   route, since the "
     "auto-resume's write set registers no task"
 )
@@ -121,11 +133,15 @@ PRE_SPEC_CHANGE_ABORT_NEITHER_CONDITION = (
     "`merged`\n   (or otherwise none `pending`), and no task whose "
     "reconciled state is\n   `failed` — is therefore a protocol error"
 )
-ABORT_NEITHER_CONDITION = (
+PRE_SCRIPT_ABORT_NEITHER_CONDITION = (
     "A non-fresh entry that is not a SPEC-change re-entry and satisfies\n"
     "   neither the rework nor the auto-resume condition — every task "
     "`merged`\n   (or otherwise none `pending`), and no task whose "
     "reconciled state is\n   `failed` — is therefore a protocol error"
+)
+ABORT_NEITHER_CONDITION = (
+    "A non-zero exit status, and `protocol_error`: ABORT the phase "
+    "immediately with a clear report"
 )
 
 
@@ -137,26 +153,58 @@ class ImplementPhaseDocTestCase(unittest.TestCase):
 
 
 class TestAC1ThreeEntryRoutes(ImplementPhaseDocTestCase):
+    """Class and method names are kept (records under `test-docs/` name
+    them); each method pins the counterpart of its old statement in the
+    Step I.0 that calls the entry script."""
+
     def test_names_three_entry_routes(self):
-        self.assertTrue(_contains(self.step_i0, FOUR_ROUTES_OPENING))
+        # Now: item 5 names the seven routes of the entry script.
+        self.assertTrue(_contains(self.step_i0, SEVEN_ROUTES_OPENING))
 
     def test_auto_resume_route_cited_to_develop_skill_not_restated(self):
         self.assertTrue(_contains(self.step_i0, AUTO_RESUME_CITED_NOT_RESTATED))
+        # Now: the auto-resume arrives as the `infra_resume` route.
+        self.assertTrue(
+            _contains(
+                self.step_i0,
+                AUTO_RESUME_CITED_NOT_RESTATED
+                + " " + AUTO_RESUME_SATISFYING_CONDITION,
+            )
+        )
 
     def test_fresh_first_pass_route_unchanged(self):
+        # Now: the fresh first pass is the `fresh` route, handled as Step
+        # I.1 then Step I.2 as usual.
         self.assertTrue(_contains(self.step_i0, FRESH_FIRST_PASS_NO_CONDITION))
 
     def test_rework_route_condition_unchanged(self):
+        # Now: the rework route is handled as the fresh route, the Step A.6
+        # restoration is returned as it, and its condition is the script's
+        # and is not restated.
         self.assertTrue(_contains(self.step_i0, REWORK_ROUTE_UNCHANGED))
-        self.assertTrue(_contains(self.step_i0, "Invariant 1 of"))
+        self.assertFalse(_contains(self.step_i0, PRE_SCRIPT_REWORK_CONDITION))
+        self.assertFalse(_contains(self.step_i0, "Invariant 1 of"))
 
     def test_auto_resume_satisfying_condition_stated(self):
+        # Now: the auto-resume is returned as `infra_resume`; its
+        # satisfying condition (a task whose reconciled state is `failed`)
+        # is the script's and is not restated.
         self.assertTrue(_contains(self.step_i0, AUTO_RESUME_SATISFYING_CONDITION))
+        self.assertFalse(
+            _contains(self.step_i0, "reconciled state is `failed`")
+        )
 
     def test_no_pending_task_required_on_auto_resume_route(self):
-        self.assertTrue(_contains(self.step_i0, AUTO_RESUME_NO_PENDING_REQUIRED))
+        # Now: Step I.0 requires no `pending` task of the `infra_resume`
+        # route: it is handled as Step I.1 then Step I.2, and the old
+        # statement is gone.
+        self.assertFalse(
+            _contains(self.step_i0, PRE_SCRIPT_AUTO_RESUME_NO_PENDING_REQUIRED)
+        )
+        self.assertTrue(_contains(self.step_i0, FRESH_FIRST_PASS_NO_CONDITION))
 
     def test_abort_covers_neither_condition(self):
+        # Now: the ABORT is for a non-zero exit status and `protocol_error`.
         self.assertTrue(_contains(self.step_i0, ABORT_NEITHER_CONDITION))
 
     def test_negative_proof_synthetic_two_route_text_fails_every_matcher(self):
@@ -172,24 +220,34 @@ class TestAC1ThreeEntryRoutes(ImplementPhaseDocTestCase):
             "Entering this phase with every task `merged` (or otherwise "
             "none `pending`) is therefore a protocol error."
         )
-        self.assertFalse(_contains(synthetic, FOUR_ROUTES_OPENING))
+        self.assertFalse(_contains(synthetic, SEVEN_ROUTES_OPENING))
         self.assertFalse(_contains(synthetic, AUTO_RESUME_CITED_NOT_RESTATED))
         self.assertFalse(_contains(synthetic, AUTO_RESUME_SATISFYING_CONDITION))
-        self.assertFalse(_contains(synthetic, AUTO_RESUME_NO_PENDING_REQUIRED))
+        self.assertFalse(_contains(synthetic, FRESH_FIRST_PASS_NO_CONDITION))
         self.assertFalse(_contains(synthetic, ABORT_NEITHER_CONDITION))
-        # The rework route's own condition, unaffected by this task, is
+        # The pre-change rework condition, unaffected by this task, is
         # still present in the synthetic text -- proving the matcher can
         # also correctly PASS, not just fail.
-        self.assertTrue(_contains(synthetic, REWORK_ROUTE_UNCHANGED))
+        self.assertTrue(_contains(synthetic, PRE_SCRIPT_REWORK_CONDITION))
+        self.assertTrue(
+            _contains(
+                synthetic
+                + " That restoration is returned as the `rework` route and "
+                "is handled as that route, not as a fresh first pass.",
+                REWORK_ROUTE_UNCHANGED,
+            )
+        )
 
     def test_negative_proof_pre_spec_change_wording_fails_opening_and_abort(self):
         # The opening and ABORT wording from before the SPEC-change
-        # re-entry was added is rejected by the updated matchers and is
-        # absent from the live document.
+        # re-entry was added, and from before Step I.0 called the entry
+        # script, is rejected by the updated matchers and is absent from the
+        # live document.
         self.assertFalse(
-            _contains(
-                PRE_SPEC_CHANGE_THREE_ROUTES_OPENING, FOUR_ROUTES_OPENING
-            )
+            _contains(PRE_SPEC_CHANGE_THREE_ROUTES_OPENING, SEVEN_ROUTES_OPENING)
+        )
+        self.assertFalse(
+            _contains(FOUR_ROUTES_OPENING_PRE_SCRIPT, SEVEN_ROUTES_OPENING)
         )
         self.assertFalse(
             _contains(
@@ -198,11 +256,16 @@ class TestAC1ThreeEntryRoutes(ImplementPhaseDocTestCase):
             )
         )
         self.assertFalse(
-            _contains(self.step_i0, PRE_SPEC_CHANGE_THREE_ROUTES_OPENING)
+            _contains(PRE_SCRIPT_ABORT_NEITHER_CONDITION, ABORT_NEITHER_CONDITION)
         )
-        self.assertFalse(
-            _contains(self.step_i0, PRE_SPEC_CHANGE_ABORT_NEITHER_CONDITION)
-        )
+        for old in (
+            PRE_SPEC_CHANGE_THREE_ROUTES_OPENING,
+            FOUR_ROUTES_OPENING_PRE_SCRIPT,
+            PRE_SPEC_CHANGE_ABORT_NEITHER_CONDITION,
+            PRE_SCRIPT_ABORT_NEITHER_CONDITION,
+        ):
+            with self.subTest(old=old[:40]):
+                self.assertFalse(_contains(self.step_i0, old))
 
 
 # ---------------------------------------------------------------------
@@ -308,10 +371,12 @@ AUTO_RESUME_HEADING = (
 STEP_TABLE_MARKER = "| step | 実行方法 |"
 
 TOUCHES_NO_TASKS_KEY = "この書き込みセットは `tasks.*` のいずれのキーも変更しない設計である"
+# implement-queue-state-script/task0002: the reason is stated in terms of the
+# queue state script's output, not the recycled-task-id carve-out it replaced.
 WHY_NO_STATUS_RESET = (
-    "`tasks.{T}.status` をリセット\nすると、I.2.a の recycled-task-id "
-    "carve-out の下でそのタスクが未起動と\nして選択可能になり、I.2.c の "
-    "failure handling を経由せずに再起動されて\nしまう"
+    "`tasks.{T}.status` をリセット\nすると、I.2.a で読む queue-state "
+    "スクリプトの出力でそのタスクが未起動\n（`unlaunched`）として選択可能に"
+    "なり、I.2.c の failure handling を経由\nせずに再起動されてしまう"
 )
 RESUMED_PHASE_HANDLES_VIA_RECONCILE = (
     "再開後の implement フェーズは、この失敗タスクを自身の reconcile\n"

@@ -226,7 +226,10 @@ SHELL_WORDS = {"sh", "bash", "zsh", "dash", "ksh"}
 # dropped silently: statements() holds the scan-budget `ask` for it, settled
 # once after its queue is drained (mcp-bridge-args-json-exec-guard FR12). A
 # top-level `command` string of a decoded `--args-json` value is not counted
-# here (FR5); the relative scan budget in statements() bounds it.
+# here (FR5); the relative scan budget in statements() bounds it. The
+# additional here-string candidate of a segment takes its count only after
+# every other payload of the command has taken its own
+# (destructive-guard-multi-herestring FR5; see statements()).
 MAX_SHELL_PAYLOAD_EXPANSIONS = 25
 
 # Wrapper commands that prefix the real one. `mise exec -- gcloud …` and
@@ -356,9 +359,9 @@ TARGET_DIR_FLAGS = ("-t", "--target-directory")
 # Flags through which a command receives its write destination instead of a
 # bare positional argument. Keys are command words; values are the flag
 # spellings (separate token or, where the command supports it, `=`-attached)
-# whose value is the destination.
+# whose value is the destination. `tar` is not here: its destination flags
+# depend on the operation mode, so tar_write_targets() reads them.
 FLAG_DEST_FLAGS = {
-    "tar": ("-C", "--directory"),
     "unzip": ("-d",),
     "curl": ("-o", "--output"),
     "wget": ("-O", "--output-document"),
@@ -488,9 +491,11 @@ class Tok(str):
     deferred task0008): check_rm()'s safe-delete exception reads the target
     as bash passes it on, those carriage returns included — set after
     construction, never via this constructor.
-    `.fd_prefix` (destructive-guard-heredoc-literal) is True only for an
-    unquoted word of ASCII digits that the lexer saw directly followed, with
-    no blank between, by `<` or `>`: the file-descriptor number of a
+    `.fd_prefix` (destructive-guard-heredoc-literal) is True only for a word
+    that the Named-descriptor-prefix test (_descriptor_prefix_kind()) calls a
+    digit prefix: the raw text writes it as a run of ASCII digits with no
+    quote and no backslash, directly followed, with no blank between (a line
+    continuation is no blank), by `<` or `>`: the file-descriptor number of a
     redirect. split_redirects() lifts a digit word that precedes a redirect
     operator out of the words whether or not they touch, so `python3 2 >f`
     (the script `2`) and `python3 2>f` give the same redirect list; only this
@@ -501,6 +506,14 @@ class Tok(str):
     it is what _read_word_as_written() restores the word as written from.
     None on a token no tokenizer read (an operator piece split off a fused
     token, a plain split word).
+    `.escaped` (destructive-guard-grouping-deferred-fixes task0001, D3) is
+    True when any character of the word was backslash-escaped outside quotes
+    (`\\case`, `ca\\se`, `\\!`), whether or not the word also holds a quote.
+    It is an attribute of its own and not a widening of `.quoted`: every
+    reader of `.quoted` keeps the meaning it has always had (the span holds
+    a quote of any kind), and only the keyword readings -- _shape_leading()'s
+    `case` / `esac` / `time` / `!` rules, through _is_plain_word() -- ask
+    for both. A word that is quoted or escaped is no reserved word in bash.
     Every consumer besides split_redirects()/check_rm()/
     read_command_name_evidence()/_shape_leading() treats it as an ordinary
     str; every attribute but `.trailing_cr` (empty: nothing was taken off)
@@ -513,19 +526,21 @@ class Tok(str):
     substitution_only = False
     raw_substitution_body = None
     quoted = False
+    escaped = False
     trailing_cr = ""
     fd_prefix = False
     span = None
 
     def __new__(
         cls, value, is_operator=False, unresolved=False, substitution_only=False,
-        quoted=False,
+        quoted=False, escaped=False,
     ):
         obj = str.__new__(cls, value)
         obj.is_operator = is_operator
         obj.unresolved = unresolved
         obj.substitution_only = substitution_only
         obj.quoted = quoted
+        obj.escaped = escaped
         return obj
 
 
@@ -550,11 +565,20 @@ class _TrackingLexer(shlex.shlex):
     follows the closing quote within the same word. `state` is overridden as
     a property purely to observe every assignment the base class's
     `read_token()` already makes; no parsing behaviour changes.
+
+    `last_was_escaped` (destructive-guard-grouping-deferred-fixes task0001)
+    is the same kind of signal for a backslash escape outside quotes: it is
+    set when `state` is assigned the escape character from any state that is
+    not a quote state (a backslash inside double quotes is part of the quoted
+    span, which `last_was_quoted` already records), and it too stays set for
+    the rest of the token. A `\\case` and a bare `case` come out of shlex as
+    the same string, and bash reads only the second as a reserved word.
     """
 
     def __init__(self, *args, **kwargs):
         self.last_was_operator = False
         self.last_was_quoted = False
+        self.last_was_escaped = False
         self.last_end = 0
         super().__init__(*args, **kwargs)
 
@@ -564,15 +588,24 @@ class _TrackingLexer(shlex.shlex):
 
     @state.setter
     def state(self, value):
+        previous = self.__dict__.get("_state", " ")
         self.__dict__["_state"] = value
         if value == "c":
             self.last_was_operator = True
         elif isinstance(value, str) and value in self.quotes:
             self.last_was_quoted = True
+        elif (
+            isinstance(value, str)
+            and value
+            and value in self.escape
+            and not (isinstance(previous, str) and previous in self.quotes)
+        ):
+            self.last_was_escaped = True
 
     def read_token(self):
         self.last_was_operator = False
         self.last_was_quoted = False
+        self.last_was_escaped = False
         token = super().read_token()
         # How many characters of the input the lexer has taken in once this
         # token is complete -- the token's own end, or one past it when the
@@ -965,20 +998,31 @@ class LexMap:
       the flag run() decides the second reading on (_lex_extglob_met).
     - UNREADABLE (P16): whether a real here-document operator's delimiter
       word could not be read (the tail source above). lex_shell() raises the
-      flag run() turns into an `ask` from it (_lex_unreadable_met)."""
+      flag run() turns into an `ask` from it (_lex_unreadable_met).
+    - BODIES: the offsets, in ascending order, of the reserved words `then`,
+      `do`, `else` and `elif` that the lexer read directly after the `]]` that
+      closed a conditional command opened at a command position, with nothing
+      but blanks (and line continuations) between them: the words Bash reads
+      as reserved although no `;` or newline stands before them. The lexer's
+      own state decides each one -- the command position of the `[[`, the
+      `case` and pattern state around it, the right-hand side of a `=~`, and
+      the position directly after the closer -- and _lex_layout() ends the
+      statement at each (dbracket-unseparated-then-body). An offset inside a
+      substitution is the offset of a word of that substitution's own chunk."""
 
     __slots__ = (
         "regions", "heredocs", "candidates", "unopened", "tail_start", "work",
-        "rounds", "ext_lines", "ext_met", "unreadable",
+        "rounds", "ext_lines", "ext_met", "unreadable", "bodies",
     )
 
     def __init__(
         self, regions, heredocs, candidates, unopened, tail_start, work, rounds,
-        ext_lines=(), ext_met=False, unreadable=False,
+        ext_lines=(), ext_met=False, unreadable=False, bodies=(),
     ):
         self.ext_lines = tuple(ext_lines)
         self.ext_met = bool(ext_met)
         self.unreadable = bool(unreadable)
+        self.bodies = tuple(bodies)
         self.regions = regions
         self.heredocs = heredocs
         self.candidates = candidates
@@ -1005,7 +1049,15 @@ class _LexFrame:
     comes directly after a closer or a `for` / `select` name, so a reserved
     word is recognized there although it is not a command position), CS (the
     case-construct stack), COND (a `[[` opened at a command position awaits
-    its `]]`) and the little markers TIME_P (0; 1 directly after `time`, where
+    its `]]`), DBL (the frame is a group opened inside such a conditional, so
+    a `=~` in it starts a right-hand side too), RX / RXD (the right-hand side
+    of a `=~` in a conditional: RX 1 waits for its first character, RX 2 is
+    inside it with RXD the depth of the parentheses it has opened; Bash reads
+    the whole right-hand side as one word, up to a blank, a newline, a `;`,
+    `&`, `<`, `>` or a `)` that closes no parenthesis of its own, so a `|`, a
+    `]]` or a parenthesis group in it is part of the pattern), CL (the offset
+    after the `]]` that just closed the conditional, -1 when the next word does
+    not directly follow one) and the little markers TIME_P (0; 1 directly after `time`, where
     `-p` and `--` are options; 2 directly after `time -p`, where only `--`
     is), KW (the keyword the previous
     word was: `for`, `select` or `coproc`), function-name and function-head
@@ -1041,7 +1093,7 @@ class _LexFrame:
         "kind", "start", "region", "reg", "cmd", "cs", "in_word", "depth",
         "prev_plain", "time_p", "kw", "fn_p", "rw", "cond", "asg", "decl",
         "arr_end", "redir", "rd_cmd", "nosub", "sub_at", "sub_bound", "named", "bound", "snap",
-        "braces",
+        "braces", "dbl", "rx", "rxd", "cl", "cop",
     )
 
     def __init__(self, kind, start, region, reg, cmd=False, depth=0):
@@ -1059,6 +1111,14 @@ class _LexFrame:
         self.fn_p = False
         self.rw = False
         self.cond = False
+        self.dbl = False
+        self.rx = 0
+        self.rxd = 0
+        self.cl = -1
+        # Where a word stands in the test a conditional command reads: 0 at
+        # the start of a primary, 1 after its first operand, 3 where an
+        # operand is owed (after a unary or a binary operator).
+        self.cop = 0
         self.asg = False
         self.decl = False
         self.arr_end = -1
@@ -1314,7 +1374,7 @@ _LEX_BODY_SPECIAL = re.compile(r"[\\$`]")
 # one that ends a backtick substitution is the next of these after the
 # backtick that opens it.
 _LEX_UNESCAPED_BACKTICK = re.compile(r"(?<!\\)(?:\\\\)*`")
-_LEX_FUNCTION_HEAD = re.compile(r"\([ \t]*\)")
+_LEX_FUNCTION_HEAD = re.compile(r"\((?:[ \t]|\\\n)*\)")
 _LEX_CANDIDATE_OPEN = re.compile(r"\$\(|`")
 _LEX_WORD_END = frozenset(" \t\n;|&()<>")
 _LEX_SHELL_KINDS = frozenset(
@@ -1386,6 +1446,15 @@ _LEX_COMMAND_KEEPERS = frozenset(
 _LEX_AFTER_CLOSER_WORDS = frozenset(
     {"then", "do", "else", "elif", "fi", "done", "esac", "}", "{"}
 )
+# The reserved words that start the body of a compound command and that Bash
+# recognizes directly after the `]]` that closes a conditional command, with no
+# `;` or newline between them (`if [[ x ]] then cmd; fi`). The lexer names the
+# offset of each such word it reads there (LexMap.bodies), and the layout ends
+# the statement at it (dbracket-unseparated-then-body).
+_UNSEPARATED_BODY_WORDS = frozenset({"then", "do", "else", "elif"})
+# What may stand between the `]]` of a conditional and the reserved word that
+# follows it directly: blanks, and the line continuations Bash removes.
+_LEX_CLOSER_GAP = re.compile(r"(?:[ \t]|\\\n)*")
 # After `coproc`, a word that begins a compound command is not the coprocess
 # NAME; any other word is, and the position after it is a command position.
 _LEX_COPROC_COMPOUND = frozenset(
@@ -1596,6 +1665,11 @@ class _LexPassState:
     and EXT_LINES (the line start of every such parenthesis met, in order) are
     collections that grow too.
 
+    BODIES (a collection that grows too) lists, in order, the offsets of the
+    reserved words (`then`, `do`, `else`, `elif`) the pass read directly after
+    the `]]` that closed a conditional command, with nothing but blanks between
+    them: the unseparated reserved words (dbracket-unseparated-then-body).
+
     ITERATIONS counts the loop iterations of the pass, and REPAREN_FOUND the
     `((` / `$((` openers the pass found to close without an adjacent `))`.
 
@@ -1607,6 +1681,7 @@ class _LexPassState:
         "hd_pending", "hd_seqs", "hd_trigger", "limit", "cont_at", "seq",
         "tail_start", "tail_source", "iterations", "reparen_found",
         "discard_end", "discard_unclosed", "extglob_met", "ext_lines", "bt_end",
+        "bodies",
     )
 
     def __init__(self, root, n):
@@ -1631,6 +1706,7 @@ class _LexPassState:
         self.extglob_met = False
         self.ext_lines = []
         self.bt_end = None
+        self.bodies = []
 
 
 class _LexResumeSnapshot:
@@ -1654,7 +1730,7 @@ class _LexResumeSnapshot:
 
     COLLECTIONS = (
         "regions", "candidates", "encountered", "ops", "stack", "rseq",
-        "hd_pending", "hd_seqs", "discard_unclosed", "ext_lines",
+        "hd_pending", "hd_seqs", "discard_unclosed", "ext_lines", "bodies",
     )
     SCALARS = (
         "hd_trigger", "limit", "cont_at", "seq", "tail_start", "tail_source",
@@ -1689,7 +1765,9 @@ class _LexResumeSnapshot:
 # word could not be read, None without one; AMBIGUOUS (a "done" pass) says an
 # extended-glob parenthesis was met directly inside an array, so the other
 # reading could differ (P14), and EXT_LINES is the ascending tuple of the
-# offsets of the lines it was met on (empty exactly when AMBIGUOUS is false).
+# offsets of the lines it was met on (empty exactly when AMBIGUOUS is false);
+# BODIES is the tuple of the offsets of the unseparated reserved words the pass
+# read (see _LexPassState).
 # The pass never changes the opener sets it was given; the caller adds SETTLE
 # and REPAREN to them for the next pass.
 _LexPassResult = collections.namedtuple(
@@ -1697,6 +1775,7 @@ _LexPassResult = collections.namedtuple(
     [
         "status", "regions", "ops", "candidates", "encountered", "settle",
         "reparen", "iterations", "tail_source", "ambiguous", "ext_lines",
+        "bodies",
     ],
 )
 
@@ -1738,7 +1817,10 @@ def _lex_pass(
     is not above its own -- and the newline just read was no backslash-newline
     line continuation; otherwise the operator stays pending and the next line
     start becomes the trigger. A region that encloses the operator was open
-    when it registered and so never defers it.
+    when it registered and so never defers it. A newline inside the
+    parentheses of a `=~` right-hand side (Bash reads them as one word) starts
+    no body either: the operators wait for the first line start after the
+    parentheses have closed.
 
     Discarded line (P13). A `<<` / `<<-` whose innermost open context is an
     array compound assignment (kind `array`: the `(` of `NAME=(` / `NAME+=(`
@@ -1802,7 +1884,7 @@ def _lex_pass(
     def ending(settle):
         return _LexPassResult(
             "restart", None, None, None, None, tuple(settle), frozenset(new_reparen),
-            state.iterations, None, False, (),
+            state.iterations, None, False, (), (),
         )
 
     def tail_gate(opener, offset):
@@ -2085,6 +2167,21 @@ def _lex_pass(
         ends the command position like every other command word. In every
         case a `--` keeps the command position and clears the marker.
 
+        The conditional command (dbracket-unseparated-then-body). `]]` closes a
+        conditional opened at a command position (COND) unless it is the first
+        word of a `=~` right-hand side (RX 1): that word, and everything up to
+        a blank at depth 0, is the pattern (see the main loop for how the rest
+        of the right-hand side is read). The offset of the word that follows
+        the closer directly -- CL is the offset after the `]]` -- is recorded
+        in BODIES when it is `then`, `do`, `else` or `elif` and only blanks
+        and line continuations lie between: Bash reads it as the reserved word
+        although no `;` or newline stands before it. A redirection, a
+        parenthesis or any other word between them leaves it a plain word
+        (`[[ x ]] >f then` is a syntax error in Bash). The operator state
+        (COP) is set up only where a conditional is opened, a `[[` read at a
+        command position: a `[[` read while one is open is an operand word,
+        and the `=~` after it is the binary operator.
+
         P13. A word at a command position or after assignment words only
         (ASG) is in assignment position; one after a declaration builtin, or
         `eval`, `let` or `alias` (DECL) is in declaration-argument position.
@@ -2111,6 +2208,17 @@ def _lex_pass(
         rw = f.rw
         rd_cmd = f.rd_cmd
         nosub = f.nosub and not f.cmd
+        closed_at = f.cl
+        f.cl = -1
+        # Whether this word opens a conditional expression: a `[[` read at a
+        # command position. A `[[` read while one is open is an operand.
+        opened = False
+        in_pattern = f.rx == 1
+        if in_pattern:
+            # The first word of a `=~` right-hand side: a pattern, never a
+            # closer or a reserved word.
+            f.rx = 2
+            f.rxd = 0
         f.time_p = False
         f.kw = ""
         f.rw = False
@@ -2119,16 +2227,21 @@ def _lex_pass(
         top = cs[-1] if cs else None
         if rw and not f.cmd and w in _LEX_AFTER_CLOSER_WORDS:
             f.cmd = True
+            if w in _UNSEPARATED_BODY_WORDS and closed_at >= 0:
+                word_start = end - len(first)
+                if _LEX_CLOSER_GAP.fullmatch(text, closed_at, word_start):
+                    state.bodies.append(word_start)
         assign_pos = f.cmd or f.asg
         decl_pos = f.decl and not f.cmd
         if f.cmd:
             f.asg = False
             f.decl = False
             f.nosub = False
-        if f.cond and w == "]]":
+        if f.cond and not in_pattern and w == "]]":
             f.cond = False
             f.cmd = False
             f.rw = True
+            f.cl = end if logical is None else logical[3]
         elif top == "await_subject":
             cs[-1] = "await_in"
             f.cmd = False
@@ -2200,11 +2313,41 @@ def _lex_pass(
             elif w == "[[":
                 f.cond = True
                 f.cmd = False
+                opened = True
             else:
                 f.cmd = False
                 f.prev_plain = True
         else:
             f.cmd = False
+        if (f.cond or f.dbl) and not in_pattern:
+            if opened or w == "]]":
+                # The operator state of a conditional expression starts where
+                # one is opened (a `[[` at a command position). A `[[` read
+                # inside an open one is an ordinary operand word, read below
+                # like any other: it neither resets the state nor opens a
+                # nested expression, so the `=~` after it is the binary
+                # operator.
+                f.cop = 0
+            elif f.cop == 3:
+                # The operand a unary or binary operator was owed.
+                f.cop = 0
+            elif w == "!" and f.cop == 0:
+                pass
+            elif f.cop == 1 and w == "=~":
+                # Only a binary `=~` takes a right-hand side; the word after
+                # it is that right-hand side.
+                f.rx = 1
+                f.cop = 0
+            elif f.cop == 1 and w is not None and (
+                w in ("==", "!=", "=", "<", ">")
+                or (len(w) == 3 and w[0] == "-" and w[1:] in
+                    ("eq", "ne", "lt", "le", "gt", "ge", "nt", "ot", "ef"))
+            ):
+                f.cop = 3
+            elif f.cop == 0 and w is not None and len(w) == 2 and w[0] == "-" and w[1] in "abcdefghkprstuwxGLNOSznovR":
+                f.cop = 3
+            else:
+                f.cop = 1
         # The word the assignment-word judgment and the command-name
         # classification read: the logical word when a line continuation
         # follows the first run, else the first run itself. An index in it
@@ -2316,6 +2459,13 @@ def _lex_pass(
         while text.startswith("\\\n", j) and j + 1 != state.discard_end:
             j += 2
         return j
+
+    def in_regex_parens(f):
+        """Whether the frame F is inside the parentheses of the right-hand
+        side of a `=~` (RX 2, RXD the depth of the parentheses it has opened):
+        Bash reads them as one matched pair, a word that holds blanks, newlines
+        and every operator character."""
+        return f.rx == 2 and f.rxd > 0
 
     def past(i, r):
         """R, the offset the pass goes on at after the opener the `$` at I
@@ -2541,6 +2691,10 @@ def _lex_pass(
         base.fn_p = False
         base.rw = False
         base.cond = False
+        base.dbl = False
+        base.rx = 0
+        base.rxd = 0
+        base.cl = -1
         base.asg = base.decl = False
         base.arr_end = -1
         base.redir = False
@@ -2571,7 +2725,14 @@ def _lex_pass(
             # backslash-newline -- wait for the next line start.
             boundary = state.hd_trigger
             starts = lines.starts
-            if boundary == state.cont_at:
+            if in_regex_parens(stack[-1]):
+                # A newline inside the parentheses of a `=~` right-hand side
+                # starts no body: Bash reads the parentheses as one word, and
+                # gathers the pending bodies at the first newline after it,
+                # so the operators wait for the line start after the
+                # parentheses have closed.
+                cut = len(hd_pending)
+            elif boundary == state.cont_at:
                 cut = len(hd_pending)
             else:
                 cut = bisect.bisect_left(hd_seqs, rseq[-1] if rseq else 0)
@@ -2627,10 +2788,23 @@ def _lex_pass(
             c = text[i]
             if c in " \t":
                 i = _LEX_WS.match(text, i, state.limit).end()
+                if f.rx == 2:
+                    if f.rxd:
+                        # A blank inside the parentheses of a `=~` right-hand
+                        # side is part of that word.
+                        continue
+                    f.rx = 0
                 f.in_word = False
                 continue
             if c == "\n":
-                f.cmd = kind != "array"
+                if f.rx:
+                    if f.rx == 2 and f.rxd:
+                        # So is a newline: Bash reads the parentheses of the
+                        # right-hand side as one matched pair.
+                        i += 1
+                        continue
+                    f.rx = 0
+                f.cmd = kind != "array" and not (f.cond or f.dbl)
                 f.in_word = False
                 f.redir = False
                 f.rd_cmd = False
@@ -2660,13 +2834,68 @@ def _lex_pass(
                 regions[idx][2] = end
                 i = end
                 continue
+            if f.rx and c in "<>" and text.startswith("(", skip_pairs(i + 1)) and (
+                i == 0 or text[i - 1] not in "<>" or in_regex_parens(f)
+            ):
+                # A process substitution in the right-hand side is expanded
+                # (run) by Bash: keep the word going and let the process
+                # substitution code below open its frame. Inside the
+                # parentheses of the right-hand side the `<` or `>` before the
+                # `(` opens it whatever character precedes it: the one before
+                # it is a pattern character there.
+                if f.rx == 1:
+                    if not f.in_word:
+                        word_transition(f, None, i)
+                    f.in_word = True
+                    f.rx = 2
+                    f.rxd = 0
+            elif f.rx and c in "()|;&<>":
+                # The right-hand side of a `=~` (dbracket-unseparated-then-
+                # body) is one word to Bash: it begins at its first character,
+                # whatever that is, a `|` is part of it at any depth, a `(`
+                # opens a matched pair that holds blanks, newlines and every
+                # operator character up to its `)`, and only a `;`, `&`, `<`,
+                # `>` or a `)` that closes no parenthesis of its own ends it.
+                if f.rx == 1:
+                    if c in "(|":
+                        if not f.in_word:
+                            word_transition(f, None, i)
+                        f.in_word = True
+                        f.rx = 2
+                        f.rxd = 0
+                    else:
+                        f.rx = 0
+                if f.rx == 2:
+                    if c == "(":
+                        f.rxd += 1
+                        i += 1
+                        continue
+                    if c == "|":
+                        i += 1
+                        continue
+                    if f.rxd:
+                        if c == ")":
+                            f.rxd -= 1
+                        i += 1
+                        continue
+                    f.rx = 0
             if c == ";":
-                if text.startswith(";;&", i):
-                    step = 3
-                elif text.startswith(";;", i) or text.startswith(";&", i) or text.startswith(";|", i):
-                    step = 2
-                else:
-                    step = 1
+                # A `case` item terminator (`;;`, `;&`, `;;&`) is read on the
+                # text with the line continuations removed, as Bash reads it:
+                # `;` backslash-newline `;` is `;;`. END is where the item
+                # that follows begins, the offset the shared layout starts it
+                # at too; a lone `;` ends at its own character and leaves a
+                # continuation after it to the loop.
+                end = i + 1
+                after = skip_pairs(i + 1)
+                if after < n and text[after] == ";":
+                    end = after + 1
+                    amp = skip_pairs(end)
+                    if amp < n and text[amp] == "&":
+                        end = amp + 1
+                elif after < n and text[after] in "&|":
+                    end = after + 1
+                step = end - i
                 if kind == "array" and state.discard_end is None and tail_gate("discarded-line", i):
                     # `;` directly in an array compound assignment: a syntax
                     # error; this line is the discarded line (P13).
@@ -2674,13 +2903,22 @@ def _lex_pass(
                 cs = f.cs
                 if step > 1 and cs and cs[-1] == "body":
                     cs[-1] = "pattern_next"
+                elif step == 1 and cs and cs[-1] in _LEX_CASE_PATTERN_STATES:
+                    # A `;` that is no item terminator, read before the
+                    # pattern's closing `)`: the pattern is dropped and what
+                    # follows is read at a command position, as the statement
+                    # shaping reads it (_drop_open_case_pattern()).
+                    cs.pop()
                 f.cmd = kind != "array"
                 f.in_word = False
                 f.redir = False
                 f.rd_cmd = False
                 f.prev_plain = f.time_p = False
                 f.kw = ""
-                i += step
+                # A continuation the terminator spans that ends at the line
+                # start pending here-document operators are looked at again at
+                # is a continuation: it never starts a body (P11).
+                i = past(i, end)
                 continue
             if c == "&" or c == "|":
                 if kind == "array" and state.discard_end is None and tail_gate("discarded-line", i):
@@ -2694,14 +2932,30 @@ def _lex_pass(
                     mark_redirect(f)
                     i += 3 if text.startswith("&>>", i) else 2
                     continue
-                if c == "|" and f.cs and f.cs[-1] in _LEX_CASE_PATTERN_STATES:
-                    i += 1
+                in_pattern = bool(f.cs) and f.cs[-1] in _LEX_CASE_PATTERN_STATES
+                if in_pattern and c == "|" and not text.startswith("||", i):
+                    # An alternative of the pattern (a `|&` is read the same
+                    # way, its `&` taken with it).
+                    i += 2 if text.startswith("|&", i) else 1
                     continue
-                if text.startswith("&&", i) or text.startswith("||", i) or text.startswith("|&", i):
-                    i += 2
+                if in_pattern:
+                    # `&&`, `||` or `&` before the pattern's closing `)`: the
+                    # pattern is dropped and what follows is read at a command
+                    # position, as the statement shaping reads it
+                    # (_drop_open_case_pattern()).
+                    f.cs.pop()
+                op2 = skip_pairs(i + 1)
+                if op2 < state.limit and (
+                    text[op2] == c or (c == "|" and text[op2] == "&")
+                ):
+                    if (f.cond or f.dbl) and not (c == "|" and text[op2] == "&"):
+                        # A new expression starts after `&&` / `||`
+                        # (a line continuation may sit between the two).
+                        f.cop = 0
+                    i = op2 + 1
                 else:
                     i += 1
-                f.cmd = kind != "array"
+                f.cmd = kind != "array" and not (f.cond or f.dbl)
                 f.prev_plain = f.time_p = False
                 f.kw = ""
                 continue
@@ -2710,6 +2964,9 @@ def _lex_pass(
                 in_word = f.in_word
                 f.in_word = False
                 if top_cs == "pattern_first" or top_cs == "pattern_next":
+                    # A leading `(` of a case item: bash does not treat a
+                    # following `esac` as a reserved word.
+                    f.cs[-1] = "pattern_rest"
                     i += 1
                     continue
                 if kind == "array":
@@ -2743,6 +3000,32 @@ def _lex_pass(
                     # discarded line, and no operator on it gets a body (P13).
                     if state.discard_end is None and tail_gate("discarded-line", i):
                         begin_discard(i)
+                    i += 1
+                    continue
+                # Skip backslash-newline line continuations right before the
+                # `(`: bash joins them, so the prefix char is the one before.
+                eg_k = i - 1
+                while eg_k > 0 and text[eg_k] == "\n" and text[eg_k - 1] == "\\":
+                    eg_k -= 2
+                # Count the backslashes right before the prefix char; an even
+                # count leaves it unescaped, with or without a continuation.
+                eg_bs = 0
+                while eg_k - 1 - eg_bs >= 0 and text[eg_k - 1 - eg_bs] == "\\":
+                    eg_bs += 1
+                if (
+                    (f.cond or f.dbl)
+                    and in_word
+                    and i > 0
+                    and eg_k >= 0
+                    and text[eg_k] in _LEX_EXTGLOB_PREFIXES
+                    and eg_bs % 2 == 0
+                ):
+                    # An extended-glob pattern inside `[[ ]]`: bash reads
+                    # `?(...)` `*(...)` `+(...)` `@(...)` `!(...)` as one
+                    # word whatever `extglob` is set to. The word goes on
+                    # after the closing `)`.
+                    f.in_word = True
+                    open_bare(f, "extglob", i)
                     i += 1
                     continue
                 if f.prev_plain:
@@ -2780,6 +3063,7 @@ def _lex_pass(
                 if (
                     (f.cmd or f.kw == "for")
                     and text.startswith("((", i)
+                    and not (f.cond or f.dbl)
                     and top_cs not in _LEX_CASE_PATTERN_STATES
                 ):
                     if i in settled or not tail_gate("arithmetic-command", i):
@@ -2805,7 +3089,11 @@ def _lex_pass(
                 f.redir = False
                 f.rd_cmd = False
                 f.prev_plain = f.time_p = False
-                stack.append(_LexFrame("group", i, None, f.reg, True))
+                group = _LexFrame("group", i, None, f.reg, not (f.cond or f.dbl))
+                # A group inside a conditional command groups its expressions:
+                # a `=~` in it has a right-hand side as well.
+                group.dbl = f.cond or f.dbl
+                stack.append(group)
                 i += 1
                 continue
             if c == ")":
@@ -2823,7 +3111,8 @@ def _lex_pass(
                     parent = stack[-1]
                     parent.cmd = False
                     parent.in_word = False
-                    parent.rw = True
+                    if not f.dbl:
+                        parent.rw = True
                 elif kind == "array":
                     # The array compound assignment ends; its word is whole,
                     # and the assignment position it was read in stays.
@@ -2906,7 +3195,9 @@ def _lex_pass(
                             i += 2
                         continue
                     paren = skip_pairs(i + 1)
-                    if text.startswith("(", paren) and (i == 0 or text[i - 1] not in "<>"):
+                    if text.startswith("(", paren) and (
+                        i == 0 or text[i - 1] not in "<>" or in_regex_parens(f)
+                    ):
                         # Bash removes backslash-newline before it reads the
                         # `(`: `<\<newline>(` is a process substitution.
                         f.in_word = in_word
@@ -2920,7 +3211,9 @@ def _lex_pass(
                     i += 2 if (text.startswith("<&", i) or text.startswith("<>", i)) else 1
                     continue
                 paren = skip_pairs(i + 1)
-                if text.startswith("(", paren) and (i == 0 or text[i - 1] not in "<>"):
+                if text.startswith("(", paren) and (
+                    i == 0 or text[i - 1] not in "<>" or in_regex_parens(f)
+                ):
                     f.in_word = in_word
                     start_word(f, i)
                     push(f, "procsub", "process-substitution", i, cmd=True)
@@ -3012,13 +3305,15 @@ def _lex_pass(
             logical = None
             if (
                 not complete
-                and (f.cmd or f.asg or f.decl)
+                and (f.cmd or f.asg or f.decl or f.rw or f.cond or f.dbl)
                 and not f.redir
                 and text.startswith("\\\n", end)
             ):
                 # A line continuation follows the run at a position where the
-                # word is judged as an assignment word or a command name: the
-                # judgment reads the logical word.
+                # word is judged as an assignment word, a command name, a
+                # reserved word after a closer or a word of a conditional
+                # command (its `]]` and `=~`): the judgment reads the logical
+                # word.
                 logical = logical_word(i, end)
             f.sub_at = -1
             word_transition(
@@ -3158,7 +3453,12 @@ def _lex_pass(
                     parent = stack[-1]
                     if is_command:
                         # `((`: two nested groups.
-                        stack.append(_LexFrame("group", f.start, None, parent.reg, True))
+                        group = _LexFrame(
+                            "group", f.start, None, parent.reg,
+                            not (parent.cond or parent.dbl),
+                        )
+                        group.dbl = parent.cond or parent.dbl
+                        stack.append(group)
                         i = f.start + 1
                     else:
                         # `$((`: a command substitution whose body starts
@@ -3287,10 +3587,11 @@ def _lex_pass(
             if c == "\\":
                 i = j + 2
             elif c == "<" or c == ">":
-                if text.startswith("(", j + 1) and (j == 0 or text[j - 1] not in "<>"):
+                paren = skip_pairs(j + 1)
+                if text.startswith("(", paren):
                     # A process substitution runs inside a pattern too.
                     push(f, "procsub", "process-substitution", j, cmd=True)
-                    i = j + 2
+                    i = paren + 1
                 else:
                     i = j + 1
             elif c == "(":
@@ -3359,7 +3660,7 @@ def _lex_pass(
     return _LexPassResult(
         "done", regions, ops, candidates, encountered, (), frozenset(new_reparen),
         state.iterations, state.tail_source, state.extglob_met,
-        tuple(sorted(set(state.ext_lines))),
+        tuple(sorted(set(state.ext_lines))), tuple(state.bodies),
     )
 
 
@@ -3537,6 +3838,7 @@ def lex_shell(text, mode="shell", bodies=True, extglob=None):
             result.ext_lines,
             result.ambiguous,
             result.tail_source is not None,
+            result.bodies,
         )
         if len(_LEX_CACHE) >= _LEX_CACHE_LIMIT:
             del _LEX_CACHE[next(iter(_LEX_CACHE))]
@@ -3738,6 +4040,13 @@ class _MarkedText:
       (no enclosing region), in order of start, and TOP_STARTS their starts.
       _read_word_as_written() reads a word's regions from them, in SOURCE
       offsets (destructive-guard-heredoc-literal).
+    - BODY_STARTS: the offsets of TEXT at which the lexer read an unseparated
+      reserved word (LexMap.bodies) -- a `then`, `do`, `else` or `elif` right
+      after the `]]` that closed a conditional command -- as a set. _lex_layout()
+      ends a statement at the token that starts at one of them
+      (dbracket-unseparated-then-body). An offset the lexer named inside a
+      substitution has no counterpart in TEXT (a marker stands there) and is
+      left out: that substitution is a chunk of its own.
 
     Built from the lexer's map of SOURCE alone: no stage that reads VIEW
     classifies a character itself."""
@@ -3747,7 +4056,7 @@ class _MarkedText:
         "subscript_ranges", "tail_start", "pairs", "_mask_starts",
         "_quote_starts", "_quote_ends", "top_regions", "top_starts",
         "_outer_marked", "_is_derived", "_nameref_declared_cache",
-        "_notion_lifted_cache", "_statement_words",
+        "_notion_lifted_cache", "_statement_words", "body_starts",
     )
 
     def __init__(self, source, text, posmap):
@@ -3817,6 +4126,12 @@ class _MarkedText:
         )
         self.top_regions = top_regions
         self.top_starts = [region.start for region in top_regions]
+        body_starts = set()
+        for pos in lexmap.bodies:
+            mapped = posmap.to_new(pos)
+            if mapped[0] == "copy":
+                body_starts.add(mapped[1])
+        self.body_starts = frozenset(body_starts)
         self.mask_char = mask_char
         self.mask_ranges = mask_ranges
         self.subscript_ranges = subscript_ranges
@@ -3892,6 +4207,52 @@ class _MarkedText:
         return "".join(out)
 
 
+# The shape of a descriptor prefix word, as the raw text writes it: a run of
+# ASCII digits (group 1) or the `{name}` word of the variable form of a file
+# descriptor, a name bash accepts as a variable name.
+_DESCRIPTOR_PREFIX_WORD = re.compile(r"([0-9]+)|\{[A-Za-z_][A-Za-z0-9_]*\}")
+
+
+def _descriptor_prefix_kind(text, span):
+    """The Named-descriptor-prefix test (destructive-guard-multi-herestring
+    FR2): "digits" or "name" when the word at SPAN of TEXT is the descriptor
+    prefix of the redirect operator after it, None when it is an ordinary word
+    of the command. The one determination every reader of a descriptor prefix
+    calls: the tokenizer (Tok.fd_prefix, the digit form), the payload
+    extraction (the `{name}` words that are no command word), the feeds-stdin
+    test and _args_json_strip_redirections().
+
+    Everything is read from the raw text. TEXT is the text the `.span` offsets
+    index (the lexer's _MarkedText.text) and SPAN is the (start, end) of the
+    word in it. Bash removes every line continuation (a backslash followed by
+    a newline) before it reads a word, so they are removed from the word's raw
+    text and skipped in the gap after it. The word is a prefix only when what
+    is left is a digit run or a `{name}` word, so a quote or a backslash
+    anywhere in the raw word (`\\3`, `"3"`, `\\{fd}`, `\\{fd\\}`, `'{fd}'`)
+    makes it an ordinary word, and so does a trailing carriage return that
+    stays in the raw word (`{fd}<CR>`: bash receives `{fd}<CR>`, no name),
+    whatever value the token has after quote removal or after
+    _disregard_trailing_cr(). No blank may lie between the word and the
+    operator: the first character after the gap is `<` or `>`.
+
+    A word that a blank separates from the operator (`3 <<<`), a digit word
+    the walk of split_redirects() took as the target of the redirect before it
+    (the `1` of `2>&1<<<`, which the callers never ask about), and a word
+    without a span are no prefix; TEXT that is not a str is missing evidence
+    and nothing is a prefix then. A wrong "ordinary word" only makes a
+    here-string feed stdin, which is the side the hook judges."""
+    if not isinstance(text, str) or span is None:
+        return None
+    start, end = span
+    match = _DESCRIPTOR_PREFIX_WORD.fullmatch(text[start:end].replace("\\\n", ""))
+    if match is None:
+        return None
+    after = _skip_continuations(text, end)
+    if text[after : after + 1] not in ("<", ">"):
+        return None
+    return "digits" if match.group(1) else "name"
+
+
 def _tokenize_marked(marked, layout=True):
     """Tokenize MARKED's masked view with _TrackingLexer and return
     [(Tok, start, end)], START and END being the token's span in
@@ -3904,9 +4265,11 @@ def _tokenize_marked(marked, layout=True):
     off): the view has them blank.
 
     Each Tok's value is restored from MARKED (restore()), is_operator comes
-    from the lexer's own state, and quoted is True when the token's span holds
-    a quote region or quote delimiter of any kind. Raises ValueError when the
-    view does not tokenize (an unclosed quote, a trailing backslash).
+    from the lexer's own state, quoted is True when the token's span holds
+    a quote region or quote delimiter of any kind, and escaped is True when
+    the lexer read a backslash escape outside quotes in the word. Raises
+    ValueError when the view does not tokenize (an unclosed quote, a trailing
+    backslash).
 
     The text shlex splits is the view without the backslash-newline pairs bash
     removes before it reads (MARKED.PAIRS: every pair outside single-quoted
@@ -3960,24 +4323,20 @@ def _tokenize_marked(marked, layout=True):
         while start < size and view[start] in whitespace:
             start += 1
         previous_end = end
-        # A redirect's file-descriptor number is a word of digits that the
-        # redirect operator touches (Tok.fd_prefix).
-        touches_redirect = end < size and view[end] in "<>"
         if cuts:
             first = original(start)
             last = original(end - 1) + 1 if end > start else first
             start, end = first, last
         value = marked.restore(raw, start, end)
         quoted = lex.last_was_quoted or marked.touches_quote(start, end)
-        tok = Tok(value, lex.last_was_operator, quoted=quoted)
+        tok = Tok(
+            value, lex.last_was_operator, quoted=quoted, escaped=lex.last_was_escaped
+        )
         tok.span = (start, end)
-        if (
-            touches_redirect
-            and not quoted
-            and not tok.is_operator
-            and value.isascii()
-            and value.isdigit()
-        ):
+        # A redirect's file-descriptor number is a word of digits that the
+        # redirect operator touches (Tok.fd_prefix): the Named-descriptor-
+        # prefix test decides, from the raw text.
+        if _descriptor_prefix_kind(marked.text, tok.span) == "digits":
             tok.fd_prefix = True
         out.append((tok, start, end))
     return out
@@ -4140,6 +4499,145 @@ def _as_bash_receives(word):
     return str(word) + getattr(word, "trailing_cr", "")
 
 
+# The answers of _ClosingScan.feed().
+_CLOSER_FOUND = "found"
+_CLOSER_UNSETTLED = "unsettled"
+
+
+class _ClosingScan:
+    """The depth reading of the closer of a `[[ ]]` conditional, one word at
+    a time (dbracket-regex-settled). _args_json_conditional_step() reads a
+    statement through it. The statement boundary after a closer does not: that
+    one is read from the lexer's own state (LexMap.bodies), so a closer this
+    scan cannot settle never decides it.
+
+    The closer is placed by the depth of the parentheses of a pattern. A word
+    written exactly `=~`, or a word ending in one of `?*+@!` that is directly
+    followed by `(` (an extended pattern), starts a pattern; after it, each
+    unquoted operator token made of parentheses only changes the depth by one
+    for every character (`(` adds one, `)` takes one away), and the closer is
+    the first word written exactly `]]` at depth 0 (before any pattern start,
+    the first one). A `]]` at depth 1 or more is part of the pattern. The
+    closer cannot be placed (feed() answers _CLOSER_UNSETTLED) when the depth
+    falls below 0, an operator token holds a parenthesis together with another
+    character, a `=~` or an extended-pattern prefix is written across a line
+    continuation or `=~` carries a stripped carriage return, or a `]]` touches
+    a `|` or, after a pattern start, a parenthesis. The counting restarts with
+    every statement (restart()); DEPTH, STARTED and COUNTED (the parenthesis
+    tokens counted) are what the reading holds.
+
+    The scan reports two facts apart. feed() answers where the closer is (or
+    that it cannot be placed); CONTINUED says whether the spelling of the
+    closer that feed() just answered _CLOSER_FOUND for held a line
+    continuation (`]`, a backslash, a newline, `]`). Bash removes the
+    continuation before it reads, so the word is the closer; the consumer
+    decides what that means for itself. _args_json_conditional_step() keeps the
+    reading it always had and takes such a closer as one it cannot place."""
+
+    __slots__ = ("marked", "depth", "started", "counted", "continued")
+
+    def __init__(self, marked):
+        self.marked = marked
+        self.restart()
+
+    def restart(self):
+        """Begin counting at depth 0, with no pattern started."""
+        self.depth = 0
+        self.started = False
+        self.counted = []
+        self.continued = False
+
+    def feed(self, tok):
+        """Read TOK, the next token. _CLOSER_FOUND when TOK is the closer,
+        _CLOSER_UNSETTLED when the closer cannot be placed, None to read on.
+        CONTINUED is set (to whether TOK's own spelling held a line
+        continuation) when TOK is the closer."""
+        marked = self.marked
+        self.continued = False
+        if getattr(tok, "is_operator", False):
+            if not self.started:
+                return None
+            if tok and all(c in "()" for c in tok):
+                for c in tok:
+                    self.depth += 1 if c == "(" else -1
+                    if self.depth < 0:
+                        return _CLOSER_UNSETTLED
+                self.counted.append(tok)
+            elif "(" in tok or ")" in tok:
+                return _CLOSER_UNSETTLED
+            return None
+        src = _args_json_word_source(marked, tok)
+        if src is None:
+            return None
+        carriage_return = getattr(tok, "trailing_cr", "")
+        plain = src.replace("\\\n", "")
+        if plain == "=~":
+            # `=~` written across a line continuation, or with a carriage
+            # return stripped from it: where the pattern ends cannot be told.
+            if src != "=~" or carriage_return:
+                return _CLOSER_UNSETTLED
+            self.started = True
+            return None
+        continued = False
+        if plain == "]]" and src != "]]":
+            # `]]` written across a line continuation: Bash removes the
+            # continuation before it reads, so this is the closer; the
+            # neighbours are read past the continuation below.
+            src = "]]"
+            continued = True
+        span = getattr(tok, "span", None)
+        if span is not None and plain and plain[-1] in "?*+@!":
+            text = marked.text
+            after = span[1]
+            skipped = False
+            while text.startswith("\\\n", after):
+                after += 2
+                skipped = True
+            if text.startswith("(", after):
+                if skipped:
+                    return _CLOSER_UNSETTLED
+                self.started = True
+                return None
+        if (
+            src == "]]"
+            and not carriage_return
+            and (not self.started or self.depth == 0)
+        ):
+            before = None
+            after_ch = None
+            if span is not None:
+                text = marked.text
+                # Line continuations (a backslash and a newline) are removed
+                # by Bash, so the characters next to `]]` are read past them.
+                left = span[0]
+                while left >= 2 and text[left - 2:left] == "\\\n":
+                    left -= 2
+                if left > 0:
+                    before = text[left - 1]
+                right = span[1]
+                while text.startswith("\\\n", right):
+                    right += 2
+                if right < len(text):
+                    after_ch = text[right]
+            if before == "|":
+                # `a|]]` is one regex word in Bash although the lexer splits
+                # the statement at the `|`: not a closer.
+                return _CLOSER_UNSETTLED
+            if self.started:
+                # Bash reads `(x)]]` / `]](x)` as one pattern word, so a `]]`
+                # touching a parenthesis is not the closer, also across a
+                # line continuation.
+                if span is None:
+                    return _CLOSER_UNSETTLED
+                if (before is not None and before in "()") or (
+                    after_ch is not None and after_ch in "()|"
+                ):
+                    return _CLOSER_UNSETTLED
+            self.continued = continued
+            return _CLOSER_FOUND
+        return None
+
+
 def _lex_layout(chunk, track):
     """lex_segments()'s one lexing pass: (segments, layout, operators).
     SEGMENTS is lex_segments()'s own return value, unchanged.
@@ -4171,7 +4669,16 @@ def _lex_layout(chunk, track):
     on its own, so a redirection (`2>&1`, `&>`, `>|`) or an escape (an
     escaped `;` or `&`, a backslash before a newline) that this pass does
     not count as a separator can never be counted as one by a second
-    rule."""
+    rule.
+
+    One statement ends with no separator text at all: where Bash reads a
+    `then`, `do`, `else` or `elif` directly after the `]]` that closed a
+    conditional command (`if [[ x ]] then cmd; fi`), the statement ends before
+    the word, its separator is the empty string and the next statement starts
+    at the word (dbracket-unseparated-then-body). The layout does not decide
+    that: it ends the statement at each token that starts at an offset the
+    lexer named (MARKED.BODY_STARTS, from LexMap.bodies), and keeps no
+    reading of command positions, `case` constructs or patterns of its own."""
     marked = chunk if isinstance(chunk, _MarkedText) else _MarkedText.plain(chunk)
     text = marked.text
     try:
@@ -4187,6 +4694,7 @@ def _lex_layout(chunk, track):
     starts = [0]
     operators = {}
     confirmed = track
+    body_starts = marked.body_starts
     for t, tok_start, tok_end in toks:
         # punctuation_chars makes shlex fuse adjacent punctuation into one
         # token, so a separator with no space before the next operator
@@ -4209,6 +4717,38 @@ def _lex_layout(chunk, track):
                 j = i + 1
                 while j < len(t) and (t[j] in SEGMENT_CHARS) == (
                     t[i] in SEGMENT_CHARS
+                ):
+                    j += 1
+                # 閉じ括弧などに融合した `>|` / `>&`(`)>|` `)>&` `(>|`)。
+                # 非区切り文字の連なりが単独の `>` で終わり、直後が `|` か
+                # `&` のとき、その 1 文字は演算子の一部であり、区切りでも
+                # バックグラウンド指定でもない。連なりに含めて 1 片にし、
+                # リダイレクト先が次の文へ流出しないようにする。`>` の前が
+                # 括弧でない形(`>>|` `<>|`)は、ここで読む演算子ではない
+                # ので、従来どおり割る。
+                if (
+                    t[i] not in SEGMENT_CHARS
+                    and j < len(t)
+                    and t[j] in "|&"
+                    and t[j - 1] == ">"
+                    and j - 2 >= i
+                    and t[j - 2] in "()"
+                ):
+                    j += 1
+                # 括弧に融合した入力の fd 複製 `(<&0` `(<&-` `)<&0`。非区切り
+                # 文字の連なりが単独の `<` で終わり、直後が `&` で、`<` の前が
+                # 括弧のとき、その `&` は `<&` の一部であり、区切りでも
+                # バックグラウンド指定でもない。連なりに含めて 1 片にし、
+                # fd 番号とその後のコマンドが次の文へ流出しないようにする
+                # (`>` の形と同じ読み方。`<<&` `<>&` は演算子でないので従来
+                # どおり割る)。
+                elif (
+                    t[i] not in SEGMENT_CHARS
+                    and j < len(t)
+                    and t[j] == "&"
+                    and t[j - 1] == "<"
+                    and j - 2 >= i
+                    and t[j - 2] in "()"
                 ):
                     j += 1
                 pieces.append(t[i:j])
@@ -4243,6 +4783,22 @@ def _lex_layout(chunk, track):
                 if seg_start is not None:
                     starts.append(seg_start + len(seg))
             else:
+                if (
+                    tok_start in body_starts
+                    and len(segs) == 1
+                    and seg in _UNSEPARATED_BODY_WORDS
+                    and not getattr(seg, "is_operator", False)
+                ):
+                    # The lexer read this word as the reserved word that
+                    # follows the `]]` closing a conditional command directly
+                    # (LexMap.bodies): it ends the statement as a `;` before
+                    # it would, with no separator text of its own. The
+                    # statement's separator is empty and the next one starts
+                    # at the word.
+                    out.append((current, True, ""))
+                    current = []
+                    if confirmed:
+                        starts.append(tok_start)
                 current.append(seg)
                 # The statement under construction is the next one to be
                 # appended to OUT. Every `<<` of the piece is recorded,
@@ -4309,6 +4865,107 @@ def _payload_index(seq, start):
     return j if j < len(seq) else start
 
 
+def _here_string_target_start(text, after):
+    """The offset in TEXT where the target word starts of the `<<<` operator
+    that follows the word ending at AFTER (destructive-guard-multi-herestring
+    FR2); -1 when what follows is not `<<<`. Bash removes the line
+    continuations before it reads the operator, so they may stand before the
+    first `<` and between the three of them, and the target word is read past
+    the blanks and line continuations that follow the operator. An operator
+    carries no `.span` of its own, so this offset is what stands for it: it is
+    the offset where the `.span` of its target word starts."""
+    at = _skip_continuations(text, after)
+    for _ in range(3):
+        if not text.startswith("<", at):
+            return -1
+        at = _skip_continuations(text, at + 1)
+    while at < len(text) and text[at] in " \t":
+        at = _skip_continuations(text, at + 1)
+    return at
+
+
+def _here_string_feeds_stdin(descriptor, target, words, text, memo):
+    """Whether a `<<<` operator feeds stdin (destructive-guard-multi-herestring
+    FR2). It is aimed at another descriptor only when one of these is
+    observed; in every other case it feeds stdin:
+
+    - DESCRIPTOR, the descriptor word split_redirects() lifted in front of
+      this operator (None when the walk met none), has `.fd_prefix` (the
+      tokenizer's mark that the Named-descriptor-prefix test,
+      _descriptor_prefix_kind(), gave an unquoted, unescaped digit run that
+      touches the operator) and a value other than 0;
+    - a `{name}` word of WORDS, the statement's words, is a named prefix of
+      the operator by that test, and the operator that follows it is `<<<`
+      (_here_string_target_start()): the offset where TARGET (the operator's
+      target word) starts is the offset where that operator's target starts.
+      A word the test calls ordinary (a blank between it and the operator, a
+      quote or a backslash in it, a carriage return after it) is a word of
+      the command (`bash -s` reads it as `$1`).
+
+    split_redirects() lifts any digit word that precedes an operator, touching
+    or not, so the lift alone never decides: a digit word that a blank
+    separates from the operator is an ordinary word of the command, and a
+    digit word the walk took as the target of the redirect before (the `1` of
+    `2>&1<<<`) is no descriptor word at all, which the caller sees as
+    DESCRIPTOR None.
+
+    All handling of missing evidence is here, and it reads as "feeds stdin":
+    the digit decision needs no text (the mark was made when the word was
+    lexed); the `{name}` decision needs TEXT, the str the `.span` offsets of
+    WORDS index (the lexer's _MarkedText.text), and a TEXT that is not a str
+    leaves no word a named prefix (a segment with no `{name}` word needs none,
+    so the last stdin here-string of such a segment is never lost); a TARGET
+    without a `.span` cannot be placed. MEMO is a dict the caller keeps for
+    the whole walk of one segment, so the offsets are read once."""
+    if getattr(descriptor, "fd_prefix", False):
+        return str(descriptor).strip("0") == ""
+    span = getattr(target, "span", None)
+    if span is None:
+        return True
+    if "starts" not in memo:
+        starts = set()
+        if isinstance(text, str):
+            for word in words:
+                word_span = getattr(word, "span", None)
+                if _descriptor_prefix_kind(text, word_span) == "name":
+                    at = _here_string_target_start(text, word_span[1])
+                    if at >= 0:
+                        starts.add(at)
+        memo["starts"] = starts
+    return span[0] not in memo["starts"]
+
+
+def _here_string_candidate(
+    at, words, marked_words, redirects, marked_redirects, quoted_redirects
+):
+    """(payload, anchor) of the here-string whose `<<<` operator stands at AT
+    in REDIRECTS (its target is the next element): the rules the here-string
+    branch of extract_shell_payload_anchored() applies to one target word.
+
+    A plain word is the payload. A whole-word substitution (`.substitution_only`)
+    is, when it sat inside a pair of double quotes (QUOTED_REDIRECTS), no
+    payload (None, None): the substitution's own output would be the script
+    (FR7, out of scope). Unquoted, it is an unresolved expansion that resolves
+    to nothing and disappears along with its word, so the word after it is
+    what a real shell runs: the first word of WORDS from position 1 that is not
+    such a placeholder (_payload_index()), or the placeholder itself when
+    nothing follows. The words after the `<<<` and its target are in WORDS,
+    not in REDIRECTS, since split_redirects() takes only the operator and the
+    ONE token right after it into the redirections."""
+    if not getattr(redirects[at + 1], "substitution_only", False):
+        return marked_redirects[at + 1], marked_redirects[at + 1]
+    if at + 1 < len(quoted_redirects) and QUOTED_MARK in quoted_redirects[at + 1]:
+        return None, None
+    j = _payload_index(words, 1)
+    if (
+        j > 0
+        and j < len(words)
+        and not getattr(words[j], "substitution_only", False)
+    ):
+        return marked_words[j], marked_words[j]
+    return marked_redirects[at + 1], marked_redirects[at + 1]
+
+
 def extract_shell_payload(toks, lexed, quoted_toks=None):
     """The literal script a shell-invocation segment (TOKS) will execute —
     extract_shell_payload_anchored()'s first value, None when there is no
@@ -4316,19 +4973,73 @@ def extract_shell_payload(toks, lexed, quoted_toks=None):
     return extract_shell_payload_anchored(toks, lexed, quoted_toks)[0]
 
 
-def extract_shell_payload_anchored(toks, lexed, quoted_toks=None):
-    """Return (payload, anchor): the literal script a shell-invocation
-    segment (TOKS) will execute via `-c`, `eval`, or a here-string (`<<<`)
-    redirect aimed at a shell word, and the token of TOKS that script was
-    taken from — the payload word (for `eval`, its first argument) whose
-    position in the original command string is where the payload's own
-    statements are anchored (statements() origin positions). Returns
-    (None, None) when the segment is not such an invocation, its
-    payload is not a single literal token statements() can push back onto
-    its own queue and re-scan like any other statement, or (task0001 FR4/
-    FR7) the payload argument position is a substitution enclosed in
-    quotes. ANCHOR is always one of the very objects in TOKS (never a
-    rebuilt copy), so statements() finds it again by identity.
+def extract_shell_payload_anchored(
+    toks, lexed, quoted_toks=None, word_count=None, source_text=None
+):
+    """Return (payload, anchor, extra_payload, extra_anchor): the literal
+    script a shell-invocation segment (TOKS) will execute via `-c`, `eval`, or
+    a here-string (`<<<`) redirect aimed at a shell word, and the token of
+    TOKS that script was taken from — the payload word (for `eval`, its first
+    argument) whose position in the original command string is where the
+    payload's own statements are anchored (statements() origin positions).
+    Returns (None, None, None, None) when the segment is not such an
+    invocation, its payload is not a single literal token statements() can
+    push back onto its own queue and re-scan like any other statement, or
+    (task0001 FR4/FR7) the payload argument position is a substitution
+    enclosed in quotes. ANCHOR is always one of the very objects in TOKS
+    (never a rebuilt copy), so statements() finds it again by identity.
+
+    The two EXTRA values (destructive-guard-multi-herestring FR1) are an
+    additional candidate of the here-string source and (None, None) for every
+    other source. A shell word without a `-c` payload reads its script from
+    stdin, and a segment may hold several here-strings, of which bash feeds
+    the last one that is aimed at stdin. So the first pair stays what it was
+    before this feature, the body of the FIRST `<<<` operator that has a
+    target, and the extra pair is the body of the LAST `<<<` that feeds stdin
+    (_here_string_feeds_stdin()), when that is another operator than the
+    first. Each candidate takes one count of MAX_SHELL_PAYLOAD_EXPANSIONS; with
+    the counter used up a candidate is not queued and the scan-budget ask is
+    held, as for any other payload. statements() queues the first pair like
+    any other payload, and the extra one only after every payload that is not
+    derived from an extra pair has taken its own count (see statements()).
+    Each target word goes through the rules of
+    _here_string_candidate() on its own: a substitution-only first target
+    still decides the first pair, and the walk goes on to the last stdin
+    here-string; a quoted whole-word substitution as the last target gives no
+    extra pair, and the walk does not fall back to an earlier here-string.
+    When the extra pair's anchor is the very token the first pair's anchor is
+    (both promote to the same following word), the extra pair is dropped.
+    Other stdin redirects (`<file`, `<&`, `<>`, here-doc `<<`) are not looked
+    at when the last stdin here-string is chosen. The `eval` and `-c`
+    branches take precedence and give no extra pair. SOURCE_TEXT is the text
+    the `.span` offsets of TOKS index (the chunk's _MarkedText.text), which
+    the descriptor prefix of a `{name}` word is read from, by the
+    Named-descriptor-prefix test (_descriptor_prefix_kind()); None means the
+    raw text is missing: no word is a `{name}` prefix then, and a here-string
+    whose digit prefix does not aim it elsewhere feeds stdin
+    (_here_string_feeds_stdin() handles every missing-evidence case; this
+    function has no branch of its own for it).
+
+    Command-name determination reads the words bash passes on: a `{name}`
+    word that the Named-descriptor-prefix test marks as the prefix of a
+    redirect operator (`{fd}<<< x bash <<< 'BODY'`, `{fd}>/dev/null bash -c
+    'BODY'`) is no word of the command and is taken out of the words before
+    the command name, the arguments and the payload index are read. A word
+    that is quoted, escaped, separated from the operator by a blank or ended
+    by a carriage return stays a word (`'{fd}'<<< x bash` runs `{fd}`). After
+    that the `eval`, `-c` and here-string branches work as they did, `-c`
+    first.
+
+    A `<<<` operator written with a line continuation after its first or
+    second `<` is one operator for the tokenizer: its token is `<<<`, and the
+    descriptor prefix before it is read through the continuation by the
+    Named-descriptor-prefix test, so the walk below meets it as it meets an
+    operator written without one. The lexer, on the other hand, reads the
+    split operator as a tail source (P16: its here-document reading cannot
+    place a delimiter), from which on no quote region opens; the hook answers
+    such a command with the ask `unreadable-heredoc-delimiter`, or with a deny
+    that the statements read in the tail earn. The walk takes the target
+    token the tokenizer gives.
 
     Out-of-scope declaration (FR7, task0002; stated identically in the case
     labels for the two forms it covers and here — a divergence in scope
@@ -4444,9 +5155,21 @@ def extract_shell_payload_anchored(toks, lexed, quoted_toks=None):
     / Tok's three attributes) is unchanged, and no quote knowledge leaks
     into head() / git_subcommand() / check_rm(), which keep working from
     tokens alone.
+
+    WORD_COUNT (FR10, 41774f12f61e3cdc) is, when the caller has it, how many
+    of the leading tokens of TOKS are the statement's own words — the caller
+    built TOKS as its shaped words followed by its redirects. `eval` builds
+    its payload from those words alone: the redirects are handed over as the
+    tokens after them and never join the payload text, and a digit word among
+    eval's words stays a word. Splitting TOKS again would lift such a digit
+    word out as the file descriptor of the first redirect that follows it
+    (`eval >/dev/null rm -rf 123` read the `123` that way, and its payload
+    came out as `rm -rf`). Without WORD_COUNT (None) the whole of TOKS is
+    split, as before; the `-c` and here-string branches always read the
+    split TOKS.
     """
     if not lexed:
-        return None, None
+        return None, None, None, None
 
     # Structural decisions use marker-stripped spellings. The parallel
     # marked lists retain the evidence that must be copied into a payload
@@ -4476,14 +5199,41 @@ def extract_shell_payload_anchored(toks, lexed, quoted_toks=None):
     else:
         quoted_words, quoted_redirects = marked_words, marked_redirects
 
+    # Command-name determination (destructive-guard-multi-herestring FR1): a
+    # `{name}` word that the Named-descriptor-prefix test marks as the prefix of
+    # a redirect operator (`{fd}<<< x bash ...`, `{fd}>/dev/null bash ...`) is
+    # no word of the command. It is taken out of every parallel list, so the
+    # command name, the arguments and the payload index below all read the
+    # words bash passes on. A segment without such a word keeps its words. The
+    # feeds-stdin test below still reads the `{name}` words, so it is given
+    # the statement's words as they were before the removal (STATEMENT_WORDS).
+    statement_words = marked_words
+    named = {
+        k
+        for k, w in enumerate(marked_words)
+        if _descriptor_prefix_kind(source_text, getattr(w, "span", None)) == "name"
+    }
+    if named:
+        words = [w for k, w in enumerate(words) if k not in named]
+        quoted_words = [w for k, w in enumerate(quoted_words) if k not in named]
+        marked_words = [w for k, w in enumerate(marked_words) if k not in named]
+
     word, args = head(words)
     marked_args = marked_words[-len(args):] if args else []
     quoted_args = quoted_words[-len(args):] if args else []
 
     if word == "eval":
+        if word_count is not None:
+            # FR10: eval's own words, exactly as the statement's shaping
+            # separated them from its redirects (WORD_COUNT, see the
+            # docstring) — not the words of a second split of TOKS, which
+            # reads a digit word right before the redirects as their fd.
+            eval_marked = list(toks[:word_count])
+            _eval_word, eval_args = head(_strip_unresolved_marks(eval_marked))
+            marked_args = eval_marked[-len(eval_args):] if eval_args else []
         if marked_args:
-            return " ".join(marked_args), marked_args[0]
-        return None, None
+            return " ".join(marked_args), marked_args[0], None, None
+        return None, None, None, None
     if word in SHELL_WORDS:
         if "-c" in args:
             idx = args.index("-c")
@@ -4496,39 +5246,54 @@ def extract_shell_payload_anchored(toks, lexed, quoted_toks=None):
                 # "this is the payload boundary" (quoted) and "promote to
                 # the next word" (unquoted).
                 if not getattr(args[idx + 1], "substitution_only", False):
-                    return marked_args[idx + 1], marked_args[idx + 1]
+                    return marked_args[idx + 1], marked_args[idx + 1], None, None
                 if idx + 1 < len(quoted_args) and QUOTED_MARK in quoted_args[idx + 1]:
-                    return None, None
+                    return None, None, None, None
                 promoted = marked_args[_payload_index(args, idx + 1)]
-                return promoted, promoted
+                return promoted, promoted, None, None
+        # Walk the redirections in order: an operator consumes itself and its
+        # one target word, a non-operator element is a descriptor word that
+        # split_redirects() lifted for the operator right after it. The walk
+        # does not stop at the first `<<<`: it remembers the first one that
+        # has a target (the first candidate, handled as before) and the last
+        # one that feeds stdin (the additional candidate).
+        first_at = None
+        stdin_at = None
+        descriptor = None
+        feeds_memo = {}
         i = 0
         while i < len(redirects):
             t = redirects[i]
             if REDIRECT.fullmatch(t):
                 if t == "<<<" and i + 1 < len(redirects):
-                    # split_redirects() puts only the `<<<` operator and the
-                    # ONE token right after it into `redirects`; every other
-                    # word of the statement lands in `words`. So when that
-                    # one token is a `.substitution_only` placeholder, the
-                    # next candidate is not further along in `redirects` —
-                    # it is the first non-placeholder word in `words[1:]`,
-                    # the actual here-string body a real shell would run.
-                    if not getattr(redirects[i + 1], "substitution_only", False):
-                        return marked_redirects[i + 1], marked_redirects[i + 1]
-                    if i + 1 < len(quoted_redirects) and QUOTED_MARK in quoted_redirects[i + 1]:
-                        return None, None
-                    j = _payload_index(words, 1)
-                    if (
-                        j > 0
-                        and j < len(words)
-                        and not getattr(words[j], "substitution_only", False)
+                    if first_at is None:
+                        first_at = i
+                    if _here_string_feeds_stdin(
+                        descriptor, marked_redirects[i + 1], statement_words,
+                        source_text, feeds_memo,
                     ):
-                        return marked_words[j], marked_words[j]
-                    return marked_redirects[i + 1], marked_redirects[i + 1]
+                        stdin_at = i
+                descriptor = None
                 i += 2
             else:
+                descriptor = marked_redirects[i]
                 i += 1
-    return None, None
+        if first_at is None:
+            return None, None, None, None
+        lists = (redirects, marked_redirects, quoted_redirects)
+        payload, anchor = _here_string_candidate(
+            first_at, words, marked_words, *lists
+        )
+        extra_payload, extra_anchor = None, None
+        if stdin_at is not None and stdin_at != first_at:
+            extra_payload, extra_anchor = _here_string_candidate(
+                stdin_at, words, marked_words, *lists
+            )
+            if extra_anchor is anchor:
+                # The same token a second time (SPEC A-8): not queued twice.
+                extra_payload, extra_anchor = None, None
+        return payload, anchor, extra_payload, extra_anchor
+    return None, None, None, None
 
 
 class HeredocRecord:
@@ -4738,13 +5503,13 @@ def strip_heredocs(chunk):
 # substitution().
 PROCESS_SUB_TOKENS = ("<(", ">(")
 
-# VAR=value assignment shape, the same test _skip_assignments_and_wrappers()
-# applies inline -- kept as its own named pattern here rather than reusing a
-# private detail of that function, since _is_assignment_only() below checks
-# it against an ALREADY-shaped statement's remaining words, a different
-# question ("is EVERY word one of these") from that function's own ("skip a
-# run of these at the front").
-ASSIGNMENT_PREFIX = re.compile(r"^[A-Za-z_]\w*=")
+# VAR=value assignment shape (`NAME=value` and the append form `NAME+=value`,
+# which bash reads as an assignment prefix just the same), the one test
+# _skip_assignments_and_wrappers(), _shape_leading() and _deferral_head() apply
+# at command position, and _is_assignment_only() below checks against an
+# ALREADY-shaped statement's remaining words -- a different question ("is EVERY
+# word one of these") from the skip's own ("skip a run of these at the front").
+ASSIGNMENT_PREFIX = re.compile(r"^[A-Za-z_]\w*\+?=")
 
 class _StmtInfo:
     """One statement's contribution to a heredoc destination decision: its
@@ -5465,8 +6230,8 @@ def _python_program_redirects(redirects):
 
     split_redirects() lifts a word of digits in front of an operator whether
     or not the two touch, so a script operand (`python3 0 <<'PY'`) arrives
-    looking like a descriptor number; only a word the lexer saw touching the
-    operator (Tok.fd_prefix) is one. Any other digit word fails."""
+    looking like a descriptor number; only a word the Named-descriptor-prefix
+    test marked (Tok.fd_prefix) is one. Any other digit word fails."""
     heredocs = 0
     i = 0
     n = len(redirects)
@@ -5911,6 +6676,7 @@ def _build_statement_table(chunk, marked_chunk):
             )
             if ends_case_item and case_stack and case_stack[-1] == "body":
                 case_stack[-1] = "pattern_first"
+            _drop_open_case_pattern(case_stack, sep)
             word, args = head(shaped_words)
             if word == "git":
                 if not _git_is_data(args):
@@ -6873,6 +7639,7 @@ def _strip_unresolved_marks(toks, chunk_subs=None):
                 getattr(t, "is_operator", False),
                 substitution_only=True,
                 quoted=getattr(t, "quoted", False),
+                escaped=getattr(t, "escaped", False),
             )
             new_tok.raw_substitution_body = raw_body
             new_tok.span = getattr(t, "span", None)
@@ -6883,6 +7650,7 @@ def _strip_unresolved_marks(toks, chunk_subs=None):
             getattr(t, "is_operator", False),
             unresolved=True,
             quoted=getattr(t, "quoted", False),
+            escaped=getattr(t, "escaped", False),
         )
         new_tok.span = getattr(t, "span", None)
         out.append(new_tok)
@@ -6902,6 +7670,25 @@ def _shaped_remainder(words, lead):
     ]
 
 
+def _marker_free_text(tok):
+    """TOK's text with every marker residue of the marking passes taken out
+    (the well-formed `UNRESOLVED_MARK + digits + _MARK_TERMINATOR` runs, then
+    any stray marker character, QUOTED_MARK included): the text
+    _strip_unresolved_marks() leaves the token with, or "" when nothing but
+    marker residue was in it (that function renders such a token as
+    SUBSTITUTION_STANDIN; split_redirects() reads neither that nor "" as a
+    digit word or an operator, so the two spellings split alike). The marked
+    and the quoted-marked parallel lists both read through this, so both give
+    the canonical list's own text.
+    """
+    text = _MARK_RE.sub("", tok)
+    return (
+        text.replace(UNRESOLVED_MARK, "")
+        .replace(QUOTED_MARK, "")
+        .replace(_MARK_TERMINATOR, "")
+    )
+
+
 def _shape_parallel(source_toks, canonical_word_count, lead):
     """Apply the SAME fused-closer split, redirect separation, and LEAD
     slice that produced the canonical shaped statement to SOURCE_TOKS — a
@@ -6916,27 +7703,64 @@ def _shape_parallel(source_toks, canonical_word_count, lead):
     A marker character never occurs inside an operator token — markers are
     word content, and a PUNCTUATION/REDIRECT operator token is built
     purely from shlex punctuation_chars — so _split_fused_closer_redirects()
-    and split_redirects() make IDENTICAL closer/redirect/word-boundary
-    decisions on SOURCE_TOKS as they did on the canonical, marker-stripped
-    tokens: the two word-only lists this produces are the same length and
-    shape, differing only in the TEXT of non-operator tokens. LEAD
-    (computed once, from the canonical pass, via _shape_leading() —
-    calling that scan a second time here would double-mutate CASE_STACK)
-    therefore slices SOURCE_TOKS's own word list at the same real
-    boundary. When that invariant does not hold — SOURCE_TOKS's own
-    word-only list comes out a different length than
-    CANONICAL_WORD_COUNT — LEAD is not trusted against a list it was not
-    computed from (an index computed on one list must not be applied to a
-    list that was split differently): the word/redirect split is still
-    returned, but unsliced, matching the same fail-safe shape
-    extract_shell_payload() itself already falls back to on a length
-    mismatch.
+    makes IDENTICAL closer/redirect/word-boundary decisions on SOURCE_TOKS as
+    it did on the canonical, marker-stripped tokens: the two token lists it
+    gives are the same length and shape, differing only in the TEXT of
+    non-operator tokens. split_redirects() is the one step whose decision a
+    marker can change: it lifts a digit word that precedes a redirect
+    operator out of the words as that redirect's file descriptor, and a
+    word that is digits plus a marker (`2$(printf '')>/dev/null`) is no digit
+    word in SOURCE_TOKS although its marker-stripped canonical spelling `2`
+    is, so the SOURCE_TOKS word list comes out longer than the canonical one
+    (FR6, ffa03e03e2976f59).
+
+    LEAD counts words of the canonical list, so it cannot be applied to a
+    list of another length. The two lists are aligned by token position
+    instead: the word/redirect split is run on the marker-free spelling of
+    every token — the spelling the canonical list was split on, through
+    split_redirects() itself — to find the token the canonical command starts
+    at (the word LEAD names), and the words of SOURCE_TOKS's own split from
+    that token on are returned. The returned words never start with a token
+    the canonical shaping consumed as a leading construct (a group opener, a
+    reserved word, a case pattern, a function head): the payload extraction
+    always sees the command word. A digit-plus-marker word stays a word of
+    the payload, as the shell reads it (the reading that exposes the command
+    to the checks, the stricter direction of IMPLEMENTATION.md Conventions).
+    LEAD itself is computed once, from the canonical pass, via
+    _shape_leading() — calling that scan a second time here would
+    double-mutate CASE_STACK.
+
+    When the marker-free split still does not come out CANONICAL_WORD_COUNT
+    words long (the invariant above does not hold), the lists cannot be
+    aligned. The words are then never returned unshaped — that would leave
+    the leading construct in front of the command word, where the payload
+    extraction cannot see the command at all. The word/redirect split of
+    SOURCE_TOKS itself is cut at LEAD all the same: a leading construct sits
+    at the front of the statement, ahead of any digit-word difference, so
+    LEAD still names its end.
     """
     fused = _split_fused_closer_redirects(source_toks)
-    words, redirects = split_redirects(fused, True)
-    if len(words) != canonical_word_count:
-        return words, redirects
-    return _shaped_remainder(words, lead), redirects
+
+    def split_positions(spellings):
+        # split_redirects() over copies of FUSED carrying SPELLINGS, as the
+        # positions (in FUSED) of the words and of the redirect tokens.
+        probes = [
+            Tok(spelling, getattr(tok, "is_operator", False))
+            for spelling, tok in zip(spellings, fused)
+        ]
+        where = {id(probe): i for i, probe in enumerate(probes)}
+        words, redirects = split_redirects(probes, True)
+        return [where[id(w)] for w in words], [where[id(r)] for r in redirects]
+
+    canonical_words, _ = split_positions([_marker_free_text(tok) for tok in fused])
+    source_words, source_redirects = split_positions(fused)
+    redirects = [fused[i] for i in source_redirects]
+    if len(canonical_words) != canonical_word_count:
+        return _shaped_remainder([fused[i] for i in source_words], lead), redirects
+    if lead >= len(canonical_words):
+        return [], redirects
+    start = canonical_words[lead]
+    return _shaped_remainder([fused[i] for i in source_words if i >= start], 0), redirects
 
 
 # Characters a parse-failure fallback token can start/end with while still
@@ -6946,12 +7770,19 @@ def _shape_parallel(source_toks, canonical_word_count, lead):
 _FALLBACK_OPENERS = "({"
 _FALLBACK_CLOSERS = ")}"
 
+# The words that open a construct a trailing `fi` / `done` closes (FR11 of
+# destructive-guard-grouping-deferred-fixes). `for` and `select` are named
+# here as the FR gives them, but RESERVED_SKIP_WORDS has neither, so the front
+# loop of _shape_fallback() strips neither: today `if`, `while` and `until`
+# are the words that can set the flag.
+_FALLBACK_COMPOUND_OPENERS = frozenset({"if", "for", "while", "until", "select"})
+
 
 def _shape_fallback(words):
-    """Strip grouping/reserved-word syntax at the front, and a fused
-    closer at the tail, from a parse-failure fallback segment's plain-text
-    WORDS (task0004 postcondition 7: "grouping and compound syntax at
-    command position is still removed before the command word is
+    """Strip wrapper, grouping and reserved-word syntax at the front, and a
+    fused closer at the tail, from a parse-failure fallback segment's
+    plain-text WORDS (task0004 postcondition 7: "grouping and compound syntax
+    at command position is still removed before the command word is
     located... That syntax includes an opener fused to the first word
     (`(rm`) and a closer fused to the last argument (`/home/user/x)`)").
 
@@ -6969,17 +7800,37 @@ def _shape_fallback(words):
     attempted here — this fallback path is rare (an unbalanced quote,
     usually) and untracked case constructs on it are out of scope; see
     lex_segments()'s own docstring for why the fallback exists at all.
-    WRAPPERS/VAR=value are left alone: head()'s own existing skip
-    (_skip_to_command_word(), unchanged by this task) still applies to
-    whatever this returns, exactly as it already does for every fallback
-    statement.
+
+    Front stripping repeats two steps until neither removes anything
+    (destructive-guard-grouping-deferred-fixes FR12): (1) leading
+    VAR=value assignments and WRAPPERS, with their value-taking options, as
+    _skip_assignments_and_wrappers() reads them -- the same skipper the
+    lexed path interleaves in _shape_leading(), unchanged here -- and (2) the
+    leading reserved words, case words and group openers. So `time ( rm -rf
+    x )` and `! time { rm -rf x; }` reach the same command word as the same
+    statement written alone, where one pass of step 2 alone would have left
+    the opener behind the wrapper as the "command".
+
+    A trailing `fi` / `done` is stripped only when step 2 stripped one of
+    _FALLBACK_COMPOUND_OPENERS at the front of this same statement (FR11);
+    otherwise it is an argument (`rm -rf done`) and stays. The trailing
+    group closers keep their handling: a closer is stripped wherever it
+    ends the statement.
     """
     words = list(words)
+    # The reserved and case words step 2 stripped at the front.
+    front_stripped = set()
     changed = True
     while words and changed:
         changed = False
+        skipped = _skip_assignments_and_wrappers(words)
+        if skipped:
+            del words[:skipped]
+            changed = True
+            continue
         w = words[0]
         if w in RESERVED_SKIP_WORDS or w in ("case", "esac"):
+            front_stripped.add(w)
             words.pop(0)
             changed = True
             continue
@@ -6991,11 +7842,12 @@ def _shape_fallback(words):
                 words.pop(0)
             changed = True
             continue
+    closes_compound = bool(front_stripped & _FALLBACK_COMPOUND_OPENERS)
     changed = True
     while words and changed:
         changed = False
         w = words[-1]
-        if w in ("fi", "done"):
+        if w in ("fi", "done") and closes_compound:
             words.pop()
             changed = True
             continue
@@ -7232,8 +8084,8 @@ OVERRIDE_BUILTINS = frozenset({"alias", "hash", "enable"})
 # vocabulary (STOP_VARIABLE_NAMES) refer to it.
 OVERRIDE_VARIABLE_NAME = "BASH_CMDS"
 
-# An assignment to PATH, `PATH=` or `PATH+=`. (The latter is not an
-# ASSIGNMENT_PREFIX match, so it surfaces as the command word itself.)
+# An assignment to PATH, `PATH=` or `PATH+=`. (Both are ASSIGNMENT_PREFIX
+# matches, so a leading one is skipped with the other assignment words.)
 PATH_ASSIGNMENT = re.compile(r"^PATH\+?=")
 
 # The builtins that take assignments as arguments and keep them in the shell
@@ -7326,6 +8178,15 @@ def _defines_function(words, lead):
     therefore read from index 0 through LEAD, so every spelling shows up
     exactly once. A name ending in `=` is an assignment (`arr=()`), not a
     function name.
+
+    The head is the one _shape_leading() reads (task0003 FR4, FR5): one
+    unquoted `()` operator token, or an operator `(` and `)` with or without a
+    blank between them -- a quoted `'()'` word is no operator, so it is never
+    one. This reading is deliberately WIDER than the name rule of
+    _is_function_name() and asks for no body: any word before such a head
+    counts, so a definition bash accepts under a name that rule leaves out
+    (`$f ()`, `'f' ()`) still turns every data judgment of the command into
+    undetermined (fail-closed).
     """
     n = len(words)
     for i in range(min(lead, n - 1) + 1):
@@ -9231,14 +10092,32 @@ def _args_json_separator_breaks_conditional(sep):
     )
 
 
-def _args_json_conditional_step(marked, words, commands, sep, was_open):
+def _args_json_continues_after_closer(sep, after_closer, was_open, is_open):
+    """Whether the statement that follows one read by
+    _args_json_conditional_step() is the body of a conditional that a closer
+    in a later statement than its opener closed: the statement ended with no
+    separator text (the layout ended it at an unseparated reserved word,
+    _lex_layout()), and it either closed a conditional that was open when it
+    began (WAS_OPEN, not IS_OPEN after it) or itself followed such a closer
+    (AFTER_CLOSER). The reading before that boundary existed took the words of
+    the whole body for words after the closer. A conditional that opened and
+    closed in the one statement (`if [[ x ]] then ...`) never had them read."""
+    return sep == "" and (after_closer or (was_open and not is_open))
+
+
+def _args_json_conditional_step(
+    marked, words, commands, sep, was_open, after_closer=False
+):
     r"""One statement's share of the `[[ ]]` reading of
     _args_json_nameref_scan(): (UNCERTAIN, OPEN, COUNTED). WORDS are the
     tokens of the statement, operators included, COMMANDS its simple commands
     (split at the boundaries of _args_json_command_boundary()), SEP the
     separator that ended it and WAS_OPEN whether a conditional opened in an
     earlier statement of the chunk is still open: `&&`, `||` and the
-    parentheses of a conditional split it into several statements. OPEN is
+    parentheses of a conditional split it into several statements.
+    AFTER_CLOSER is whether the statement follows, with no separator between,
+    one that closed a conditional opened in a statement before it
+    (_args_json_continues_after_closer()). OPEN is
     whether one is open after the statement. COUNTED are the parenthesis
     tokens of WORDS that the depth reading below counted, kept by position
     (never read from their text, which is the same for every `(`); the caller
@@ -9290,15 +10169,23 @@ def _args_json_conditional_step(marked, words, commands, sep, was_open):
     name whatever its words hold. Words before the opener and words after the
     closer are not read here. In a later statement that holds the closer, the
     words up to just before the closer are read; after the closer, the
-    redirection targets are not read here, and the other words, such as a new
-    `[[` after `then` or `do`, are still read. A `[[` written as is at command
-    position after `then`, `do`, `else` or `elif` opens the conditional again,
-    and the next valid `]]` closes it; the state at the end of the statement
-    is the OPEN returned. A word other than `[[` that directly follows `then`,
-    `do`, `else` or `elif` after the closer is a command this reading does not
-    classify, so it is uncertain. After the closer, a `=~` (also across a line
-    continuation) or a word ending in one of `?*+@!` directly followed by `(`
-    is uncertain too: the depth reading does not place a closer there.
+    redirection targets are not read here, and the other words are still read.
+    A `then`, `do`, `else` or `elif` written as is that follows the closer
+    directly is not among them: the lexer names the word (LexMap.bodies) and
+    the lexing pass ends the statement there (_lex_layout()), so the body
+    after it is a statement of its own, read from its start. A body that
+    starts so after a closer which closed, in a later statement, a conditional
+    opened in an earlier one (AFTER_CLOSER) is read from its start with one
+    rule more: a new `[[` in it whose pattern starts (a `=~` or an extended
+    pattern, as the words after such a closer were read before the layout
+    ended the statement there) is uncertain. A `then`, `do`, `else` or `elif` that stands after the
+    closer in the same statement, past a redirection or a parenthesis (`]]
+    >/dev/null then`), has no boundary before it, and what follows it is a
+    command this reading does not classify, so the statement is uncertain.
+    After the closer, a `=~` (also across a line continuation) or a word
+    ending in one of `?*+@!` directly followed by `(` is uncertain too: the
+    depth reading does not place a closer there. The conditional is closed
+    after the statement.
 
     While a conditional is open, a word that is an operator evaluating its
     operand (_ARGS_JSON_DOUBLE_BRACKET_WORDS) is uncertain, and so is a `;` or
@@ -9316,105 +10203,40 @@ def _args_json_conditional_step(marked, words, commands, sep, was_open):
     is_open = was_open
 
     def _depth_reading(tokens):
-        # (UNCERTAIN, CLOSER, COUNTED) of TOKENS, the range of one statement:
-        # CLOSER is the index in TOKENS of the word that closes the
-        # conditional, None when the range has none.
-        counted = []
-        depth = 0
-        started = False
+        # (UNCERTAIN, CLOSER, COUNTED, STARTED) of TOKENS, the range of one
+        # statement: CLOSER is the index in TOKENS of the word that closes the
+        # conditional, None when the range has none; STARTED whether a pattern
+        # started before it.
+        reader = _ClosingScan(marked)
         for index, tok in enumerate(tokens):
-            if getattr(tok, "is_operator", False):
-                if not started:
-                    continue
-                if tok and all(c in "()" for c in tok):
-                    for c in tok:
-                        depth += 1 if c == "(" else -1
-                        if depth < 0:
-                            return True, None, []
-                    counted.append(tok)
-                elif "(" in tok or ")" in tok:
-                    return True, None, []
-                continue
-            src = _args_json_word_source(marked, tok)
-            if src is None:
-                continue
-            carriage_return = getattr(tok, "trailing_cr", "")
-            plain = src.replace("\\\n", "")
-            if plain == "=~":
-                # `=~` written across a line continuation, or with a
-                # carriage return stripped from it: where the pattern ends
-                # cannot be told.
-                if src != "=~" or carriage_return:
-                    return True, None, []
-                started = True
-                continue
-            if plain == "]]" and src != "]]":
-                # `]]` written across a line continuation: Bash closes the
-                # conditional here, the reading does not, so the statement
-                # is uncertain and no parentheses counted so far are handed
-                # on.
-                return True, None, []
-            span = getattr(tok, "span", None)
-            if span is not None and plain and plain[-1] in "?*+@!":
-                text = marked.text
-                after = span[1]
-                skipped = False
-                while text.startswith("\\\n", after):
-                    after += 2
-                    skipped = True
-                if text.startswith("(", after):
-                    if skipped:
-                        return True, None, []
-                    started = True
-                    continue
-            if src == "]]" and not carriage_return and (not started or depth == 0):
-                before = None
-                after_ch = None
-                if span is not None:
-                    text = marked.text
-                    # Line continuations (a backslash and a newline) are
-                    # removed by Bash, so the characters next to `]]` are
-                    # read past them.
-                    left = span[0]
-                    while left >= 2 and text[left - 2:left] == "\\\n":
-                        left -= 2
-                    if left > 0:
-                        before = text[left - 1]
-                    right = span[1]
-                    while text.startswith("\\\n", right):
-                        right += 2
-                    if right < len(text):
-                        after_ch = text[right]
-                if before == "|":
-                    # `a|]]` is one regex word in Bash although the lexer
-                    # splits the statement at the `|`: not a closer.
-                    return True, None, []
-                if started:
-                    # Bash reads `(x)]]` / `]](x)` as one pattern word, so a
-                    # `]]` touching a parenthesis is not the closer, also
-                    # across a line continuation.
-                    if span is None:
-                        return True, None, []
-                    if (before is not None and before in "()") or (
-                        after_ch is not None and after_ch in "()|"
-                    ):
-                        return True, None, []
-                return False, index, counted
-        if started and sep and any(
+            result = reader.feed(tok)
+            if result == _CLOSER_UNSETTLED:
+                return True, None, [], reader.started
+            if result == _CLOSER_FOUND:
+                if reader.continued:
+                    # `]]` written across a line continuation: Bash closes
+                    # the conditional here, the reading does not, so the
+                    # statement is uncertain and no parentheses counted so
+                    # far are handed on. The scan reports the closer and the
+                    # continuation apart; this reading takes the closer it
+                    # always took.
+                    return True, None, [], reader.started
+                return False, index, reader.counted, reader.started
+        if reader.started and sep and any(
             s in ("|", "||") for s in re.findall(r"&&|\|&|\|\||[;&|]", sep)
         ):
             # The lexer split a regex at a `|` or a `||` (Bash can read a
             # `||` without spaces as part of the pattern): the parenthesis
             # depth of the pattern would restart at 0 in the next
             # statement, so the reading cannot place the closer.
-            return True, None, []
-        return depth > 0, None, counted
+            return True, None, [], reader.started
+        return reader.depth > 0, None, reader.counted, reader.started
 
     def _pattern_start_after_closer(tok, src):
         # After the closer the depth reading places no closer, so a `=~`
         # (also across a line continuation) or a word ending in one of
         # `?*+@!` that is directly followed by `(` (an extended pattern)
-        # leaves the end of a reopened conditional unknown.
+        # leaves where the words after the closer end unknown.
         if src is None:
             return False
         src = src.replace("\\\n", "")
@@ -9430,7 +10252,7 @@ def _args_json_conditional_step(marked, words, commands, sep, was_open):
         return text.startswith("(", i)
 
     if was_open:
-        uncertain, closer, counted = _depth_reading(words)
+        uncertain, closer, counted, _started = _depth_reading(words)
         if uncertain:
             return True, True, []
         head = words if closer is None else words[:closer]
@@ -9440,64 +10262,37 @@ def _args_json_conditional_step(marked, words, commands, sep, was_open):
             if _args_json_declaration_word(marked, tok)[0] in _ARGS_JSON_DOUBLE_BRACKET_WORDS:
                 return True, True, []
         if closer is not None:
-            # The statement can go on after the closer: `then` and `do` end
-            # no statement, so a new `[[` may follow them right after `]]`.
+            # The statement can go on after the closer only past a redirection
+            # or a parenthesis: a `then`, `do`, `else` or `elif` that follows
+            # the closer directly ends the statement (_lex_layout()).
             # Keep reading the words after the closer, and skip only the word
             # that directly follows a redirection operator there (its
             # target), since that word is no word of a conditional. An
             # operator is read from the tokens after the fused-closer split,
             # so a fused `)>` counts as `)` followed by `>`; a quoted or
             # escaped `>` is a word, not an operator.
-            closed = True
             target_next = False
-            prev_src = "]]"
             for tok in _split_fused_closer_redirects(words[closer + 1:]):
                 if getattr(tok, "is_operator", False):
-                    target_next = closed and REDIRECT.fullmatch(tok) is not None
+                    target_next = REDIRECT.fullmatch(tok) is not None
                     continue
                 if target_next:
                     target_next = False
                     continue
                 tok_src = _args_json_word_source(marked, tok)
-                before = prev_src.replace("\\\n", "") if prev_src is not None else None
-                prev_src = tok_src
                 if (
-                    not closed
-                    and tok_src is not None
-                    and tok_src != "]]"
-                    and tok_src.replace("\\\n", "") == "]]"
+                    tok_src is not None
+                    and tok_src.replace("\\\n", "") in _UNSEPARATED_BODY_WORDS
                 ):
-                    # A closer written with a line continuation closes the
-                    # conditional in the shell but not here: uncertain
-                    # (safe side).
-                    return True, True, []
-                if (
-                    not closed
-                    and tok_src == "]]"
-                    and not getattr(tok, "trailing_cr", "")
-                ):
-                    closed = True
-                    continue
-                if (
-                    closed
-                    and tok_src == "[["
-                    and not getattr(tok, "trailing_cr", "")
-                    and before in ("then", "do", "else", "elif")
-                ):
-                    # A new conditional opened at command position after the
-                    # closer: it stays open until the next valid closer.
-                    closed = False
-                    continue
-                if closed and before in ("then", "do", "else", "elif"):
-                    # A command after `then` / `do` / `else` / `elif` that
-                    # follows the closer is not classified here: uncertain
-                    # (safe side).
+                    # A reserved word after the closer with no boundary before
+                    # it (`]]`, a redirection, `then`): the command after it
+                    # is not classified here, uncertain (safe side).
                     return True, True, []
                 if _pattern_start_after_closer(tok, tok_src):
                     return True, True, []
                 if _args_json_declaration_word(marked, tok)[0] in _ARGS_JSON_DOUBLE_BRACKET_WORDS:
                     return True, True, []
-            is_open = not closed
+            is_open = False
     else:
         counted = []
         opener = None
@@ -9520,9 +10315,16 @@ def _args_json_conditional_step(marked, words, commands, sep, was_open):
                     rest.append(tok)
                 elif tok is opener:
                     seen = True
-            uncertain, closer, counted = _depth_reading(rest)
+            uncertain, closer, counted, started = _depth_reading(rest)
             if uncertain:
                 return True, True, []
+            if after_closer and started:
+                # A nested conditional with a pattern in the body that an
+                # unseparated reserved word starts, after a closer that
+                # closed a conditional opened earlier: uncertain, as the
+                # words after such a closer were before the layout made the
+                # body a statement of its own.
+                return True, closer is None, []
             inside = rest if closer is None else rest[:closer]
             is_open = closer is None
             for tok in inside:
@@ -9596,6 +10398,7 @@ def _args_json_nameref_scan(marked):
     if _args_json_has_deferred_evaluation(marked):
         return True
     in_dbracket = False
+    after_closer = False
     for words, lexed, sep in lex_segments(marked):
         if not lexed:
             return True
@@ -9605,11 +10408,15 @@ def _args_json_nameref_scan(marked):
         # A `[[ ]]` that `&&` or `||` split into several statements: the words
         # of every statement up to the one holding the closer are the
         # conditional's.
+        was_open = in_dbracket
         uncertain, in_dbracket, counted = _args_json_conditional_step(
-            marked, words, commands, sep, in_dbracket
+            marked, words, commands, sep, in_dbracket, after_closer
         )
         if uncertain:
             return True
+        after_closer = _args_json_continues_after_closer(
+            sep, after_closer, was_open, in_dbracket
+        )
         if counted:
             # The parentheses of a pattern whose end the conditional reading
             # placed by depth stay inside their simple command, so the words
@@ -10246,15 +11053,20 @@ def _args_json_shadow_scan(marked):
     counted_by_statement = {}
     pending = []
     in_dbracket = False
+    after_closer = False
     for index, (seg_toks, lexed, sep) in enumerate(segments):
         if not lexed:
             break
+        was_open = in_dbracket
         uncertain, in_dbracket, counted = _args_json_conditional_step(
             marked, seg_toks, _args_json_simple_commands(seg_toks, ()), sep,
-            in_dbracket,
+            in_dbracket, after_closer,
         )
         if uncertain:
             break
+        after_closer = _args_json_continues_after_closer(
+            sep, after_closer, was_open, in_dbracket
+        )
         if counted:
             pending.append((index, counted))
         if not in_dbracket:
@@ -10310,6 +11122,7 @@ def _args_json_shadow_scan(marked):
         if sep and any(term in sep for term in (";;", ";&", ";|")):
             if case_stack and case_stack[-1] == "body":
                 case_stack[-1] = "pattern_first"
+        _drop_open_case_pattern(case_stack, sep)
     return False
 
 
@@ -10366,23 +11179,18 @@ def _args_json_notion_lifted(marked):
 def _args_json_strip_redirections(marked, toks):
     """The tokens TOKS of one simple command without its redirections: each
     redirection operator with its target word (split_redirects()), the
-    file-descriptor number it takes, and a `{name}` word that the operator
-    touches (the variable form of the file descriptor). What is left is the
-    command's words in order, wherever the redirections stood."""
-    kept = []
-    for index, tok in enumerate(toks):
-        span = getattr(tok, "span", None)
-        if (
-            span is not None
-            and not tok.is_operator
-            and not tok.quoted
-            and index + 1 < len(toks)
-            and toks[index + 1].is_operator
-            and marked.text[span[1]:span[1] + 1] in ("<", ">")
-            and re.fullmatch(r"\{[A-Za-z_][A-Za-z0-9_]*\}", tok)
-        ):
-            continue
-        kept.append(tok)
+    file-descriptor number it takes, and a `{name}` word that the
+    Named-descriptor-prefix test (_descriptor_prefix_kind()) marks as the
+    prefix of a redirect operator (the variable form of the file descriptor;
+    a quoted or escaped word, one a blank separates from the operator and one
+    a carriage return ends are ordinary words). What is left is the command's
+    words in order, wherever the redirections stood."""
+    text = getattr(marked, "text", None)
+    kept = [
+        tok
+        for tok in toks
+        if _descriptor_prefix_kind(text, getattr(tok, "span", None)) != "name"
+    ]
     return split_redirects(kept, True)[0]
 
 
@@ -11094,6 +11902,7 @@ def _args_json_chunk_statements(marked):
         if sep and any(term in sep for term in (";;", ";&", ";|")):
             if case_stack and case_stack[-1] == "body":
                 case_stack[-1] = "pattern_first"
+        _drop_open_case_pattern(case_stack, sep)
 
 
 def _args_json_statement_words(marked, word):
@@ -11881,6 +12690,24 @@ def statements(command, unsettled=None, early_stop=None):
     earn (env-route-partial-overrun-check). A JSON syntax error is no
     overrun, and the statement keeps the raw-string verdict.
 
+    The payload counter MAX_SHELL_PAYLOAD_EXPANSIONS is spent in a fixed order
+    (destructive-guard-multi-herestring FR5). A base-derived payload is a `-c`
+    payload, an eval payload, the first here-string candidate of a segment, or
+    any payload found while re-scanning a base-derived payload; an
+    additional-derived payload is the additional here-string candidate of a
+    segment (the body of the last stdin here-string), or any payload found
+    while re-scanning an additional-derived payload. Base-derived payloads are
+    queued and counted in the same order, and with the same counts, as when no
+    segment has an additional candidate. An additional candidate takes no
+    count while any base-derived payload of the command remains to be found or
+    counted: it is parked when it is found, and queued only once the queue
+    holds nothing else, in the order the candidates were found, each taking
+    one count from what is left; with the counter used up it is not queued and
+    the scan-budget ask is held, settled as above. So an additional candidate
+    never takes a count a base-derived payload needs, and a `deny` the hook
+    gave through a base-derived payload is not turned into the scan-budget
+    `ask` by it. A blank candidate takes no count and holds no ask.
+
     The text is the tokens rejoined, so quoting is already resolved by the
     time the regex-based checks see it. LEXED is lex_segments()'s per-segment
     parse-success flag — False only on the parse-failure fallback, where
@@ -12015,6 +12842,19 @@ def statements(command, unsettled=None, early_stop=None):
     position counter — so this is not a new read of the raw command string
     beyond what this loop already performs, just string processing over
     CHUNK alone plus one running list.
+
+    The two parallel lists of the payload extraction are cut at the canonical
+    LEAD by token position, not by word count (FR6, ffa03e03e2976f59): a word
+    that is digits plus a substitution marker (`2$(printf '')>/dev/null`) is
+    no file-descriptor digit in a marked list although its marker-stripped
+    spelling is one in the canonical list, so the word counts of the lists can
+    differ; _shape_parallel() still starts every list at the token the
+    canonical command starts at, and the extraction always reads the command
+    word. The extraction is also told how many of the tokens it gets are the
+    statement's shaped words (the rest are its redirects), so `eval` reads a
+    digit word among them as a word and not as the descriptor of a redirect
+    that follows it (FR10, 41774f12f61e3cdc). The queueing, the scan budget
+    and the `--args-json` step are as described above.
     """
     # Each entry is (chunk text, anchor, substitution index, Python-body
     # mark): the anchor is the chunk's origin-position prefix (see "Origin
@@ -12094,8 +12934,27 @@ def statements(command, unsettled=None, early_stop=None):
     # already masked bodies; data judgments and the FR7 flag are not affected.
     masking_stopped = False
     deferred_python_bodies = []
+    # The additional here-string candidates found while base-derived payloads
+    # are still being found or counted (destructive-guard-multi-herestring
+    # FR5): parked here, ready to be queued, in the order they were found. When
+    # the queue runs empty -- nothing base-derived is left to find or count --
+    # each is queued against what is left of the payload counter, or holds the
+    # scan-budget ask; from then on a candidate is taken as it is found,
+    # since every payload still in the queue is additional-derived.
+    parked_extras = []
+    extras_released = False
     command_chunk = True
-    while pending:
+    while pending or parked_extras:
+        if not pending:
+            extras_released = True
+            for parked in parked_extras:
+                if budget[0] > 0:
+                    budget[0] -= 1
+                    pending.append(parked)
+                else:
+                    asks.hold_scan_budget()
+            parked_extras = []
+            continue
         chunk, anchor, sub_index, py_mark = pending.pop()
         is_command, command_chunk = command_chunk, False
         # What a chunk derived from this one carries (Component 5): the mark
@@ -12511,6 +13370,7 @@ def statements(command, unsettled=None, early_stop=None):
                 )
                 if ends_case_item and case_stack and case_stack[-1] == "body":
                     case_stack[-1] = "pattern_first"
+                _drop_open_case_pattern(case_stack, sep)
             else:
                 fallback_words, redirects = split_redirects(toks, lexed)
                 shaped_words = _shape_fallback(fallback_words)
@@ -12577,29 +13437,57 @@ def statements(command, unsettled=None, early_stop=None):
                         quoted_payload_toks = shaped_quoted_words + quoted_redirects
                     else:
                         quoted_payload_toks = None
-                    payload, payload_word = extract_shell_payload_anchored(
-                        payload_toks, lexed, quoted_payload_toks
+                    payload, payload_word, extra, extra_word = (
+                        extract_shell_payload_anchored(
+                            payload_toks, lexed, quoted_payload_toks,
+                            word_count=len(shaped_marked_words),
+                            source_text=marked_chunk.text,
+                        )
                     )
-                    if payload and payload.strip():
-                        if budget[0] > 0:
-                            budget[0] -= 1
+                    # A segment of several here-strings has two candidates
+                    # (destructive-guard-multi-herestring FR5): the first
+                    # here-string's body, then the body of the last one that
+                    # feeds stdin. The first is taken like any other payload,
+                    # against the counter as it stands. The additional one
+                    # takes no count while a base-derived payload of the
+                    # command remains to be found or counted: it is parked,
+                    # and the loop head above queues it once the queue holds
+                    # nothing else. A blank candidate takes no count and
+                    # holds no ask.
+                    for body, body_word, additional in (
+                        (payload, payload_word, False),
+                        (extra, extra_word, True),
+                    ):
+                        if body and body.strip():
+                            queued = (
+                                body,
+                                anchor
+                                + (
+                                    (
+                                        seg_index,
+                                        _token_index(marked, body_word),
+                                        0,
+                                    ),
+                                ),
+                                None,
+                                derived_mark,
+                            )
+                            if additional and not extras_released:
+                                parked_extras.append(queued)
+                            elif budget[0] > 0:
+                                budget[0] -= 1
+                                pending.append(queued)
+                            else:
+                                asks.hold_scan_budget()
+                                continue
+                            # C4: a candidate handed on contributes to the
+                            # command-wide sink flag as a chunk of its own.
                             if not command_sink_seen:
                                 payload_spans.extend(
                                     _payload_source_spans(
-                                        marked_chunk, payload_toks, payload_word
+                                        marked_chunk, payload_toks, body_word
                                     )
                                 )
-                            pending.append(
-                                (
-                                    payload,
-                                    anchor
-                                    + ((seg_index, _token_index(marked, payload_word), 0),),
-                                    None,
-                                    derived_mark,
-                                )
-                            )
-                        else:
-                            asks.hold_scan_budget()
                 # The `--args-json` step of this statement: one call per
                 # statement yielded, all of its bookkeeping in the
                 # collaborator (mcp-bridge-args-json-exec-guard NFR5).
@@ -12735,7 +13623,7 @@ def _skip_assignments_and_wrappers(toks, start=0, end=None, skipped=None):
     after_env = False
     while i < n:
         t = toks[i]
-        if re.match(r"^[A-Za-z_]\w*=", t) or (
+        if ASSIGNMENT_PREFIX.match(t) or (
             after_env
             and not getattr(t, "is_operator", False)
             and t.find("=") >= 0
@@ -12880,9 +13768,11 @@ def _split_fused_closer_redirects(toks):
     in the remainder becomes its own subshell-opener token (also split one
     per `(`, in case more than one follows), and — once every leading
     closer/opener character has been peeled off — anything still left
-    (typically a real redirect operator: `)>`, `)>>`, `)2>`, `))>`, `)(`
-    and similar) is kept as a single token, unchanged, so split_redirects()
-    can still match it against REDIRECT as a whole.
+    (typically a real redirect operator: `)>`, `)>>`, `)>|`, `)>&`, `)2>`,
+    `))>`, `)(` and similar) is kept as a single token, unchanged, so
+    split_redirects() can still match it against REDIRECT as a whole. The
+    `|` or `&` of `)>|` / `)>&` reaches this function already inside the
+    token: _lex_layout() keeps it there instead of ending the statement.
 
     shlex's punctuation_chars fuses ANY run of contiguous punctuation
     characters into one raw token regardless of which characters they are,
@@ -12899,6 +13789,16 @@ def _split_fused_closer_redirects(toks):
     null` as one ordinary (non-redirect) word, and `( (rm -rf /tmp/x))`
     reads its trailing `))` as one ordinary (non-closer) word too.
 
+    A token that STARTS with `()` and is longer than `()` -- a function's
+    parenthesis pair fused to its body (`f()(`, `f()((`, `f()(<&`;
+    destructive-guard-grouping-deferred-fixes task0008, FR4) -- comes out as
+    a `()` token first and then the remainder, split by the rules above as if
+    it were a token of its own: a remainder made only of `(` stays one token
+    (as a fused `((` does), and one like `(<` or `(<&` comes apart into the
+    opener and the redirect. So the body opener that follows a `()` is read
+    the way it is when a blank separates the two. An unquoted `()` token and
+    a `((` token always come out unsplit.
+
     Applied to a statement's full token list before redirects are pulled
     out and before _shape_leading() scans it, so a fused closer/opener run
     is already clean by the time redirect-separation and closer-recognition
@@ -12906,6 +13806,20 @@ def _split_fused_closer_redirects(toks):
     """
     out = []
     for t in toks:
+        # A function's `()` fused to what follows it (`f()(`, `f()(<&0`): the
+        # `()` comes out whole, and the remainder is read as a token of its
+        # own, so a body opener stays an opener (a run of `(` only stays one
+        # token, as `((` does) and a redirect after it comes apart from it.
+        # A run of fused `()` pairs is peeled one pair per pass of this loop,
+        # not by recursion, so its length is not bounded by the interpreter's
+        # recursion limit.
+        while (
+            getattr(t, "is_operator", False)
+            and len(t) > len(FUNC_SIGNATURE)
+            and t.startswith(FUNC_SIGNATURE)
+        ):
+            out.append(Tok(FUNC_SIGNATURE, True))
+            t = Tok(t[len(FUNC_SIGNATURE):], True)
         if not (
             getattr(t, "is_operator", False)
             and len(t) > 1
@@ -12923,6 +13837,130 @@ def _split_fused_closer_redirects(toks):
         if rest:
             out.append(Tok(rest, True))
     return out
+
+
+def _is_function_name(tok):
+    """Whether TOK is read as the NAME of a function definition (task0003
+    FR5): a word that is unquoted, holds no `$` and is not an assignment word
+    (`NAME=...`). A hyphenated name (`clean-up`) qualifies, and so does a
+    word made of digits only (`123`; destructive-guard-grouping-deferred-fixes
+    task0007, FR5: bash in its default mode defines and calls such a
+    function), as does any other word bash takes as a name in its default
+    (non-POSIX) mode that none of those three rules excludes. An operator
+    token never does.
+
+    The predicate looks at the word alone, so a caller confirms the definition
+    before it acts on a name: a parenthesis pair and a body opener follow the
+    word (_function_head_end()), or the word comes after `function`
+    (_shape_leading()). A digits-only word that neither holds for stays an
+    ordinary word (`echo 123`, `123 ()` with no body). One predicate serves
+    both spellings of a definition head: `NAME ()` / `NAME ( )`
+    (_function_head_end()) and `function NAME` with or without a parenthesis
+    pair (_shape_leading()). IDENT and FUNC_SIGNATURE keep their values,
+    because other readers (strip_grouping_prefix()) still use them.
+    """
+    if not tok or getattr(tok, "is_operator", False) or getattr(tok, "quoted", False):
+        return False
+    if "$" in tok:
+        return False
+    return not ASSIGNMENT_PREFIX.match(tok)
+
+
+def _paren_pair_end(toks, j):
+    """The index just past the parenthesis pair of a function head that
+    starts at TOKS[J] (task0003 FR4), or None when none starts there: one
+    unquoted `()` operator token, or an operator `(` token and an operator `)`
+    token with or without a blank between them. A quoted `()` word
+    (`echo '()' {`) is no operator, so it never is a pair."""
+    n = len(toks)
+    if j >= n or not getattr(toks[j], "is_operator", False):
+        return None
+    if toks[j] == FUNC_SIGNATURE:
+        return j + 1
+    if (
+        toks[j] == "("
+        and j + 1 < n
+        and toks[j + 1] == ")"
+        and getattr(toks[j + 1], "is_operator", False)
+    ):
+        return j + 2
+    return None
+
+
+def _function_body_opens(toks, k):
+    """Whether TOKS[K] opens the body of a function definition (task0003
+    FR4): an unquoted `{` (brace body) or an operator token made of `(` only
+    (subshell body; a fused `((` is read the same fail-closed way
+    _shape_leading() reads one at command position)."""
+    if k >= len(toks):
+        return False
+    t = toks[k]
+    if getattr(t, "is_operator", False):
+        return set(t) == {"("}
+    return t == "{" and not getattr(t, "quoted", False)
+
+
+def _function_head_end(toks, i):
+    """The index of the body opener when TOKS[I] is the NAME of a function
+    definition head `NAME ()` / `NAME ( )` followed by a body (task0003 FR4,
+    FR5), else None. The head's own tokens are NAME and the parenthesis pair;
+    the body opener stays for the scan to read next."""
+    if not _is_function_name(toks[i]):
+        return None
+    k = _paren_pair_end(toks, i + 1)
+    if k is not None and _function_body_opens(toks, k):
+        return k
+    return None
+
+
+def _is_plain_word(tok):
+    """Whether the word token TOK carries neither a quote nor a backslash
+    escape (destructive-guard-grouping-deferred-fixes task0001, FR1/FR2). Only
+    such a word can act as the reserved word `case`, `esac`, `time` or `!`:
+    bash reads `\\case`, `'esac'` and `"time"` as ordinary words. A token
+    that is no Tok (a fallback word) has neither mark and is plain."""
+    return not getattr(tok, "quoted", False) and not getattr(tok, "escaped", False)
+
+
+# A list operator ends the statement it follows: `||`, `&&`, `;` and `&`. The
+# case item terminators (`;;`, `;&`, `;|`, `;;&`), `|` and `|&` are not among
+# them.
+_CASE_ITEM_TERMINATOR_OR_LIST_OPERATOR = re.compile(r";;&|;[;&|]|&&|\|&|\|\||[;&|]")
+_CASE_LIST_OPERATORS = frozenset({"||", "&&", ";", "&"})
+
+
+def _sep_has_list_operator(sep):
+    """Whether SEP, the separator text that ended a statement (None for the
+    last statement of a chunk), holds a `||`, `&&`, `;` or `&` that is no case
+    item terminator. The text is read left to right, the longest operator
+    first, the way the lexer pass reads it, so `;;&`, `;&` and `;|` are item
+    terminators, `|&` is a pipe, and `&&` is one operator."""
+    if not sep:
+        return False
+    return any(
+        piece in _CASE_LIST_OPERATORS
+        for piece in _CASE_ITEM_TERMINATOR_OR_LIST_OPERATOR.findall(sep)
+    )
+
+
+def _drop_open_case_pattern(case_stack, sep):
+    """A case pattern that the statement just shaped left open -- the top of
+    CASE_STACK is "pattern_first" or "pattern_rest" -- is dropped when that
+    statement ended at a list operator (`||`, `&&`, `;` or `&`) before the
+    pattern's closing `)` (destructive-guard-grouping-deferred-fixes task0001,
+    FR1 item 4): a pattern holds words and `|` only, so what follows the
+    operator is a command, and the next statement is read at command
+    position. The case item terminators keep the handling the callers give
+    them (a "body" frame turns back to "pattern_first"), and so do `|` and the
+    newline, which a pattern may be split across. Called by every statement
+    loop that carries CASE_STACK, right after its item-terminator flip, and
+    the lexer pass drops its own pattern state at the same operators."""
+    if (
+        case_stack
+        and case_stack[-1] in ("pattern_first", "pattern_rest")
+        and _sep_has_list_operator(sep)
+    ):
+        case_stack.pop()
 
 
 def _shape_leading(toks, case_stack, tail=False):
@@ -12968,10 +14006,45 @@ def _shape_leading(toks, case_stack, tail=False):
     real `case` (`time case x in ...` opens one, same as bare `case`).
     CASE_BLOCKED tracks this: set True whenever the wrapper/assignment skip
     below consumes at least one VAR=value token or one WRAPPERS entry other
-    than `time`, consumed (and reset) by the very next token's `case`/`esac`
-    check; entering a case-pattern state (`top` no longer `None`/"body")
+    than a plain `time`, read by the `case`/`esac` check of every later token
+    of the simple command (see the task0001 paragraph below); entering a
+    case-pattern state (`top` no longer `None`/"body")
     always clears it, since a stale block from tokens before the construct
     started must never leak into pattern content.
+
+    destructive-guard-grouping-deferred-fixes task0001 (FR1, FR2) tightens
+    that reading in three ways. A word acts as `case`, `esac`, `time` or `!`
+    only when it is plain -- neither `.quoted` nor `.escaped`
+    (_is_plain_word()): `\\case` and `\\esac` are ordinary words, so an escaped
+    `esac` is pattern text in every pattern position, and an escaped `case`
+    opens nothing. A quoted or escaped `time` is a command name: the skip
+    below still passes over it (so what follows it stays exposed to the
+    checks, as before), but it blocks `case` like any other wrapper. And the
+    block holds for the rest of the simple command: a `!`, a reserved word or
+    a second `time` after a wrapper or assignment never lifts it, so
+    `command ! case x in ...` opens no case. An escaped `!` or reserved word
+    is still skipped, and blocks `case` the same way. The caller's separator
+    handling (_drop_open_case_pattern()) drops a pattern left open at `||`,
+    `&&`, `;` or `&`.
+
+    destructive-guard-grouping-deferred-fixes task0007 (FR1 item 3, FR5)
+    tightens two more readings. A group opener lifts no block: once a
+    wrapper, an assignment, or a quoted or escaped `time`, `!` or reserved
+    word has blocked `case`, no later token of that simple command lifts the
+    block, and that includes `{`, an escaped `{` and an operator `(`. After
+    such a word bash reads `{` as an ordinary argument and an operator `(` is
+    a syntax error, so `command { case x in ...`, `FOO=1 { case x in ...`,
+    `command \\{ case x in ...` and `command ( case x in ...` open no case. The
+    scan still passes over the `{` and the `(` as before, so the commands
+    after them stay exposed to the checks. A `{` or `(` that no blocking word
+    precedes finds nothing blocked, so `{ case x in ...` and `( case x in ...`
+    still open a case. The block ends with the statement and at the body of a
+    function definition, which is a command of its own. And a function
+    definition head -- a name, a parenthesis pair, a body opener -- is read
+    before the wrapper and assignment skip, so a definition named like a
+    wrapper (`env() { ...; }`, `command ( ) ( ... )`) is a definition whose
+    body is checked, not a wrapper that is skipped; a wrapper that no
+    parenthesis pair and body opener follow is skipped as before.
 
     CASE_STACK (task0001 "Case patterns") is a list of per-case-construct
     stage strings, carried by the caller across every statement of one
@@ -13053,11 +14126,7 @@ def _shape_leading(toks, case_stack, tail=False):
                     and toks[i + 1] == ")"
                     and getattr(toks[i + 1], "is_operator", False)
                 )
-                if (
-                    t == "esac"
-                    and not getattr(t, "quoted", False)
-                    and not followed_by_closer
-                ):
+                if t == "esac" and _is_plain_word(t) and not followed_by_closer:
                     case_stack.pop()
                     i += 1
                     continue
@@ -13079,30 +14148,54 @@ def _shape_leading(toks, case_stack, tail=False):
 
         # top is "body" or CASE_STACK is empty: ordinary command-position
         # scanning, interleaved with the existing assignment/wrapper skip.
+        #
+        # A function definition head (task0003 FR4, FR5; task0007 FR5) -- a
+        # name, a parenthesis pair, then a body opener -- is read before that
+        # skip, so a definition named like a wrapper (`env() {`, `command ( ) {`)
+        # is a definition and not a wrapper that is skipped. The head is
+        # skipped and the body opener (`{`, or a subshell `(`) is picked up
+        # next round, so a body is shaped and checked as written. The body is
+        # a command of its own, so no block set before the head reaches it.
+        body = _function_head_end(toks, i)
+        if body is not None:
+            case_blocked = False
+            i = body  # `NAME() {`, `NAME ( ) (`, ...
+            continue
         advance = _skip_assignments_and_wrappers(toks[i:])
         if advance:
             consumed = toks[i : i + advance]
             if any(
-                re.match(r"^[A-Za-z_]\w*=", c) or (c in WRAPPERS and c != "time")
+                ASSIGNMENT_PREFIX.match(c)
+                or (c in WRAPPERS and (c != "time" or not _is_plain_word(c)))
                 for c in consumed
             ):
+                # A quoted or escaped `time` is a command name, not the
+                # reserved word, so it blocks like any other wrapper.
                 case_blocked = True
-            else:
-                case_blocked = False
             i += advance
             continue
 
-        blocked, case_blocked = case_blocked, False
+        # The block, once set, holds for the rest of the simple command: after
+        # a wrapper or an assignment no word is a reserved word any more, so
+        # neither `!` nor a second `time` lifts it (FR1 item 3). It ends at a
+        # group opener below, where the scan reads a command position again.
+        blocked = case_blocked
         quoted = getattr(t, "quoted", False)
-        if t == "esac" and case_stack and not blocked and not quoted:
+        plain = _is_plain_word(t)
+        if t == "esac" and case_stack and not blocked and plain:
             case_stack.pop()
             i += 1
             continue
-        if t == "case" and not blocked and not quoted and not tail:
+        if t == "case" and not blocked and plain and not tail:
             case_stack.append("await_subject")
             i += 1
             continue
         if t in RESERVED_SKIP_WORDS and not quoted:
+            if not plain:
+                # `\!`, `\then` and the like are read as the reserved word
+                # for the words that follow, as before, but are no keyword
+                # for `case`: the rest of the simple command is arguments.
+                case_blocked = True
             i += 1
             continue
         if t == "}" and not quoted:
@@ -13126,32 +14219,30 @@ def _shape_leading(toks, case_stack, tail=False):
         ):
             # `(` or a fused run `((`: each is a subshell opener, so the
             # text after it is read as a command (fail-closed for `((`
-            # arithmetic: its body is inspected too).
+            # arithmetic: its body is inspected too). A block set earlier in
+            # this simple command stays: after a wrapper or an assignment the
+            # `(` is a syntax error, so it opens no command position (task0007
+            # FR1 item 3).
             i += 1
             continue
         if t == "{" and not quoted:
+            # Passed over as ever; after a wrapper or an assignment it is an
+            # ordinary argument, and it lifts no block (task0007 FR1 item 3).
             i += 1
             continue
-        if (
-            i + 2 < n
-            and not quoted
-            and IDENT.match(t)
-            and toks[i + 1] == FUNC_SIGNATURE
-            and toks[i + 2] == "{"
-        ):
-            i += 2  # `NAME() {` — the `{` itself is picked up next round
-            continue
-        if (
-            t == "function"
-            and not quoted
-            and i + 1 < n
-            and IDENT.match(toks[i + 1])
-        ):
-            if i + 3 < n and toks[i + 2] == FUNC_SIGNATURE and toks[i + 3] == "{":
-                i += 3  # `function NAME() {`
+        # `function NAME` (task0003 FR4, FR5): the head is skipped and the body
+        # opener (`{`, or a subshell `(`) is picked up next round, so a body
+        # is shaped and checked as written. The body is a command of its own,
+        # so no block set before the head reaches it.
+        if t == "function" and not quoted and i + 1 < n and _is_function_name(toks[i + 1]):
+            pair_end = _paren_pair_end(toks, i + 2)
+            if pair_end is not None and _function_body_opens(toks, pair_end):
+                case_blocked = False
+                i = pair_end  # `function NAME() {`, `function NAME ( ) (`
                 continue
-            if i + 2 < n and toks[i + 2] == "{":
-                i += 2  # `function NAME {`
+            if _function_body_opens(toks, i + 2):
+                case_blocked = False
+                i += 2  # `function NAME {`, `function NAME (`
                 continue
         break
     return i
@@ -13170,7 +14261,7 @@ def _deferral_head(words):
     n = len(normalized)
     while i < n:
         t = normalized[i]
-        if re.match(r"^[A-Za-z_]\w*=", t):
+        if ASSIGNMENT_PREFIX.match(t):
             i += 1
             continue
         basename = os.path.basename(t) if os.path.sep in t else t
@@ -13652,8 +14743,9 @@ def rm_target_designation(invocation_ordinal, target_number, substitution_only=F
       own operand list (check_rm()): before the first `--`, a word starting
       with `-` is an option and is not counted; the first `--` itself is not
       counted; after it every word is counted, `-`-leading words and further
-      `--` included. A dash-leading operand after `--` is numbered but never
-      judged. A word that is operator syntax is never counted.
+      `--` included, and a dash-leading operand after `--` is judged like
+      any other operand (check_rm()). A word that is operator syntax is
+      never counted.
 
     Two different targets never receive the same designation: a target is
     identified by (invocation, operand position), and each invocation has its
@@ -13837,11 +14929,12 @@ def check_rm(args, anchor):
     _number_rm_operands(): before the first `--` a word starting with `-` is
     an option and is not counted, the first `--` is not counted, and after it
     every word is counted, `-`-leading words and further `--` included. The
-    set of targets JUDGED is unchanged by the numbering — a target is judged
-    when it does not start with `-` and is not operator syntax — so a
-    dash-leading operand after `--` is numbered and never judged. The
-    `rm-root` decision keeps naming its RAW token verbatim (SPEC.md a2,
-    fixed RM_ROOT_SHAPE vocabulary only, never free text).
+    set of targets JUDGED is the set of counted operands — every operand
+    _number_rm_operands() counts, operator syntax never being counted — so
+    a dash-leading operand after `--` is judged like any other target; a
+    dash-leading word before the first `--` is an option, neither counted
+    nor judged. The `rm-root` decision keeps naming its RAW token verbatim
+    (SPEC.md a2, fixed RM_ROOT_SHAPE vocabulary only, never free text).
 
     Per target, in this order (IMPLEMENTATION.md "Recursive-delete check"),
     unchanged from before D6 except that each step now APPENDS instead of
@@ -13910,14 +15003,11 @@ def check_rm(args, anchor):
     # apart; a quoted `")"` is a real word and never carries it, and
     # _number_rm_operands() never counts it. Evaluating every target now that
     # D6 no longer exits on the first decision would otherwise let this
-    # artifact outvote a real target under it. A target is a counted operand
-    # that does not start with `-`: a dash-leading operand after `--` is
-    # numbered (it still takes an operand position) but never judged.
-    targets = [
-        (number, a)
-        for number, a in _number_rm_operands(args)
-        if not a.startswith("-")
-    ]
+    # artifact outvote a real target under it. A target is every counted
+    # operand, so a dash-leading operand after `--` is judged like any other
+    # target; a dash-leading word before the first `--` is an option and is
+    # not counted.
+    targets = _number_rm_operands(args)
 
     if not targets:
         return []
@@ -14142,9 +15232,9 @@ def flag_destinations(args):
 def flag_value_destinations(word, args):
     """Return the values of WORD's flag-carried destination flags (per
     FLAG_DEST_FLAGS) among ARGS, covering every spelling GNU-style tools
-    accept: a separate token (`-C DIR`), the value-attached short form
-    (`-CDIR`, possibly at the tail of a short-option cluster like `-xCDIR`),
-    and the attached `=` long form (`--directory=DIR`). Mirrors
+    accept: a separate token (`-d DIR`), the value-attached short form
+    (`-dDIR`, possibly at the tail of a short-option cluster) and the
+    attached `=` long form (`--output=FILE`). Mirrors
     flag_destinations()'s handling of `-t`/`--target-directory`, restricted
     to the flag spellings WORD actually accepts.
     """
@@ -14189,49 +15279,311 @@ def flag_value_destinations(word, args):
     return out
 
 
-# tar's own value-taking short flag for `-C`/`--directory` (FLAG_DEST_FLAGS).
-# tar_extract_mode() stops scanning a short-option cluster at this character
-# so a directory value attached to `-C` (`-Cxtra`) is never misread as the
-# `-x` extract flag merely because the VALUE text starts with the letter x —
-# mirrors flag_value_destinations()'s own cluster handling of `-C`.
+# tar's short options that take a value: the rest of the same cluster when
+# there is one, otherwise the next word (GNU tar's `-b -C -f -F -g -H -I -K -L
+# -N -T -V -X`). The first of them in a cluster owns everything after it.
+_TAR_VALUE_LETTERS = "bCfFgHIKLNTVX"
+
+# tar's own value-taking short flag for `-C`/`--directory`. The extract-mode
+# scan of a short-option cluster stops at this character, so a directory value
+# attached to `-C` (`-Cxtra`) is never misread as the `-x` extract flag merely
+# because the VALUE text starts with the letter x.
 _TAR_DIR_SHORT_FLAG = "C"
 
+# The operation modes tar's long options name, each with the letter it stands
+# for (`x` extract, `c` create, `r` append, `u` update). A long option written
+# as `--` plus any non-empty prefix of one of these words, with no `=`, names
+# the mode, even when the prefix is also a prefix of another long option (the
+# stricter direction).
+_TAR_LONG_MODES = (
+    ("extract", "x"),
+    ("get", "x"),
+    ("create", "c"),
+    ("append", "r"),
+    ("update", "u"),
+)
 
-def tar_extract_mode(args):
-    """Whether ARGS put a tar statement in extract mode (IMPLEMENTATION.md
-    "tar extract-mode rule", task0002 FR6).
+# The shortest prefix of `--remove-files` that no other tar long option shares
+# (`--rem`; `--re` and `--r` are ambiguous, and tar refuses an ambiguous
+# option).
+_TAR_REMOVE_FILES_MIN_PREFIX = 3
 
-    True when ARGS contain any of: `-x`; `--extract`; `--get`; a single-dash
-    short-option cluster containing `x` (e.g. `-xzf`); or, only as the FIRST
-    argument after the command word and not itself starting with a dash, a
-    word containing `x` (the traditional dashless form, e.g. `xzf`).
+# The GNU tar long options that require a value, by full name. Written with
+# `=` the value is in the same word; written without it, the NEXT word is the
+# value whatever it looks like (`--exclude --` makes `--` the pattern), so the
+# reader consumes that word (_tar_value_long_option()).
+_TAR_VALUE_LONG_OPTIONS = (
+    "add-file", "after-date", "blocking-factor", "checkpoint-action",
+    "directory", "exclude", "exclude-from", "exclude-ignore",
+    "exclude-ignore-recursive", "exclude-tag", "exclude-tag-all",
+    "exclude-tag-under", "file", "files-from", "format", "group", "group-map",
+    "hole-detection", "index-file", "info-script", "label", "level",
+    "listed-incremental", "mode", "mtime", "new-volume-script", "newer",
+    "newer-mtime", "owner", "owner-map", "pax-option", "quote-chars",
+    "quoting-style", "record-size", "rmt-command", "rsh-command", "sort",
+    "sparse-version", "starting-file", "strip-components", "suffix",
+    "tape-length", "to-command", "transform", "use-compress-program",
+    "volno-file", "warning", "xattrs-exclude", "xattrs-include", "xform",
+)
 
-    A long option other than `--extract`/`--get` never indicates extract
-    mode, even when its own name contains the letter x (`--exclude`) —
-    ARGS is only ever tested against the exact long-option spellings above,
-    never substring-matched. Scanning a short-option cluster stops at the
-    `C` character (see _TAR_DIR_SHORT_FLAG): `-C`'s own value is the REST of
-    that cluster, not further option letters, so a directory name starting
-    with `x` there is never read as `-x`. A value that belongs to another
-    option and arrives as its own token (the archive name after `-f`) is
-    never scanned at all — only tokens starting with a single dash, or the
-    statement's own first argument, are examined.
+# The long options that take no value, or only one written after `=`, whose full
+# name is also the beginning of a name in _TAR_VALUE_LONG_OPTIONS: written as
+# they are, they name themselves and not that longer option.
+_TAR_PLAIN_LONG_OPTIONS = ("checkpoint", "sparse")
 
-    Each tar statement is judged from its own ARGS only (D2); a caller
-    passing one side of a pipeline gets that side's own answer.
+
+def _tar_value_long_option(name):
+    """The value-taking long option that NAME (the text of a `--NAME` word
+    before any `=`) names, or None. NAME is a full name of
+    _TAR_VALUE_LONG_OPTIONS, or an abbreviation that is the prefix of exactly
+    one option among those, the mode words (_TAR_LONG_MODES) and
+    `--remove-files`; an abbreviation that is the prefix of more than one of
+    them is ambiguous, and tar refuses an ambiguous option, so it names none
+    and consumes nothing."""
+    if name in _TAR_VALUE_LONG_OPTIONS:
+        return name
+    if name in _TAR_PLAIN_LONG_OPTIONS:
+        return None
+    named = [option for option in _TAR_VALUE_LONG_OPTIONS if option.startswith(name)]
+    others = [word for word, _letter in _TAR_LONG_MODES if word.startswith(name)]
+    if "remove-files".startswith(name):
+        others.append("remove-files")
+    if len(named) == 1 and not others:
+        return named[0]
+    return None
+
+
+class _TarOptionsWord(str):
+    """A word that a TAR_OPTIONS assignment supplies: one of the blank-split
+    words of the assigned value, read as if it came before the statement's own
+    arguments. tar_read() tells these words from the statement's own ones,
+    because the traditional option letters (`tar cf a.tar`) are the first
+    argument of the statement itself."""
+
+    __slots__ = ()
+
+
+def _tar_rooted(operand):
+    """Whether OPERAND names its location by itself (absolute, or anchored at
+    a home or variable expansion), so no `-C` directory is joined to it."""
+    return operand.startswith(("/", "~", "$"))
+
+
+def _tar_join(directory, operand):
+    """OPERAND read relative to DIRECTORY: the two joined with one slash, or
+    OPERAND as it stands when DIRECTORY is None or OPERAND names its location
+    by itself (_tar_rooted())."""
+    if directory is None or _tar_rooted(operand):
+        return operand
+    return directory.rstrip("/") + "/" + operand
+
+
+class _TarReading:
+    """What tar_read() found in the arguments of one tar statement."""
+
+    __slots__ = (
+        "modes", "remove_files", "directories", "archives", "operands",
+        "index_files", "_current",
+    )
+
+    def __init__(self):
+        # Mode letters: `x` extract, `c` create, `r` append, `u` update.
+        self.modes = set()
+        self.remove_files = False
+        # The directory every `-C` / `--directory` value (and its
+        # abbreviations) names: a relative value joined to the effective
+        # directory in force before it, as GNU tar resolves it.
+        self.directories = []
+        # The values of `-f` / `--file`; a single `-` is standard input or
+        # output, not a path.
+        self.archives = []
+        # The file operands, a relative one joined to the effective directory
+        # in force before it.
+        self.operands = []
+        # The values of `--index-file`: the file the verbose listing is
+        # written to.
+        self.index_files = []
+        # The effective directory: None until a `-C` / `--directory` is read.
+        self._current = None
+
+    def add_directory(self, value):
+        value = _tar_join(self._current, value)
+        self.directories.append(value)
+        self._current = value
+
+    def add_archive(self, value):
+        if value != "-":
+            self.archives.append(value)
+
+    def add_operand(self, value):
+        if value == "-":
+            return
+        self.operands.append(_tar_join(self._current, value))
+
+    def add_valued(self, letter, value):
+        """The value of the short option LETTER (None when none follows)."""
+        if value is None:
+            return
+        if letter == _TAR_DIR_SHORT_FLAG:
+            self.add_directory(value)
+        elif letter == "f":
+            self.add_archive(value)
+
+    def add_long_valued(self, option, value):
+        """The value of the long option OPTION, a name of
+        _TAR_VALUE_LONG_OPTIONS. The ones this reading has no use for
+        (`--exclude`, `--files-from`, ...) only consume it."""
+        if option == "directory":
+            self.add_directory(value)
+        elif option == "file":
+            self.add_archive(value)
+        elif option == "index-file":
+            self.index_files.append(value)
+
+
+def tar_read(args):
+    """Read the arguments of one tar statement: its operation modes, whether
+    it removes files after adding them, the directory values (`-C` /
+    `--directory`), the archive values (`-f` / `--file`), the index-file
+    values (`--index-file`) and the file operands. Each tar statement is
+    judged from its own ARGS only; a caller passing one side of a pipeline
+    gets that side's own answer.
+
+    Modes. A long option written as `--` plus a non-empty prefix of
+    `extract`, `get`, `create`, `append` or `update`, with no `=`, names that
+    mode (_TAR_LONG_MODES). A short-option cluster contributes `x` for an `x`
+    before any `C` (`-C`'s own value is the REST of that cluster, so a
+    directory name starting with `x` is never read as `-x`), and `c` / `r` /
+    `u` for those letters before the first value-taking letter, which owns the
+    rest of the cluster (`-f/tmp/b.tar` has no `r` or `c` of its own). The
+    traditional form, a first argument that does not start with a dash, is
+    read letter by letter: its `x` anywhere, its `c` / `r` / `u` anywhere, and
+    its value-taking letters take the following words one each, in letter
+    order (`tar cfC a.tar dir`).
+
+    Values. `-C`, `--directory` and every prefix of `--directory` (a prefix
+    that GNU tar cannot settle is read as `--directory`) give a directory
+    value, in a cluster, as a separate word, or after `=`. `-f` and `--file`
+    give an archive value in the same spellings. A directory value that is
+    relative is joined to the effective directory in force before it (the
+    previous directory value, joined the same way), as GNU tar resolves a
+    chain of `-C` options: the joined path is what is recorded, and every
+    later file operand is joined to it. An absolute or home-relative value
+    replaces the effective directory, and the values before it stay recorded.
+    A long option of _TAR_VALUE_LONG_OPTIONS (by full name or by a prefix
+    that is unique, _tar_value_long_option()) takes the next word as its value
+    when it is written without `=`, and that word is never read as an option,
+    as `--` or as an operand; `--index-file` gives an index-file value. An
+    abbreviation that is ambiguous consumes nothing. Everything after a
+    literal `--` is an operand. `--remove-files` and its unique prefixes
+    (`--rem` and longer) set remove_files.
+
+    ARGS may begin with words of TAR_OPTIONS (_TarOptionsWord), which are read
+    as options written before the statement's own arguments; the traditional
+    form is then the first word of the statement itself.
     """
-    for a in args:
-        if a in ("-x", "--extract", "--get"):
-            return True
-        if a.startswith("-") and not a.startswith("--") and len(a) > 1:
-            for c in a[1:]:
+    reading = _TarReading()
+    count = len(args)
+    own = 0
+    while own < count and isinstance(args[own], _TarOptionsWord):
+        own += 1
+    i = 0
+    while i < count:
+        if i == own and not args[i].startswith("-"):
+            letters = args[i]
+            if "x" in letters:
+                reading.modes.add("x")
+            reading.modes.update(c for c in letters if c in "cru")
+            i += 1
+            for letter in letters:
+                if letter in _TAR_VALUE_LETTERS:
+                    value = args[i] if i < count else None
+                    i += 1
+                    reading.add_valued(letter, value)
+            continue
+        a = args[i]
+        i += 1
+        if a == "--":
+            for rest in args[i:]:
+                reading.add_operand(rest)
+            break
+        if a.startswith("--"):
+            name, sep, value = a[2:].partition("=")
+            if not name:
+                continue
+            if not sep:
+                for word, letter in _TAR_LONG_MODES:
+                    if word.startswith(name):
+                        reading.modes.add(letter)
+            option = _tar_value_long_option(name)
+            if option is None and "directory".startswith(name):
+                option = "directory"
+            if option is not None:
+                if not sep:
+                    value = args[i] if i < count else None
+                    i += 1
+                if value is not None:
+                    reading.add_long_valued(option, value)
+            elif (
+                not sep
+                and len(name) >= _TAR_REMOVE_FILES_MIN_PREFIX
+                and "remove-files".startswith(name)
+            ):
+                reading.remove_files = True
+            continue
+        if a.startswith("-") and len(a) > 1:
+            letters = a[1:]
+            for c in letters:
                 if c == "x":
-                    return True
+                    reading.modes.add("x")
                 if c == _TAR_DIR_SHORT_FLAG:
                     break
-    if args and not args[0].startswith("-") and "x" in args[0]:
-        return True
-    return False
+            for index, c in enumerate(letters):
+                if c in _TAR_VALUE_LETTERS:
+                    value = letters[index + 1 :]
+                    if not value:
+                        value = args[i] if i < count else None
+                        i += 1
+                    reading.add_valued(c, value)
+                    break
+                if c in "cru":
+                    reading.modes.add(c)
+            continue
+        reading.add_operand(a)
+    return reading
+
+
+def tar_write_targets(args, tar_options=False):
+    """The paths one tar statement writes to, from its ARGS (tar_read()).
+
+    - Every index-file value (`--index-file`): the verbose listing is written
+      there, whatever the mode.
+    - Extract mode: every directory value.
+    - `--remove-files` (or a unique prefix of it): every directory value and
+      every operand, a relative operand joined to the effective directory in
+      force before it. These are write targets for the self-modification and
+      transcript-write checks only; no recursive-delete decision comes of
+      them.
+    - Create, append or update mode: every archive value (`-f` / `--file`) in
+      every spelling. A single `-` is standard output, not a path.
+
+    TAR_OPTIONS is a statement's way of adding options this reading cannot
+    see. When TAR_OPTIONS reaches the statement (TAR_OPTIONS is true), its mode
+    and its `--remove-files` are unknown, so every directory value, every
+    archive value and every operand is a write target, on top of what the
+    options written in the statement already name. The options a statically
+    written TAR_OPTIONS value holds are read as well: the caller puts them, as
+    _TarOptionsWord items, at the front of ARGS.
+    """
+    reading = tar_read(args)
+    targets = list(reading.index_files)
+    if tar_options or reading.remove_files or "x" in reading.modes:
+        targets += reading.directories
+    if tar_options or reading.remove_files:
+        targets += reading.operands
+    if tar_options or reading.modes & {"c", "r", "u"}:
+        targets += reading.archives
+    return targets
 
 
 def strip_value_tokens(word, args):
@@ -14283,7 +15635,7 @@ def strip_value_tokens(word, args):
     return result
 
 
-def write_targets(word, args, redirects):
+def write_targets(word, args, redirects, tar_options=False):
     """Assemble the set of paths this segment writes to.
 
     Sources, unioned (task plan Part 1 and Part 2):
@@ -14311,11 +15663,12 @@ def write_targets(word, args, redirects):
     - the last non-flag argument for `rsync`, and for `git` only the last
       positional argument of `git clone` (covers `git clone URL DEST`;
       other git subcommands are not treated as write-target-bearing here)
-    - the value of a command-specific destination flag: for `tar`, `-C`/
-      `--directory` only when the statement is in extract mode (task0002
-      FR6, tar_extract_mode() / IMPLEMENTATION.md "tar extract-mode rule");
-      unconditionally for `unzip -d`, `curl -o`/`--output`, `wget -O`/
-      `--output-document`
+    - the paths a `tar` statement writes to (tar_write_targets(): the `-C`/
+      `--directory` value in extract mode, the directory values and operands
+      of `--remove-files`, the `-f`/`--file` value in create, append and
+      update mode, every directory and archive value when TAR_OPTIONS reaches
+      the statement); unconditionally the value of `unzip -d`, `curl -o`/
+      `--output`, `wget -O`/`--output-document`
 
     Before taking the last non-flag argument as the destination for `cp`/
     `ln`/`rsync`, value-taking options of theirs (`-S`/`--suffix`, `-t`/
@@ -14381,12 +15734,10 @@ def write_targets(word, args, redirects):
     if word in ("cp", "mv", "ln", "install"):
         targets = targets + flag_dests
 
-    # tar's -C/--directory value is a write target only in extract mode
-    # (task0002 FR6); every other FLAG_DEST_FLAGS command's destination flag
-    # is unconditional, as before.
+    # tar's write targets depend on its operation mode (tar_write_targets());
+    # every other FLAG_DEST_FLAGS command's destination flag is unconditional.
     if word == "tar":
-        if tar_extract_mode(args):
-            targets = targets + flag_value_destinations(word, args)
+        targets = targets + tar_write_targets(args, tar_options)
     else:
         targets = targets + flag_value_destinations(word, args)
 
@@ -14456,7 +15807,7 @@ def fold_parent_refs(operand):
     return ("/" if absolute else "") + "/".join(kept)
 
 
-def check_self_modification(word, args, redirects, segment, lexed):
+def check_self_modification(word, args, redirects, segment, lexed, tar_options=False):
     """Ask/deny only when an assembled write TARGET matches a protected path.
 
     Matching used to run over the whole segment text, so a command that
@@ -14473,7 +15824,14 @@ def check_self_modification(word, args, redirects, segment, lexed):
     but only when a `writes` boolean (write-form redirect / INPLACE_WRITERS /
     `sed -i` / rm・mv・cp・ln・chmod・chown) is true, the same gate this
     judgment always had on this fallback path before the write-target set
-    existed.
+    existed. The gate also holds for a statement whose command word is tar,
+    one of the commands of FLAG_DEST_FLAGS (unzip, curl, wget), rsync, or
+    `git clone`: those write to a destination the lexed path reads from the
+    write-target set, and a complete line of one of them before a line that
+    fails to lex must not go unchecked (bash runs the complete line before it
+    reports the syntax error). The whole-segment match then decides, as it
+    does for the other writers, so a tar statement that merely names a
+    protected path (a create from it, say) is asked about too.
 
     Each candidate is also checked in its normalized form (`~`/`$HOME`/
     `${HOME}` expanded, `..` segments collapsed lexically) so equivalent
@@ -14482,16 +15840,25 @@ def check_self_modification(word, args, redirects, segment, lexed):
     The `ask` for a protected path is held (hold_ask()), once per call, and
     the remaining candidates are still checked, so a transcript path among
     them earns its `deny` all the same.
+
+    TAR_OPTIONS says that a TAR_OPTIONS assignment of the same command string
+    reaches this statement (main() decides); write_targets() reads it only
+    for a `tar` statement. ARGS of such a statement begin with the options the
+    assigned values hold (main() puts them there).
     """
     asked = False
     if lexed:
-        candidates = write_targets(word, args, redirects)
+        candidates = write_targets(word, args, redirects, tar_options)
     else:
         writes = (
             any(REDIRECT.fullmatch(t) and not t.startswith("<") for t in redirects)
             or word in INPLACE_WRITERS
             or (word == "sed" and any(a.startswith("-i") for a in args))
             or word in ("rm", "mv", "cp", "ln", "chmod", "chown")
+            or word == "tar"
+            or word in FLAG_DEST_FLAGS
+            or word == "rsync"
+            or (word == "git" and git_subcommand(args)[0] == "clone")
         )
         candidates = [segment] if writes else []
     for target in candidates:
@@ -14909,9 +16276,11 @@ def rm_protected_operand_numbers(args):
     alone, with no filesystem access. check_self_modification() itself is
     unchanged and still matches a write target on its raw or normalized form,
     so its `ask` for such an operand stands; this function only decides which
-    operands stay out of the recursive-delete check. The operands are the ones
-    check_rm() judges -- a counted operand that does not start with `-` --
-    whatever the statement's LEXED flag; a redirect target is not among them.
+    operands stay out of the recursive-delete check. The operands are the
+    counted operands that do not start with `-`, whatever the statement's
+    LEXED flag; a redirect target is not among them. That operand set is a
+    subset of the set check_rm() judges: check_rm() also judges a
+    dash-leading operand after `--`, which is never a protected operand.
     The set is empty when no operand matches. The numbers are the operand
     numbers that check_rm() puts on its records for the same ARGS, so a record
     belongs to a protected operand exactly when its number is in the set. The
@@ -14933,10 +16302,13 @@ def has_qualifying_rm_operand(args, records, protected):
     """Whether the rm invocation whose operand basis is ARGS has a qualifying
     operand (rm-home-parent-ref-recursive-deny): a deletion target -- a
     counted operand, as _number_rm_operands() numbers them, that does not
-    start with `-`, the same set rm_protected_operand_numbers() judges -- that
-    meets all three conditions. (a) Its raw form matches SELF_CONFIG. (b) Its
-    number is not in PROTECTED, the set rm_protected_operand_numbers() returns
-    for ARGS: once `..` is folded it is no longer a protected self-config path.
+    start with `-`, the same operand set rm_protected_operand_numbers() reads
+    and a subset of the set check_rm() judges (check_rm() also judges a
+    dash-leading operand after `--`, which is never a qualifying operand) --
+    that meets all three conditions. (a) Its raw form matches SELF_CONFIG.
+    (b) Its number is not in PROTECTED, the set rm_protected_operand_numbers()
+    returns for ARGS: once `..` is folded it is no longer a protected
+    self-config path.
     (c) RECORDS, the rm records of the same invocation as check_rm() or
     route_substitution_headed_statement() returned them, before the protected
     operands were filtered out, hold a record with the reason id
@@ -14976,6 +16348,108 @@ def scanned_statements(command, unsettled, early_stop):
         yield from statements(command, unsettled, early_stop)
     except LexBudgetExceeded as exc:
         early_stop.append(lex_unsettled_ask(exc))
+
+
+# `TAR_OPTIONS=value` / `TAR_OPTIONS+=value` as one word.
+TAR_OPTIONS_ASSIGNMENT = re.compile(r"^TAR_OPTIONS\+?=")
+
+# The builtins whose operands are assignments (`export TAR_OPTIONS=...`).
+TAR_OPTIONS_BUILTINS = ("export", "declare", "typeset", "readonly", "local")
+
+
+def tar_options_assignments(toks, lexed, shaped_words):
+    """The TAR_OPTIONS assignments a statement makes, as a list with one item
+    per assignment: the options its statically written value holds, split on
+    blanks (_TarOptionsWord items, so the value of `TAR_OPTIONS=` is the empty
+    list). An empty result means the statement assigns nothing.
+
+    A statement assigns TAR_OPTIONS through a `TAR_OPTIONS=value` /
+    `TAR_OPTIONS+=value` word that statement shaping consumed as an assignment
+    or as an `env` environment operand ahead of the command word, or through
+    an operand of export / declare / typeset / readonly / local
+    (TAR_OPTIONS_BUILTINS). The words are read the way
+    _skipped_words_make_undetermined() reads the words skipped before a
+    command word (_collect_skipped_words()): from the statement's own words
+    with the redirect operators and their targets taken out, so the file name
+    of a redirect (`< TAR_OPTIONS=x tar ...`) is never read as an assignment.
+    A statement that is only the assignment counts. TOKS are the statement's
+    words as lexed (LEXED says whether the lexer read them) and SHAPED_WORDS
+    the command it runs. Read from the statement's own words alone: a value
+    set outside the command string is not seen.
+    """
+    if not any("TAR_OPTIONS" in t for t in toks):
+        return []  # an assignment word holds the name as written
+    fused = _split_fused_closer_redirects(toks) if lexed else toks
+    words_only, _redirects = split_redirects(fused, lexed)
+    lead = _token_index(words_only, shaped_words[0]) if shaped_words else len(words_only)
+    skipped = _SkippedWords()
+    _collect_skipped_words(words_only, lead, skipped)
+    skip_index, _saw, _tok = _skip_to_command_word(shaped_words)
+    _collect_skipped_words(shaped_words, skip_index, skipped)
+    assigned = [w for w in skipped.words if TAR_OPTIONS_ASSIGNMENT.match(w)]
+    word, args = head(shaped_words)
+    if word in TAR_OPTIONS_BUILTINS:
+        assigned += [a for a in args if TAR_OPTIONS_ASSIGNMENT.match(a)]
+    return [[_TarOptionsWord(o) for o in w.partition("=")[2].split()] for w in assigned]
+
+
+class _TarOptionsScope:
+    """Which tar statements of one command string a TAR_OPTIONS assignment
+    reaches (task0005 FR8 item 3), and which options it hands them (task0009).
+    One instance belongs to one judgment.
+
+    A statement is identified by its ORIGIN, the (anchor, statement index)
+    pair statements() yields: statements of one chunk share the anchor and
+    the index follows the written order, while chunks (a payload, a
+    substitution body) are reached in a stack order unrelated to where they
+    were written. Within one chunk the order of an assignment and a tar
+    statement can be told; across chunks it cannot, and then the tar
+    statement counts as reached (the stricter direction).
+
+    assign() records the options of a statement's assignments. reaches()
+    answers for a tar statement when it is yielded: None when no assignment
+    reaches it, else the options of every assignment that does, in the order
+    they were recorded. A statement the scan has not seen an assignment for
+    is kept, and assign() hands it back, with its options so far, whenever an
+    assignment of another chunk comes later, so that the caller can judge it
+    again as reached.
+    """
+
+    def __init__(self):
+        self._assigned = []
+        self._waiting = []
+
+    def _options_reaching(self, origin):
+        """The option lists of the recorded assignments that reach the tar
+        statement at ORIGIN: those of another chunk, and those of the same
+        chunk written no later than the statement itself (its own included)."""
+        return [
+            words
+            for assigned_at, words in self._assigned
+            if assigned_at[0] != origin[0] or assigned_at[1] <= origin[1]
+        ]
+
+    def assign(self, origin, words):
+        """Record that the statement at ORIGIN assigns TAR_OPTIONS the options
+        WORDS (all its assignments' options, in order). Returns (record,
+        options) for every kept tar statement of another chunk it reaches."""
+        self._assigned.append((origin, words))
+        return [
+            (record, [w for ws in self._options_reaching(o) for w in ws])
+            for o, record in self._waiting
+            if o[0] != origin[0]
+        ]
+
+    def reaches(self, origin, record):
+        """The options TAR_OPTIONS hands the tar statement at ORIGIN (a list,
+        empty when the assigned values are empty), or None when no assignment
+        reaches it. When none does, RECORD (what a later judgment needs) is
+        kept."""
+        reaching = self._options_reaching(origin)
+        if not reaching:
+            self._waiting.append((origin, record))
+            return None
+        return [w for ws in reaching for w in ws]
 
 
 def main(payload):
@@ -15069,6 +16543,7 @@ def main(payload):
     # a later one would run in); when it does not, the merge falls back to its
     # `ask`. Without the module there is no exception.
     merge_exception = load_merge_exception()
+    tar_scope = _TarOptionsScope()
     merge_allowed_seen = False
     context_changed = False
     statement_count = 0
@@ -15081,6 +16556,27 @@ def main(payload):
             statement_count += 1
             check_bypass(segment, toks)
 
+            # task0005 FR8: a TAR_OPTIONS assignment of this command string
+            # may change a tar statement's mode, so the statement is judged by
+            # tar_write_targets() as reached by it. Statements are yielded
+            # chunk by chunk, so an assignment can come after the tar
+            # statement it reaches: the tar statements kept by tar_scope are
+            # judged again here, before this statement's own checks. The
+            # options a statically written value holds (task0009) are read as
+            # written before the tar statement's own arguments, which is how
+            # GNU tar reads TAR_OPTIONS, so a file, directory, index-file,
+            # remove-files or mode option written in the value takes effect
+            # as it would on the command line.
+            tar_assigns = tar_options_assignments(toks, lexed, shaped_words)
+            if tar_assigns:
+                for kept, tar_words in tar_scope.assign(
+                    origin, [w for words in tar_assigns for w in words]
+                ):
+                    kept_word, kept_args, *kept_rest = kept
+                    check_self_modification(
+                        kept_word, [*tar_words, *kept_args], *kept_rest, True
+                    )
+
             # task0001 D1: every check below reads SHAPED_WORDS/SHAPED_REDIRECTS
             # — statements()'s grouping/case-aware unwrap of TOKS (see that
             # function's docstring and _shape_leading()) — so a command sitting
@@ -15089,10 +16585,27 @@ def main(payload):
             # written alone. The deferral computation below deliberately keeps
             # using the UNSHAPED words instead; see its own comment.
             word, args = head(shaped_words)
+            # The options a reaching TAR_OPTIONS assignment holds are read as
+            # written before the statement's own arguments (task0009).
+            tar_words = (
+                tar_scope.reaches(
+                    origin, (word, args, shaped_redirects, segment, lexed)
+                )
+                if word == "tar"
+                else None
+            )
+            tar_options = tar_words is not None
             held_before = len(held_asks)
             # `> ~/.claude/settings.json` のようにコマンド語を持たない純リダイレクト
             # 文も対象を切り詰める。word が無くても redirects だけで判定する。
-            check_self_modification(word or "", args, shaped_redirects, segment, lexed)
+            check_self_modification(
+                word or "",
+                [*tar_words, *args] if tar_options else args,
+                shaped_redirects,
+                segment,
+                lexed,
+                tar_options,
+            )
             # The exclusion (destructive-guard-mixed-rm-precedence, per target
             # by mixed-rm-self-config-deny): when THIS statement reached the
             # self-modification `ask` (held above like any other non-rm `ask`)
@@ -15298,7 +16811,8 @@ def _judge_under(payload, extglob):
     (destructive-guard-unified-lexer D4, NFR3). Such an overrun in the
     statement loop is weighed by main() itself, against the rm decisions and
     the held asks (scanned_statements()); the handler here answers what
-    escapes main() from outside that loop."""
+    escapes main() from outside that loop. Any other exception that escapes
+    main() gets the `ask` `internal-error`."""
     global _capture_decisions, _lex_extglob
     _capture_decisions = True
     _lex_extglob = extglob
@@ -15308,6 +16822,16 @@ def _judge_under(payload, extglob):
             main(payload)
         except LexBudgetExceeded as exc:
             ask_lex_unsettled(exc)
+        except Exception as exc:
+            # An error the judgment did not expect (RecursionError included)
+            # gets an `ask`, never the exit status of a crash, which the
+            # harness reads as no decision and lets the command run.
+            decide(
+                "ask",
+                "internal-error",
+                f"判定中に想定外のエラー（{type(exc).__name__}）が起きたため、"
+                f"コマンドの安全性を確定できない。",
+            )
     except _Decided as decided:
         return decided.output
     except SystemExit:

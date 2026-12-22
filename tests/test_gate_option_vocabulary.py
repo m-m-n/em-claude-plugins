@@ -1505,8 +1505,54 @@ class TestFrozenMachineReadSurface(unittest.TestCase):
     # `find_non_canonical_scenario_id_cells`). `find_hyphenless_scenario_ids`
     # is unchanged. PINNED_VALIDATOR_TEST_LINE below is unaffected and still
     # asserted. Same rationale: refresh, don't remove.
+    #
+    # Refreshed again by workflow-transition-script/task0001 (FR8):
+    # `validate_phase_state` reads an answers entry's missing `question_id`
+    # from its map key and passes `allow_null_packet_id` to `validate_answer`,
+    # which accepts `packet_id: null` only for that caller; `--kind answers`
+    # still requires `question_id` and `packet_id`.
+    # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
+    # rationale: refresh, don't remove.
+    #
+    # Refreshed again by cross-feature-plan-edit/task0001 (FR2, FR3, NFR2):
+    # the validator gains the Files path-set check of an amended task plan of
+    # another feature (`other_feature_task_plan_shape`,
+    # `_other_feature_plan_files_errors` and the helpers they call). A stage-2
+    # `implementation-planner` result that declares a fix of
+    # `feature-docs/{x}/tasks/{name}.md` gets one `other-feature-doc-fix`
+    # error naming the path and carrying `Files path set` when the plan's
+    # Files path set differs from its content at `--base-commit`, when its
+    # current text has a Files bullet error the at-dispatch text lacks, or
+    # when either side or the base inputs cannot be used; nothing raises. The
+    # check is tested in tests/test_other_feature_plan_files_check.py;
+    # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
+    # rationale: refresh, don't remove.
+    #
+    # Refreshed again by cross-feature-plan-edit/task0003 (FR1, FR5):
+    # `other_feature_doc_in_scope` admits `feature-docs/{x}/tasks/{name}.md`
+    # (exactly one level under `tasks/`; `phase-state/` and `design/mockups/`
+    # stay excluded), and the new `_zero_task_admission_errors` reports one
+    # `tasks_patch.entries` error for a completed `replace_planning` result
+    # of the implementation-planner that holds no task entry and no carried
+    # task unless `payload.other_feature_doc_fixes` is a non-empty list.
+    # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
+    # rationale: refresh, don't remove.
+    #
+    # Refreshed again by cross-feature-plan-edit/task0005 (FR5, NFR2):
+    # `_zero_task_admission_errors` reads `tasks_patch.entries` and
+    # `tasks_patch.carried_task_ids` as the patch validation and the in-memory
+    # apply do. Any value read as no entry (null, false, zero, an empty
+    # string, an empty list, an empty mapping) with carried IDs that carry no
+    # task (none is a key of the `tasks` of the supplied workflow, decided by
+    # the new `_carried_ids_carry_a_task`; without a workflow a non-empty list
+    # carries a task) needs a declared other-feature fix. A `tasks_patch` that
+    # is not a mapping is a `tasks_patch` error of `validate_workflow_patch`,
+    # and `_validate_task_plans_against_patch` reads a malformed `entries` as
+    # empty, so neither raises.
+    # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
+    # rationale: refresh, don't remove.
     VALIDATE_WORKER_OUTPUT_SHA256 = (
-        "eaafd2808fd9796b4a34bfa8590f8eca8a4cbc4f7106fe7872280e7b422585aa"
+        "466893e370ebd5509ea6b074ebffbdbcee53b6156cf4eb81112298c206c4e3cf"
     )
     # Refreshed again by goal-vs-spec-divergence/task0017 (review round 2
     # rework): TestReplanningReentrySignalHelper gains the tightened-

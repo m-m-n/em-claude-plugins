@@ -1,0 +1,84 @@
+schema_version: 2
+feature: review-cap-same-feature-rework
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.71
+    confidence: 0.71
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.29
+      '2': 0.71
+      '3': 0.0
+  observed_at: '2026-12-17T21:59:01+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 2.01
+    confidence: 0.98
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.98
+      '3': 0.02
+  observed_at: '2026-12-17T21:59:01+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/references/review-phase.md
+  - em-workflow/references/batch-mode.md
+  - em-workflow/references/batch-terminal-line.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/references/rework-task-synthesis.md
+  - em-workflow/scripts/next-action.py
+  - em-workflow/skills/develop/SKILL.md
+  - em-workflow/README.md
+  - tests/test_next_action.py
+  - tests/test_next_action_stop_point_coverage.py
+  - tests/test_batch_stop_contract.py
+  - tests/test_batch_once_relaunch_contract.py
+  - tests/test_step_c_verify_failed_default.py
+  - tests/test_batch_quiet_output_phase_wiring.py
+  - tests/test_review_gate_abort_review_phase.py
+  - tests/test_review_phase_coverage_record.py
+  - tests/test_review_summary_status_write.py
+  - tests/test_verify_resolution_record_docs.py
+  - tests/test_sca_axis_triage_timing.py
+  changed_lines_approx: 550
+  new_functions_needed: true
+  new_files_needed: false
+  new_dependencies_needed: false
+  covering_tests_exist: false
+  spillover_modules:
+  - em-workflow/references/rework-task-synthesis.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/references/batch-terminal-line.md
+  - em-workflow/scripts/resolve-verified-findings.py
+  - em-workflow/scripts/scan-dependencies.py
+  - em-workflow/scripts/merge-preflight.py
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 20
+  body_change_kind: new_logic
+  change_containment: multiple_modules
+  caller_and_dependency_count: 9
+  changes_external_contract: true
+  changes_behavior: true
+decided_at: '2026-12-17T21:59:01+09:00'

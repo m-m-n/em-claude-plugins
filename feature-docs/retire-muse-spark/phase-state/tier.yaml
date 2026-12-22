@@ -1,0 +1,157 @@
+schema_version: 2
+feature: retire-muse-spark
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 2.66
+    confidence: 0.66
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.34
+      '3': 0.66
+  observed_at: '2026-12-13T22:13:28+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 2.92
+    confidence: 0.92
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.08
+      '3': 0.92
+  observed_at: '2026-12-13T22:18:45+09:00'
+pre_survey_estimate:
+  files_expected:
+  - .claude-plugin/marketplace.json
+  - .claude/skills/security-review-model/SKILL.md
+  - em-workflow/.claude-plugin/plugin.json
+  - em-workflow/README.md
+  - em-workflow/agents/agy-reviewer.md
+  - em-workflow/agents/reviewer.md
+  - em-workflow/hooks/hooks.json
+  - em-workflow/hooks/muse_guard.py
+  - em-workflow/references/question-resolution.md
+  - em-workflow/references/review-evaluation-contract.md
+  - em-workflow/references/review-output-schema.json
+  - em-workflow/references/review-phase.md
+  - em-workflow/references/review-protocol.md
+  - em-workflow/references/review-rules.yaml
+  - em-workflow/references/reviewers.yaml
+  - em-workflow/references/tier-rules.yaml
+  - em-workflow/scripts/review-coverage.py
+  - em-workflow/scripts/run_codex_exec.sh
+  - em-workflow/skills/contributor-consent/SKILL.md
+  - em-workflow/skills/develop/SKILL.md
+  - em-workflow/skills/review/SKILL.md
+  - em-workflow/skills/review-comprehensive/SKILL.md
+  - em-review/.claude-plugin/plugin.json
+  - em-review/README.md
+  - em-review/agents/agy-reviewer.md
+  - em-review/agents/reviewer.md
+  - em-review/hooks/hooks.json
+  - em-review/hooks/muse_guard.py
+  - em-review/references/license-compat.md
+  - em-review/references/review-output-schema.json
+  - em-review/references/review-phase.md
+  - em-review/references/review-protocol.md
+  - em-review/references/reviewers.yaml
+  - em-review/skills/contributor-consent/SKILL.md
+  - em-review/skills/multi-review/SKILL.md
+  - em-review/skills/review-comprehensive/SKILL.md
+  - em-review/skills/review-license/SKILL.md
+  - tests/test_agy_reviewer_docs.py
+  - tests/test_batch_structured_result_output_version_bump.py
+  - tests/test_codex_hook_wrapper_args.py
+  - tests/test_codex_litellm_launch_home_location.py
+  - tests/test_codex_repo_hook_trust.py
+  - tests/test_codex_reviewer_effort_docs.py
+  - tests/test_codex_reviewer_skip_handling.py
+  - tests/test_codex_wrapper_model_flag.py
+  - tests/test_codex_wrapper_single_invocation.py
+  - tests/test_consultation_harness_chain.py
+  - tests/test_contributor_consent_skill.py
+  - tests/test_contributor_tier_criteria.py
+  - tests/test_cyber_policy_refused_routing_em_review.py
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_cyber_policy_refused_skip_semantics.py
+  - tests/test_decide_tier_nonfinite_rule_guard.py
+  - tests/test_effort_user_docs.py
+  - tests/test_em_review_r2b_contributor_consent.py
+  - tests/test_guardrail_hooks_migration.py
+  - tests/test_hooks_registration.py
+  - tests/test_llm_led_review_user_docs.py
+  - tests/test_muse_consent_no_new_questions.py
+  - tests/test_muse_consent_version_bump.py
+  - tests/test_muse_guard.py
+  - tests/test_muse_guard_registration.py
+  - tests/test_occurrence_condition_review_phase.py
+  - tests/test_question_resolution_doc.py
+  - tests/test_reproduction_output_contract.py
+  - tests/test_reproduction_review_phase_em_review.py
+  - tests/test_reproduction_review_phase_workflow.py
+  - tests/test_review_coverage.py
+  - tests/test_review_dismissal_report_match.py
+  - tests/test_review_phase_effort_docs.py
+  - tests/test_review_phase_llm_led.py
+  - tests/test_review_phase_shard_dispatch.py
+  - tests/test_reviewer_roles_protocol.py
+  - tests/test_reviewers_primary_chains.py
+  - tests/test_sca_axis_review_phase_r0_r3.py
+  - tests/test_sca_axis_schema_enums.py
+  - tests/test_sca_review_phase_multi_project_coverage.py
+  - tests/test_sca_scan_unchanged_surfaces.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_threat_model_review_phase.py
+  - tests/test_threat_model_reviewer_inputs.py
+  - tests/test_tier_record_schema_v2.py
+  - tests/test_tier_rules.py
+  - tests/test_tier_spec_perspective.py
+  - tests/test_vulnerability_composite_file_rules.py
+  - tests/test_wrapper_fallback_doc_realignment.py
+  changed_lines_approx: 10700
+  new_functions_needed: false
+  new_files_needed: true
+  new_dependencies_needed: false
+  covering_tests_exist: true
+  spillover_modules:
+  - .claude-plugin/marketplace.json
+  - .claude/skills/security-review-model
+  - em-workflow/references/question-resolution.md
+  - em-workflow/references/tier-rules.yaml
+  - em-workflow/references/review-evaluation-contract.md
+  - em-workflow/scripts/review-coverage.py
+  - em-workflow/scripts/run_codex_exec.sh
+  - em-workflow/hooks
+  - em-review/hooks
+  - em-review/skills/review-license
+  - em-review/references/license-compat.md
+  - tests
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 12
+  body_change_kind: new_logic
+  change_containment: multiple_modules
+  caller_and_dependency_count: 56
+  changes_external_contract: true
+  changes_behavior: true
+decided_at: '2026-12-13T22:18:50+09:00'

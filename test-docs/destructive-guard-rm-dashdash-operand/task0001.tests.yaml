@@ -1,0 +1,132 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_rm_dashdash_operand.TestVerdicts.test_every_scenario_gives_its_decision_and_reason_id
+      - tests.test_destructive_guard_rm_dashdash_operand.TestDesignations.test_a_single_dash_leading_target_has_the_single_target_text
+      - tests.test_destructive_guard_rm_dashdash_operand.TestCaseTable.test_the_cases_are_the_scenarios_in_order
+      - tests.test_destructive_guard_rm_dashdash_operand.TestCaseTable.test_a_deny_or_ask_case_pins_only_the_rule_and_an_allow_case_has_three_elements
+    red_confirmed: true
+    red_reason: >
+      Run against the unmodified hook. rm -rf -- -targets and rm -rf -- -x gave
+      allow where deny / rm-recursive is required (AssertionError: Tuples differ:
+      ('allow', None) != ('deny', 'rm-recursive')), and the single-target text
+      test got the allow text instead of the rm-recursive text. The case runner
+      (python3 em-workflow/hooks/tests/run-destructive-guard.py) printed FAIL
+      for the two TS-1 cases (exit 1, 1777/1798 passed). The case-table tests
+      failed against the case table of the base commit (the feature cases were
+      absent); the test that checks the earlier cases by count and digest
+      stayed green and is not listed.
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_rm_dashdash_operand.TestVerdicts.test_every_scenario_gives_its_decision_and_reason_id
+      - tests.test_destructive_guard_rm_dashdash_operand.TestDesignations.test_the_reason_lists_exactly_the_designated_targets
+      - tests.test_destructive_guard_rm_dashdash_operand.TestCompanionFunctions.test_every_counted_operand_is_judged
+      - tests.test_destructive_guard_rm_dashdash_operand.TestCompanionFunctions.test_the_numbers_after_the_double_dash_are_unchanged
+      - tests.test_destructive_guard_rm_dashdash_operand.TestCompanionFunctions.test_an_operator_word_is_never_counted_and_never_judged
+      - tests.test_destructive_guard_rm_reason_positions.TestOperandNumbering.test_dash_leading_operand_after_double_dash_is_counted
+      - tests.test_destructive_guard_rm_reason_positions.TestOperandNumbering.test_second_double_dash_is_an_operand
+      - tests.test_destructive_guard_rm_reason_positions.TestOperandNumbering.test_dash_leading_operand_after_double_dash_is_judged
+    red_confirmed: true
+    red_reason: >
+      Run against the unmodified hook. rm -rf -- -cache /tmp/scratch
+      /var/valuable designated only the 3rd target (AssertionError: Lists
+      differ: ['1番目のrmの3番目の対象'] != ['1番目のrmの1番目の対象',
+      '1番目のrmの3番目の対象']), rm -rf -- -- /var/x only the 2nd, rm -rf -- -
+      and rm -rf -- -x gave allow, rm -rf -- -$X and rm -rf -- -* gave allow
+      where ask / rm-unresolvable is required, and check_rm() returned no
+      record for the dash-leading operands after the double dash (the
+      record-number set differed from the counted-number set). Unchanged
+      behaviour kept green and not listed: rm -- -x and rm -rf - /tmp/scratch
+      stay allow, the numbers of _number_rm_operands(), and the words before
+      the first double dash staying options.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_rm_dashdash_operand.TestVerdicts.test_every_scenario_gives_its_decision_and_reason_id
+      - tests.test_destructive_guard_rm_dashdash_operand.TestVerdicts.test_unattended_run_downgrades_ask_to_deny_without_changing_the_rule
+      - tests.test_destructive_guard_rm_dashdash_operand.TestDesignations.test_the_reason_lists_exactly_the_designated_targets
+      - tests.test_destructive_guard_rm_reason_positions.TestOperandNumbering.test_numbering_through_the_substitution_route_uses_the_same_rule
+    red_confirmed: true
+    red_reason: >
+      Run against the unmodified hook. The substitution-headed, wrapper-prefixed
+      (sudo, env, command, assignment prefix), compound (semicolon, and-list,
+      pipe, subshell, brace group, reserved word, -c payload, substitution body)
+      and both-lexer-readings rows gave allow where deny / rm-recursive is
+      required (21 added cases FAIL in the runner), $(printf rm) -rf --
+      -cache /var/x designated only the 2nd target and (rm -rf -- -targets)
+      gave allow. The unattended-demotion test failed for the same rows.
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_rm_dashdash_operand.TestVerdicts.test_every_scenario_gives_its_decision_and_reason_id
+      - tests.test_destructive_guard_rm_dashdash_operand.TestCompanionFunctions.test_the_recursive_flag_reading_still_covers_the_words_after_the_double_dash
+    red_confirmed: true
+    red_reason: >
+      Run against the unmodified hook. rm -- -rf gave allow where deny /
+      rm-recursive is required (the flag was read, but the operand -rf was never
+      judged), and check_rm(["--", "-rf"]) returned no record. rm -f -- -r
+      /var/x was already deny / rm-recursive on the unmodified hook; that half
+      of the criterion is a regression pin with no red state.
+  AC-5:
+    tests:
+      - tests.test_destructive_guard_rm_dashdash_operand.TestVerdicts.test_a_self_config_shaped_dash_leading_operand_is_not_a_self_modification_ask
+      - tests.test_destructive_guard_rm_dashdash_operand.TestCompanionFunctions.test_a_dash_leading_operand_never_qualifies
+    red_confirmed: true
+    red_reason: >
+      Run against the unmodified hook. rm -rf -- -=~/.claude/hooks/x gave allow
+      where deny / rm-recursive is required, and check_rm() returned no
+      rm-unresolvable record for a dash-leading operand holding an expansion, so
+      the precondition of the has_qualifying_rm_operand() pin failed. The
+      empty protected set returned by rm_protected_operand_numbers() and the
+      false answer of has_qualifying_rm_operand() are unchanged behaviour: the
+      existing tests.test_destructive_guard_mixed_rm_precedence suite
+      (TestProtectedOperandSet.test_a_dash_leading_operand_is_numbered_but_never_protected
+      and the other protected-operand pins), which this task does not modify,
+      detects them and passes with no red state for this change.
+  AC-6:
+    tests:
+      - tests.test_destructive_guard_rm_dashdash_operand.TestDescriptions.test_the_target_descriptions_no_longer_say_never_judged
+      - tests.test_destructive_guard_rm_dashdash_operand.TestDescriptions.test_the_target_descriptions_state_that_a_dash_leading_operand_is_judged
+      - tests.test_destructive_guard_rm_dashdash_operand.TestDescriptions.test_the_companion_docstrings_state_a_subset_of_the_check_rm_set
+      - tests.test_destructive_guard_rm_dashdash_operand.TestDescriptions.test_the_companion_docstrings_no_longer_call_their_set_the_one_check_rm_judges
+    red_confirmed: true
+    red_reason: >
+      Run against the unmodified hook. AssertionError: 'never judged'
+      unexpectedly found in the docstrings of check_rm() and
+      rm_target_designation() and in the comment above the target filter;
+      'subset' not found in the docstrings of rm_protected_operand_numbers()
+      and has_qualifying_rm_operand(). The pinned phrases of the other suites
+      (tests.test_destructive_guard_rm_reason_positions.TestNumberingDescriptionsAreCurrent,
+      tests.test_destructive_guard_parent_ref,
+      tests.test_destructive_guard_mixed_rm_precedence) are unchanged behaviour
+      and pass with no red state for this change.
+  AC-7:
+    tests:
+      - tests.test_destructive_guard_rm_dashdash_operand.TestCaseTable.test_the_feature_cases_form_one_run_right_after_the_existing_cases
+      - tests.test_destructive_guard_rm_dashdash_operand.TestCaseTable.test_each_label_begins_with_the_feature_name_and_the_scenario_id
+      - tests.test_destructive_guard_rm_dashdash_operand.TestCaseTable.test_no_case_holds_a_machine_path_or_a_home_directory_path
+      - tests.test_destructive_guard_rm_reason_positions.TestVerdictsPinnedBeforeEditing.test_verdict_and_rule_id_equal_the_recorded_values
+    red_confirmed: true
+    red_reason: >
+      The case-table tests failed against the case table of the base commit (no
+      feature case present). The pinned-verdict test failed against the
+      unmodified hook once its rm -rf -- -x entry expected deny / rm-recursive.
+      The base-commit comparison was run with the runner on a copy of the hooks
+      directory of the base commit (python3
+      em-workflow/hooks/tests/run-destructive-guard.py <copy of
+      destructive-guard.py>): 21 FAIL lines, every one an added case, 0 FAIL
+      lines on an existing case. Base verdict of each added case, measured on
+      that copy and equal to the Base column of the task plan - allow (changed
+      to deny / ask) for rm -rf -- -targets, rm -rf -- -x, rm -rf -- -$X, rm -rf
+      -- -*, rm -rf -- -, rm -- -rf, rm -rf -- -=~/.claude/hooks/x,
+      $(printf rm) -rf -- -targets, and the 13 wrapper-prefixed and compound
+      rows of TS-10; already as required (deny / rm-recursive, pinned only) for
+      rm -rf -- -cache /tmp/scratch /var/valuable, rm -rf -- -- /var/x, rm -f
+      -- -r /var/x, $(printf rm) -rf -- -cache /var/x; allow, unchanged, for
+      rm -- -x and rm -rf - /tmp/scratch. No case changes from deny or ask to
+      allow (the new hook passes every existing case). The differential run
+      over every command of the case table (base copy against the new hook)
+      is recorded in the report notes. The hook-test suites are
+      unit tests of the case table and of the hook; the plugin manifest and
+      the marketplace file are untouched (git diff).

@@ -1,0 +1,74 @@
+task_id: task0021
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests on the clean base state -> Ran 24094 tests, OK
+final_failures: []             # python3 -m unittest discover -s tests re-executed after the implementation and this record -> Ran 24105 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_validator_args_is_null
+    red_confirmed: true
+    red_reason: >-
+      Run with the tightened test present and design step 5 at the base
+      wording. test_ac3_validator_args_is_null failed with "AssertionError:
+      Lists differ: ['`null` is negated (にしない): 入力文書の `validator_args`
+      には、...（`null` にしない）', ...] != []": the sentence that names
+      `validator_args` held the negation "`null` にしない" and named the
+      section 8 validator arguments worker 名, 入力結果 and dispatch 時の入力文書
+      (and worker-result).
+  AC-2:
+    tests:
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_step_5_does_not_state_the_design_result_passes_the_validator_layers
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_step_5_runs_no_validator_for_the_design_result
+    red_confirmed: true
+    red_reason: >-
+      Run with the new tests present and design step 5 at the base wording.
+      test_ac3_step_5_does_not_state_the_design_result_passes_the_validator_layers
+      failed with "AssertionError: Lists differ: ['共通の検証', 'layer
+      1・2・3・6'] != []". test_ac3_step_5_runs_no_validator_for_the_design_result
+      failed with "AssertionError: Lists differ: [' これで design の結果も
+      `validate-worker-output.py` の共通の検証 （layer 1・2・3・6）を通る'] != []".
+  AC-3:
+    tests:
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_validator_args_is_null
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_probe_fires_on_the_pre_change_validator_args_sentence
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_probe_fires_on_a_validator_args_sentence_without_null
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_probe_fires_on_a_step_that_does_not_name_validator_args
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_probe_fires_on_every_negation_of_null
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_probe_passes_a_validator_args_sentence_that_states_null
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_probe_fires_on_the_pre_change_layer_claim
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_probe_fires_on_a_validator_sentence_that_claims_a_run
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_probe_passes_a_validator_sentence_that_states_it_is_not_run
+    red_confirmed: true
+    red_reason: >-
+      Observed on the base wording of design step 5:
+      test_ac3_validator_args_is_null failed ("Lists differ: ['`null` is
+      negated (にしない): ...'] != []", four problems) and the two AC-2 tests
+      failed as recorded there. The forged-text controls (the probe tests of
+      this list) run on the base wording copied into the test class, not on the
+      document, so they passed before the change by design; each asserts that
+      its matcher fires on that wording (the negation of `null`, the section 8
+      validator arguments, 共通の検証 and layer 1・2・3・6, the validator
+      sentence without a not-run statement) and two controls assert that the
+      matchers pass the new wording.
+  AC-4:
+    tests:
+      - tests.test_scope_verify_return_sites_docs
+      - tests.test_develop_skill_rewiring
+      - tests.test_recording_write_sites_docs
+      - tests.test_recheck_dispatch_sites_docs
+      - tests.test_self_write_digest_wiring
+      - tests.test_scope_verify_rollback_docs
+      - tests.test_scope_verify_dispatch_order_docs
+      - tests.test_scope_verify_precheck_order_docs
+      - tests.test_worker_return
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing modules listed
+      here detect any change of design step 5 that moves their pinned
+      sentences (the one worker-return call, the Rule R1 citation, the
+      stale / scope_violation / failure-field handling, the upsert-many
+      recording, the status and batch sentences) and the existing
+      tests.test_worker_return TestAC3ValidatorStep detects a null
+      validator_args that runs a validator; no red state occurred for this
+      change. python3 em-workflow/scripts/check-plugin-invariants.py . passes
+      (9 checks PASS) and the full suite is compared with the baseline in
+      final_failures.

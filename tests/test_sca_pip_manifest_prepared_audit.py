@@ -24,6 +24,13 @@ Scenarios covered here (feature-docs/sca-pip-no-build-exec/tasks/task0001.md):
 The registry shape and the registry validation (AC-1, AC-2) live in
 tests/test_sca_scan_invocation.py next to that module's restricted parser.
 
+pip-audit-prep-unlink-failure task0001 (feature-docs/pip-audit-prep-unlink-failure/
+tasks/task0001.md) changes AC-8's prepared-file rule for the manifest route:
+at most one prepared file exists at any time (`TestPreparedFilesAreOwnerOnlyAndRemoved`),
+and a failed removal stops the unit with the fixed reason
+`pip_prepared_file_removal_failed`, never carrying a path
+(`TestAFailedRemovalStopsTheUnit`).
+
 Per the task's Test Notes: no real scanner and no network. A stub `pip-audit`
 (a Python script with an absolute-interpreter shebang) sits on a PATH that
 holds only its own directory. On each launch it records the argument vector,
@@ -38,11 +45,13 @@ local copies of the patterns the sibling modules use.
 
 import builtins
 import copy
+import errno
 import importlib.util
 import inspect
 import json
 import os
 import random
+import re
 import socket
 import stat
 import subprocess
@@ -79,6 +88,7 @@ JOB_TAIL = ["--no-deps", "--disable-pip", "--format", "json"]
 
 UNPINNABLE = "pip_manifest_unpinnable"
 ENTRIES_UNPINNABLE = "pip_manifest_entries_unpinnable"
+REMOVAL_FAILED = "pip_prepared_file_removal_failed"
 
 
 # ---------------------------------------------------------------------------
@@ -106,6 +116,7 @@ with open(CONFIG["record"], "a", encoding="utf-8") as rec:
         "mode": mode,
         "path": req_path,
         "cwd": os.getcwd(),
+        "prepared_dir_entries": sorted(os.listdir(os.path.dirname(req_path))) if req_path else [],
     }) + "\\n")
 lines = [line for line in content.splitlines() if line.strip()]
 if any(marker in lines for marker in CONFIG["fail_lines"]):
@@ -230,6 +241,52 @@ class OpenRecorder:
 
     def __exit__(self, *exc_info):
         self._patch.stop()
+        return False
+
+
+class RemovalFault:
+    """Injects failures into the removal of the PREPARED files only. Inside the
+    block `os.unlink` is replaced by a function that passes every call whose
+    target is not directly inside `directory` to the real removal, and numbers
+    the calls that are (1-based, in call order; `attempts` holds their paths).
+    Attempt n in `fail_on` raises `error` and leaves the file in place. On exit
+    the files a failure left behind are recorded (`left_behind`: path ->
+    permission bits) and then removed with the real removal."""
+
+    def __init__(self, directory, fail_on=(), error=None):
+        self.directory = str(directory)
+        self.fail_on = set(fail_on)
+        self.error = error
+        self.attempts = []
+        self.left_behind = {}
+        self._real_unlink = os.unlink
+        self._patch = None
+
+    def _is_prepared(self, path):
+        try:
+            return os.path.dirname(os.fspath(path)) == self.directory
+        except TypeError:
+            return False
+
+    def _unlink(self, path, *args, **kwargs):
+        if not self._is_prepared(path):
+            return self._real_unlink(path, *args, **kwargs)
+        self.attempts.append(os.fspath(path))
+        if len(self.attempts) in self.fail_on:
+            raise self.error
+        return self._real_unlink(path, *args, **kwargs)
+
+    def __enter__(self):
+        self._patch = mock.patch.object(os, "unlink", self._unlink)
+        self._patch.start()
+        return self
+
+    def __exit__(self, *exc_info):
+        self._patch.stop()
+        for name in sorted(os.listdir(self.directory)):
+            path = os.path.join(self.directory, name)
+            self.left_behind[path] = stat.S_IMODE(os.stat(path).st_mode)
+            self._real_unlink(path)
         return False
 
 
@@ -953,7 +1010,10 @@ class TestPinnedUnitsLaunchOnPreparedFiles(ManifestScanCase):
         self.install_pip_audit(vulnerable=[DJANGO])
         result = self.scan(["svc/pyproject.toml"])
         self.assertEqual(len(self.calls()), 1)
-        self.assertEqual({f["file"] for f in result["findings"]}, {"svc/pyproject.toml"})
+        self.assertEqual(
+            {f["file"] for f in result["findings"]},
+            {"svc/pyproject.toml#django@PYSEC-django-3.2.0"},
+        )
 
     def test_findings_carry_the_reviewed_manifest_as_their_file(self):
         self.write("x/requirements.txt", DJANGO + "\n")
@@ -961,7 +1021,7 @@ class TestPinnedUnitsLaunchOnPreparedFiles(ManifestScanCase):
         result = self.scan(["x/requirements.txt"])
         self.assertEqual(len(result["findings"]), 1)
         finding = result["findings"][0]
-        self.assertEqual(finding["file"], "x/requirements.txt")
+        self.assertEqual(finding["file"], "x/requirements.txt#django@PYSEC-django-3.2.0")
         self.assertEqual(finding["severity"], "critical")
         self.assertIn("affected: 3.2.0", finding["description"])
 
@@ -1224,6 +1284,8 @@ class TestPreparedFilesAreOwnerOnlyAndRemoved(ManifestScanCase):
         self.assertEqual(tree_snapshot(self.root), before)
 
     def test_an_exception_in_the_execution_step_propagates_and_the_files_are_removed(self):
+        # One prepared file at a time: when the first launch fails, only the
+        # first group's file exists, and it is removed on the way out.
         self.write("requirements.txt", "a==1.0\n-r extra.txt\n")
         self.write("extra.txt", "a==2.0\n")
         self.install_pip_audit()
@@ -1239,10 +1301,23 @@ class TestPreparedFilesAreOwnerOnlyAndRemoved(ManifestScanCase):
         with mock.patch.object(SCAN, "run_ecosystem_command", explode):
             with self.assertRaises(RuntimeError):
                 self.scan_raw(["requirements.txt"])
-        self.assertEqual(len(seen), 2)  # both prepared files exist when the launch step fails
+        self.assertEqual(len(seen), 1)  # only the first group's file exists when the launch fails
         self.assertOwnerOnly([mode for _path, mode in seen])
         self.assertPreparedFilesGone([path for path, _mode in seen])
         self.assertEqual(tree_snapshot(self.root), before)
+
+    def test_exactly_one_prepared_file_exists_at_each_launch(self):
+        self.write("requirements.txt", "a==1.0\n-r extra.txt\n")
+        self.write("extra.txt", "a==2.0\n")
+        self.install_pip_audit()
+        result = self.scan(["requirements.txt"])  # asserts nothing remains afterwards
+        calls = self.calls()
+        self.assertEqual([self.lines_of(c) for c in calls], [["a==1.0"], ["a==2.0"]])
+        for call in calls:
+            self.assertEqual(call["prepared_dir_entries"], [os.path.basename(call["path"])])
+        self.assertNotEqual(calls[0]["path"], calls[1]["path"])
+        self.assertFalse(result["skipped"], result)
+        self.assertNotIn(REMOVAL_FAILED, result["summary"])
 
     def test_the_prepared_files_live_in_the_redirected_temporary_directory(self):
         self.write("requirements.txt", "a==1.0\n")
@@ -1250,6 +1325,273 @@ class TestPreparedFilesAreOwnerOnlyAndRemoved(ManifestScanCase):
         self.scan(["requirements.txt"])
         path = self.calls()[0]["path"]
         self.assertEqual(os.path.dirname(path), str(self.systmp))
+
+
+# ---------------------------------------------------------------------------
+# pip-audit-group-cap task0001: at most 4 version groups per pip unit, and one
+# prepared file at a time.
+# ---------------------------------------------------------------------------
+
+CAP_TOKEN = "pip_version_groups_exceeded"
+PREPARED_NAME = re.compile(r"pip-lockfile-.+\.txt")
+
+
+class LaunchRecorder:
+    """Stands in for the execution step (`run_ecosystem_command`). At each
+    call it records the listing of the test's redirected system temporary
+    directory and what the job's prepared file holds, then returns a
+    completed outcome with an empty dependency list -- or raises the exception
+    the case scripted for that call (`effects[k]` is an exception instance to
+    raise at call k, or None)."""
+
+    def __init__(self, case, effects=()):
+        self.case = case
+        self.effects = list(effects)
+        self.events = []
+
+    def __call__(self, job):
+        argv = job["argv"]
+        path = argv[argv.index("-r") + 1]
+        self.events.append(
+            {
+                "listing": sorted(os.listdir(self.case.systmp)),
+                "path": path,
+                "mode": stat.S_IMODE(os.stat(path).st_mode),
+                "content": Path(path).read_text(encoding="utf-8"),
+            }
+        )
+        index = len(self.events) - 1
+        effect = self.effects[index] if index < len(self.effects) else None
+        if effect is not None:
+            raise effect
+        return SCAN.OUTCOME_COMPLETED, {"dependencies": []}
+
+
+class VersionGroupCase(ManifestScanCase):
+    def spread_foo(self, count):
+        """A requirements.txt that spreads the name `foo` over `count`
+        versions: the first in the file itself, the others through `-r`
+        includes."""
+        lines = ["foo==1.0"]
+        for n in range(2, count + 1):
+            lines.append(f"-r inc{n}.txt")
+            self.write(f"inc{n}.txt", f"foo=={n}.0\n")
+        self.write("requirements.txt", "\n".join(lines) + "\n")
+
+    def scan_counting_creations(self, changed_files):
+        """The scan result with the number of calls of the temporary-file
+        creation primitive and of the prepared-file scope made during it."""
+        with mock.patch.object(tempfile, "mkstemp", wraps=tempfile.mkstemp) as mkstemp, \
+                mock.patch.object(
+                    SCAN, "prepared_requirements_file", wraps=SCAN.prepared_requirements_file
+                ) as scope:
+            result = self.scan(changed_files)
+        return result, mkstemp.call_count, scope.call_count
+
+    def scan_with(self, execution_step, changed_files):
+        """Runs `run_scan` with the execution step replaced and no assertion
+        on the temporary directory, because the case may expect an
+        exception."""
+        # The scanner is resolved on PATH before any launch; the stub is
+        # never started because the execution step is replaced.
+        self.install_pip_audit()
+        with mock.patch.dict(os.environ, {"PATH": str(self.bin_dir)}), \
+                mock.patch.object(tempfile, "tempdir", str(self.systmp)), \
+                mock.patch.object(SCAN, "run_ecosystem_command", side_effect=execution_step):
+            return SCAN.run_scan(self.root, changed_files, SCAN.DEFAULT_REGISTRY_PATH)
+
+
+class TestManifestVersionGroupCap(VersionGroupCase):
+    def test_one_name_at_five_versions_over_includes_launches_nothing_and_creates_no_file(self):
+        self.spread_foo(5)
+        self.install_pip_audit()
+        result, mkstemp_calls, scope_calls = self.scan_counting_creations(["requirements.txt"])
+        self.assertTrue(result["skipped"], result)
+        self.assertEqual(result["skip_reason"], CAP_TOKEN)
+        self.assertEqual(result["findings"], [])
+        self.assertNotLaunched()
+        self.assertEqual(mkstemp_calls, 0)
+        self.assertEqual(scope_calls, 0)
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_a_line_that_is_not_a_pin_adds_the_entries_token_beside_the_cap_token(self):
+        self.spread_foo(5)
+        with open(self.root / "requirements.txt", "a", encoding="utf-8") as handle:
+            handle.write("flask>=2\n")
+        self.install_pip_audit()
+        result = self.scan(["requirements.txt"])
+        self.assertTrue(result["skipped"], result)
+        self.assertEqual(result["skip_reason"], f"{ENTRIES_UNPINNABLE}+{CAP_TOKEN}")
+        self.assertNotLaunched()
+
+    def test_an_over_cap_unit_is_not_the_no_pin_case(self):
+        self.spread_foo(5)
+        self.install_pip_audit()
+        result = self.scan(["requirements.txt"])
+        self.assertNotIn(UNPINNABLE, result["skip_reason"])
+        self.assertNotIn("Scanned pip", result["summary"])
+
+    def test_one_name_at_exactly_four_versions_launches_four_times_in_group_order(self):
+        self.spread_foo(4)
+        self.install_pip_audit()
+        result, mkstemp_calls, scope_calls = self.scan_counting_creations(["requirements.txt"])
+        self.assertEqual(
+            [self.lines_of(c) for c in self.calls()],
+            [["foo==1.0"], ["foo==2.0"], ["foo==3.0"], ["foo==4.0"]],
+        )
+        self.assertEqual(mkstemp_calls, 4)
+        self.assertEqual(scope_calls, 4)
+        self.assertFalse(result["skipped"], result)
+        self.assertIsNone(result["skip_reason"])
+
+    def test_an_item_that_is_not_a_pin_beside_four_groups_adds_only_the_entries_token(self):
+        self.spread_foo(4)
+        with open(self.root / "requirements.txt", "a", encoding="utf-8") as handle:
+            handle.write("flask>=2\n")
+        self.install_pip_audit()
+        result = self.scan(["requirements.txt"])
+        self.assertEqual(len(self.calls()), 4)
+        self.assertEqual(result["skip_reason"], ENTRIES_UNPINNABLE)
+
+    def test_the_cap_applies_to_the_count_of_groups_not_to_the_count_of_names(self):
+        names = "".join(f"pkg{n}==1.0\n" for n in range(12))
+        self.write("requirements.txt", names + "foo==1.0\n-r inc.txt\n")
+        self.write("inc.txt", "foo==2.0\n")
+        self.install_pip_audit()
+        result = self.scan(["requirements.txt"])
+        self.assertEqual(len(self.calls()), 2)
+        self.assertFalse(result["skipped"], result)
+
+
+class TestManifestOnePreparedFileAtATime(VersionGroupCase):
+    def test_each_launch_sees_exactly_its_own_prepared_file(self):
+        self.write("requirements.txt", "foo==1.0\nbar==1.0\n-r inc2.txt\n-r inc3.txt\n")
+        self.write("inc2.txt", "foo==2.0\n")
+        self.write("inc3.txt", "foo==3.0\n")
+        recorder = LaunchRecorder(self)
+        result = self.scan_with(recorder, ["requirements.txt"])
+        self.assertFalse(result["skipped"], result)
+        events = recorder.events
+        self.assertEqual(len(events), 3)
+        root = os.path.realpath(self.root)
+        for event in events:
+            with self.subTest(path=event["path"]):
+                self.assertEqual(event["listing"], [os.path.basename(event["path"])])
+                self.assertRegex(os.path.basename(event["path"]), PREPARED_NAME)
+                self.assertEqual(os.path.dirname(os.path.realpath(event["path"])), str(self.systmp))
+                real = os.path.realpath(event["path"])
+                self.assertFalse(real == root or real.startswith(root + os.sep), real)
+                self.assertEqual(event["mode"] & 0o077, 0, oct(event["mode"]))
+                self.assertEqual(event["mode"] & 0o600, 0o600, oct(event["mode"]))
+        self.assertEqual(len({e["path"] for e in events}), 3)
+        self.assertEqual(
+            [e["content"] for e in events],
+            ["bar==1.0\nfoo==1.0\n", "foo==2.0\n", "foo==3.0\n"],
+        )
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_the_first_groups_file_is_gone_before_the_second_is_created(self):
+        self.write("requirements.txt", "foo==1.0\n-r inc2.txt\n")
+        self.write("inc2.txt", "foo==2.0\n")
+        listings_at_creation = []
+        real_mkstemp = tempfile.mkstemp
+
+        def recording_mkstemp(*args, **kwargs):
+            listings_at_creation.append(sorted(os.listdir(self.systmp)))
+            return real_mkstemp(*args, **kwargs)
+
+        recorder = LaunchRecorder(self)
+        with mock.patch.object(tempfile, "mkstemp", side_effect=recording_mkstemp):
+            self.scan_with(recorder, ["requirements.txt"])
+        self.assertEqual(listings_at_creation, [[], []])
+        self.assertEqual(len(recorder.events), 2)
+
+    def test_an_exception_on_the_second_launch_propagates_with_one_file_present_and_none_left(self):
+        self.write("requirements.txt", "foo==1.0\n-r inc2.txt\n")
+        self.write("inc2.txt", "foo==2.0\n")
+        recorder = LaunchRecorder(self, effects=[None, RuntimeError("boom")])
+        with self.assertRaises(RuntimeError):
+            self.scan_with(recorder, ["requirements.txt"])
+        self.assertEqual(len(recorder.events), 2)
+        self.assertEqual(len(recorder.events[1]["listing"]), 1)
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_a_failing_second_creation_finds_the_first_file_already_gone_and_propagates(self):
+        self.write("requirements.txt", "foo==1.0\n-r inc2.txt\n")
+        self.write("inc2.txt", "foo==2.0\n")
+        real_mkstemp = tempfile.mkstemp
+        counter = {"n": 0}
+        listing_at_failure = []
+
+        def flaky_mkstemp(*args, **kwargs):
+            counter["n"] += 1
+            if counter["n"] == 2:
+                listing_at_failure.append(sorted(os.listdir(self.systmp)))
+                raise OSError("no space left")
+            return real_mkstemp(*args, **kwargs)
+
+        recorder = LaunchRecorder(self)
+        with mock.patch.object(tempfile, "mkstemp", side_effect=flaky_mkstemp):
+            with self.assertRaises(OSError):
+                self.scan_with(recorder, ["requirements.txt"])
+        self.assertEqual(listing_at_failure, [[]])
+        self.assertEqual(len(recorder.events), 1)
+        self.assertEqual(os.listdir(self.systmp), [])
+
+
+class TestAFailedRemovalStopsTheUnit(ManifestScanCase):
+    """TS-4 (FR3, TM-3): the first removal fails during a full scan of a
+    requirements.txt that names one package at two versions."""
+
+    ERROR = PermissionError(errno.EACCES, "zqx-removal-denied")
+
+    def test_the_unit_skips_with_the_fixed_token_and_no_path_or_error_text(self):
+        self.write("requirements.txt", "django==3.2.0\ndjango==4.0.0\n")
+        self.install_pip_audit()
+        with RemovalFault(self.systmp, fail_on={1}, error=self.ERROR) as fault:
+            result = self.scan_raw(["requirements.txt"])
+        self.assertEqual(len(self.calls()), 1, "no second group is launched")
+        self.assertEqual(len(fault.attempts), 1)
+        self.assertTrue(result["skipped"], result)
+        self.assertIn(REMOVAL_FAILED, result["skip_reason"])
+        self.assertEqual(result["skip_reason"].count(REMOVAL_FAILED), 1)
+        prepared = self.calls()[0]["path"]
+        needles = (
+            prepared,
+            os.path.basename(prepared),
+            str(self.systmp),
+            str(self.root),
+            str(self.base),
+            str(self.ERROR),
+            "zqx-removal-denied",
+        )
+        for field in ("skip_reason", "summary"):
+            for needle in needles:
+                with self.subTest(field=field, needle=needle):
+                    self.assertNotIn(needle, result[field])
+        self.assertIn(REMOVAL_FAILED, result["summary"])
+
+    def test_the_file_a_failed_removal_leaves_is_owner_only_outside_the_project_root(self):
+        self.write("requirements.txt", "django==3.2.0\ndjango==4.0.0\n")
+        self.install_pip_audit()
+        with RemovalFault(self.systmp, fail_on={1}, error=self.ERROR) as fault:
+            self.scan_raw(["requirements.txt"])
+        self.assertEqual(list(fault.left_behind), [self.calls()[0]["path"]])
+        for path, mode in fault.left_behind.items():
+            self.assertEqual(os.path.dirname(path), str(self.systmp))
+            self.assertFalse(Path(path).resolve().is_relative_to(self.root))
+            self.assertEqual(mode & 0o077, 0, oct(mode))
+            self.assertEqual(mode & 0o600, 0o600, oct(mode))
+
+    def test_a_removal_failure_with_a_single_group_still_stops_and_skips(self):
+        self.write("requirements.txt", DJANGO + "\n")
+        self.install_pip_audit(vulnerable=[DJANGO])
+        with RemovalFault(self.systmp, fail_on={1}, error=self.ERROR):
+            result = self.scan_raw(["requirements.txt"])
+        self.assertEqual(len(self.calls()), 1)
+        self.assertTrue(result["skipped"], result)
+        self.assertEqual(result["skip_reason"], REMOVAL_FAILED)
+        self.assertTrue(result["summary"].startswith("Scan skipped:"), result["summary"])
 
 
 if __name__ == "__main__":

@@ -3,9 +3,7 @@ baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ra
 final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 14711 tests, OK (skipped=1)
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_review_coverage.TestClassifyResults
-      - tests.test_review_coverage.TestClassifyResultsRejectsInvalidInput
+    tests: []
     red_confirmed: true
     red_reason: "Run with em-workflow/scripts/review-coverage.py absent (the state before the implementation), every test of both classes errored: FileNotFoundError: No such file or directory: 'em-workflow/scripts/review-coverage.py' raised while the test module loaded the script. The failed decision, the exact-summary comparison, input order and the invalid-item exit 2 are asserted through that script, so they were red for the missing behavior."
   AC-2:

@@ -1,0 +1,68 @@
+task_id: task0002
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 19823 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 19867 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_evaluation_recording_rule.TestAC1RecordingRule.test_shipped_output_object_states_the_recording_rule
+      - tests.test_review_evaluation_recording_rule.TestAC1RecordingRule.test_each_forged_copy_that_loses_one_statement_is_rejected
+      - tests.test_review_evaluation_recording_rule.TestAC1RecordingRule.test_a_copy_without_the_demoted_record_is_rejected
+      - tests.test_review_evaluation_recording_rule.TestAC1RecordingRule.test_a_copy_without_the_duplicate_record_is_rejected
+      - tests.test_review_evaluation_recording_rule.TestAC1RecordingRule.test_a_copy_whose_records_do_not_carry_run_id_file_and_line_is_rejected
+      - tests.test_review_evaluation_recording_rule.TestAC1RecordingRule.test_a_rule_stated_outside_the_output_object_does_not_satisfy_the_check
+    red_confirmed: true
+    red_reason: "Run against the unedited contract, the shipped-section test failed with AssertionError: Lists differ: ['the Output Object section lacks the condition under which a site counts as carried into `findings`', ...] != [] (all six statements missing). Every forged-copy test failed in the forge step because the statement it removes was not in the section (AssertionError: cannot forge: '<statement>' is not in `## Output Object`)."
+  AC-2:
+    tests:
+      - tests.test_review_evaluation_recording_rule.TestAC2RootDefinition.test_shipped_root_definition_refers_to_the_accounting_condition
+      - tests.test_review_evaluation_recording_rule.TestAC2RootDefinition.test_the_old_root_definition_sentence_is_absent_from_the_contract
+      - tests.test_review_evaluation_recording_rule.TestAC2RootDefinition.test_a_copy_with_the_old_sentence_is_rejected
+      - tests.test_review_evaluation_recording_rule.TestAC2RootDefinition.test_a_copy_that_drops_the_accounting_condition_is_rejected
+      - tests.test_review_evaluation_recording_rule.TestAC2RootDefinition.test_a_copy_that_splits_the_definition_with_a_blank_line_is_rejected
+      - tests.test_review_evaluation_recording_rule.TestAC2RootDefinition.test_a_copy_that_changes_the_second_set_is_rejected
+    red_confirmed: true
+    red_reason: "Run against the unedited contract, test_shipped_root_definition_refers_to_the_accounting_condition failed with AssertionError: Lists differ: ['the dismissed_sites root field lacks the accounting condition', 'the contract still holds the old root-definition sentence'] != []; test_the_old_root_definition_sentence_is_absent_from_the_contract failed with AssertionError: 'every critical/high site the evaluator deliberately did not carry into `findings`' unexpectedly found in the contract text; the forged-copy tests failed in the forge step (cannot forge: the accounting condition is not in `## Output Object`)."
+  AC-3:
+    tests:
+      - tests.test_review_evaluation_recording_rule.TestAC3UnverifiableOutcome.test_shipped_bullet_states_the_demoted_record
+      - tests.test_review_evaluation_recording_rule.TestAC3UnverifiableOutcome.test_the_statement_is_one_sentence_of_the_bullet
+      - tests.test_review_evaluation_recording_rule.TestAC3UnverifiableOutcome.test_a_copy_without_the_statement_is_rejected
+      - tests.test_review_evaluation_recording_rule.TestAC3UnverifiableOutcome.test_each_copy_that_loses_one_part_of_the_statement_is_rejected
+      - tests.test_review_evaluation_recording_rule.TestAC3UnverifiableOutcome.test_a_statement_in_another_outcome_does_not_satisfy_the_check
+      - tests.test_reproduction_evaluation_contract.TestAC3NoStepsAndUnverifiable.test_shipped_contract_has_no_judgment_problems
+    red_confirmed: true
+    red_reason: "Run against the unedited contract, test_shipped_bullet_states_the_demoted_record failed with AssertionError: Lists differ: ['the `unverifiable` outcome lacks the severities of the finding', 'the `unverifiable` outcome lacks the demoted record', 'the `unverifiable` outcome lacks the reference to the recording rule'] != []; the forged-copy tests failed in the forge step (cannot forge: the statement is not in `## Reproduction Verification`). The existing test_shipped_contract_has_no_judgment_problems passed before and after the edit; no red state occurred for it (it detects the existing phrases of the outcome, which the edit keeps)."
+  AC-4:
+    tests:
+      - tests.test_review_evaluation_recording_rule.TestAC4AgentStep2.test_shipped_step_2_states_the_recording_rule
+      - tests.test_review_evaluation_recording_rule.TestAC4AgentStep2.test_each_forged_copy_that_loses_one_statement_is_rejected
+      - tests.test_review_evaluation_recording_rule.TestAC4AgentStep2.test_a_copy_without_the_carried_forward_condition_is_rejected
+      - tests.test_review_evaluation_recording_rule.TestAC4AgentStep2.test_a_copy_without_the_demoted_record_is_rejected
+      - tests.test_review_evaluation_recording_rule.TestAC4AgentStep2.test_a_copy_without_the_duplicate_record_is_rejected
+      - tests.test_review_evaluation_recording_rule.TestAC4AgentStep2.test_a_copy_whose_records_do_not_carry_run_id_file_and_line_is_rejected
+      - tests.test_review_evaluation_recording_rule.TestAC4AgentStep2.test_a_rule_stated_outside_step_2_does_not_satisfy_the_check
+    red_confirmed: true
+    red_reason: "Run against the unedited agent, test_shipped_step_2_states_the_recording_rule failed with AssertionError: Lists differ: ['Step 2 lacks the carried-forward condition', ...] != [] (five statements missing); the forged-copy tests failed in the forge step (AssertionError: cannot forge: 'A site kept at a severity below high is recorded as demoted in addition to its entry' is not in `## Step 2`, and the same for the other statements)."
+  AC-5:
+    tests:
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_reproduction_verification_equals_the_base_text
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_reproduction_verification_still_says_four_existing_reasons
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_output_object_fields_equal_the_base_ones
+      - tests.test_occurrence_condition_evaluation.TestAC1ReasonLists.test_shipped_contract_list_is_exact
+      - tests.test_occurrence_condition_evaluation.TestAC1AgentReasonList.test_shipped_agent_list_is_exact
+      - tests.test_occurrence_condition_evaluation.TestAC2Meaning.test_shipped_contract_states_the_meaning
+      - tests.test_occurrence_condition_evaluation.TestAC5RecordAtEverySeverity.test_shipped_contract_records_at_every_severity
+      - tests.test_occurrence_condition_evaluation.TestAC5AgentRecording.test_shipped_agent_records_at_every_severity
+      - tests.test_review_accountability_run_id_match.TestAC4ContractRecordingRule.test_shipped_contract_states_the_per_run_record
+      - tests.test_review_accountability_run_id_match.TestAC5AgentRecordingRule.test_shipped_agent_states_the_same_recording_rule
+    red_confirmed: true
+    red_reason: "The refreshed digest was written into tests/test_occurrence_condition_evaluation.py before the contract was edited. Against the unedited contract, test_reproduction_verification_equals_the_base_text failed with AssertionError: Lists differ: ['the Reproduction Verification section differs from the base text'] != [] (it passes after the contract edit). The other tests of this entry check field lists, reason lists, the meaning sentence, the every-severity rule and the per-run record with their expected values unchanged; they passed before and after the edit, so no red state occurred for them. The only changes in the file are the digest and its comment."
+  AC-6:
+    tests:
+      - tests.test_review_evaluation_recording_rule.TestAC6StandardLibraryOnly.test_this_module_imports_the_standard_library_only
+      - tests.test_review_evaluation_recording_rule.TestAC1RecordingRule.test_shipped_output_object_states_the_recording_rule
+      - tests.test_review_evaluation_recording_rule.TestAC2RootDefinition.test_shipped_root_definition_refers_to_the_accounting_condition
+      - tests.test_review_evaluation_recording_rule.TestAC3UnverifiableOutcome.test_shipped_bullet_states_the_demoted_record
+      - tests.test_review_evaluation_recording_rule.TestAC4AgentStep2.test_shipped_step_2_states_the_recording_rule
+    red_confirmed: true
+    red_reason: "The new module fails on the contract and agent text of the base commit: the four shipped-document tests listed failed on the unedited documents with the AssertionErrors recorded under AC-1 to AC-4, and the matchers called on the base-commit text (git show of the base blobs) returned problems for all four places. The import test is not a check that can fail before the module exists; it passed on its first run, and test_the_check_rejects_a_third_party_import shows the check rejects a non-standard import. The full-suite comparison with the baseline and the file scope (git diff of the branch) are checked outside a single test."

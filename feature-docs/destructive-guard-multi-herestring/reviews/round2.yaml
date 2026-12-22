@@ -1,0 +1,213 @@
+round: 2
+executed_at: '2026-12-05T22:59:26+09:00'
+scope:
+  review_mode: diff
+  base_commit: 5b63e818f30a9d85c8324861abf1174b3974d9c2
+  head_commit: 11173fcae7ddc6ca25ed900f62bb6d99c8e2790d
+  changed_files:
+  - em-workflow/hooks/destructive-guard.py
+  - em-workflow/hooks/tests/destructive-guard-cases.json
+  - test-docs/destructive-guard-multi-herestring/task0001.tests.yaml
+  - test-docs/destructive-guard-multi-herestring/task0002.tests.yaml
+  - test-docs/destructive-guard-multi-herestring/task0003.tests.yaml
+  - tests/test_destructive_guard_lexer_agreement.py
+  - tests/test_destructive_guard_multi_herestring.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 4ce2384cb6603077
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 3903
+  title: 配列要素形式の記述子 `{name[添字]}` を認識せず、Bash が実行する標準入力の本文を検査から外す
+  description: '`_DESCRIPTOR_PREFIX_WORD`（3903 行）は `{` と単純な変数名と `}` の形しか受け付けない。Bash は REDIR_WORD として配列要素の形 `{slot[0]}` も受理し（valid_array_reference）、それに接する `<<<` は新しい記述子に向く。ガードではこの語が通常の語になり、`_here_string_feeds_stdin()` は最後の `{slot[0]}<<<` を標準入力向けと判定する。その結果 `bash <<< ''echo hi'' <<< ''rm -rf /var/b'' {slot[0]}<<< ''echo ok''` では 1 番目と 3 番目の本文だけが再走査され、Bash が実行する 2 番目の本文が漏れる。TM-1 の「後続の別記述子向けヒアストリングが標準入力の位置を奪わない」がこの形で成立しない。同じ原因で、コマンド名の判定でも `{slot[0]}` が除かれず、`{slot[0]}>/dev/null bash -c ''rm -rf /var/b''` ではコマンド名が `{slot[0]}` になり `-c` の本文が抽出されない（TS-22 (1) が allow と記録している経路と同じ）。`_descriptor_prefix_kind()` の docstring にある「誤って通常の語と判定しても標準入力側に倒れるだけ」という前提は、誤判定されたのが後続のヒアストリングのときには成り立たない。'
+  suggestion: '`_descriptor_prefix_kind()` で、Bash の valid_array_reference に相当する形（`{` + 変数名 + `[` + 空白以外を含む添字 + `]` + `}`。添字の中の引用符は Bash も受理する）も name と判定する。直す前に、上の 2 入力と `bash -s` を使う同じ並びを deny ケースとして destructive-guard-cases.json に足す。添字の形を静的に確定できない語が `<<<` に接している場合は、直前の標準入力候補も保持して両方を走査する。'
+  reproduction: 3つの本文 `first`、`second`、`third` のうち、最後だけに `{slot[0]}` を密着させる。Bash の `read` は `second` を読む。同じ並びを `statements()` に渡すと、再検査されるのは `first` と `third` で、`second` が抜ける
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 85
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached (auto-fix not run per Codex-consulted decision recorded in phase-state/batch-audit.yaml: fix test-first in a follow-up task)'
+- stable_id: cea275dcb8944e18
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4409
+  title: 記述子番号の範囲（2147483647）を超える数字列を記述子と扱い、最後の標準入力の本文を検査から外す
+  description: '`_DESCRIPTOR_PREFIX_WORD` の数字列は桁数を制限せず、`_tokenize_marked()` が `Tok.fd_prefix` を立てる。`_here_string_feeds_stdin()`（4409-4410 行）は、数字列から 0 を取り除いて空でなければ別の記述子向けと判定する。Bash（parse.y）は `legal_number()` の値が int に収まる場合だけ NUMBER として記述子に使い、2147483648 以上は通常の WORD として渡す（`-s` なら `$1`）。続く `<<<` は標準入力に適用される。このため `bash -s <<< ''echo hi'' 2147483648<<< ''rm -rf /var/b''` では Bash が 2 番目の本文を実行する一方、ガードには追加候補が無く、最初の本文だけが再走査される。security#0 と comprehensive#0 が独立に同じ箇所を報告している（comprehensive#0 の報告は重複として dismissed_sites に記録）。'
+  suggestion: '`_descriptor_prefix_kind()` の digits 判定に、数字列の整数値が 2147483647 以下であることを加える（先頭のゼロは値で判定する）。範囲外の数字列は通常の語として扱う。直す前に `bash -s <<< ''echo hi'' 2147483648<<< ''rm -rf /var/b''` の deny ケースと、先頭にゼロを並べた範囲内の `3` が別記述子向けのまま残るケースを足す。'
+  reproduction: '`2147483648<<<marker` を引数の個数と標準入力を読む Bash 関数に渡すと、引数は1個で標準入力は `marker` になる。同じ数字列を2番目のヒアストリングの直前に置いた `bash -s` の入力を `statements()` で解析すると、検査候補には最初の本文しか残らない'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 90
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached (auto-fix not run per Codex-consulted decision recorded in phase-state/batch-audit.yaml: fix test-first in a follow-up task)'
+- stable_id: 1223b5d3f32e71b9
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4755
+  title: 行継続で分割した標準入力向け `<<<` では、本文の先頭の断片しか追加候補にならない
+  description: SPEC FR1/FR3 は最後の標準入力ヒアストリングの本文を再走査すると定める。1 つ目か 2 つ目の `<` の後に行継続を挟んだ演算子は、トークナイザでは 1 つの `<<<` になるが、レキサは分割された演算子以降を tail source として読み、引用領域を開かない（`extract_shell_payload_anchored()` の docstring 末尾が明記）。このため追加候補は `'echo` のような断片になり、本文全体は再走査されない。判定は `unreadable-heredoc-delimiter` の ask か、tail の文が得る deny になるため allow には倒れないが、FR1 の「本文を再走査する」とは一致しない。round 1 の 897d37e1680e6619（unresolved）と同じ根で、rework は修正せず docstring に記述するにとどめている。
+  suggestion: レキサが行継続を含む `<<<` を演算子として読んだ後も対象語の引用範囲を保持するよう直し、本文全体が追加候補になることを単体テストで確かめる。レキサの変更で既存の判定が緩む恐れがあるなら、ask で閉じる現状を SPEC に既知の制限として明記し、別タスクにする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate; left for follow-up'
+- stable_id: d35865295364bb02
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/tests/destructive-guard-cases.json
+  line: 1839
+  title: TS-26 は本文の抽出が壊れていても合格し、ラベルの主張を検証していない
+  description: TS-26 (1)(2) のラベルは「引用された対象全体が本文になる」と述べるが、期待値は deny だけ。実際には分割された `<<<` 以降でレキサが引用を開かず、`rm -rf /var/b'` が外側の文として deny を得る。task0002.tests.yaml の基準版との比較記録でも TS-26 (1)(2) は基準版・現行版とも deny で、修正前から合格するケースになっている。
+  suggestion: ラベルを実際の挙動（本文は断片になり、判定は外側の文と unreadable-heredoc-delimiter で閉じる）に合わせるか、本文が `;` で分かれない形のケースを足して期待する判定と理由 ID（`rule`）を固定する。本文全体の抽出を保証するなら、追加候補の文字列を確かめる単体テストを足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate; left for follow-up'
+- stable_id: 8b71e731182f3336
+  severity: medium
+  category: architecture
+  file: em-workflow/hooks/destructive-guard.py
+  line: 10286
+  title: '`_args_json_strip_redirections()` が演算子と対象語の対応付けより先に `{name}` 語を除くため、コマンド語がずれる'
+  description: '`_args_json_strip_redirections()` は `_descriptor_prefix_kind()` が name と判定した語を `split_redirects()` の前に除く。`_descriptor_prefix_kind()` はその語が直前の演算子の対象語かどうかを知らないため、`>{fd}` の直後に行継続を挟んで `>out echo ok` が続くと、対象語の `{fd}` が除かれ、最初の `>` が次の `>` を対象語として取り、`out` がコマンド名になる。`split_redirects()` だけを通したコマンド語は `echo ok` で、二つの読み手が食い違う。`extract_shell_payload_anchored()` は分割後の words に判定を適用しているので、この順序の問題は無い。行継続の無い形は基準版にもあった既存の順序で、この差分は判定を行継続にも広げた。'
+  suggestion: 先に `split_redirects()` で演算子と対象語を取り除き、残った語にだけ `_descriptor_prefix_kind()` を適用する（`extract_shell_payload_anchored()` と同じ順序）。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate; left for follow-up'
+- stable_id: 962d7973ea11d0f8
+  severity: medium
+  category: architecture
+  file: tests/test_destructive_guard_multi_herestring.py
+  line: 191
+  title: AC-5 の「共通の判定関数を呼ぶ」テストが docstring の文字列だけで合格する
+  description: '`inspect.getsource()` は docstring も返す。`extract_shell_payload_anchored`、`_here_string_feeds_stdin`、`_args_json_strip_redirections` の docstring には `_descriptor_prefix_kind(` が含まれるため、実装が呼び出しをやめても `assertIn` は通る。'
+  suggestion: '`ast` で各関数を解析し、`_descriptor_prefix_kind` を呼ぶ `ast.Call` があるかで判定する。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate; left for follow-up'
+evaluation:
+  round_summary: 'round 2（cross_validation=true）。報告 14 件を、high 2・medium 4・low 2 にまとめた。high の 2 件は、どちらも FR2 の記述子の判定（`_descriptor_prefix_kind()`）が Bash の規則とずれていることによる fail-open で、TM-1 の対策がその形では成立しない。(1) 配列要素の形 `{slot[0]}` を記述子と認識しない（コマンド名の判定にも同じ影響がある）。(2) int を超える数字列（2147483648 以上）を記述子と扱う。security の再現手順の検証（コードの読解だけで行い、何も実行していない）: 3903 行と 4409 行は reproduced。4734 行（`<&` での複製）、4705 行（位置引数の `-c`）、4444 行（置換の出力）も読解では reproduced だが、round 1 で SPEC A-3 / A-4 / FR3-FR7 の範囲外かつ既存の挙動として deferred になっており、再開せず already resolved per round_context として扱った。spec#0 の 4685 行は判定が厳しくなる方向にしか変わらず、round 1 で必要とされたコマンド名の修正（TS-21）そのものなので false positive とした。reviewer の出力にインジェクションの試みは見当たらない。'
+  recommended_action: auto_fix
+  action_rationale: high の 2 件はどちらも `_descriptor_prefix_kind()` の中で直せる局所的な修正。hook-tests.md に従って deny ケースを先に足せるため、範囲を限った auto-fix で対応できる。medium のテスト 2 件とストリップの順序も機械的に直せる。行継続した `<<<` の本文が断片になる件は判定が ask で閉じるため、レキサを緩めずに直せる場合だけ直し、そうでなければ既知の制限として別タスクにする。
+dismissed_sites:
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4734
+  run_id: security#0
+  reason: already resolved per round_context
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4705
+  run_id: security#0
+  reason: already resolved per round_context
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4705
+  run_id: comprehensive#0
+  reason: already resolved per round_context
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4444
+  run_id: security#0
+  reason: already resolved per round_context
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4409
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4685
+  run_id: spec#0
+  reason: false positive
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: no-progress
+  termination_note: 'auto-fix not run by a batch Codex-consulted decision (phase-state/batch-audit.yaml review.auto-fix-test-first.round2): the two high candidates need regression cases in destructive-guard-cases.json before the fix (.claude/rules/hook-tests.md), which the single-file editor cannot add; the batch rework cap is already consumed, so they are deferred and split into follow-up tasks'
+  aborted_stable_ids: []
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-destructive-guard-multi-herestring-20261205T135816Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+dropped_by_severity_gate:
+- file: test-docs/destructive-guard-multi-herestring/task0002.tests.yaml
+  line: 116
+  severity: low
+  run_id: spec#0
+- file: em-workflow/hooks/destructive-guard.py
+  line: 4448
+  severity: low
+  run_id: comprehensive#0

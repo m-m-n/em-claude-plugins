@@ -1,0 +1,907 @@
+round: 2
+executed_at: '2026-12-19T22:24:56+09:00'
+scope:
+  review_mode: diff
+  base_commit: 209d33fdc46b2a19e7cb67dfeabe53b91f629d66
+  head_commit: e6003356e0a99362759401d9029c0a4a1024937f
+  changed_files:
+  - em-workflow/hooks/destructive-guard.py
+  - em-workflow/hooks/tests/destructive-guard-cases.json
+  - test-docs/dbracket-unseparated-then-body/task0001.tests.yaml
+  - test-docs/dbracket-unseparated-then-body/task0002.tests.yaml
+  - tests/test_destructive_guard_args_json.py
+  - tests/test_destructive_guard_unseparated_then_body.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop1.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop1.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: cyber_policy_refused
+- run_id: comprehensive#loop1.2
+  perspective: comprehensive
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: security#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#loop2.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture#loop2.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#loop2.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop2.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop2.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop2.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security#loop3.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture#loop3.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop3.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#loop3.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 9a531a57d5968c21
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2904
+  title: 'TM-1/TM-3: `[[ ]]` の中の `(`・`&&`/`||`・改行でコマンド位置の文法が有効になり、閉じの `]]` を見失う'
+  description: '`_lex_pass()` は条件式の中でも、`(` で開くグループを `cmd=True` で作り（2904 行）、改行（2699 行）と `&&`/`||`（2800 行）で `f.cmd = True` に戻す。条件式の中の語は被演算子で、コマンド名・代入語・`case`/`esac`・`((` の算術コマンドではない。それでも `word_transition()` はこれらの規則を当てる。(1) `if [[ ( case == case ) ]] then git branch -D foo; fi` では `case` が case 構文を開き、グループの `)` を項目の終わりとして消費する（2918 行）。グループが閉じないので `]]` が外側の `f.cond` に届かない。(2) `if [[ x && a[0 ]] then ...` では `assign_pos`（2167 行）が真になり、`a[0` を代入語の添字として開いて `]]` の `]` を飲み込む。(3) `&&` や `(` の後の `((` を算術コマンドとして開き（2877 行）、その領域が本体を覆う。(4) case 項目の中の `[[ x && esac ]]` が外側の case を閉じる。`${ ...; }` の中では `}` が置換を閉じる。どの形でも `LexMap.bodies` が空になって allow を返すが、`; then` 形は deny。4 つの観点が独立に同じ原因を報告している（architecture#0、spec#0、comprehensive#0 は重複として記録）。読んだ範囲で (1) の手順が allow に至ることを確かめた。'
+  suggestion: '`f.cond or f.dbl` の間は `f.cmd` を真にしない。グループは `cmd=not in_cond` で作り、改行と `&&`/`||` でコマンド位置に戻さず、条件式の中のグループを閉じても `parent.rw` を立てない。`((` の算術コマンドの判定（2877 行）と `reserved_position()` も条件式の中では外す。'
+  reproduction: 'When a Bash tool-call command string `"if [[ ( case != x && a ) ]] then git branch -D foo; fi"` or `"if [[ ( ((\n# (((\nx ))) ]] then git branch -D foo; fi # ))"` or `"if [[ ( a[0 != 1 ) ]] then git branch -D foo; fi # ]"` reaches `run()` -> `statements()` -> `_MarkedText` -> `lex_shell()` -> `_lex_pass()` via the PreToolUse stdin JSON payload, `_lex_pass()` sets `cmd=True` on the conditional `group` frame opened at `(`. In the first form, `case` pushes a case state that consumes `)` without popping `group`, leaving `LexMap.bodies` empty and shaping the post-`&&` segment `[''a'', '')'', '']]'', ''then'', ''git'', ''branch'', ''-D'', ''foo'']` to command word `''a''`. In the second and third forms, `_lex_pass()` opens an `"arithmetic-command"` or `"array-subscript"` region across `]] then git branch -D foo; fi`, causing `_MarkedText` to mask the destructive command into a single argument token of `[[`. In all cases the hook outputs `allow` while Bash 5.3 evaluates the conditional
+    to true and executes `git branch -D foo`.'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 100
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 68dd45869d171f18
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2254
+  title: 'TM-1: `[[ ]]` の中で被演算子として置いた `=~` が閉じの `]]` を右辺として飲み込み、本体を検査しない'
+  description: '`word_transition()`（2254-2256 行）は、`f.cond or f.dbl` の間、クォートされていない `=~` という語を見ると位置を問わず `f.rx = 1` にする。Bash が正規表現の右辺として読むのは二項演算子の位置の `=~` だけ。単独の項（`[[ =~ ]]`）、単項演算子の引数（`[[ -n =~ ]]`）、別の二項演算子の右辺（`[[ x != =~ ]]`）の `=~` は普通の文字列になる。直後が本物の閉じの `]]` だと、その `]]` は `in_pattern` として扱われ、2173 行の閉じの判定を通らない。`f.cond` が残り、`LexMap.bodies` に `then` が入らない。`if [[ =~ ]] then git branch -D foo; fi` は allow になり、`; then` 形は deny のまま。`--args-json` の nameref 走査（`if [[ -n =~ ]] then declare -n ...`）も同じく抜ける。`f.cond` は `;` でも解除されないので、区切りありの `if [[ x != =~ ]]; then echo ]] then git branch -D foo; fi` では、echo の引数の `]] then` を閉じとして分割して誤って deny する（TM-3）。spec#0 も同じ箇所を報告している（重複として記録）。'
+  suggestion: '`[[ ]]` の中で項と演算子の位置を追い、二項演算子の位置の `=~` のときだけ `f.rx = 1` にする（先頭の `!`、`-n` などの単項演算子、`==`/`!=` などの二項演算子の後を区別する）。'
+  reproduction: 'When a Bash tool-call JSON payload on `sys.stdin` (`{"tool_name": "Bash", "tool_input": {"command": "if [[ =~ ]] then git branch -D foo; fi"}}` or `"if [[ x != =~ ]] then rm -rf /srv/valuable; fi"`) enters `run()` -> `main()` -> `statements()` -> `_MarkedText` -> `lex_shell()` -> `_lex_pass()`, `word_transition()` sets `f.rx = 1` on the operand `=~` and then treats the closing `]]` as the first pattern word (`in_pattern == True`), leaving `LexMap.bodies` empty. `_lex_layout()` produces a single statement `[''if'', ''[['', ''=~'', '']]'', ''then'', ''git'', ''branch'', ''-D'', ''foo'']` whose shaped command word is `''[[''`, so the hook emits an `allow` decision instead of `deny` (`git-branch-force-delete` / `rm-recursive`), while Bash 5.3 evaluates the conditional to true (0) and executes the destructive command.'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 100
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 16b2b7d252bcbee1
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2804
+  title: 'TM-1/TM-3: `[[ ]]` の中の拡張パターン `@(...)` などをグループとして読み、閉じと境界を誤る'
+  description: 'Bash は `[[ ]]` の `==`・`=`・`!=` の右辺で、`extglob` の設定にかかわらず `?(...)` `*(...)` `+(...)` `@(...)` `!(...)` を 1 語のパターンとして読む。`_lex_pass()` が `extglob` の枠を開くのは `kind == "array"` のときだけ（2811-2836 行）で、`[[ ]]` の中では 2904 行の `cmd=True` のグループにする。(1) `if [[ a != @(case x in a) ]] then git branch -D foo; fi` では `case` が `)` を消費し、`LexMap.bodies` が空になって allow を返す。(2) `@( #)` の `#` をコメントとして扱い、行末までを覆う。(3) `if [[ y != @(x)]] ]] then ...` では、グループの `)` が `in_word` を落とすため、`)` に接した `]]` を閉じとして読み、本物の閉じを見失う。(4) `if [[ a == @([[ x ]] then git branch -D foo) ]]; then :; fi` ではパターンの括弧の中に境界を作り、Bash が実行しない文を deny にする（FR4・TM-3。基点では allow）。comprehensive#0 と spec#0 も同じ原因を報告している（重複として記録）。'
+  suggestion: '`f.cond or f.dbl` の間、語の途中で、論理的な直前の文字が `_LEX_EXTGLOB_PREFIXES` の `(` に会ったら、`open_bare(f, "extglob", i)` で既存の `extglob` の枠を開く。配列用の `extglob_met` / `ext_lines` は立てない。閉じの `)` の後も `in_word` を保つ。'
+  reproduction: 'When `"if [[ a != @(case x in a) ]] then git branch -D foo; fi"` or `"if [[ a != @( #) ]] then git branch -D foo; fi"` arrives on `sys.stdin` in the PreToolUse Bash tool payload and flows through `run()` -> `statements()` -> `_MarkedText` -> `lex_shell()` -> `_lex_pass()`, `_lex_pass()` fails to enter an `"extglob"` frame at `@(`. In the first command, `)` is consumed by the spurious `case` state inside `group` so `LexMap.bodies` is empty and `_lex_layout()` leaves the entire `if ... foo` before `; fi` as one `[[`-headed statement; in the second command, `#) ]] then git branch -D foo; fi` is blanked out as a `"comment"` region in `_MarkedText.view`. Both commands receive an `allow` verdict while Bash 5.3 evaluates `a != ...` to true and runs `git branch -D foo`.'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 100
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: f7120ff01e5e85ea
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2184
+  title: 'TM-1: 先頭に `(` を付けた case 項目の `esac` を構文の終わりとして読み、続く条件式の本体を検査しない'
+  description: Bash は case の項目の `(` の直後にある `esac` を予約語にしない。`(` を読んでも状態は `pattern_first` / `pattern_next` のまま残る（2808-2810 行）。`word_transition()` の 2184-2195 行は、`esac` の後に `)` が続くかを `pattern_first` のときだけ、空白とタブだけを飛ばして調べる。そのため 2 つ目以降の項目（`;; (esac)`）、`(esac|other)`、`(esac\\\n)` では case の状態を取り出してしまい、項目の `)` でコマンド位置に戻らない。続く `if [[ y ]] then git branch -D foo` の `[[` が条件式として開かず、`LexMap.bodies` が空になって allow を返す。`; then` 形は deny。
+  suggestion: 2808-2810 行で `pattern_first` / `pattern_next` の `(` を読んだら、`f.cs[-1] = "pattern_rest"` にする（`_shape_leading()` と同じ扱い）。
+  reproduction: Supplying `"case esac in a) :;; (esac) if [[ y ]] then git branch -D foo; fi;; esac"`, `"case esac in (esac|other) if [[ y ]] then git branch -D foo; fi;; esac"`, or `"case esac in (esac\\\n) if [[ y ]] then git branch -D foo; fi;; esac"` in `tool_input.command` on `sys.stdin` to `run()` -> `statements()` -> `_MarkedText` -> `lex_shell()` -> `_lex_pass()` causes `word_transition()` at line 2192 to pop `f.cs` on the pattern word `esac`. The pattern closer `)` then fails to restore `f.cmd = True`, `[[ y ]]` does not set `f.cond = True`, `LexMap.bodies` is empty, and `_shape_leading()` shapes the resulting unsplit branch statement to command word `'[['`, causing the hook to return `allow` while Bash 5.3 matches `"esac"` and executes `git branch -D foo`.
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 80
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 8300072a2b346c42
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2844
+  title: 'TM-1: 関数定義の `(` と `)` の間に行継続があるとコマンド位置を失い、関数本体の条件式を検査しない'
+  description: '`_LEX_FUNCTION_HEAD` は `\([ \t]*\)` で、行継続を許さない。Bash は行継続を先に取り除くので、`f(\\\n) if [[ x ]] then git branch -D foo; fi; f` は `f() if ...` と同じ関数定義になる。字句解析は `(` をグループとして開き、`)` で親を `cmd=False`・`rw=True` にする（2921-2926 行）。`if` も `[[` もコマンド位置にならず、`LexMap.bodies` が空になる。`_tokenize_marked()` は行継続を除いて `f () if [[` と整形するので、文のコマンド語は `[[` になり allow を返す。'
+  suggestion: '`_LEX_FUNCTION_HEAD` を `\((?:[ \t]|\\\n)*\)` のように、行継続も許す形にする。'
+  reproduction: Passing `"f(\\\n) if [[ x ]] then git branch -D foo; fi; f"` as `tool_input.command` on `sys.stdin` to `run()` -> `statements()` -> `_MarkedText` -> `lex_shell()` -> `_lex_pass()` causes `_LEX_FUNCTION_HEAD.match()` at line 2845 to miss `(\\\n)`, leaving `f.cmd == False` when `if` and `[[` are read so `LexMap.bodies` is empty. `_tokenize_marked()` collapses `(\\\n)` into `()` and `_shape_leading()` unwraps `f () if` to shaped command word `'[['`, so `destructive-guard.py` returns `allow` while Bash 5.3 defines and calls `f`, executing `git branch -D foo`.
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 80
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: a52e02920916e662
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2663
+  title: 'TM-1/TM-2: `=~ (` の括弧の中の改行でヒアドキュメントの本文を読むと `in_word` が落ち、`#` をコメントとして扱う'
+  description: 2692-2697 行は、`f.rx == 2 and f.rxd > 0` の改行では語を続ける。一方、行頭でヒアドキュメントの本文を読む経路（2618-2670 行）は、2663 行で無条件に `stack[-1].in_word = False` にする。正規表現の括弧の中で次の行が `#` で始まると、2721 行がコメントとして行末まで覆い、その行の `<<'EOF2'` などを登録しない。字句解析の側の食い違いは読んで確かめた。ただ、Bash が正規表現の括弧（`parse_matched_pair()`）の中の改行でヒアドキュメントの本文を集めるかどうかは、プロジェクトのコードを読んでも確かめられない。報告された手順の結果（allow を返し、Bash は実行する）は検証できなかった（unverifiable）ので、medium にした。
+  suggestion: 2663 行では、`stack[-1].rx == 2 and stack[-1].rxd` のとき `in_word` を保つ。あわせて、正規表現の括弧の中でヒアドキュメントの本文を集める今の読み方が Bash と合っているかを確かめる。
+  reproduction: When `"cat <<EOF; if [[ ! x =~ (\nEOF\n#) ]] then cat <<'EOF2'; fi\n'\nEOF2\ngit branch -D foo\n# '"` is supplied in `tool_input.command` on `sys.stdin` to `run()` -> `statements()`, `lex_shell(chunk, "shell")` (`bodies=True`) consumes `EOF\n` at `hd_trigger` and sets `stack[-1].in_word = False` at line 2663 while `f.rx == 2, f.rxd == 1`. Line 2721 then treats `#) ]] then cat <<'EOF2'; fi` as a comment, so `_strip_heredocs_mapped()` strips `EOF` but leaves `EOF2`'s body (`'\nEOF2\n`) in `chunk`. `_MarkedText` then lexes the stripped chunk (`bodies=False`), where `'` on line 4 opens a `single-quote` region through `# '` on line 7, turning `git branch -D foo` into a quoted argument of `fi` and returning `allow`, whereas Bash 5.3 consumes `'\nEOF2\n` as `cat`'s heredoc body and executes `git branch -D foo` at top level.
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 40
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 0)
+- stable_id: aa07e4bb80d0d43a
+  severity: high
+  category: comprehensive
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2729
+  title: '`=~` の右辺の中のプロセス置換を読まず、区切りありの形でも基点の deny が allow になる'
+  description: この差分で入った 2729-2758 行は、`=~` の右辺の括弧の中（`f.rxd > 0`）で `<` と `>` を語の一部として読み飛ばす。そのため、後ろにあるプロセス置換の処理（3008 行以降）に届かない。`LexMap.regions` に `process-substitution` が記録されず、`statements()` は置換の本体を検査しない。Bash は右辺の語を展開するときに `<(...)` / `>(...)` を実行する。基点では `[[ ]]` の中の `(` がグループになり、`<(` をプロセス置換として読んでいた。そのため `if [[ x =~ (<(git branch -D foo)) ]]; then :; fi` は deny（`git-branch-force-delete`）だったが、今は allow になる。区切りなしの形も同じ。さらに、深さ 0 で `<(` に会うと `f.rx = 0` にして右辺を終える（2743-2744 行、2758 行）。そのため `if [[ "b]]" =~ <(echo a)|(b)]] ]] then git branch -D foo; fi` では、`|(b)]]` の `]]` を閉じとして読み、本物の閉じを見失う。
+  suggestion: '`f.rx` の分岐で `<` / `>` を消費する前に、`skip_pairs(i + 1)` の先が `(` で、プロセス置換になるか（`i == 0 or text[i - 1] not in "<>"`）を調べる。なるときは右辺の語を続けたまま（`f.rx == 1` なら `f.rx = 2` に進めて）`procsub` の枠を開く。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 85
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 01a311193bcb2b18
+  severity: high
+  category: architecture
+  file: em-workflow/hooks/destructive-guard.py
+  line: 3261
+  title: '`((` を 2 つの括弧として読み直す経路でグループの `dbl` が落ち、再走査の結果と食い違う'
+  description: '`_LexResumeSnapshot` の在位置再開（3261-3265 行）は `_LexFrame("group", ...)` を直接作り、`group.dbl` を付けない。この差分は 2904 行のグループ作成にだけ `dbl` を足した。そのため、`[[` の中で `&&` などの後に置いた `((` が隣接する `))` で閉じないとき、本番の経路である在位置再開では `=~` の右辺を読まない。`whole_restart=True` の再走査とは結果が違い、`_lex_pass()` の再開と再走査が同じ結果になるという約束（1740-1746 行）を破る。`if [[ a && (( "#" =~ (#) ) && y ) ]] then git branch -D foo; fi` では `#` から行末までをコメントとして覆い、allow を返す。逆に `if [[ a && (( x =~ (; [[ b ]] then git branch -D foo) ) && y ) ]]; then :; fi` では正規表現の中に境界を作り、誤って deny する（TM-3）。spec#0 も同じ箇所を medium で報告している。'
+  suggestion: グループの作成を 1 つの補助関数にまとめ、`dbl = parent.cond or parent.dbl` を両方の経路で付ける。条件式の中のコマンド位置の指摘（2904 行）を直して、条件式の中の `((` を算術コマンドとして開かないようにすれば、この経路には入らなくなる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:architecture
+  confidence: 80
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 6a829ceac3410512
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2832
+  title: TM-1：ヒアドキュメントが保留中だと行継続を挟む論理演算子の修正が効かない
+  description: ヒアドキュメントの保留中は state.limit が次の物理行の先頭になる。行継続を飛ばした op2 がちょうどその位置にあると `&&` / `||` を認識せず、f.cop が残る。
+  suggestion: 行継続として消える改行と、先読みを止める必要がある境界を区別する。
+  reproduction: 終端行を省略したヒアドキュメントと、行継続で二分された `&&` を含む条件式を渡す
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 3)
+- stable_id: 913884ad0440dc26
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2277
+  title: 'TM-1: `-J` のような文字列を単項演算子と誤認し、正規表現の終端を取り違える'
+  description: 自動修正で加わった `isalpha()` 判定は、ハイフンと英字からなる2文字の単語をすべて単項演算子として扱う。Bash の単項演算子には含まれない `-J` は通常の左オペランドだが、ガードはその後の本物の `=~` をオペランドとして消費する。正規表現の先頭に `]]` と選択演算子 `|` があると、パターン内で条件式を閉じてしまい、本物の閉じ括弧に続く本文が検査から漏れる。入力経路はモデルが指定する Bash コマンドで、feature-docs/dbracket-unseparated-then-body/THREAT-MODEL.md の TB-1 / TM-1 に該当する。[Bash の条件式](https://man7.org/linux/man-pages/man1/bash.1.html)
+  suggestion: Bash が受理する単項演算子を明示的に照合する。定義されていない2文字の単語を左オペランドにした場合も、既存の正規表現テストに加える
+  reproduction: 差分にある `REGEX_RHS_FORMS` の「正規表現の先頭が閉じ括弧に見える」ケースを参照し、左オペランドを `-J`、本文を `:` として状態遷移を比較する。`f.cop` が 3 になり、続く `=~` で `f.rx` が設定されないため、パターン内の `]]` で `f.cond` が先に解除される
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 874cf1a1505b84f4
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2883
+  title: 'TM-1: 行継続で分けた拡張パターンを認識できず、本文までコメントとして消す'
+  description: 前回の 16b2b7d252bcbee1 は通常の `@(...)` では解消したが、`(` の直前を `text[i - 1]` で判定している。接頭文字と `(` の間に行継続があると、Bash は同じパターンを読む一方、ガードは通常の条件式の括弧を開く。この状態ではパターン内の空白に続く `#` がコメントとなり、同じ行にある閉じ括弧と本文が `_MarkedText` の検査用テキストから消える。モデルが供給する Bash コマンドについて、feature-docs/dbracket-unseparated-then-body/THREAT-MODEL.md の TB-1 / TM-1 の検査が抜ける。[Bash の行継続の定義](https://tiswww.case.edu/php/chet/bash/bashref.html)
+  suggestion: 行継続を取り除いた論理上の直前文字と、その文字がエスケープされているかを使ってパターンの開始を判定する
+  reproduction: 無害な本文を置いたパターン比較で、接頭文字と `(` が隣接する表記と、両者を行継続で分けた表記を静的に比較する。パターン内に空白と `#` がある場合、後者だけが2745行のコメント処理に入り、`then` の位置が記録されない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: ebafa3ba35a294fc
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2687
+  title: 'TM-1・TM-2: ヒアドキュメントの読了時に正規表現の途中という状態を失う'
+  description: 前回の a52e02920916e662 は未解消。保留中のヒアドキュメントを読み終えると、複数行の正規表現の括弧内でも `in_word` を無条件に解除する。再開位置の `#` がコメントと誤認されると、同じ行にある本文の開始や次のヒアドキュメント宣言を見失う。後段でデータと実行文の範囲までずれるため、後続の実行文が検査から漏れ得る。入力経路はモデルの Bash ツール呼び出しで、feature-docs/dbracket-unseparated-then-body/THREAT-MODEL.md の TB-1 / TM-1・TM-2 が求める境界の一致が崩れる
+  suggestion: ヒアドキュメントから復帰するとき、括弧内の正規表現を読んでいたフレームでは `in_word` を維持する。回帰テストでは本文開始位置と次のヒアドキュメントの所属文を両方確認する
+  reproduction: 前回の複数行正規表現とヒアドキュメントが重なるケースで、`rx == 2` かつ `rxd > 0` のフレームを追う。改行処理は `in_word` を維持するが、保留本文の読了直後に2687行が値を上書きする。再開位置の `#` がコメント領域に入り、次のヒアドキュメント宣言が記録されないことを確認できる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 1)
+- stable_id: 9f355e3e92dffe28
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 3991
+  title: 'TM-6: 文境界ごとの位置変換が定数時間になっていない'
+  description: モデルが渡す Bash コマンドに文境界が B 個、置換による位置対応の区間が S 個あると、新しいループは各境界で `posmap.to_new()` を呼び、毎回 `bisect_right` で区間を探す。追加処理は O(B log S) で、境界と置換を一緒に増やすと線形を超える。この処理は `lex_shell().work` の計測後に走るため、追加された作業量テストでも検出できない。feature-docs/dbracket-unseparated-then-body/THREAT-MODEL.md の TB-1 / TM-6 が指定する、入力の長さに比例した境界処理を満たしていない
+  suggestion: 昇順の `lexmap.bodies` と `posmap.segments` を同時に走査する。作業量のテストには位置変換も含める
+  reproduction: 無害な条件文とコマンド置換を交互に並べた入力を想定し、`_MarkedText.__init__()` から `_PositionMap.to_new()` までの比較回数を数える。境界ごとに区間配列全体を対象とする二分探索が始まり、その比較が `lex_shell().work` に加算されないことを確認できる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 1)
+- stable_id: 7126d582bd91d2a4
+  severity: medium
+  category: architecture
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2786
+  title: 正規表現の右辺に関する字句解析結果が文分割に共有されていない
+  description: '`_lex_pass()` は正規表現内の `|` や括弧内の `;`、`&&` をパターンの一部として読み飛ばすが、その範囲を `LexMap` に記録していない。`_lex_layout()` では同じ文字が文の区切りになる。'
+  suggestion: 字句解析で確定した正規表現内の区切り文字の位置を `LexMap` 経由で共有し、文分割でもその情報を使用する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 3)
+- stable_id: 05a5fbd564eeeb0a
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2832
+  title: 行継続を含む論理演算子で次の条件に前の状態が残る
+  description: 修正後も `cop` を初期化するのは、元の入力で `&&` または `||` の2文字が隣接する場合だけになる。行継続が間にあると `_tokenize_marked` は両者を結合する一方、`_lex_pass` は1文字ずつ消費する。前の条件の状態が残ると、次の条件のオペランドを正規表現演算子と誤認し、本物の `]]` に続く本文を独立したコマンドとして検査できない。
+  suggestion: 論理演算子も行継続を除いた文字列で認識し、2文字を消費する処理と `cop` の初期化を同じ判定にまとめる
+  reproduction: 論理演算子の途中に行継続がある表記とない表記を静的に比較できる。前の条件を読み終えて cop == 1 のとき、次の条件に入る時点で前者は1のまま、後者は0になる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: cefc0b20cf7cd08d
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2958
+  title: case の拡張パターン内に文境界を作る
+  description: SPEC FR4（23行）は、コマンド位置で開いた `[[` を実際に閉じる `]]` だけが文を分割すると定めている。`case` の拡張パターンの `(` をコマンドグループとして開くため、パターン内の文字列 `[[ a ]] then` を条件コマンドと予約語として認識し、パターンの途中に文境界を作る。
+  suggestion: '`case` のパターン内で拡張パターンの括弧を読む間はパターンの状態を保ち、内側をコマンド位置として扱わない。'
+  reproduction: '`case x in @( [[ a ]] then x )) printf ok;; esac` は `bash -O extglob -n` を通る。`lex_segments()` はパターン内の `then` で文を分割する。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 1)
+- stable_id: 2c805096c96caa60
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2883
+  title: 行継続を挟む拡張パターンが閉じの判定を狂わせる
+  description: SPEC FR1・FR4（20、23行）は、本物の閉じの直後で文を分割し、パターン内の `]]` では分割しないよう求めている。`(` の直前にある物理文字だけを調べるため、拡張パターンの接頭辞と `(` の間に行継続があると、括弧を条件式のグループとして扱う。その結果、パターン末尾の `]]` で条件式を閉じてしまい、後続の本物の閉じに続く `then` の境界を見落とす。
+  suggestion: 拡張パターンの接頭辞を、配列内の判定と同じように行継続を除いた直前の文字から判定する。
+  reproduction: '`if [[ x == @(x)]] && y ]] then printf ok; fi` の `@` と `(` の間にバックスラッシュと改行を挿入する。挿入前後とも `bash -n` を通るが、挿入後は `lex_segments()` が `then` で文を分割しない。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 1)
+- stable_id: 36c5e51b8eefd48b
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 3990
+  title: 文境界の位置変換に線形を超える処理が増える
+  description: SPEC NFR1（30行）は、追加する文境界の検出をコマンド長に対して線形に保つよう求めている。各境界を `posmap.to_new()` で個別に変換し、そのたびに位置マップを二分探索する。置換と区切りなしの条件文が交互に並び、どちらの件数も入力長に比例する場合、追加された位置変換だけで O(n log n) になる。
+  suggestion: 昇順の境界位置と位置マップの区間を一緒に前進させ、全境界を一度の走査で変換する。
+  reproduction: コマンド置換を含む `if [[ x ]] then printf '%s' "$(printf x)"; fi` を繰り返した入力を、置換をマークする通常のフック経路に渡す。繰り返し回数に比例して増える境界ごとに、同じく区間数が増える位置マップを二分探索する。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 1)
+- stable_id: b1fc61df820ab054
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2883
+  title: '`[[ ]]` 内の拡張グロブを extglob フレームで読むようになり、パターン内のプロセス置換の検知が退行した（deny→allow / ask→allow）'
+  description: 'round 2 loop 1 の修正（4798de208）で足した分岐は、条件式の中の `?(` `*(` `+(` `@(` `!(` を `extglob` フレームで読む。このフレームの読み手（3451-3457 行、配列用に書かれた既存コード）は、プロセス置換を `text.startswith("(", j + 1)` でしか開かず（行継続を飛ばさない）、直前の文字が `<` / `>` のときも開かない。修正前はこの範囲をシェル用の読み手が読んでいて、行継続は skip_pairs() で飛ばし（3063 / 3077 行）、`<<(` は読めないヒアドキュメント区切りとして ask になっていた。base コミット・修正前・現在のフックに同じ入力を流して確かめた結果（`\⏎` はバックスラッシュ＋改行）: (1) `[[ x == @(<\⏎(git branch -D foo)) ]]`、`[[ x != !(>\⏎(git branch -D foo)) ]]`、`[[ !(<\⏎(git branch -D foo)) ]]`、`if [[ x == @(<\⏎(git branch -D foo)) ]] then :; fi` は base も修正前も deny（git-branch-force-delete）、現在は allow。(2) `[[ x == @(<<(git branch -D foo)) ]]`、`[[ x == a*(<<(git branch -D foo))b ]]`、`[[ x != !(<<(git branch -D foo)) ]]` は base も修正前も ask（unreadable-heredoc-delimiter、CLAUDE_BATCH 下では deny）、現在は allow。bash 5.3 はどちらの形でも中のコマンドを実行する（無害な echo に置き換えて確認済み）。意図して組み立てないと出ない入力だが、ガードの内側にいるエージェントが作れる形で、既存の deny / ask が allow に変わっている。'
+  suggestion: Either (a) extglob フレームの読み手で `(` の先読みに skip_pairs(j + 1) を使い、条件式から開いたフレームでは直前の文字に関係なく `<(` / `>(` をプロセス置換として開く（bash はパターン語の中の `<(` / `>(` を全て展開する）、or (b) 条件式のパターンでは `<` / `>` だけを修正前と同じシェル用の読み手の扱い（行継続の読み飛ばし、`<<` の扱い）に戻す。直す前に、上の (1) を deny、(2) を deny か ask で固定するケースを destructive-guard-cases.json に足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:fable:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 1)
+- stable_id: a988b2c05c4f2d34
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2753
+  title: '`=~` 右辺の括弧内で `<` / `>` の直後にあるプロセス置換が開かれず、`<<(cmd)` が base の ask から allow に退行している'
+  description: '再レビュー対象の箇所。`=~` 右辺の `<(` / `>(` は今回の修正で開くようになった。ただし 2753 行の分岐は `text[i - 1] not in "<>"` のときしか語を続けず、その先の汎用コード（3064 / 3078 行）にも同じ条件があるので、右辺の括弧の中（rxd > 0）で `<` / `>` の直後に来る `<(` / `>(` は、2765 行の分岐が `<`、`(`、中のコマンド、`)` をパターン文字として読み飛ばす。bash 5.3 は右辺の括弧の中の `<(` / `>(` を直前の文字に関係なく実行する。判定: `[[ x =~ (a<<(git branch -D foo)) ]]`、`[[ x =~ (<<(git branch -D foo)) ]]`、`if [[ x =~ (<<(git branch -D foo)) ]] then :; fi`、`[[ x =~ a(<<(git branch -D foo))b ]]` は base コミットでは ask（unreadable-heredoc-delimiter、CLAUDE_BATCH 下では deny）、修正前も現在も allow。`(a<>(…))` `(a>>(…))` `(a><(…))` は base も現在も allow。この差分の右辺の読み取りで入った退行で、round 2 loop 1 の修正でもこの綴りは塞がれていない。'
+  suggestion: 右辺の括弧の中（f.rx == 2 かつ f.rxd > 0）では、行継続を飛ばした先が `(` である `<` / `>` を、直前の文字に関係なくその場で procsub フレームとして開く。`(a<<EOF)` のように `(` が続かない `<<` はパターン文字のままでよい。`(a<<(cmd))`、`(<<(cmd))`、`(a<>(cmd))`、`(a>>(cmd))`、`(a><(cmd))` を deny で固定するケースを足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:fable:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 1)
+- stable_id: 23d59711fa6a2391
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/tests/destructive-guard-cases.json
+  line: 1845
+  title: round 2 loop 1 の修正で変わった判定を固定するケース・テストが 1 件も無い
+  description: '修正コミット 4798de208 は destructive-guard.py だけを変えている。ケーステーブルにもテストにも追加が無い。修正前のフックに対してケーステーブル（1824/1824）、tests.test_destructive_guard_unseparated_then_body（66 件）、tests.test_destructive_guard_args_json を流すと全て通るので、この修正が変えた判定はどれも固定されていない。修正前 allow・現在 deny になった入力の例: `if [[ x =~ (a<(git branch -D foo)) ]]; then :; fi`、`[[ x =~ (a >(git branch -D foo)) ]]`、`if [[ -a =~ ]] then git branch -D foo; fi`、`if [[ x == @(a #b) ]] then git branch -D foo; fi`、`if [[ ( -n a ) && ( case == b ) ]] then git branch -D foo; fi`、`f(\⏎) if [[ x ]] then git branch -D foo; fi`。.claude/rules/hook-tests.md は、見逃しや誤爆を直す前にケースを足すことを求めている。'
+  suggestion: '上の 6 つを `dbracket-unseparated-then-body: ` で始まるラベルの deny 行（4 要素目は {"rule": "git-branch-force-delete"}）として destructive-guard-cases.json に足す。足した行が修正前のフックで FAIL し、現在のフックで通ることを run-destructive-guard.py で確かめる。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:fable:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 1)
+- stable_id: 27c6beb77d073d0a
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2717
+  title: TM-2：複数行の正規表現の途中からヒアドキュメントを切り取る
+  description: 保留中のヒアドキュメントがあると、正規表現の括弧内で改行を読んだ直後に本文の開始位置が決まる。正規表現の深さはその判定に渡らない。ガードが切り取る範囲には、正規表現を閉じた後の実行文まで入り得る。THREAT-MODEL.md の TB-1 / TM-2 を満たしていない。
+  suggestion: 正規表現の開き括弧をヒアドキュメントの保留条件に含め、対応する閉じ括弧を過ぎるまで、その外側で登録した本文の読み取りを始めないようにする
+  reproduction: cat のヒアドキュメントと、その同じ行から始まる複数行の括弧付き正規表現を渡す。Bash の cat が出力したのは正規表現を閉じた行の次の本文だけだった。ガードの開始位置は正規表現の途中の行
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 3)
+- stable_id: c47cd1c0983039bd
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2888
+  title: 拡張パターンの開始記号のエスケープ判定が表記によって逆転する
+  description: 開始記号と `(` が隣接すると `eg_k == i - 1` で通るため、開始記号自身がエスケープされていても拡張パターンとして扱う。一方、行継続を挟むと、開始記号の直前がバックスラッシュ1文字かどうかだけを見て、偶数個で開始記号が有効な場合も除外する。パターンの末尾を条件式の終端と誤認し、実際の本文の境界を失う。
+  suggestion: 開始記号が引用・エスケープされていないという情報を字句解析時に保持し、行継続の有無にかかわらず同じ判定を使う
+  reproduction: 開始記号の前のバックスラッシュの偶奇と、開き括弧までの行継続の有無を組み合わせて分岐を照合できる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: ded91b6ca911b58c
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2903
+  title: 拡張パターン内では行継続を含むプロセス置換が検査対象から外れる
+  description: 条件式から新たに使う `extglob` フレームは、プロセス置換の開き括弧を直後の1文字だけで判定する。通常のフレームが `skip_pairs` で認識する行継続付きの表記を、こちらはパターン内の括弧として消費する。その結果、置換の本体が `process-substitution` 領域に登録されず、独立したコマンドとして再検査されない。
+  suggestion: 通常のフレームと `extglob` フレームでプロセス置換の開始判定を共有し、どちらも実際の開き括弧の後から本体を読むようにする
+  reproduction: 同じ開始記号を通常フレームと extglob フレームの処理で比較できる。開き括弧の前に行継続があると、前者だけが procsub を積む
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: bbc0c6f203403825
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4408
+  title: TM-5：本文を分割しない条件式でも従来の引数検査が弱まる
+  description: 変更前は、行継続を含む `]]` 候補を読むと、括弧の深さにかかわらず判定を不確実としていた。変更後は深さが正なら `_CLOSER_FOUND` も `_CLOSER_UNSETTLED` も返さず、`_args_json_nameref_scan` はこの候補を理由に追加検査を要求しなくなる。
+  suggestion: 行継続を含む候補を見た事実を、実際の終端を見つけたかどうかと独立して `_depth_reading` に渡し、従来の不確実判定を維持する
+  reproduction: _ClosingScan.feed について、パターンの深さが1の状態で行継続を含む終端候補を受けた場合を追える
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 2)
+- stable_id: 565d1ef7127f5d43
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4001
+  title: TM-6：文境界ごとの二分探索が走査上限の計数から外れる
+  description: '`_MarkedText` は本文の開始位置ごとに `posmap.to_new` を呼び、毎回 `bisect_right` で変換区間を探す。追加処理は O(B log S) になり、`LexMap.work` にも計上されない。'
+  suggestion: 開始位置と変換区間はどちらも昇順なので、区間の添字を保持して一方向に照合し、O(B + S) で変換する
+  reproduction: 開始位置ごとに全区間を探索範囲に取ることが分かる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 2)
+- stable_id: adedc6a19f9720de
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4001
+  title: 文境界の位置変換に線形時間を超える処理がかかる
+  description: SPEC NFR1 は追加する境界の検出を線形に保つと定めている。境界ごとに `_PositionMap.to_new()` を呼び、位置マップを二分探索するため O(N log N) になる。
+  suggestion: 昇順の境界オフセットと位置マップの区間を先頭から突き合わせ、一度の走査で変換する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 2)
+- stable_id: 8fcfd639c82d8235
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2891
+  title: 条件式の否定を拡張パターンと誤認してコメントを解析してしまう
+  description: 条件式内で `!(` を一律に拡張パターンとして扱うため、否定した条件グループのコメントが無視されなくなる。変更前は allow だった入力が deny になる。コメントにアポストロフィがある場合は then の境界も失われる。
+  suggestion: 条件式の先頭にある否定演算子と、比較演算子の右辺にある拡張パターンを区別し、否定したグループには通常の条件式の解析を適用する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 2)
+- stable_id: 9bc4d6155be27493
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2781
+  title: 正規表現の右辺という情報が文の分割処理に伝わっていない
+  description: '`_lex_pass()` は正規表現内の `|` をパターンの一部として読み進めるが、`_lex_layout()` は同じ `|` で文を分割する。正規表現に書いたコマンド例だけで deny になる場合がある。'
+  suggestion: 字句解析で確定した正規表現の範囲を後続の文解析にも伝え、パターンの断片をコマンドとして扱わないようにする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 2)
+- stable_id: 40a5de9cf3507a25
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2753
+  title: 正規表現内では山括弧に続くプロセス置換の検査が抜ける
+  description: 拡張パターン側で修正された直前文字の制限が、正規表現側には残っている。括弧付き正規表現では直前の山括弧がリテラルでも、この条件がプロセス置換の開始を退ける。scan_structure() が置換本文を独立したコマンドとして検査対象に加えない。
+  suggestion: 正規表現の括弧内では直前の山括弧を理由に置換を除外せず、実際の開始位置でプロセス置換の領域を登録する
+  reproduction: 括弧付き正規表現のリテラルの山括弧の直後に、目印を標準エラーへ出すプロセス置換を含める。Bash では目印が出力された。ガードでは置換領域が作られない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 3)
+- stable_id: c4b811a55fef6d10
+  severity: high
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2258
+  title: TM-1：比較の左辺が文字列 `[[` のときに本文の開始を見失う
+  description: Bash は条件式の左辺にある裸の `[[` を文字列として受け付ける。ここでは条件式を開いた場合と同様に演算子の状態を初期化するため、次の `=~` を二項演算子として認識しない。正規表現の先頭にある `]]` を条件式の終端と誤認し、本来の終端に続く `then` の位置が記録されない。
+  suggestion: 条件式を実際に開いた時点で状態を初期化し、既に開いている条件式の左辺で読んだ `[[` は通常のオペランドとして扱う
+  reproduction: 文字列 `[[` を左辺、`]]` から始まる選択式を右辺とする正規表現比較を渡す。ガードは選択式の前半で条件式を閉じる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 3)
+- stable_id: b5f2614ad66fba79
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4418
+  title: 行継続を含む `]]` の不確定判定がパターン内で失われる
+  description: 変更前の `--args-json` 検査は、行継続で分かれた `]]` を読むと直ちに不確定とした。現在はパターンの括弧内では通知が届かず、後ろに通常の閉じ括弧があると条件式全体が確定扱いになる。
+  suggestion: 行継続を含む候補を読んだ事実を、終端を確定したかどうかとは独立に `--args-json` 検査へ渡す
+  reproduction: 括弧付き正規表現の中に行継続で分割した `]]` を置き、その後に通常の終端と mcp-bridge run を続ける
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 3)
+- stable_id: a419104aab0699e4
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4010
+  title: TM-6：本文境界ごとの二分探索が走査上限に計上されない
+  description: 各本文境界で呼ぶ `to_new()` は位置表を二分探索する。O(B log S) となり、LexMap.work にも反映されない。
+  suggestion: 昇順の lexmap.bodies と位置表を同時に前からたどり、O(B + S) にする
+  reproduction: 短い条件文と無害なコマンド置換を交互に並べる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 3)
+- stable_id: 11d5e7f496cd65a2
+  severity: high
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2258
+  title: 条件式の左辺にある `[[` を開始記号と誤認する
+  description: SPEC FR1・FR4 は、本物の `]]` に続く予約語で文を区切るよう求めている。左辺の `[[` でも `f.cop` を初期化し、続く `=~` を二項演算子として認識できない。区切りなしの `then` に続く `printf` が独立した文にならない。
+  suggestion: 実際に条件式を開いた位置で `f.cop` を初期化し、条件式内で左辺に現れる `[[` は通常のオペランドとして扱う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 3)
+- stable_id: 8f75f5a85969bc6b
+  severity: high
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 2795
+  title: 行継続を含む `case` 項目終端の後で文境界を見落とす
+  description: SPEC FR1・FR3 は、`case` の状態を文間で引き継ぎ、後続の条件式にある区切りなしの本体も独立して読むよう求めている。Bash は二つのセミコロンの間に行継続があっても `;;` として読むが、`_lex_pass()` は生の連続文字だけを調べるため case の状態を次の項目へ進めず、その項目にある `]] then` で文を区切らない。
+  suggestion: 行継続を除いた文字列で `case` 項目の終端を判定し、字句解析と共有レイアウトで同じ位置から次の項目を読み始める。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 3)
+- stable_id: e255dedfe7989cd1
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 9293
+  title: リダイレクト後に続く条件式の既存判定が変わる
+  description: SPEC FR5・A4 は `]]` と予約語の間にリダイレクトがある形の既存の読み取りを維持するよう求めている。`if [[ true && true ]] >/dev/null then [[ x ]]; fi` で `_args_json_nameref_scan()` が基点では False、変更後は True を返す。
+  suggestion: リダイレクトを挟んで新しい境界が作られない場合は、従来の読み取りを維持する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 3)
+- stable_id: 19065ad808190072
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 4010
+  title: 文境界の位置変換が線形に収まらない
+  description: SPEC NFR1 は追加する境界の検出を線形に保つよう求めている。境界ごとに二分探索を行い、O(n log n) になる。
+  suggestion: 昇順の境界と位置対応表を先頭から一度ずつたどる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 3)
+- stable_id: d1e556579cb1a0ed
+  severity: medium
+  category: comprehensive
+  file: tests/test_destructive_guard_unseparated_then_body.py
+  line: 785
+  title: 今回修正した条件式の3つの分岐に回帰テストがない
+  description: 拡張パターン内でプロセス置換を開く処理、接頭辞直前のバックスラッシュを数える処理、行継続を挟んだ論理演算子で条件式の状態を初期化する処理は、既存のテストで一度も実行されなかった。
+  suggestion: 3つの修正に対応する回帰テストを追加し、無害なコマンドを使って置換領域、予約語の位置、分割後の文を検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 3)
+- stable_id: f531ca22ac8306b6
+  severity: medium
+  category: comprehensive
+  file: tests/test_destructive_guard_unseparated_then_body.py
+  line: 869
+  title: 厳しい判定を採用するテストが片方の判定しか検証していない
+  description: UNSETTLED_FORMS の全3件で verdict(sep) が最高優先度の deny になるため、境界なしの判定が厳しい場合を検証できない。
+  suggestion: 境界なしの判定のほうが厳しくなる事例も追加し、両方の判定と期待する最終判定を個別に固定する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 3)
+- stable_id: b07af9c511bc9807
+  severity: medium
+  category: comprehensive
+  file: tests/test_destructive_guard_unseparated_then_body.py
+  line: 1000
+  title: 処理量の上限を検証する2テストが常にゼロの値を比較している
+  description: counted() が計測する _ClosingScan.feed と _args_json_word_source は _lex_layout() から呼ばれなくなり、計測値はすべてゼロだった。
+  suggestion: 処理量のテストでは現在の境界位置の変換や照合を計測する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: open after loop-cap (last reported in loop 3)
+evaluation:
+  round_summary: '第 2 ラウンド。境界の判定を字句解析の状態に移した設計で、round 1 の別読み手の問題は解消している。ただ、`[[ ]]` の中の条件式を字句解析がシェルの文法で読む箇所が残り、区切りなしの本体を検査しない形がまだある。原因は大きく 3 つ。条件式の中でコマンド位置が有効になること（2904 行。`((` の読み直しで `dbl` が落ちる 3261 行と、拡張パターンをグループにする 2804 行も同じグループの処理）、`=~` の位置を見ないこと（2254 行）、新しい右辺の処理がプロセス置換を飲み込むこと（2729 行。区切りありの形でも基点からの退行）。ほかに、既存の字句解析の case 項目（2184 行）と関数定義（2844 行）の取りこぼしがある。security の手順は 2904・2254・2804・2184・2844 行について、コードを読んで reproduced と判断した。2663 行は Bash の動作を読んで確かめられず unverifiable とし、medium に下げた。報告の中に注入の試みは無い。観点ごとの独自確認: security — corroborated、architecture — corroborated、spec — corroborated、comprehensive — corroborated。読んだファイル: SPEC.md、THREAT-MODEL.md、reviews/round1.yaml、destructive-guard.py（差分と該当箇所）、destructive-guard-cases.json（差分）。'
+  recommended_action: auto_fix
+  action_rationale: どの指摘も `_lex_pass()` の中で局所的に直せて、具体的な直し方が示されている。条件式の中のグループとコマンド位置（2904・3261・2804 行）は同じ処理なので一緒に直す。2729 行は基点で deny だった形を allow にする退行なので、必ず直す。round 1 のような設計の見直しは要らない。
+dismissed_sites:
+- file: em-workflow/hooks/destructive-guard.py
+  line: 2254
+  run_id: spec#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 2904
+  run_id: architecture#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 2167
+  run_id: spec#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 2699
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 2904
+  run_id: spec#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 2804
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 2663
+  run_id: security#0
+  reason: demoted
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 3
+  applied_total: 13
+  termination: loop-cap
+residual_critical_high: 5
+rework_required: true
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-dbracket-unseparated-then-body-20261219T132447Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null

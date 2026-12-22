@@ -1,0 +1,64 @@
+task_id: task0003
+baseline_failures: []          # 4a: python3 test/run-tests.py before any edit -> all four units passed. Refreshed after the parent-side adoption (task0001 and task0002 merged into the parent): the test files of unit 1 run on the adopted state failed only in this task's own new tests that need C1 and C3, which the adoption had discarded; no inherited test failed there
+final_failures: []             # re-executed after the implementation, after the re-implementation on the updated parent and after this record: python3 test/run-tests.py -> every unit passed
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_cross_feature_plan_edit_validator.TestTasksPathScope.test_ac1_a_task_plan_of_another_feature_is_in_scope_in_every_spelling
+      - tests.test_cross_feature_plan_edit_validator.TestTasksPathScope.test_ac1_without_an_own_feature_a_task_plan_is_in_scope
+      - tests.test_cross_feature_plan_edit_validator.TestTasksPathScope.test_ac1_the_validator_admits_a_tasks_path_in_each_stage
+      - tests.test_other_feature_docs_validator.TestScopePredicate.test_accepts_a_markdown_document_of_another_feature
+      - tests.test_other_feature_docs_validator.TestScopePredicate.test_judges_the_normalized_segments
+      - tests.test_other_feature_docs_validator.TestScopePredicate.test_without_an_own_feature_only_the_other_conditions_apply
+    red_confirmed: true
+    red_reason: "AssertionError: False is not true -- other_feature_doc_in_scope('feature-docs/other/tasks/task0001.md', ...) returned False and the validator reported other-feature-doc-scope for the tasks/ path before C1 changed condition 4. The exclusion assertions (own feature, tasks/sub/a.md, tasks/task0001.txt, phase-state, design/mockups) passed before and stay green."
+  AC-2:
+    tests:
+      - tests.test_cross_feature_plan_edit_chain.TestRequestGrantFixAndRecord.test_ac2_the_stage_one_request_result_validates
+      - tests.test_cross_feature_plan_edit_chain.TestRequestGrantFixAndRecord.test_ac2_the_stage_two_envelope_with_its_grant_validates_with_the_digest_of_the_plan
+      - tests.test_cross_feature_plan_edit_chain.TestRequestGrantFixAndRecord.test_ac2_the_stage_two_fix_declaration_validates_with_the_base_inputs
+    red_confirmed: true
+    red_reason: "validate-worker-output.py exited 1 with code other-feature-doc-scope ('... is not a document that may be amended in another feature (out of scope)') for the request path, the amend_other_feature target and the stage-2 fix. The phase-state.py record test (test_ac2_the_fix_record_is_appended_to_the_create_plan_phase_state) and the scope-verify tests (test_ac2_scope_verification_accepts_the_modified_change_of_the_granted_path, test_ac2_scope_verification_refuses_a_change_of_the_plan_that_is_not_declared_as_a_fix) passed before the change: those two scripts already handled a tasks/ path, so they are not listed here."
+  AC-3:
+    tests:
+      - tests.test_cross_feature_plan_edit_validator.TestZeroTaskAdmission.test_ac3_a_zero_task_result_with_a_declared_fix_validates
+      - tests.test_cross_feature_plan_edit_validator.TestZeroTaskAdmission.test_ac3_a_zero_task_result_with_a_declared_fix_validates_under_dry_run_apply
+      - tests.test_cross_feature_plan_edit_validator.TestZeroTaskAdmission.test_ac3_an_absent_empty_or_non_list_fix_list_is_one_tasks_patch_entries_error
+      - tests.test_cross_feature_plan_edit_validator.TestZeroTaskAdmission.test_ac3_a_null_or_empty_carried_list_and_a_null_entries_value_count_as_none
+      - tests.test_cross_feature_plan_edit_validator.TestZeroTaskAdmission.test_ac3_the_error_does_not_quote_the_payload
+    red_confirmed: true
+    red_reason: "AssertionError: 0 != 1 : [] -- a zero-task result with no declared fix produced no tasks_patch.entries error before C3 (the declared-fix cases failed on the other-feature-doc-scope error for the tasks/ grant). The cases that C3 must leave alone (result with entries, with carried tasks, another operation, another worker, a stage-1 request result, a wrongly shaped patch or payload) passed before and stay green."
+  AC-4:
+    tests:
+      - tests.test_implement_entry.TestNoTasks.test_an_empty_tasks_mapping_gives_no_tasks_for_every_accepted_implement_status
+      - tests.test_implement_entry.TestNoTasks.test_the_reason_is_a_non_empty_ascii_line
+      - tests.test_implement_entry.TestNoTasks.test_no_tasks_is_taken_before_fresh
+      - tests.test_implement_entry.TestNoTasks.test_the_journal_is_never_read_for_no_tasks
+      - tests.test_implement_entry.TestNoTasks.test_the_earlier_checks_still_decide_before_no_tasks
+      - tests.test_implement_entry.TestNoTasks.test_a_parsed_empty_tasks_that_a_task_block_also_declares_gives_protocol_error
+      - tests.test_implement_entry.TestReadOnly.test_a_no_tasks_run_changes_nothing
+    red_confirmed: true
+    red_reason: "AssertionError: route 'protocol_error' != 'no_tasks' -- reason 'tasks is absent, not a mapping or empty' for tasks: {} before C4. The tasks absent/null/empty-value/list/scalar cases (TestNoTasks.test_the_other_forms_of_tasks_still_give_protocol_error_naming_tasks and TestPreconditions.test_an_absent_empty_or_non_mapping_tasks_gives_protocol_error_naming_tasks) passed before and stay green."
+  AC-5:
+    tests:
+      - tests.test_workflow_transition_ops.TestZeroTaskStartAndComplete.test_start_writes_in_progress_and_the_tip_when_base_commit_is_absent
+      - tests.test_workflow_transition_ops.TestZeroTaskStartAndComplete.test_start_sets_the_tip_when_base_commit_is_null
+      - tests.test_workflow_transition_ops.TestZeroTaskStartAndComplete.test_start_keeps_an_existing_base_commit
+      - tests.test_workflow_transition_ops.TestZeroTaskStartAndComplete.test_start_clears_failed_kind_after_failed
+      - tests.test_workflow_transition_ops.TestZeroTaskStartAndComplete.test_start_leaves_failed_kind_alone_when_the_prior_status_was_not_failed
+      - tests.test_workflow_transition_ops.TestZeroTaskStartAndComplete.test_complete_writes_completed_with_the_captured_tip
+      - tests.test_workflow_transition_ops.TestZeroTaskStartAndComplete.test_a_second_start_changes_nothing
+      - tests.test_workflow_transition_ops.TestZeroTaskStartAndComplete.test_the_result_document_is_the_usual_one
+    red_confirmed: true
+    red_reason: "AssertionError: stop_reason 'queue_state_failed' is not None -- start and complete stopped at queue-state.py on the empty-tasks form before C5. The as-before cases (TestEmptyFormStaysOnTheOldPath: two top-level tasks lines, a comment after {}, a flow mapping that holds a task, a block section, the other ops) passed before and stay green: they guard that C5 narrows to the exact form."
+  AC-6:
+    tests:
+      - tests.test_cross_feature_plan_edit_chain.TestDocsOnlyChain.test_ac6_the_chain_runs_from_stage_two_validation_to_review_and_verify
+    red_confirmed: true
+    red_reason: "AssertionError: 1 != 0 with validate-worker-output.py reporting other-feature-doc-scope for feature-docs/other/tasks/task0001.md at the first (stage-1) validation; after C1 and C3 the same test stopped at implement-entry with route protocol_error instead of no_tasks, and after C4 and C5 it ran to the end."
+  AC-7:
+    tests:
+      - tests.test_cross_feature_plan_edit_validator.TestBytePinAndHygiene.test_ac7_the_pin_is_preceded_by_a_refresh_comment_naming_this_task
+      - tests.test_gate_option_vocabulary.TestFrozenMachineReadSurface.test_validate_worker_output_py_byte_identical
+    red_confirmed: true
+    red_reason: "AssertionError: 'cross-feature-plan-edit/task0003' not found in tests/test_gate_option_vocabulary.py before the refresh comment was added; the old tests/test_gate_option_vocabulary.py from the base commit failed test_validate_worker_output_py_byte_identical against the changed validator with '- 982ae5fc...c481 + 9e62f79d...02df'. The standard-library-only checks (TestBytePinAndHygiene.test_ac7_the_module_imports_the_standard_library_only and TestHygiene.test_ac7_the_module_imports_the_standard_library_only in the chain module) are new and passed on first run; the no-new-failure clause is the full-suite comparison recorded above."

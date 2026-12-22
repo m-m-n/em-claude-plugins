@@ -1,0 +1,33 @@
+schema_version: 1
+feature: tests-yaml-stale-timeout-test-ids
+records:
+- question_id: create-spec.requirement-clarification.stale-record-fix
+  packet_id: null
+  answered_at: '2026-12-14T09:01:21+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: Each stale ID is re-pointed to the current successor test that checks the same config key or invocation site (TestConfigTimeoutIsWrapperValue.*_86400, TestBackgroundLaunchAtEachInvocationSite.*). red_reason and every other field stay unchanged.
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised after the analyst dispatch); codex_consulted: true (harness: codex; agy unavailable, quota); opus_escalation: false; options: (a) re-point to successor tests, (b) remove stale IDs without replacement, (c) restore old names as aliases in the test module; choice: a; not chosen: b, c. Key points: the successor tests check the same key and the same three invocation sites; red_reason is kept as the record of the red state at that time.'
+- question_id: create-spec.requirement-clarification.nesting-ac-successor
+  packet_id: null
+  answered_at: '2026-12-14T09:01:21+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: codex-wrapper-fallback-removal task0002 AC-3 lists the same three TestBackgroundLaunchAtEachInvocationSite IDs as AC-2; the duplication is accepted.
+  resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted: true (harness: codex); opus_escalation: false; options: (a) same three IDs as AC-2, (b) TestValidationDetectsRegressions.test_background_check_rejects_a_leftover_foreground_timeout only, (c) both; choice: a; not chosen: b, c. Key points: the three tests check the real invocation sites and also reject a leftover foreground timeout. Caveat: the old numeric nesting relation itself was retired and no current test checks it.'
+- question_id: create-spec.requirement-clarification.recurrence-test
+  packet_id: null
+  answered_at: '2026-12-14T09:01:21+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - a
+  freeform: null
+  normalized_answer: The existing generated per-record tests of tests/test_tests_yaml_id_resolution.py are the recurrence tests; nothing new is added, and this feature's own acceptance-test record names the two per-record tests.
+  resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted: true (harness: codex); opus_escalation: false; options: (a) existing per-record generated tests, (b) add a new rename-detection test, (c) add a pinned regression test for the two records; choice: a; not chosen: b, c. Key points: TestRecordResolution already checks that every ID of each record resolves, and it is what caught this defect.'

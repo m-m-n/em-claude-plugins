@@ -133,7 +133,7 @@ acceptance_tests:
   AC-5:
     tests:
       - tests.test_tier_decision_record.TestStagedProcedureAttributesToEvaluatorContract.test_states_two_jev_invocations_with_distinct_bases
-      - tests.test_tier_decision_record.TestStagedProcedureAttributesToEvaluatorContract.test_attributes_remaining_decision_logic_to_the_evaluators_input_contract
+      - tests.test_tier_decision_record.TestStagedProcedureAttributesToEvaluatorContract.test_attributes_remaining_decision_logic_to_the_script_and_the_rule_table
       - tests.test_tier_decision_record.TestStagedProcedureAttributesToEvaluatorContract.test_old_mixed_into_availability_fallback_phrasing_is_gone
       - tests.test_tier_decision_record.TestStagedProcedureAttributesToEvaluatorContract.test_non_vacuity_old_phrase_would_be_found_in_a_forged_pre_change_copy
       - tests.test_tier_decision_record.TestStagedProcedureAttributesToEvaluatorContract.test_negative_proof_synthetic_procedure_missing_attribution_is_detected

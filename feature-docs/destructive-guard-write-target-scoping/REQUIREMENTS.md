@@ -352,7 +352,7 @@ status: draft
 
 | 課題 | 影響度 | 対応策 |
 |------|--------|--------|
-| 書き込み先集合の抽出漏れがそのまま検知漏れになる | 高 | 抽出元を (a) 出力リダイレクト、(b) `INPLACE_WRITERS` と `sed -i`、(c) rm / chmod / chown および mv の対象引数、(d) cp / ln の宛先とコマンド固有の宛先（rsync / git clone / tar `-C`（extract モードのみ）/ unzip `-d` / curl `-o` / wget `-O`）の 4 つに揃える（FR2） |
+| 書き込み先集合の抽出漏れがそのまま検知漏れになる | 高 | 抽出元を (a) 出力リダイレクト、(b) `INPLACE_WRITERS` と `sed -i`、(c) rm / chmod / chown および mv の対象引数と cp / ln の宛先、(d) コマンド固有の宛先（rsync / git clone / tar `-C`（extract モードのみ）/ unzip `-d` / curl `-o` / wget `-O`）の 4 つに揃える（FR2） |
 | 書き込み先が変数・グロブで静的に確定できない（`rm -rf ~/.claude/skills/*` 等） | 中 | rm 系は既存の rm-unresolvable / rm-recursive が先に ask/deny を出す。self-modification 側の集合照合が新たな穴を作らないこと |
 | フラグを対象引数と誤認する（`tee -a ~/.claude/settings.json`） | 中 | 対象引数はフラグでない引数に限る。ask を維持する |
 | `sed -i.bak` / `sed -i ''` の変種でスクリプト引数が集合に混じる | 低 | 現行判定 `a.startswith("-i")` のまま。スクリプト引数は `SELF_CONFIG` に一致しないため判定は変わらない |
@@ -407,7 +407,7 @@ status: draft
 | `SAFE_DELETE` | rm 判定側の既存の許容ルール |
 | `split_redirects()` | セグメントからリダイレクトを分離する関数。演算子とターゲットを両方 `redirects` に入れる |
 | `statements()` | コマンド文字列をセグメントへ分割する関数。パイプの各段は別セグメントになる |
-| 書き込み先パス集合 | FR2 が定義する、(a) 出力リダイレクトのターゲット、(b) `INPLACE_WRITERS` と `sed -i` の対象引数、(c) rm / chmod / chown および mv の対象引数、(d) cp / ln の宛先とコマンド固有の宛先（rsync / git clone / tar `-C`（extract モードのみ）/ unzip `-d` / curl `-o` / wget `-O`）からなる集合 |
+| 書き込み先パス集合 | FR2 が定義する、(a) 出力リダイレクトのターゲット、(b) `INPLACE_WRITERS` と `sed -i` の対象引数、(c) rm / chmod / chown および mv の対象引数と cp / ln の宛先、(d) コマンド固有の宛先（rsync / git clone / tar `-C`（extract モードのみ）/ unzip `-d` / curl `-o` / wget `-O`）からなる集合 |
 
 ## 14. 確認事項
 

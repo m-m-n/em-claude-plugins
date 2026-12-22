@@ -1,0 +1,38 @@
+schema_version: 1
+feature: workflow-transition-script
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 18de424c6f73f7bcd3a2db78f5956079b8b29ecd
+last_input_digest: sha256:b7e0948606ab64189492283549eef09b747c30b5d01f7d94b2bf51d5aa90b25a
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:47406101034c35f29b128c4480677df07b88769078d66fe2d9189e1e83bf40d1
+  output_digest: sha256:8fe8579bc8b22634310af70e4e509ece238eb90917e4c6e2bdd9c2101bc32276
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:b7e0948606ab64189492283549eef09b747c30b5d01f7d94b2bf51d5aa90b25a
+  output_digest: sha256:95ddc025355b99ecbcedbf54b4345f849ddb5ff0849c094ffd220e07f6bda9e4
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set:
+  - feature-docs/workflow-transition-script/REQUIREMENTS.md
+  - feature-docs/workflow-transition-script/SPEC.md
+artifacts:
+- path: feature-docs/workflow-transition-script/REQUIREMENTS.md
+  sha256: sha256:1dc71cee19113021569ba866e56f3ac98b2cc7c7b6378b0d98c28139450091df
+  produced_by: create-spec-run-0002
+- path: feature-docs/workflow-transition-script/SPEC.md
+  sha256: sha256:ae79872c8b1c72cbe2843084831f048e9972758307abbae7785ed7781d64d397
+  produced_by: create-spec-run-0002
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

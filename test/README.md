@@ -15,8 +15,25 @@ which is a runtime dependency of the plugin, not a test dependency.
 
 ### Unit Tests
 ```bash
-python3 -m unittest discover -s tests
+python3 test/run-tests.py
 ```
+
+Run it at the worktree top-level. The runner takes the `tests/test*.py` files:
+more than 20 files are split into four units in path order, otherwise the
+suite is one unit. Units run one at a time, each in its own `python3` process.
+
+Progress is recorded in `run-tests-state.json` directly under the worktree's
+git dir (`git rev-parse --git-dir`). The record is never written in the work
+tree and is never committed, and it is deleted once every unit has passed.
+
+- A start with the same HEAD and no uncommitted change to tracked files skips
+  the units that passed. A different HEAD or an unreadable record starts over.
+  Uncommitted changes to tracked files run every unit without a record.
+- A unit left running by an interrupted start is split in two and resumed from
+  its first half. An interrupted single-file unit stops the runner, which names
+  the file.
+- A failing unit stops the run without being split; the next start on the same
+  commit runs it again.
 
 ## Test File Organization
 

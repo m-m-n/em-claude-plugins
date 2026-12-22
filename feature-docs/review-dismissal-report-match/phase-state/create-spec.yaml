@@ -1,0 +1,205 @@
+schema_version: 1
+feature: review-dismissal-report-match
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 985295de79a0468cf8641ec14a0d35b198c9265d
+last_input_digest: sha256:6140e11e47a53dad321f4e2dd8184c31754d334869e5848743d93f2bc458dacf
+active_request_id: null
+packets: {}
+answers:
+  create-spec.requirement-clarification.matching-condition:
+    packet_id: null
+    answered_at: '2026-12-11T20:46:50+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - b
+    freeform: null
+    normalized_answer: A dismissed_sites entry with reason `not reproduced` is backed by a report only when its run_id is
+      the id of a run dispatched for the security perspective whose output the evaluator received this round, and that run
+      reported a finding whose file and line are exactly the entry's own (two null lines are equal, a null line and a number
+      are not), at any severity, and whose reproduction is neither "no steps" nor "truncated or over-limit" under items 2
+      and 3 of the evaluation contract's Reproduction Verification.
+    resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
+      true; opus_escalation: false; options: (a) security run + exact run_id, file and line, (b) (a) + the report carries
+      steps that can be verified (neither no-steps nor truncated/over-limit), (c) same_site instead of the exact line; choice:
+      b; not chosen: a, c. Key points: the contract allows `not reproduced` only for a report whose steps were traced, so
+      an entry for a report without usable steps has no basis; Codex added the truncated/over-limit case on turn 1 and confirmed
+      it on turn 2. (c) leaves a site without a report coverable by a nearby one. Answered by harness entry: codex.'
+  create-spec.requirement-clarification.where-matched:
+    packet_id: null
+    answered_at: '2026-12-11T20:46:50+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - b
+    freeform: null
+    normalized_answer: 'The orchestrator matches once per round, against the reviewer outputs it handed to the evaluator,
+      before the accountability floor of Phase R3b; Phase R5 saves the result. An unmatched `not reproduced` entry is dropped
+      from the persisted dismissed_sites and disclosed in dismissed_sites_dropped with a fixed reason. A matched one is persisted
+      with a marker key the orchestrator sets (report_matched: true); an evaluator-supplied value of that key is discarded.
+      Phase R0 step 8 builds a round_context entry only from a `not reproduced` entry that carries the marker.'
+    resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
+      true; opus_escalation: false; options: (a) drop unmatched entries at save, R0 unchanged, (b) (a) + a marker on matched
+      entries that R0 requires, (c) keep unmatched entries and tell them apart only by the marker, (d) check only in R0 that
+      the run id is a security run; choice: b; not chosen: a, c, d. Key points: reviewer outputs are not in the round record,
+      so R0 cannot match file and line (d); (a) still carries unmatched entries of round records saved before this change,
+      which occurs when the plugin is updated between rounds of one feature; with (b) such an entry is not carried and the
+      site is verified again; (c) departs from the existing drop-and-disclose gate. Answered by harness entry: codex.'
+  create-spec.requirement-clarification.floor-side:
+    packet_id: null
+    answered_at: '2026-12-11T20:46:50+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - a
+    freeform: null
+    normalized_answer: An unmatched `not reproduced` entry is also excluded from the dismissed_sites side of the accountability
+      floor, like every entry the existing Phase R5 gate drops, so a critical/high site only such an entry covered is lifted
+      into findings by the existing procedure.
+    resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
+      true; opus_escalation: false; options: (a) exclude it from the floor match set, (b) leave the floor unchanged and stop
+      only the carry-over; choice: a; not chosen: b. Key points: the existing gate already drops an entry from both the persisted
+      list and the match set; Codex noted the order, the match has to run before the floor. Answered by harness entry: codex.'
+  create-spec.requirement-clarification.nearby-finding:
+    packet_id: null
+    answered_at: '2026-12-11T20:46:50+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - a
+    freeform: null
+    normalized_answer: The carry-over keeps matching by same_site. A matched entry that also drops a different security finding
+      within 5 lines in a later round is out of scope and is handled as a separate task.
+    resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
+      true; opus_escalation: false; options: (a) out of scope, separate task, (b) narrow the carried match to exact file and
+      line in this change; choice: a; not chosen: b. Key points: the task is about entries no report backs; exact matching
+      makes the same finding be verified again when its line moves by a few lines and still cannot tell two findings on one
+      line apart. Answered by harness entry: codex.'
+  create-spec.requirement-clarification.evaluator-side-text:
+    packet_id: null
+    answered_at: '2026-12-11T20:46:50+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - a
+    freeform: null
+    normalized_answer: The evaluation contract states that a `not reproduced` entry is recorded only for a site a security
+      run reported with steps that can be verified, and that an entry no such report backs neither accounts for a site nor
+      is carried to a later round. When merged security findings are dismissed as `not reproduced`, a merged report without
+      steps follows item 2 of Reproduction Verification, and when dismissed is recorded with another existing reason. The
+      reason list does not change.
+    resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-raised before the analyst dispatch); codex_consulted:
+      true; opus_escalation: false; options: (a) state it in the evaluation contract, (b) change review-phase.md only; choice:
+      a; not chosen: b. Key points: dismissals are recorded per reporting run, so without the text a merged report without
+      steps would be recorded as `not reproduced`, fail the match and be lifted. review-evaluator.md defers to the contract,
+      so it needs no field list of its own. Answered by harness entry: codex.'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:f814fe9796cd4cb62e810169687bf968e2d71b2d65cfc115b66d94aea9c777f6
+  output_digest: sha256:5f015efc41d2f3a05e3ea0a45854de6246ff74fb16d3123e18694504bf9b3978
+  dispatch_digest_inputs:
+    .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-review/references/review-phase.md: sha256:03ddfa53f11ed1a47ee9544158ec498bd4b8890e694382147487d7630ae271e8
+    em-workflow/agents/review-evaluator.md: sha256:4b3225aecea51a4b0470f1bee6db029a90b3f8c0cee3df7d38b9fde645f6cae0
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/review-evaluation-contract.md: sha256:4af033c7363a868fab4ef3b77e1606203046aa788b605c698603c470248630ab
+    em-workflow/references/review-phase.md: sha256:40b0a8851131eeccc5bb88c4089d1000eb95e6a5914aa6e04ffcab92359f704a
+    em-workflow/references/review-protocol.md: sha256:9d820e1390de06f68ec059cb80cae317806e72aeb6889a8147e39453c62fce16
+    feature-docs/review-accountability-findings-run-match/SPEC.md: sha256:84c5d08fc1e363aad1af82512c94a72329509cc87a0e6ab0ac59d7f7d5c94ac4
+    feature-docs/review-accountability-run-id-match/SPEC.md: sha256:cf6a546eb79b751e29ef189885dfc11449b0f1feae3081c498157e02b6e509d7
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_cyber_policy_refused_routing_em_workflow.py: sha256:342649f236cc613837f8660c958b3a8aa4abf2b5de43823aa5d142d0462fedb9
+    tests/test_occurrence_condition_evaluation.py: sha256:79c382ebba118046790093257d1b21a732494206a79d6d4e472ff4fee1adc72e
+    tests/test_occurrence_condition_review_phase.py: sha256:6ad26d939c9aa7a60a2d3f8a40df3972cd85739cc7505f9c58449e943878f0ff
+    tests/test_reproduction_dedupe_alternates.py: sha256:edb3754010e01a841f816eb6914e4187c0413d5a052c081ebe49823cf3aa7633
+    tests/test_reproduction_evaluation_contract.py: sha256:917647bf8ef9d9a5e05fead05dce3856d92623c6e0fb7d25b33f40135f984bcf
+    tests/test_reproduction_review_phase_workflow.py: sha256:381225bbaf877c5c03ecd967602896dc46cf4ff7c000d27e060ab8f4b63f6f88
+    tests/test_reproduction_unverified_not_declined.py: sha256:78dc0be179815478e496fd22c0add2eb7552c46489ec603417394edd1791e750
+    tests/test_review_accountability_findings_run_match.py: sha256:0148e1563f0e4b70d7c6f73fff0b72d2cbc834e1e02755e73b587727987cea81
+    tests/test_review_accountability_run_id_match.py: sha256:98d1feafc9e19ae84c5971dbb4319effe597531b74811f204607575c4af1fd45
+    tests/test_review_evaluation_contract.py: sha256:4019cfdef863e7c02ded2b06f9241f04a2e1af6b07f734a3220f6c8a28d084b8
+    tests/test_review_evaluation_recording_rule.py: sha256:8577c3274667789f09deb4cb91e2e7430cd750f5515ca161c23291a19b3f7fe7
+    tests/test_review_phase_coverage_record.py: sha256:8544c05ba6e2014b2d7fd6cbc29f330a5e2f89418a7972fc0c91ff69ecfdfc52
+    tests/test_review_phase_llm_led.py: sha256:d9ac5e6157431159e92efadf06ef12325306540770413209077eb7d32d9b10d3
+    tests/test_review_phase_shard_dispatch.py: sha256:baf2c8674898c071c2fbdf69de48023760456bc97529ec6b2f2871c3464f5014
+    tests/test_tier_record_schema_v2.py: sha256:f3af7bd03d8e3eccdf85211569478d3edd34f4ba9a6df1b71167bfee7d5133a5
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:6140e11e47a53dad321f4e2dd8184c31754d334869e5848743d93f2bc458dacf
+  output_digest: sha256:7ddf8ae02142949a91c241d0cfcfe023a92e2745726b9c78e847c0c586a1cc53
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set:
+  - feature-docs/review-dismissal-report-match/REQUIREMENTS.md
+  - feature-docs/review-dismissal-report-match/SPEC.md
+artifacts:
+- path: feature-docs/review-dismissal-report-match/REQUIREMENTS.md
+  sha256: sha256:2b96ad65036180d16eba78e375bdd410797cf9d0f7e2033af65418877e0458e4
+  produced_by: create-spec-run-0002
+- path: feature-docs/review-dismissal-report-match/SPEC.md
+  sha256: sha256:b240ebf3e898fd7fd6a45b496f6fb7d496f3e36efe087bf06523acff8167e2a3
+  produced_by: create-spec-run-0002
+patches: []
+progress_fingerprint: sha256:0ef2f934d661b21a29c99a3e715e671aa67ca4cdd2c13548bc59b4021f0c29dc
+stale_redispatch_count: 0
+resolved_input_cache:
+  reference_scan_targets:
+    generation_digest: sha256:22976de73244a3c41e4f2dbeb861610ebd0413eea4f8585c2dea157f800fefa4
+    resolved_at_generation: 1
+    paths:
+    - em-workflow/references/review-phase.md
+    - em-workflow/references/review-evaluation-contract.md
+    - em-workflow/agents/review-evaluator.md
+    - em-workflow/references/review-protocol.md
+    - em-review/references/review-phase.md
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    - tests/test_occurrence_condition_evaluation.py
+    - tests/test_occurrence_condition_review_phase.py
+    - tests/test_reproduction_dedupe_alternates.py
+    - tests/test_reproduction_evaluation_contract.py
+    - tests/test_reproduction_review_phase_workflow.py
+    - tests/test_reproduction_unverified_not_declined.py
+    - tests/test_review_accountability_findings_run_match.py
+    - tests/test_review_accountability_run_id_match.py
+    - tests/test_review_evaluation_contract.py
+    - tests/test_review_evaluation_recording_rule.py
+    - tests/test_review_phase_coverage_record.py
+    - tests/test_review_phase_llm_led.py
+    - tests/test_review_phase_shard_dispatch.py
+    - tests/test_tier_record_schema_v2.py
+    - feature-docs/review-accountability-findings-run-match/SPEC.md
+    - feature-docs/review-accountability-run-id-match/SPEC.md
+    - .claude/rules/core-plugin-version-bump.md
+    digests:
+      em-workflow/references/review-phase.md: sha256:40b0a8851131eeccc5bb88c4089d1000eb95e6a5914aa6e04ffcab92359f704a
+      em-workflow/references/review-evaluation-contract.md: sha256:4af033c7363a868fab4ef3b77e1606203046aa788b605c698603c470248630ab
+      em-workflow/agents/review-evaluator.md: sha256:4b3225aecea51a4b0470f1bee6db029a90b3f8c0cee3df7d38b9fde645f6cae0
+      em-workflow/references/review-protocol.md: sha256:9d820e1390de06f68ec059cb80cae317806e72aeb6889a8147e39453c62fce16
+      em-review/references/review-phase.md: sha256:03ddfa53f11ed1a47ee9544158ec498bd4b8890e694382147487d7630ae271e8
+      tests/test_cyber_policy_refused_routing_em_workflow.py: sha256:342649f236cc613837f8660c958b3a8aa4abf2b5de43823aa5d142d0462fedb9
+      tests/test_occurrence_condition_evaluation.py: sha256:79c382ebba118046790093257d1b21a732494206a79d6d4e472ff4fee1adc72e
+      tests/test_occurrence_condition_review_phase.py: sha256:6ad26d939c9aa7a60a2d3f8a40df3972cd85739cc7505f9c58449e943878f0ff
+      tests/test_reproduction_dedupe_alternates.py: sha256:edb3754010e01a841f816eb6914e4187c0413d5a052c081ebe49823cf3aa7633
+      tests/test_reproduction_evaluation_contract.py: sha256:917647bf8ef9d9a5e05fead05dce3856d92623c6e0fb7d25b33f40135f984bcf
+      tests/test_reproduction_review_phase_workflow.py: sha256:381225bbaf877c5c03ecd967602896dc46cf4ff7c000d27e060ab8f4b63f6f88
+      tests/test_reproduction_unverified_not_declined.py: sha256:78dc0be179815478e496fd22c0add2eb7552c46489ec603417394edd1791e750
+      tests/test_review_accountability_findings_run_match.py: sha256:0148e1563f0e4b70d7c6f73fff0b72d2cbc834e1e02755e73b587727987cea81
+      tests/test_review_accountability_run_id_match.py: sha256:98d1feafc9e19ae84c5971dbb4319effe597531b74811f204607575c4af1fd45
+      tests/test_review_evaluation_contract.py: sha256:4019cfdef863e7c02ded2b06f9241f04a2e1af6b07f734a3220f6c8a28d084b8
+      tests/test_review_evaluation_recording_rule.py: sha256:8577c3274667789f09deb4cb91e2e7430cd750f5515ca161c23291a19b3f7fe7
+      tests/test_review_phase_coverage_record.py: sha256:8544c05ba6e2014b2d7fd6cbc29f330a5e2f89418a7972fc0c91ff69ecfdfc52
+      tests/test_review_phase_llm_led.py: sha256:d9ac5e6157431159e92efadf06ef12325306540770413209077eb7d32d9b10d3
+      tests/test_review_phase_shard_dispatch.py: sha256:baf2c8674898c071c2fbdf69de48023760456bc97529ec6b2f2871c3464f5014
+      tests/test_tier_record_schema_v2.py: sha256:f3af7bd03d8e3eccdf85211569478d3edd34f4ba9a6df1b71167bfee7d5133a5
+      feature-docs/review-accountability-findings-run-match/SPEC.md: sha256:84c5d08fc1e363aad1af82512c94a72329509cc87a0e6ab0ac59d7f7d5c94ac4
+      feature-docs/review-accountability-run-id-match/SPEC.md: sha256:cf6a546eb79b751e29ef189885dfc11449b0f1feae3081c498157e02b6e509d7
+      .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    truncated: false
+last_error: null

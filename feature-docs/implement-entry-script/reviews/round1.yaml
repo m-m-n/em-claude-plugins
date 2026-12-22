@@ -1,0 +1,382 @@
+round: 1
+executed_at: '2026-12-16T01:08:29+09:00'
+scope:
+  review_mode: diff
+  base_commit: 15091f579f49c3a888f3896055f040a6ce62747b
+  head_commit: 6b5b647fe8fc404d72c6a267027a4813335ad59c
+  changed_files:
+  - em-workflow/references/implement-phase.md
+  - em-workflow/scripts/implement-entry.py
+  - test-docs/implement-entry-script/task0001.tests.yaml
+  - test-docs/implement-entry-script/task0002.tests.yaml
+  - tests/test_failed_kind_resume_reentry.py
+  - tests/test_implement_entry.py
+  - tests/test_implement_entry_docs.py
+  - tests/test_recycled_task_id_consistency.py
+  - tests/test_resume_merged_routing.py
+  - tests/test_rework_synthesis_contract.py
+  - tests/test_routeback_reset_scope_consistency.py
+  - tests/test_spec_change_implement_reentry.py
+  - tests/test_write_rejection_parent_docs.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance@s1#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: afc20e83162d1116
+  severity: medium
+  category: security
+  file: em-workflow/scripts/implement-entry.py
+  line: 334
+  title: FR9 の判定が作業ツリーの workflow.yaml / rework.yaml を読み、commit 済みの事実に限られていない
+  description: スクリプトの docstring（41行）と THREAT-MODEL.md の TM-3 は、spec_change を commit 済みの事実だけで判定するとしている。ところが rework.yaml は334行の open() で、workflow.yaml は389行の read_workflow_lines で、どちらも integration worktree の作業ツリーから読んでいる。git で確かめているのは祖先関係と FR10 の履歴だけ。そのため、作業ツリーにだけある変更で skip_to_i3 の結果が変わる。commit 済みが consumed:false で作業ツリーが true のときは spec_change が返り、Step I.2 が飛ばされる。逆向きのときは spec_change にならない。security@s1#1（441行）と security@s2#1（334行）の再現手順は、どちらもコードを読んで reproduced と確かめた。spec#1 も NFR3 の側から同じ箇所を報告している。em-workflow は状態を書くたびに commit するので、これが起きるのは中断時などに未 commit の編集が残ったときに限られる。そのため medium とした。tests/test_implement_entry.py の否定ケース（949行付近）は、作業ツリーの rework.yaml を消すことで判定を動かしている。直すとフィクスチャも commit を前提にした形に変わる。
+  suggestion: 判定の最初に integration worktree の HEAD を一度だけ固定する。FR9 に使う workflow.yaml と rework.yaml は `git cat-file blob <固定した HEAD>:feature-docs/<F>/...` で読む。HEAD に無い・読めない・解析できないときは spec_change にしない。作業ツリーと commit 済みの内容が食い違うケースを、両方向ともテストに足す。
+  reproduction: '他の再開条件が成立し、コミット済みの `rework.yaml` では `consumed: true`、作業ツリーでは `consumed: false` という入力を想定する。334～340行を静的に追うと、`open()` が作業ツリー側の `false` を読み、判定は偽になる。コミット履歴が同じでも作業ツリーの値で結果が変わることを確認できる'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: 42aeb2432d58471d
+  severity: medium
+  category: security
+  file: em-workflow/scripts/implement-entry.py
+  line: 279
+  title: FR10 の履歴照合が記録点の子孫でないコミットを根拠にでき、走査の総量にも上限がない
+  description: (1) 349行は、recorded_at_commit が HEAD の祖先であることしか確かめていない。記録点がマージの第2親側にあると、280行の `rev-list --first-parent recorded..HEAD` に、記録点の子孫でない第1親側のコミットが入る。そのコミットで workflow.yaml の implement を pending にした変更があると、それが FR10 の根拠になる。FR10 は、記録点が first-parent の並びにあることを前提にしている。(2) 284〜307行は、workflow.yaml を変えたコミットが見つかるまで、コミットごとに diff-tree を起動する。120秒の制限は呼び出しごとにかかるので、走査全体には上限が無い。security@s2#1 と security@s1#1（279行）、security@s1#1（284行）の再現手順は、どれもコードを読んで reproduced と確かめた。em-workflow は integration を常に第1親としてマージし、状態が変わるたびに workflow.yaml を commit する。そのため (1) も (2) も通常の運用では起きない。また、リポジトリを書ける者は first-parent 上に遷移コミットを置くだけで同じ結果を得られるので、この欠陥が新しい能力を与えるわけではない。以上から medium とした。
+  suggestion: FR10 を評価する前に、recorded_at_commit が HEAD からの first-parent の並びにあることを確かめる。並びに無ければ spec_change にしない。対象ファイルの変更の検索は、第1親との差分で判定する条件を保ったまま、1回の git 呼び出しにまとめる。走査全体に期限を設け、超えたら spec_change にしない。
+  reproduction: 共通の親から分岐したコミットを A と R とし、A を第1親、R を第2親とするマージを考える。R を記録点とすると、279～307行の履歴検索には R の子孫ではない A も入る。A が `workflow.yaml` を変更して `implement` を `pending` にしていれば、関数はマージ後の状態を調べる前に真を返すことを静的に確認できる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: 03f49cac1e7af446
+  severity: medium
+  category: security
+  file: em-workflow/scripts/implement-entry.py
+  line: 464
+  title: tasks キーが重複すると、FR12 の journal 照合が最後の tasks 節のタスクしか見ない
+  description: 共通モジュールの行読み取り（queue_state_core.py の task_ids_from_lines）は、`tasks:` 行が現れるたびに節に入り直すので、両方の節のタスクを集める。一方、PyYAML の safe_load は重複キーを拒否せず、最後の節だけを残す。workflow_has_unread_form も重複を検出しない。470〜481行の all_merged は PyYAML 側のタスクだけを journal と照合する。そのため、先の節にあるタスクの最終イベントが merged でなくても、skip_to_i3=true が返る。security@s1#1 の再現手順は、コードを読んで reproduced と確かめた。comprehensive@s1#1 と architecture@s1#1 が報告した行末コメント付きのタスクキーも、同じく2つの読み取り方の食い違いから生じる。workflow.yaml を書ける者はタスクを消すだけで同じ結果を得られる。また、orchestrator の書き込みで重複キーは生じない。以上から medium とした。
+  suggestion: journal を使う経路に入る前に、task_ids_from_lines のタスク集合と PyYAML の tasks のキー集合を比べる。一致しなければ読み取りエラー（終了コード 1）にする。tasks 節が重複するケースと、コメント付きのタスクキーのケースをテストに足す。
+  reproduction: 実装中の workflow.yaml に tasks 節が二つあり、各節に別の merged タスクがある場合、最後の節のタスクだけに merged イベントがあれば、unmerged は空になる。先のタスクには完了記録がなくても all_merged と skip_to_i3=true が返る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: f0b7b17dd03784ae
+  severity: medium
+  category: security
+  file: em-workflow/references/implement-phase.md
+  line: 205
+  title: Step I.0 の呼び出しが PYTHONPATH を引き継ぎ、import yaml が検索パス上の同名モジュールを読み込み得る
+  description: 205行の `python3 {entry_script} ...` は環境変数を無視しない形で起動する。そのため、implement-entry.py 377行の `import yaml` は、PYTHONPATH の要素を site-packages より先に探す。利用者の PYTHONPATH にチェックアウト先のソースディレクトリがあり、そこに yaml モジュールがあると、その初期化コードがスクリプトの中で動く。security@s1#1 の再現手順は、コードを読んで reproduced と確かめた。ただし PYTHONPATH は利用者自身の環境の設定である。また、このフェーズの他の呼び出し（transition_script、refresh_script、cleanup_script）も同じ形なので、この変更で新たに生じた露出ではない。以上から medium とした。
+  suggestion: 入口スクリプトは `python3 -E` で起動し、PYTHON* の環境変数を無視させる。`-I` は user site も外すので、PyYAML を `pip --user` で入れた環境では PyYAML を読み込めなくなる。呼び出し行を固定している doc テストと、ガード通過のテストも合わせて直す。
+  reproduction: PYTHONPATH にチェックアウト先のソースディレクトリが含まれ、そこに yaml モジュールがある環境で、有効な機能名が Step I.0 に渡る。ワークフローを読む前にそのモジュールの初期化コードが実行され、入口処理の出力や終了状態を変更できる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 35
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: 6ea9a8ea9d3a2e2b
+  severity: medium
+  category: security
+  file: em-workflow/scripts/implement-entry.py
+  line: 343
+  title: FR9 (3) の「同じ commit ではない」判定が文字列比較なので、注釈付きタグの ID で通ってしまう
+  description: 345行は completed_at_commit と recorded_at_commit を文字列として比べるだけである。COMMIT_RE も、40桁か64桁の16進であればオブジェクトの型を問わない。recorded_at_commit に、完了コミットを指す注釈付きタグのオブジェクト ID を書くと、文字列は異なる。347行の `merge-base --is-ancestor` はタグをコミットに解決するので、同じコミット同士の比較として真になる。280行の rev-list もタグを解決する。その結果、FR9 (3) の「真の祖先」が成り立たないのに、残りの条件がそろえば spec_change が返る。security@s1#1 の再現手順は、コードを読んで reproduced と確かめた。既存のテスト（test_a_record_naming_the_completed_commit_itself_is_not_a_spec_change）は、文字列が同一のケースしか確かめていない。記録には常にコミット ID が書かれるので、通常の運用では起きない。
+  suggestion: 3つの commit 値について、`git cat-file -t <値>` が commit を返すことを確かめてから、同一性と祖先関係を判定する。注釈付きタグの ID を記録に書いたテストを足す。
+  reproduction: 完了記録があるコミットの ID を指し、再作業記録が同じコミットに付いた注釈付きタグの ID を指す場合、文字列は異なるが Git が比較するコミットは同じになる。残りの履歴条件がそろうと、完了後の別コミットを根拠にすることなく spec_change が返る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 40
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: 4d8b5eb11489c261
+  severity: medium
+  category: security
+  file: em-workflow/scripts/implement-entry.py
+  line: 388
+  title: workflow.yaml / rework.yaml がシンボリックリンクだと作業ツリー外のファイルを判定に使い、読み取り量にも上限がない
+  description: read_workflow_lines（queue_state_core.py 104行）と334行の open() はシンボリックリンクをたどり、readlines() と read() には読み取り量の上限が無い。feature-docs 以下にリンクが置かれていると、別の機能の workflow.yaml の内容で経路が決まる。リンク先が終端の無い入力なら、メモリを消費し続ける。security@s1#1 の再現手順は、コードを読んで reproduced と確かめた。feature-docs は orchestrator が書くので、通常の運用では起きない。
+  suggestion: FR9 の入力は、334行の指摘を直して git のツリーから読めば、リンクの問題は消える。作業ツリーから読む workflow.yaml は、読む前に os.lstat で通常ファイルであることを確かめ、読み取り量に上限を設ける。
+  reproduction: 有効な機能名の workflow.yaml が、別機能の有効な workflow.yaml へのリンクとしてチェックアウトされていると、read_workflow_lines はリンク先を読む。対象機能に固有の状態が存在しなくても、別機能の内容から fresh などの経路が返る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 35
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: adb31222187f8ff9
+  severity: medium
+  category: security
+  file: em-workflow/scripts/implement-entry.py
+  line: 152
+  title: fail() が project_root を含むパスをエスケープせずに stderr に書く
+  description: 152〜153行はパスをそのまま書く。そのため、project_root に改行や制御文字があると、1件の診断が複数の行に分かれ、ディレクトリ名に由来する文字列が独立した行に見える。TM-7 は stderr の内容を固定文と対象パスに限っているが、パスの符号化は定めていない。security@s1#1 の再現手順は、コードを読んで reproduced と確かめた。ただし project_root は orchestrator が渡す利用者自身のパスなので、影響は小さい。
+  suggestion: stderr に出すパスも json.dumps(..., ensure_ascii=True) で符号化し、1件の診断が必ず1行に収まるようにする。
+  reproduction: 改行を含む project_root と有効な機能名が渡され、workflow.yaml の読み込みに失敗すると、fail が組み立てたパスの途中で標準エラーが改行される。次の行にはディレクトリ名に由来する文字列がそのまま表示される。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 30
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: 1815d9db3c108f07
+  severity: medium
+  category: spec
+  file: em-workflow/references/implement-phase.md
+  line: 280
+  title: 'Step I.0 項目5: 0以外の終了コードで ABORT するとき、スクリプトの診断（理由と対象パス）が報告に含まれない'
+  description: SPEC の FR19 と Error Flow は「protocol_error と 0 以外の終了コードは reason を添えて ABORT」と定めている。ところが implement-phase.md 280〜283行は、0以外の終了コードのときには Step I.0 と終了コードを報告するよう指示するだけである。FR18 でスクリプトが stderr に書く固定文と対象パスは、報告に含まれない。workflow.yaml や journal の読み取り失敗、共通モジュールや PyYAML の欠如、行読み取りで読めない形は、どれも終了コード 1 になるので、報告からは区別できない。comprehensive@s1#1 も同じ箇所を報告している。
+  suggestion: 0以外の終了コードのときは、スクリプトが stderr に書いた診断（固定文と対象パス）をデータとして引用して報告するよう、項目5に書く。doc テストにもこの確認を加える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+evaluation:
+  round_summary: 'ラウンド1。agy の primary 9本はすべて rate_limited で skipped になり、各スロットでは codex が1本ずつ完了した（comprehensive@s1#1/@s2#1、security@s1#1/@s2#1、performance@s1#1/@s2#1、architecture@s1#1/@s2#1、spec#1）。cross_validation=true だが、実際には1つのモデルだけで見たことになる。報告された critical/high 7件は、どれも high のまま残していない。security の再現手順10件（security@s1#1 が8件、security@s2#1 が2件）は、どれもコードを読んで reproduced と確かめ、7件の medium にまとめて残した。深刻度を下げた理由は2つある。作業ツリーを読む問題（TM-3）は、em-workflow が状態を書くたびに commit するため、起きるのは中断時に未 commit の編集が残ったときに限られる。第2親側の記録点と tasks キーの重複は、リポジトリを書ける者なら遷移コミットを置くかタスクを消すだけで同じ結果を得られるので、新しい能力を与えない。行末コメント付きのタスクキーと status（comprehensive@s1#1、architecture@s1#1、spec#1）は事実としては成り立つ。しかし、リポジトリ内の約300件の workflow.yaml に該当する形が1件も無いので、no realistic occurrence とした。PyYAML のバイトコードと HOME=/home/user のテスト失敗も同じ理由で外した。comprehensive@s2#1 が指摘した Step I.1 の文（Step I.2 へ進む）は、base の時点（implement-phase.md 394行）からある文で、今回の差分では変わっていない。旧い Step I.0 の散文も同じ書き方で Step I.2 を飛ばすよう指示していたので、false positive とした。プロンプトインジェクションの試みは見つからなかった。coverage: comprehensive=corroborated;
+    security=corroborated; performance=corroborated; architecture=corroborated; spec=corroborated。読み取り予算は10ファイル中8ファイルを使った。読んだのは implement-entry.py、SPEC.md、THREAT-MODEL.md、queue_state_core.py、feature-docs/*/workflow.yaml の grep（1件として数えた）、implement-phase.md、test_implement_entry_docs.py（該当箇所）、test_implement_entry.py（テスト一覧）。どの観点についても、主に見るべきファイル（スクリプトと Step I.0）は読んだ。一方、書き換えられた doc-contract テスト7本（test_failed_kind_resume_reentry.py ほか）と test-docs の2件は読んでいない。この独自の点検で、新しい指摘は出なかった。'
+  recommended_action: auto_fix
+  action_rationale: 残した指摘はすべて medium で、critical/high は残っていない。まとまった修正が要るのは、implement-entry.py の FR9/FR10/FR12 の頑健性（HEAD を固定して commit 済みの内容を読む、first-parent の並びに記録点があることを確かめる、2つの読み取り方のタスク集合を照合する、commit 値の型を確かめる）と、implement-phase.md 項目5への1文の追記である。PYTHONPATH、走査の上限、シンボリックリンク、stderr の符号化は、確信度の低い防御の強化なので、見送る判断もあり得る。
+dismissed_sites:
+- file: em-workflow/scripts/implement-entry.py
+  line: 457
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/implement-entry.py
+  line: 457
+  run_id: architecture@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/implement-entry.py
+  line: 441
+  run_id: security@s1#1
+  reason: duplicate of another finding
+- file: em-workflow/scripts/implement-entry.py
+  line: 334
+  run_id: security@s2#1
+  reason: demoted
+- file: em-workflow/scripts/implement-entry.py
+  line: 334
+  run_id: spec#1
+  reason: duplicate of another finding
+- file: em-workflow/scripts/implement-entry.py
+  line: 279
+  run_id: security@s2#1
+  reason: demoted
+- file: em-workflow/scripts/implement-entry.py
+  line: 464
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/references/implement-phase.md
+  line: 205
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/scripts/implement-entry.py
+  line: 453
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/implement-entry.py
+  line: 376
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: tests/test_implement_entry_docs.py
+  line: 1285
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/references/implement-phase.md
+  line: 280
+  run_id: comprehensive@s1#1
+  reason: duplicate of another finding
+- file: tests/test_spec_change_implement_reentry.py
+  line: 296
+  run_id: comprehensive@s2#1
+  reason: false positive
+- file: tests/test_implement_entry_docs.py
+  line: 1151
+  run_id: performance@s1#1
+  reason: false positive
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-implement-entry-script-20261215T160656Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

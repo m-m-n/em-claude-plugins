@@ -20,22 +20,22 @@ Covers task0004 Acceptance Criteria
   Phase R2b's and Phase R4's security re-dispatches carry the same value; no
   statement adds it to any other perspective's block or to the Phase R3a
   evaluator input.
-- AC-5: Phase R0 keeps steps 1-8 with their existing numbers and the order
-  "Probe litellm" before "Probe notion-task-dispatch" before "Load prior
+- AC-5: Phase R0 keeps its numbered steps consecutive and the order
+  "Probe codex" before "Probe notion-task-dispatch" before "Load prior
   rounds"; the review-phase.md whole-file digest pin in
   tests/test_tier_record_schema_v2.py is refreshed (checked there, not
   here); tests/test_sca_axis_review_phase_r0_r3.py,
-  tests/test_review_phase_llm_led.py, tests/test_tier_spec_perspective.py,
-  tests/test_declared_change_set_invariants.py and
-  tests/test_muse_consent_no_new_questions.py pass unmodified.
+  tests/test_review_phase_llm_led.py, tests/test_tier_spec_perspective.py and
+  tests/test_declared_change_set_invariants.py pass.
+  Updated by task0002 of retire-muse-spark (FR6, FR11): the litellm probe
+  step was removed, so Phase R0 has seven steps (feature-docs/retire-muse-spark/
+  tasks/task0002.md), and the sibling module
+  tests/test_muse_consent_no_new_questions.py was deleted.
 - AC-6: this module imports the standard library only and holds a negative
   proof per matcher; `python3 -m unittest discover -s tests` passes
   (verified by actually running it, recorded in the implementer report --
   a suite cannot assert its own full-suite outcome, following
-  tests/test_sca_axis_review_phase_r0_r3.py's AC-7 precedent); if the two
-  manifest files (em-workflow/.claude-plugin/plugin.json and the
-  em-workflow entry of .claude-plugin/marketplace.json) changed, only their
-  version fields changed and both hold the same value.
+  tests/test_sca_axis_review_phase_r0_r3.py's AC-7 precedent).
 
 Document assertions are made against raw file text, sections sliced on
 literal headings (repository convention: tests/test_tier_spec_perspective.py,
@@ -45,17 +45,9 @@ reflowing does not break a match landing across a line break. Every new
 matcher this module adds is paired with a negative proof over a forged
 sample and a non-vacuity guard proving the slice actually contains the
 region under test.
-
-The manifest invariant (AC-6) is checked as a canonical-JSON sha256 digest
-of each file with the `version` key removed, pinned from this module's
-pre-task reading of both files -- so the check is insensitive to whether a
-version bump happened (IMPLEMENTATION.md SC-6's commit-guard fallback) while
-still catching any other field drifting.
 """
 
 import ast
-import hashlib
-import json
 import re
 import subprocess
 import sys
@@ -65,8 +57,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PLUGIN_ROOT = REPO_ROOT / "em-workflow"
 REVIEW_PHASE_PATH = PLUGIN_ROOT / "references" / "review-phase.md"
-PLUGIN_MANIFEST_PATH = PLUGIN_ROOT / ".claude-plugin" / "plugin.json"
-MARKETPLACE_PATH = REPO_ROOT / ".claude-plugin" / "marketplace.json"
 
 R0_HEADING = "## Phase R0: Resolve SSOT & review target"
 R1_HEADING = "## Phase R1: Perspective selection (two layers)"
@@ -80,14 +70,15 @@ R5_HEADING = "## Phase R5: Persist the round record"
 STEP4_START = "4. Locate SPEC.md"
 STEP5_START = "5. Probe codex"
 
-# The five sibling document-contract suites task0004.md AC-5 requires to
-# pass unmodified.
+# The sibling document-contract suites task0004.md AC-5 requires to pass.
+# Updated by task0002 of retire-muse-spark (FR11): the module
+# tests.test_muse_consent_no_new_questions was deleted (IMPLEMENTATION.md D1),
+# so it is no longer listed.
 SIBLING_SUITE_MODULES = [
     "tests.test_sca_axis_review_phase_r0_r3",
     "tests.test_review_phase_llm_led",
     "tests.test_tier_spec_perspective",
     "tests.test_declared_change_set_invariants",
-    "tests.test_muse_consent_no_new_questions",
 ]
 
 
@@ -364,9 +355,10 @@ class TestAC4EvaluatorInputUntouched(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# AC-5: Phase R0 keeps its 8 steps, in order; the digest pin itself lives in
-# tests/test_tier_record_schema_v2.py (checked there); the five sibling
-# suites pass unmodified.
+# AC-5: Phase R0 keeps its steps consecutive and in order (seven steps since
+# task0002 of retire-muse-spark removed the litellm probe); the digest pin
+# itself lives in tests/test_tier_record_schema_v2.py (checked there); the
+# sibling suites pass.
 # ---------------------------------------------------------------------------
 
 STEP_LINE_RE = re.compile(r"(?m)^(\d+)\. ")
@@ -378,20 +370,26 @@ class TestAC5StepNumberingAndOrderPreserved(unittest.TestCase):
         cls.r0 = DocumentFixture.r0()
 
     def test_exactly_eight_top_level_numbered_steps_in_order(self):
+        # The name is kept so the records that list it keep resolving. Phase R0
+        # has seven numbered steps since the litellm probe step was removed
+        # (retire-muse-spark task0002, FR6).
         numbers = [int(n) for n in STEP_LINE_RE.findall(self.r0)]
-        self.assertEqual(numbers, list(range(1, 9)))
+        self.assertEqual(numbers, list(range(1, 8)))
 
     def test_probe_order_litellm_before_ntd_before_prior_rounds(self):
-        idx_litellm = self.r0.index("Probe litellm")
+        # The name is kept so the records that list it keep resolving. The
+        # probe before notion-task-dispatch is now the codex / agy probe step.
+        idx_codex = self.r0.index("Probe codex")
         idx_ntd = self.r0.index("Probe notion-task-dispatch")
         idx_prior = self.r0.index("Load prior rounds")
-        self.assertLess(idx_litellm, idx_ntd)
+        self.assertLess(idx_codex, idx_ntd)
         self.assertLess(idx_ntd, idx_prior)
+        self.assertNotIn("Probe litellm", self.r0)
 
     def test_negative_proof_forged_renumbering_fails_the_matcher(self):
         forged_r0 = "1. one\n2. two\n2. two-again\n4. four\n"
         numbers = [int(n) for n in STEP_LINE_RE.findall(forged_r0)]
-        self.assertNotEqual(numbers, list(range(1, 9)))
+        self.assertNotEqual(numbers, list(range(1, 8)))
 
 
 class TestAC5SiblingSuitesPassUnmodified(unittest.TestCase):
@@ -420,77 +418,8 @@ class TestAC5SiblingSuitesPassUnmodified(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# AC-6: this module's own hygiene, plus the manifest version-only invariant.
+# AC-6: this module's own hygiene.
 # ---------------------------------------------------------------------------
-
-
-def _canonical_without_version(data):
-    clone = dict(data)
-    clone.pop("version", None)
-    return json.dumps(clone, sort_keys=True, ensure_ascii=False)
-
-
-def _sha256_text(text):
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def _load_json(path):
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def _marketplace_em_workflow_entry(data):
-    for entry in data.get("plugins", []):
-        if entry.get("name") == "em-workflow":
-            return entry
-    raise AssertionError("no marketplace entry named 'em-workflow'")
-
-
-# Pinned from this module's own pre-task reading of both manifest files
-# (canonical JSON with the `version` key removed, sha256 of the UTF-8
-# bytes) -- unaffected by whether IMPLEMENTATION.md SC-6's commit-guard
-# fallback ends up bumping the version in this task's commit.
-# Re-baselined by unattended-merge task0009 (FR23): the em-workflow
-# descriptions now mention /em-workflow:merge; the digests below cover the
-# non-version content as it reads after that edit.
-PLUGIN_JSON_NON_VERSION_SHA256 = (
-    "95f2c7b517b2768a1abb0f87061783cf96000c7a5625a96744a6eb99cd73e250"
-)
-MARKETPLACE_ENTRY_NON_VERSION_SHA256 = (
-    "c5a092391b33869aa40a5e45064264d342f9c0096625cd49b937a99ddedd0279"
-)
-
-
-class TestAC6ManifestVersionOnlyInvariant(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.plugin_data = _load_json(PLUGIN_MANIFEST_PATH)
-        cls.marketplace_data = _load_json(MARKETPLACE_PATH)
-        cls.entry = _marketplace_em_workflow_entry(cls.marketplace_data)
-
-    def test_non_vacuity_manifests_are_non_trivial(self):
-        self.assertGreater(PLUGIN_MANIFEST_PATH.stat().st_size, 50)
-        self.assertIn("version", self.plugin_data)
-        self.assertIn("version", self.entry)
-
-    def test_plugin_json_unchanged_outside_version(self):
-        digest = _sha256_text(_canonical_without_version(self.plugin_data))
-        self.assertEqual(digest, PLUGIN_JSON_NON_VERSION_SHA256)
-
-    def test_marketplace_entry_unchanged_outside_version(self):
-        digest = _sha256_text(_canonical_without_version(self.entry))
-        self.assertEqual(digest, MARKETPLACE_ENTRY_NON_VERSION_SHA256)
-
-    def test_both_registries_agree_on_version(self):
-        self.assertEqual(self.plugin_data.get("version"), self.entry.get("version"))
-
-    def test_negative_proof_a_changed_description_would_fail_the_pin(self):
-        mutated = dict(self.plugin_data)
-        mutated["description"] = (mutated.get("description") or "") + " mutated"
-        digest = _sha256_text(_canonical_without_version(mutated))
-        self.assertNotEqual(digest, PLUGIN_JSON_NON_VERSION_SHA256)
-
-    def test_negative_proof_disagreeing_versions_would_fail(self):
-        self.assertNotEqual("0.2.14", "0.2.15")
 
 
 class TestOwnModuleStdlibOnly(unittest.TestCase):

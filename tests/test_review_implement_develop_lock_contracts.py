@@ -104,14 +104,19 @@ class TestImplementPhaseWakePhaseOrdering(unittest.TestCase):
         cls.wake_phase_section = cls.text[i1:i2]
 
     def test_wake_phase_refresh_precedes_workflow_yaml_edit_and_commit(self):
-        section = self.wake_phase_section
-        refresh_idx = section.index("Refresh the integration worktree FIRST")
-        edit_idx = section.index("Update workflow.yaml, then commit")
+        # workflow-transition-script/task0003: the refresh, the write and the
+        # commit are the `wake` op's, stated in that order by step 2's
+        # sentence, which precedes the step that builds the op's input.
+        section = re.sub(r"\s+", " ", self.wake_phase_section)
+        refresh_idx = section.index("refreshes the integration worktree")
+        edit_idx = section.index("makes step 3's write on the tree just refreshed")
         commit_idx = section.index(
-            '"docs({feature}): implement wake\n   phase reconcile"'
+            "and commits it as `docs({feature}): implement wake phase reconcile`"
         )
+        step3_idx = section.index("Update workflow.yaml, then commit")
         self.assertLess(refresh_idx, edit_idx, "refresh must precede the workflow.yaml edit")
         self.assertLess(edit_idx, commit_idx, "the edit must precede its commit")
+        self.assertLess(commit_idx, step3_idx)
 
     def test_exit4_recovery_loop_is_bounded(self):
         text = self.text
@@ -121,23 +126,27 @@ class TestImplementPhaseWakePhaseOrdering(unittest.TestCase):
         self.assertIn("stops the phase", text)
 
     def test_step_i1_commit_references_exit4_recovery(self):
+        # workflow-transition-script/task0003: the commit is the `start`
+        # op's; the captured tip is stated as the third argument.
+        text = re.sub(r"\s+", " ", self.text)
         self.assertIn(
-            '"docs({feature}): implement phase start" "$BASE_COMMIT"`',
-            self.text,
-        )
-        self.assertIn(
-            "the third argument is `expected_base_tip`; exit-4 recovery",
-            self.text,
+            "`docs({feature}): implement phase start`, with the captured "
+            "tip as the third argument of `commit-docs.sh` (the "
+            "`expected_base_tip`; exit-4 recovery: Branch & Worktree Model "
+            "above)",
+            text,
         )
 
     def test_wake_phase_commit_references_exit4_recovery(self):
+        section = re.sub(r"\s+", " ", self.wake_phase_section)
         self.assertIn(
-            'phase reconcile" "$RECONCILE_TIP"`',
-            self.wake_phase_section,
+            "`docs({feature}): implement wake phase reconcile`, with the "
+            "captured tip as the third argument of `commit-docs.sh`",
+            section,
         )
         self.assertIn(
             "(exit-4 recovery: Branch & Worktree",
-            self.wake_phase_section,
+            section,
         )
 
 

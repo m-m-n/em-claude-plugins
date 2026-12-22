@@ -71,9 +71,9 @@ PreToolUse(Bash) → destructive-guard.py
                      └── check_self_modification()  # rewritten (FR2/FR3/FR4)
                            ├── build write-target set  (a) redirect targets
                            │                           (b) INPLACE_WRITERS / sed -i args
-                           │                           (c) rm / chmod / chown args; mv args + -t value
-                           │                           (d) cp / ln last positional or -t value; rsync;
-                           │                               git clone; tar -C (extract mode only);
+                           │                           (c) rm / chmod / chown args; mv args + -t value;
+                           │                               cp / ln last positional or -t value
+                           │                           (d) rsync; git clone; tar -C (extract mode only);
                            │                               unzip -d; curl -o; wget -O
                            └── match SELF_CONFIG / TRANSCRIPT against set members only
 ```

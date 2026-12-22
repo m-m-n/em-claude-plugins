@@ -56,6 +56,32 @@ this module's copy of the set) and `unmapped_stop`
 matching this module's own cross-task-safety convention (D9-style: the
 contract document defining these codes may not have merged into this
 worktree yet).
+
+Refreshed by develop-next-action-script/task0002 (FR12, SPEC A3): items 1, 2,
+3, 4 and 7 of the stop list now say that next-action decides the condition and
+name the result, so `ITEMS_1_TO_6_VERBATIM` and `ITEM_7_VERBATIM` are updated
+in place to pin the new wording (items 5 and 6 are unchanged). The old wording
+is kept as `PRE_NEXT_ACTION_ITEMS_1_TO_6_VERBATIM` /
+`PRE_NEXT_ACTION_ITEM_7_VERBATIM`, the forged material of the negative proofs
+of `_stop_list_problems` (AC-1). The boundary table gains a `--last-commit`
+kind column, checked by `_boundary_table_problems` (AC-4).
+
+Refreshed by review-cap-same-feature-rework/task0004 (FR1, FR2, FR3): the
+stop list gains item 9 (the review rework-pending stop), so
+`_stop_list_problems` expects items 1-9 and `ITEM_8_BASE_COMMIT` keeps item
+8's own lines (the blank line that followed item 8 at the base commit now
+follows item 9; item 8's lines are byte-identical). The boundary table gains
+a fifth row, the `review-rework` kind, so the table matchers expect five rows
+(`BOUNDARY_KIND_LABELS`, `BOUNDARY_ROW_LAST_COMMIT_KINDS`) and the helper
+`_covers_all_phase_boundary_kinds` is renamed
+`_covers_all_phase_boundary_kinds`. Test names are unchanged.
+
+Refreshed by batch-result-doc-test-drift/task0001 (FR1, FR2): the stop list's
+batch note no longer fixes stop point `wait`; it says the stop point is chosen
+by the first-match rule of the SSOT's `## Result on a non-terminal turn`.
+`ITEM_5_BATCH_NOTE` is re-pinned to the new note and the former fixed-`wait`
+note is kept as `ITEM_5_BATCH_NOTE_FIXED_WAIT`, the text that must no longer
+occur. Test names are unchanged.
 """
 
 import ast
@@ -77,7 +103,15 @@ ONCE_BULLET_START_MARKER = "- `--once`:"
 ONCE_BULLET_END_MARKER = "- パス引数"
 
 BOUNDARY_TABLE_HEADER = '| 境界 | ターンが終わる条件 | 次の起動が再開する位置 |'
-BOUNDARY_KIND_LABELS = ("通常の step", "`retrospect`", "verify 失敗時の rework", "自動再エントリ")
+# review-cap-same-feature-rework/task0004: the fifth row, the consumption of the
+# pending review rework, is appended.
+BOUNDARY_KIND_LABELS = (
+    "通常の step",
+    "`retrospect`",
+    "verify 失敗時の rework",
+    "自動再エントリ",
+    "review の rework 待ちの消費",
+)
 
 # IMPLEMENTATION.md D1's third terminal-line `state` value literal. Declared
 # locally -- never imported from another module (Cross-module isolation,
@@ -151,9 +185,81 @@ CLOSING_LINE = '{step} が完了したよ。続きは /clear してから /em-wo
 # alone. Updated in place here (not duplicated) to pin the new wording --
 # same convention tests/test_develop_skill_rewiring.py's module docstring
 # already documents for this file's carve-out constant.
-ITEMS_1_TO_6_VERBATIM = '1. `workflow` 配列の全 step が `completed`、ただし `skipped` の step が\n   あっても可（design 自身の判断による skip、または tier によるスキップの\n   いずれも該当。完了処理まで済ませた後）\n2. ある step を 2 回連続で実行しても status が進まない（= スタック）\n3. ある step の status が `failed` / `needs_update`（= ユーザー介入が必要。\n   ただし、フェーズプロトコルがそのフェーズの自動再エントリのために設定した\n   `needs_update` の間はこの条件では停止しない — 詳細は Step B の\n   「**停止条件 3 との優先関係**」参照。`implement` step の `failed` は\n   `failed_kind` により発火条件が絞られる — 詳細は Step B の\n   「**batch: implement の failed_kind による自動再開**」参照）\n4. workflow.yaml の YAML parse エラー（= リカバリ不能）\n5. implement フェーズでバックグラウンド implementer の完了通知を待つとき\n   （= キューループが定める正常な待機。次の 2 形がある:\n   (a) 起動/補充した直後、(b) failed 発生後のドレイン中 — 新規投入は\n   止めて in-flight の完了通知だけを待ち、全て回収してからユーザー三択を\n   出す（batch: 三択の代わりにタスクごと 1 回だけ自動 retry、2 回目の\n   failed で中断 — `batch-mode.md` の Non-packet gates 表、\n   `implement.failed-task`）。通知で起こされたら reconcile\n   → 補充（ドレイン中は補充しない）→\n   また待つ。queue_stop_guard hook が「空きスロットがあるのに補充せず\n   終える」ターンだけを exit 2 で弾き、failed 存在時はブロックしない）\n6. Step 0 の git-setup ゲートが中断を報告したとき\n   （gitleaks 不在 / git リポジトリでない / guard 失敗）\n'
+ITEMS_1_TO_6_VERBATIM = '1. `workflow` 配列の全 step が `completed`、ただし `skipped` の step が\n   あっても可（design 自身の判断による skip、または tier によるスキップの\n   いずれも該当。完了処理まで済ませた後）— next-action\n   （`scripts/next-action.py`。呼び方は Step B）が `step_c` を返したとき\n2. ある step を 2 回連続で実行しても status が進まない（= スタック。\n   next-action が `stop-condition-2` の停止を返したとき）\n3. ある step の status が `failed` / `needs_update`（= ユーザー介入が必要。\n   next-action が `stop-condition-3` の停止を返したとき。この条件の例外 —\n   自動再エントリのための `needs_update`、`implement` step の `failed` を\n   `failed_kind` で絞った自動再開、batch の verify の cap 到達 — も\n   next-action が判定する。詳細は Step B の「停止条件 3 との優先関係」と\n   「batch: implement の failed_kind による自動再開」参照）\n4. workflow.yaml の YAML parse エラー（= リカバリ不能。next-action が\n   `stop-condition-4` の停止を返したとき）\n5. implement フェーズでバックグラウンド implementer の完了通知を待つとき\n   （= キューループが定める正常な待機。次の 2 形がある:\n   (a) 起動/補充した直後、(b) failed 発生後のドレイン中 — 新規投入は\n   止めて in-flight の完了通知だけを待ち、全て回収してからユーザー三択を\n   出す（batch: 三択の代わりにタスクごと 1 回だけ自動 retry、2 回目の\n   failed で中断 — `batch-mode.md` の Non-packet gates 表、\n   `implement.failed-task`）。通知で起こされたら reconcile\n   → 補充（ドレイン中は補充しない）→\n   また待つ。queue_stop_guard hook が「空きスロットがあるのに補充せず\n   終える」ターンだけを exit 2 で弾き、failed 存在時はブロックしない）\n6. Step 0 の git-setup ゲートが中断を報告したとき\n   （gitleaks 不在 / git リポジトリでない / guard 失敗）\n'
 
-ITEM_7_VERBATIM = '7. `--once` 指定時、1 フェーズが完了したとき（フェーズ境界の定義は下記\n   「`--once` のフェーズ境界」参照）'
+ITEM_7_VERBATIM = '7. `--once` 指定時、1 フェーズが完了したとき（= next-action が境界の `stop`\n   を返したとき。フェーズ境界の定義は下記「`--once` のフェーズ境界」参照）'
+
+# develop-next-action-script/task0002 (AC-1, AC-4): the stop list's items 1, 2,
+# 3, 4 and 7 now say that next-action decides the condition and name the
+# result; items 5, 6 and 8 stay byte-identical to the base commit. (The batch
+# note after the list was byte-identical too until
+# emit-batch-result-script/task0003 re-pinned it, see ITEM_5_BATCH_NOTE.)
+#
+# The pre-change wording of items 1-4 and 7 is kept under the PRE_ names: it
+# is the forged material of the negative proofs below (the stop-list matcher
+# must reject it). The constants above are refreshed in place by this feature
+# to pin the new wording of items 1-4 and 7, with items 5 and 6 unchanged.
+PRE_NEXT_ACTION_ITEMS_1_TO_6_VERBATIM = '1. `workflow` 配列の全 step が `completed`、ただし `skipped` の step が\n   あっても可（design 自身の判断による skip、または tier によるスキップの\n   いずれも該当。完了処理まで済ませた後）\n2. ある step を 2 回連続で実行しても status が進まない（= スタック）\n3. ある step の status が `failed` / `needs_update`（= ユーザー介入が必要。\n   ただし、フェーズプロトコルがそのフェーズの自動再エントリのために設定した\n   `needs_update` の間はこの条件では停止しない — 詳細は Step B の\n   「**停止条件 3 との優先関係**」参照。`implement` step の `failed` は\n   `failed_kind` により発火条件が絞られる — 詳細は Step B の\n   「**batch: implement の failed_kind による自動再開**」参照）\n4. workflow.yaml の YAML parse エラー（= リカバリ不能）\n5. implement フェーズでバックグラウンド implementer の完了通知を待つとき\n   （= キューループが定める正常な待機。次の 2 形がある:\n   (a) 起動/補充した直後、(b) failed 発生後のドレイン中 — 新規投入は\n   止めて in-flight の完了通知だけを待ち、全て回収してからユーザー三択を\n   出す（batch: 三択の代わりにタスクごと 1 回だけ自動 retry、2 回目の\n   failed で中断 — `batch-mode.md` の Non-packet gates 表、\n   `implement.failed-task`）。通知で起こされたら reconcile\n   → 補充（ドレイン中は補充しない）→\n   また待つ。queue_stop_guard hook が「空きスロットがあるのに補充せず\n   終える」ターンだけを exit 2 で弾き、failed 存在時はブロックしない）\n6. Step 0 の git-setup ゲートが中断を報告したとき\n   （gitleaks 不在 / git リポジトリでない / guard 失敗）\n'
+PRE_NEXT_ACTION_ITEM_7_VERBATIM = '7. `--once` 指定時、1 フェーズが完了したとき（フェーズ境界の定義は下記\n   「`--once` のフェーズ境界」参照）'
+
+# Base-commit bytes of the pieces that must not change (each item keeps its own
+# lines and the blank line that follows it when one follows).
+ITEM_5_BASE_COMMIT = '5. implement フェーズでバックグラウンド implementer の完了通知を待つとき\n   （= キューループが定める正常な待機。次の 2 形がある:\n   (a) 起動/補充した直後、(b) failed 発生後のドレイン中 — 新規投入は\n   止めて in-flight の完了通知だけを待ち、全て回収してからユーザー三択を\n   出す（batch: 三択の代わりにタスクごと 1 回だけ自動 retry、2 回目の\n   failed で中断 — `batch-mode.md` の Non-packet gates 表、\n   `implement.failed-task`）。通知で起こされたら reconcile\n   → 補充（ドレイン中は補充しない）→\n   また待つ。queue_stop_guard hook が「空きスロットがあるのに補充せず\n   終える」ターンだけを exit 2 で弾き、failed 存在時はブロックしない）\n'
+ITEM_6_BASE_COMMIT = '6. Step 0 の git-setup ゲートが中断を報告したとき\n   （gitleaks 不在 / git リポジトリでない / guard 失敗）\n'
+# review-cap-same-feature-rework/task0004: item 8 keeps its own lines; item 9 now
+# follows it directly, so the blank line that followed item 8 at the base commit
+# is no longer part of item 8.
+ITEM_8_BASE_COMMIT = '8. Step A の事前見積りが「対応すべき作業が無い」と判定し、ワークフローを\n   開始せず停止するとき（stop point `no-work-required`。判定手順は\n   Step A 参照）\n'
+ITEM_5_BATCH_NOTE_BASE_COMMIT = 'batch: 停止条件 5 の待機ターンは、(a)(b) いずれの形でも最後の assistant\nメッセージとして `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md`\nの `## Result on a non-terminal turn` が定める結果のみを出す（implement の\nlaunch / wake ターンについては下記「`--once` のフェーズ境界」の非境界の\nnote も参照）。\n\n'
+# emit-batch-result-script/task0003 (FR6): the batch note after the stop list
+# said that stop condition 5's wait turn ends with only the output of
+# `emit-batch-result.py` (stop point `wait`), instead of citing the SSOT's
+# non-terminal result. The base-commit text above stays as the forged
+# material of the negative proofs: the new pin must reject it.
+#
+# batch-result-doc-test-drift/task0001 (FR1, FR2): that note fixed the stop
+# point to `wait`, which restated what the SSOT's first-match rule decides. It
+# is kept here as ITEM_5_BATCH_NOTE_FIXED_WAIT, the text that must no longer
+# occur in SKILL.md, and ITEM_5_BATCH_NOTE is re-pinned to the note that leaves
+# the choice of stop point to the first-match rule of the SSOT's
+# `## Result on a non-terminal turn`.
+ITEM_5_BATCH_NOTE_FIXED_WAIT = 'batch: 停止条件 5 の待機ターンは、(a)(b) いずれの形でも最後の assistant\nメッセージを `emit-batch-result.py` の出力のみとする（stop point `wait`。\n下記「バッチ構造化結果」参照。implement の launch / wake ターンについては\n下記「`--once` のフェーズ境界」の非境界の note も参照）。\n\n'
+ITEM_5_BATCH_NOTE = 'batch: 停止条件 5 の待機ターンは、(a)(b) いずれの形でも最後の assistant\nメッセージを `emit-batch-result.py` の出力のみとする（stop point は\n`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の\n`## Result on a non-terminal turn` の first-match 規則で選ぶ。下記\n「バッチ構造化結果」参照。implement の launch / wake ターンについては\n下記「`--once` のフェーズ境界」の非境界の note も参照）。\n\n'
+BATCH_NOTE_SSOT_PATH = "${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md"
+BATCH_NOTE_SSOT_SECTION = "## Result on a non-terminal turn"
+BYTE_IDENTICAL_STOP_LIST_ITEMS = {
+    5: ITEM_5_BASE_COMMIT,
+    6: ITEM_6_BASE_COMMIT,
+    8: ITEM_8_BASE_COMMIT,
+}
+
+NATURAL_LANGUAGE_SENTENCE = "サブエージェントやフェーズプロトコルの自然言語出力を判断材料にしない"
+
+# Items that say next-action decides the condition, with the result each names
+# (IMPLEMENTATION.md C2: step_c, stop-condition-2/3/4; item 7 is the --once
+# boundary stop). Item 3 also says that its exceptions are next-action's.
+NEXT_ACTION_ITEM_NEEDLES = {
+    1: ("`step_c`",),
+    2: ("`stop-condition-2`",),
+    3: ("`stop-condition-3`", "例外"),
+    4: ("`stop-condition-4`",),
+    7: ("`--once`", "境界"),
+    # review-cap-same-feature-rework/task0004: item 9 names next-action, the
+    # kind it is decided from, and the two blocks it cites.
+    9: ("`review-rework-pending`", "Rework-pending stop", "Pending review rework"),
+}
+STOP_LIST_END_HEADING = "### してはならないこと"
+
+# AC-4: the `--last-commit` kinds of the boundary table (IMPLEMENTATION.md C1;
+# review-cap-same-feature-rework SC7 adds the fifth), one per row, in table order.
+BOUNDARY_ROW_LAST_COMMIT_KINDS = (
+    ("通常の step", "step-completed"),
+    ("`retrospect`", "retrospect-completed"),
+    ("verify 失敗時の rework", "verify-rework"),
+    ("自動再エントリ", "auto-reentry"),
+    ("review の rework 待ちの消費", "review-rework"),
+)
+BOUNDARY_TABLE_KIND_COLUMN = "`--last-commit` の KIND"
 
 # repo-suite-pinned-test-drift/task0002: SKILL.md's `--pr` item was added by
 # a prior feature (batch-pr-option), gaining a `--pr` token on this line that
@@ -218,13 +324,14 @@ def _extract_boundary_rows(text):
     return rows
 
 
-def _covers_all_four_phase_boundary_kinds(text):
+def _covers_all_phase_boundary_kinds(text):
     """AC-2's matcher: true iff `text` contains the phase-boundary table
-    with exactly the four expected kinds, in order, and each row states
+    with exactly the five expected kinds, in order, and each row states
     that the boundary is reached once the corresponding change is
-    committed (「コミット済み」)."""
+    committed (「コミット済み」). (Four kinds before
+    review-cap-same-feature-rework/task0004 added the fifth.)"""
     rows = _extract_boundary_rows(text)
-    if len(rows) != 4:
+    if len(rows) != len(BOUNDARY_KIND_LABELS):
         return False
     for label, row in zip(BOUNDARY_KIND_LABELS, rows):
         if label not in row:
@@ -378,8 +485,9 @@ class TestStopCondition7AppendedWithoutAlteringExisting(unittest.TestCase):
 
 
 class TestOnceSectionCoversAllFourPhaseBoundaryKinds(unittest.TestCase):
-    """AC-2: SKILL.md states all four phase-boundary kinds, each reached
-    once the corresponding change is committed."""
+    """AC-2: SKILL.md states all phase-boundary kinds (four, and the fifth
+    added by review-cap-same-feature-rework/task0004), each reached once the
+    corresponding change is committed."""
 
     @classmethod
     def setUpClass(cls):
@@ -395,8 +503,8 @@ class TestOnceSectionCoversAllFourPhaseBoundaryKinds(unittest.TestCase):
 
     def test_covers_all_four_phase_boundary_kinds(self):
         self.assertTrue(
-            _covers_all_four_phase_boundary_kinds(self.section),
-            "expected the phase-boundary table to state exactly the four "
+            _covers_all_phase_boundary_kinds(self.section),
+            "expected the phase-boundary table to state exactly the five "
             "kinds, each committed",
         )
 
@@ -428,8 +536,8 @@ class TestOnceSectionCoversAllFourPhaseBoundaryKinds(unittest.TestCase):
 
 class TestPhaseBoundaryMatcherCanFail(unittest.TestCase):
     """AC-2 / NFR3: negative proof plus non-vacuity guard for
-    `_covers_all_four_phase_boundary_kinds` -- a forged section stating
-    only three of the four boundary kinds (omitting automatic re-entry)."""
+    `_covers_all_phase_boundary_kinds` -- a forged section stating
+    only three of the boundary kinds (omitting automatic re-entry)."""
 
     FORGED_THREE_KIND_TEXT = (
         "...\n\n"
@@ -464,7 +572,7 @@ class TestPhaseBoundaryMatcherCanFail(unittest.TestCase):
             self.FORGED_THREE_KIND_TEXT, ONCE_SECTION_HEADING, STOP_REPORT_HEADING
         )
         self.assertFalse(
-            _covers_all_four_phase_boundary_kinds(section),
+            _covers_all_phase_boundary_kinds(section),
             "matcher failed to detect the missing automatic-re-entry "
             "boundary kind",
         )
@@ -661,6 +769,345 @@ class TestSc5ReasonCodesIncludesLatestCodes(unittest.TestCase):
 
     def test_reason_codes_have_no_duplicates(self):
         self.assertEqual(len(SC5_REASON_CODES), len(set(SC5_REASON_CODES)))
+
+
+# === develop-next-action-script/task0002 ===================================
+
+
+def _stop_list_items(section):
+    """Numbered items of the stop list as an ordered list of
+    (number, raw_text). raw_text keeps the item's own lines and the blank
+    line that follows it when one follows, so a byte-identity comparison is
+    possible. A line that is neither numbered, indented nor blank ends the
+    current item (the batch note that follows item 8 is not part of it)."""
+    items = []
+    current = None
+    for line in section.splitlines(keepends=True):
+        head = re.match(r"(\d+)\. ", line)
+        if head:
+            current = [int(head.group(1)), line]
+            items.append(current)
+        elif current is not None and (line.startswith("   ") or line.strip() == ""):
+            current[1] += line
+        else:
+            current = None
+    return [(number, raw) for number, raw in items]
+
+
+def _stop_list_problems(section):
+    """AC-1 matcher: returns human-readable problems, empty when the stop
+    list keeps items 1-9 in order, items 1, 2, 3, 4, 7 and 9 each say that
+    next-action decides the condition and name the corresponding result, and
+    items 5, 6 and 8 are byte-identical to the base commit (item 9 is added
+    by review-cap-same-feature-rework/task0004)."""
+    problems = []
+    items = _stop_list_items(section)
+    numbers = [number for number, _ in items]
+    if numbers != list(range(1, 10)):
+        return [f"items are numbered {numbers}, expected 1-9 in order"]
+    by_number = dict(items)
+    for number, needles in NEXT_ACTION_ITEM_NEEDLES.items():
+        text = by_number[number]
+        if "next-action" not in text:
+            problems.append(f"item {number} does not say that next-action decides it")
+        for needle in needles:
+            if needle not in text:
+                problems.append(f"item {number} does not name {needle}")
+    for number, base in BYTE_IDENTICAL_STOP_LIST_ITEMS.items():
+        if by_number[number] != base:
+            problems.append(f"item {number} differs from the base commit")
+    return problems
+
+
+def _boundary_table_problems(text):
+    """AC-4 matcher: returns problems, empty when the boundary table has a
+    `--last-commit` kind column and each of its rows names its kind."""
+    if BOUNDARY_TABLE_HEADER not in text:
+        return ["boundary table header is absent"]
+    header = text[text.index(BOUNDARY_TABLE_HEADER):].splitlines()[0]
+    problems = []
+    if BOUNDARY_TABLE_KIND_COLUMN not in header:
+        problems.append("the table header has no `--last-commit` kind column")
+    rows = _extract_boundary_rows(text)
+    if len(rows) != len(BOUNDARY_ROW_LAST_COMMIT_KINDS):
+        return problems + [
+            f"the table has {len(rows)} rows, expected {len(BOUNDARY_ROW_LAST_COMMIT_KINDS)}"
+        ]
+    for (label, kind), row in zip(BOUNDARY_ROW_LAST_COMMIT_KINDS, rows):
+        cells = [cell.strip() for cell in row.strip().strip("|").split("|")]
+        if label not in cells[0]:
+            problems.append(f"row {label!r} is out of order or missing")
+        if cells[-1] != f"`{kind}`":
+            problems.append(f"row {label!r} does not end with the kind `{kind}`")
+    return problems
+
+
+def _once_section_ends_turn_on_boundary_stop(section):
+    """AC-4 matcher: the sentence deciding the turn end says the turn ends
+    when next-action returns the boundary stop (a stop whose `stop_point` is
+    null)."""
+    stripped = _strip_ws(section)
+    return (
+        "next-action" in section
+        and _strip_ws("境界の `stop`") in stripped
+        and _strip_ws("`stop_point` が null") in stripped
+    )
+
+
+class TestStopListNamesNextActionResults(unittest.TestCase):
+    """AC-1 (FR12; SPEC A3): the stop list keeps its heading and items 1-8 in
+    order; items 1, 2, 3, 4 and 7 say that next-action decides them and name
+    the result; items 5, 6 and 8 are byte-identical to the base commit; the
+    item-5 batch note is re-pinned (emit-batch-result-script/task0003: it says
+    the wait turn ends with only the output of emit-batch-result.py;
+    batch-result-doc-test-drift/task0001: it leaves the choice of stop point
+    to the SSOT's first-match rule instead of fixing stop point `wait`); the
+    natural-language sentence stays."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(SKILL_PATH)
+        cls.section = _section(cls.text, TURN_END_HEADING, TURN_END_ANCHOR)
+
+    def test_items_1_to_8_in_order_with_next_action_results(self):
+        # review-cap-same-feature-rework/task0004: the list now has items 1-9;
+        # the name is kept, the matcher expects item 9 as well.
+        self.assertEqual(_stop_list_problems(self.section), [])
+
+    def test_batch_note_follows_item_8_unchanged(self):
+        # Name kept so recorded test IDs stay valid.
+        # review-cap-same-feature-rework/task0004: item 8 keeps its own lines,
+        # item 9 follows it directly, and the batch note follows item 9.
+        # Since emit-batch-result-script/task0003 the note is the re-pinned
+        # note (ITEM_5_BATCH_NOTE), not the base-commit text.
+        self.assertIn(ITEM_8_BASE_COMMIT + "9. ", self.text)
+        self.assertIn(ITEM_5_BATCH_NOTE, self.text)
+        item_9 = dict(_stop_list_items(self.section))[9]
+        self.assertIn(item_9 + ITEM_5_BATCH_NOTE, self.text)
+
+    def test_base_commit_batch_note_is_replaced_by_the_script_note(self):
+        # emit-batch-result-script/task0003 (AC-4): the note citing the SSOT's
+        # non-terminal result is gone; its replacement opens with the same
+        # pinned phrase and keeps both wait forms and the pointer to the
+        # non-boundary note.
+        # batch-result-doc-test-drift/task0001 (AC-3): the replacement no
+        # longer fixes stop point `wait`; it delegates the choice of stop
+        # point to the first-match rule of the SSOT's
+        # `## Result on a non-terminal turn`, citing the SSOT path and that
+        # heading, and the fixed-`wait` note text no longer occurs in SKILL.md.
+        self.assertNotIn(ITEM_5_BATCH_NOTE_BASE_COMMIT, self.text)
+        self.assertNotIn(ITEM_5_BATCH_NOTE_FIXED_WAIT, self.text)
+        self.assertTrue(ITEM_5_BATCH_NOTE.startswith("batch: 停止条件 5 の待機ターンは"))
+        self.assertTrue(ITEM_5_BATCH_NOTE_BASE_COMMIT.startswith("batch: 停止条件 5 の待機ターンは"))
+        self.assertTrue(ITEM_5_BATCH_NOTE_FIXED_WAIT.startswith("batch: 停止条件 5 の待機ターンは"))
+        self.assertIn("(a)(b)", ITEM_5_BATCH_NOTE)
+        self.assertIn("非境界の note も参照", ITEM_5_BATCH_NOTE)
+        stripped = _strip_ws(ITEM_5_BATCH_NOTE)
+        self.assertIn("first-match", ITEM_5_BATCH_NOTE)
+        self.assertIn(_strip_ws(BATCH_NOTE_SSOT_PATH), stripped)
+        self.assertIn(_strip_ws(BATCH_NOTE_SSOT_SECTION), stripped)
+        self.assertNotIn(_strip_ws("stop point `wait`"), stripped)
+        # The pinned constant is the live note: the delegation is in SKILL.md.
+        self.assertIn(ITEM_5_BATCH_NOTE, self.text)
+
+    def test_fixed_wait_note_is_a_well_formed_forgery_of_the_live_note(self):
+        # Non-vacuity guard for the absence check above: the fixed-`wait` text
+        # is real wording (it carries the pinned opening, both forms, the
+        # script output, exclusivity and the pointer), differs from the live
+        # note only in the stop point clause, and is not a substring of it.
+        self.assertIn("(a)(b)", ITEM_5_BATCH_NOTE_FIXED_WAIT)
+        self.assertIn("`emit-batch-result.py` の出力のみとする", ITEM_5_BATCH_NOTE_FIXED_WAIT)
+        self.assertIn("非境界の note も参照", ITEM_5_BATCH_NOTE_FIXED_WAIT)
+        self.assertIn("stop point `wait`", ITEM_5_BATCH_NOTE_FIXED_WAIT)
+        self.assertNotIn("batch-terminal-line.md", ITEM_5_BATCH_NOTE_FIXED_WAIT)
+        self.assertNotIn("first-match", ITEM_5_BATCH_NOTE_FIXED_WAIT)
+        self.assertNotIn(ITEM_5_BATCH_NOTE_FIXED_WAIT, ITEM_5_BATCH_NOTE)
+        self.assertNotEqual(ITEM_5_BATCH_NOTE_FIXED_WAIT, ITEM_5_BATCH_NOTE)
+
+    def test_closing_paragraph_keeps_the_natural_language_sentence(self):
+        closing = _section(self.text, TURN_END_ANCHOR, STOP_LIST_END_HEADING)
+        self.assertIn(_strip_ws(NATURAL_LANGUAGE_SENTENCE), _strip_ws(closing))
+
+    def test_closing_paragraph_says_next_action_is_called_after_each_phase(self):
+        closing = _section(self.text, TURN_END_ANCHOR, STOP_LIST_END_HEADING)
+        self.assertIn("next-action", closing)
+        self.assertIn(_strip_ws("フェーズ完了のたびに"), _strip_ws(closing))
+
+
+class TestStopListMatcherCanFail(unittest.TestCase):
+    """AC-1 / NFR3: negative proofs and non-vacuity guards for
+    `_stop_list_problems`."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.live = _section(_read(SKILL_PATH), TURN_END_HEADING, TURN_END_ANCHOR)
+        # review-cap-same-feature-rework/task0004: the pre-change list of items
+        # 1-8 (before develop-next-action-script/task0002), alone and with a
+        # stand-in item 9 that names nothing, so the matcher gets past the
+        # numbering check and the per-item rejections are exercised.
+        cls.pre_change_items_1_to_8 = (
+            f"{TURN_END_HEADING}\n\n"
+            + PRE_NEXT_ACTION_ITEMS_1_TO_6_VERBATIM
+            + PRE_NEXT_ACTION_ITEM_7_VERBATIM
+            + "\n"
+            + ITEM_8_BASE_COMMIT
+            + "\n"
+            + ITEM_5_BATCH_NOTE_BASE_COMMIT
+        )
+        cls.pre_change = (
+            f"{TURN_END_HEADING}\n\n"
+            + PRE_NEXT_ACTION_ITEMS_1_TO_6_VERBATIM
+            + PRE_NEXT_ACTION_ITEM_7_VERBATIM
+            + "\n"
+            + ITEM_8_BASE_COMMIT
+            + "9. 別の条件\n\n"
+            + ITEM_5_BATCH_NOTE_BASE_COMMIT
+        )
+
+    def test_forged_pre_change_list_is_well_formed_and_parses_to_items_1_to_8(self):
+        # Non-vacuity guard: the forged list carries all eight numbered items
+        # (and, with the stand-in item 9, nine), so the rejection below is
+        # attributable to the missing next-action statements, not to a
+        # parsing defect.
+        numbers = [number for number, _ in _stop_list_items(self.pre_change_items_1_to_8)]
+        self.assertEqual(numbers, list(range(1, 9)))
+        self.assertNotIn("next-action", self.pre_change_items_1_to_8)
+        numbers = [number for number, _ in _stop_list_items(self.pre_change)]
+        self.assertEqual(numbers, list(range(1, 10)))
+        self.assertNotIn("next-action", self.pre_change)
+
+    def test_matcher_rejects_the_eight_item_list_by_its_numbering(self):
+        self.assertEqual(
+            _stop_list_problems(self.pre_change_items_1_to_8),
+            ["items are numbered [1, 2, 3, 4, 5, 6, 7, 8], expected 1-9 in order"],
+        )
+
+    def test_matcher_rejects_an_item_9_without_its_citations(self):
+        forged = self.live.replace("Pending review rework", "別のブロック", 1)
+        self.assertNotEqual(forged, self.live)
+        self.assertTrue(any("item 9" in p for p in _stop_list_problems(forged)))
+
+    def test_matcher_rejects_the_pre_change_list(self):
+        problems = _stop_list_problems(self.pre_change)
+        for number in NEXT_ACTION_ITEM_NEEDLES:
+            self.assertTrue(
+                any(f"item {number} " in problem for problem in problems),
+                f"item {number} was not flagged: {problems}",
+            )
+
+    def test_matcher_rejects_a_changed_byte_identical_item(self):
+        forged = self.live.replace("(a) 起動/補充した直後", "(a) 起動直後", 1)
+        self.assertNotEqual(forged, self.live)
+        self.assertTrue(any("item 5" in p for p in _stop_list_problems(forged)))
+
+    def test_matcher_rejects_a_changed_item_8(self):
+        forged = self.live.replace("`no-work-required`", "`no-work`", 1)
+        self.assertNotEqual(forged, self.live)
+        self.assertTrue(any("item 8" in p for p in _stop_list_problems(forged)))
+
+    def test_matcher_rejects_out_of_order_items(self):
+        forged = self.live.replace("\n3. ある step", "\n2. ある step", 1)
+        self.assertNotEqual(forged, self.live)
+        self.assertTrue(_stop_list_problems(forged))
+
+    def test_matcher_rejects_an_item_without_its_result_name(self):
+        forged = self.live.replace("`stop-condition-2`", "`stop-condition-9`", 1)
+        self.assertNotEqual(forged, self.live)
+        self.assertTrue(any("item 2" in p for p in _stop_list_problems(forged)))
+
+    def test_live_list_is_accepted(self):
+        self.assertEqual(_stop_list_problems(self.live), [])
+
+
+class TestBoundaryTableMapsLastCommitKinds(unittest.TestCase):
+    """AC-4 (FR12; IMPLEMENTATION.md C1): the boundary table names its kinds
+    (four, and the `review-rework` kind added by
+    review-cap-same-feature-rework/task0004) and maps each row to its
+    `--last-commit` kind; the sentence that
+    decides the turn end says the turn ends on next-action's boundary stop."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(SKILL_PATH)
+        cls.section = _section(cls.text, ONCE_SECTION_HEADING, STOP_REPORT_HEADING)
+
+    def test_table_has_the_kind_column_and_each_row_names_its_kind(self):
+        self.assertEqual(_boundary_table_problems(self.section), [])
+
+    def test_the_four_kinds_stay_the_four_rows_of_the_table(self):
+        self.assertTrue(_covers_all_phase_boundary_kinds(self.section))
+
+    def test_turn_end_is_decided_by_next_actions_boundary_stop(self):
+        self.assertTrue(_once_section_ends_turn_on_boundary_stop(self.section))
+
+    def test_closing_paragraphs_of_the_section_remain(self):
+        for label in (
+            "**非境界**",
+            "**`--pr` との関係**",
+            "**対話モードの終了行**",
+            "**batch モードの終了行**",
+        ):
+            with self.subTest(label=label):
+                self.assertEqual(self.section.count(label), 1)
+
+
+class TestBoundaryTableMatchersCanFail(unittest.TestCase):
+    """AC-4 / NFR3: negative proofs and non-vacuity guards."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.live = _section(_read(SKILL_PATH), ONCE_SECTION_HEADING, STOP_REPORT_HEADING)
+
+    def test_pre_change_table_is_rejected(self):
+        # A table with the three-column header only (the shape before
+        # develop-next-action-script/task0002), once with the four rows of that
+        # time and once with the fifth row of
+        # review-cap-same-feature-rework/task0004.
+        four_rows = (
+            f"{BOUNDARY_TABLE_HEADER}\n|---|---|---|\n"
+            "| 通常の step | ...コミット済み | 次の step |\n"
+            "| `retrospect` | ...コミット済み | Step C（完了処理） |\n"
+            "| verify 失敗時の rework | ...コミット済み | `implement` |\n"
+            "| 自動再エントリ | ...コミット済み | 再エントリした step |\n"
+        )
+        self.assertEqual(len(_extract_boundary_rows(four_rows)), 4)
+        self.assertFalse(_covers_all_phase_boundary_kinds(four_rows))
+        problems = _boundary_table_problems(four_rows)
+        self.assertTrue(any("no `--last-commit` kind column" in p for p in problems))
+        self.assertIn("the table has 4 rows, expected 5", problems)
+        pre_change = (
+            four_rows
+            + "| review の rework 待ちの消費 | ...コミット済み | `implement` |\n"
+        )
+        self.assertEqual(len(_extract_boundary_rows(pre_change)), 5)
+        self.assertTrue(_covers_all_phase_boundary_kinds(pre_change))
+        problems = _boundary_table_problems(pre_change)
+        self.assertTrue(any("no `--last-commit` kind column" in p for p in problems))
+        self.assertEqual(
+            len([p for p in problems if "does not end with the kind" in p]), 5
+        )
+
+    def test_a_misspelled_kind_is_rejected(self):
+        forged = self.live.replace("`verify-rework`", "`verify-rework-patch`", 1)
+        self.assertNotEqual(forged, self.live)
+        self.assertTrue(any("verify" in p for p in _boundary_table_problems(forged)))
+
+    def test_swapped_kinds_are_rejected(self):
+        forged = self.live.replace("`step-completed`", "`@@`", 1)
+        forged = forged.replace("`retrospect-completed`", "`step-completed`", 1)
+        forged = forged.replace("`@@`", "`retrospect-completed`", 1)
+        self.assertNotEqual(forged, self.live)
+        self.assertEqual(len(_extract_boundary_rows(forged)), 5)
+        self.assertTrue(_boundary_table_problems(forged))
+
+    def test_turn_end_matcher_rejects_the_pre_change_sentence(self):
+        pre_change = (
+            "`--once` 指定時にターンを終える 1 フェーズの境界は次の 4 種。いずれも、\n"
+            "該当する状態変化が**コミット済みになった時点で**その場でターンを終える。\n"
+        )
+        self.assertIn("コミット済みになった時点で", pre_change)
+        self.assertFalse(_once_section_ends_turn_on_boundary_stop(pre_change))
+        self.assertTrue(_once_section_ends_turn_on_boundary_stop(self.live))
 
 
 class TestOwnModuleStdlibOnly(unittest.TestCase):

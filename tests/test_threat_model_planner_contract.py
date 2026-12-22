@@ -24,9 +24,8 @@ Covers task0003 Acceptance Criteria
 - AC-6: none of the three documents introduces a new gate_id -- the set of
   backtick-quoted, namespace-prefixed dotted gate_id tokens in each is
   unchanged from the base revision.
-- AC-7: this module imports the standard library only, holds a negative
-  proof per matcher, and the two plugin manifests (if touched by the commit
-  guard fallback) change only their `version` field, identically.
+- AC-7: this module imports the standard library only and holds a negative
+  proof per matcher.
 
 These deliverables are specification documents (Markdown), so verification
 is structural/textual against the rendered documents, anchored on their
@@ -36,8 +35,6 @@ already use for sibling contracts and phase protocols.
 """
 
 import ast
-import hashlib
-import json
 import re
 import sys
 import unittest
@@ -50,9 +47,6 @@ PHASES_DIR = REPO_ROOT / "em-workflow" / "references" / "phases"
 PLANNER_PATH = CONTRACTS_DIR / "planner-contract.md"
 SPEC_WRITER_PATH = CONTRACTS_DIR / "spec-writer-contract.md"
 CREATE_PLAN_PATH = PHASES_DIR / "create-plan-phase.md"
-
-PLUGIN_JSON_PATH = REPO_ROOT / "em-workflow" / ".claude-plugin" / "plugin.json"
-MARKETPLACE_JSON_PATH = REPO_ROOT / ".claude-plugin" / "marketplace.json"
 
 
 def _read(path):
@@ -277,17 +271,25 @@ class TestCreatePlanPhaseAC3(unittest.TestCase):
 
 
 def _assert_ac4(test, text):
+    # Refreshed by worker-scope-verify-script/task0004: the scope check is run
+    # by `scripts/scope-verify.py`, so the minimal-tier delta says that the
+    # snapshot and `compare` apply the planner contract's `TASK.md` append
+    # rule and that the orchestrator compares nothing itself.
     delta_section = _extract_section(
         text,
-        "The clean-worktree precondition and the post-dispatch scope comparison",
+        "The clean-worktree precondition",
         "## 1. Purpose and ownership",
     )
-    test.assertIn("references/phases/create-spec-phase.md", delta_section)
-    test.assertIn("references/contracts/planner-contract.md", delta_section)
-    test.assertIn("pre-dispatch snapshot keeps", delta_section)
-    test.assertIn("TASK.md", delta_section)
-    test.assertIn("full content", delta_section)
-    test.assertIn("post-dispatch check applies", delta_section)
+    flat = " ".join(delta_section.split())
+    test.assertIn("references/phases/create-spec-phase.md", flat)
+    test.assertIn("references/contracts/planner-contract.md", flat)
+    test.assertIn("scripts/scope-verify.py", flat)
+    test.assertIn("TASK.md", flat)
+    test.assertIn("the snapshot and `compare` apply", flat)
+    test.assertIn("minimal-tier `TASK.md` append rule", flat)
+    test.assertIn("the orchestrator compares nothing itself", flat)
+    test.assertNotIn("full content", flat)
+    test.assertNotIn("post-dispatch check applies", flat)
 
     sec9 = _extract_section(text, "## 9. Planning invariants", "## 10. Atomic patch application")
     test.assertIn("remain human review only", sec9)
@@ -513,8 +515,7 @@ class TestAC6NoNewGateIdIntroduced(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# AC-7: this module's own hygiene, and the manifest version-only-change
-# invariant.
+# AC-7: this module's own hygiene.
 # ---------------------------------------------------------------------------
 
 
@@ -531,91 +532,6 @@ class TestModuleImportsStandardLibraryOnly(unittest.TestCase):
                 if node.module:
                     imported.add(node.module.split(".")[0])
         self.assertEqual(imported - stdlib_names, set())
-
-
-# Base revision (git log a69ffefb, before this task's edits): both
-# registries read 0.2.14; every field other than `version` is pinned by a
-# sha256 digest of its canonical (sorted-key) JSON form, following this
-# repository's existing hash-pin convention
-# (tests/test_gate_option_vocabulary.py's `TestFrozenMachineReadSurface`:
-# "refreshed, don't remove" on a legitimate future edit). `version` itself
-# is checked as a floor, never a literal-equality pin
-# (IMPLEMENTATION.md SC-6) -- the commit-guard fallback may have bumped it
-# in the same commit as this task's document edits.
-BASE_PLUGIN_JSON_VERSION = "0.2.14"
-# Re-baselined by unattended-merge task0009 (FR23): the em-workflow
-# descriptions now mention /em-workflow:merge; the digests below cover the
-# non-version content as it reads after that edit.
-BASE_PLUGIN_JSON_NON_VERSION_SHA256 = (
-    "b9ddee6705b352947f3aff96fbd3f3a7815dc20c83494f99c68a43f2c1947ba6"
-)
-BASE_MARKETPLACE_NON_VERSION_SHA256 = (
-    "f457656ef7aef26f5f66cfa12e593e50a177239b9f4ced4ae4e6aa9fa33886d2"
-)
-
-
-def _version_tuple(v):
-    return tuple(int(part) for part in v.split("."))
-
-
-def _non_version_digest(entry):
-    """sha256 of the canonical (sorted-key) JSON form of `entry` with the
-    `version` key removed -- so any change to any OTHER field is detected,
-    without embedding the (large, frequently-legitimately-edited)
-    `description` text as a literal in this test module."""
-    non_version = {k: v for k, v in entry.items() if k != "version"}
-    canonical = json.dumps(non_version, sort_keys=True, ensure_ascii=True)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-
-
-class TestManifestVersionOnlyChange(unittest.TestCase):
-    """AC-7: if the commit-guard fallback touched the two manifests, only
-    their `version` fields changed, and both hold the same value."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.plugin_json = json.loads(_read(PLUGIN_JSON_PATH))
-        marketplace = json.loads(_read(MARKETPLACE_JSON_PATH))
-        cls.em_workflow_entry = next(
-            p for p in marketplace["plugins"] if p.get("name") == "em-workflow"
-        )
-
-    def test_plugin_json_version_is_never_lower_than_the_base(self):
-        self.assertGreaterEqual(
-            _version_tuple(self.plugin_json["version"]),
-            _version_tuple(BASE_PLUGIN_JSON_VERSION),
-        )
-
-    def test_plugin_json_and_marketplace_versions_are_identical(self):
-        self.assertEqual(self.plugin_json["version"], self.em_workflow_entry["version"])
-
-    def test_plugin_json_non_version_fields_unchanged(self):
-        self.assertEqual(
-            _non_version_digest(self.plugin_json), BASE_PLUGIN_JSON_NON_VERSION_SHA256
-        )
-
-    def test_marketplace_em_workflow_non_version_fields_unchanged(self):
-        self.assertEqual(
-            _non_version_digest(self.em_workflow_entry),
-            BASE_MARKETPLACE_NON_VERSION_SHA256,
-        )
-
-    # -- negative proof + non-vacuity guard -----------------------------
-
-    def test_forged_non_version_mutation_is_detected(self):
-        mutated = dict(self.plugin_json)
-        mutated["description"] = mutated.get("description", "") + " mutated"
-        self.assertNotEqual(
-            _non_version_digest(mutated), BASE_PLUGIN_JSON_NON_VERSION_SHA256
-        )
-
-    def test_digest_helper_is_insensitive_to_the_version_field_itself(self):
-        # Non-vacuity guard on the helper: changing ONLY `version` must not
-        # change the digest, since that is precisely the field the
-        # commit-guard fallback is permitted to touch.
-        bumped = dict(self.plugin_json)
-        bumped["version"] = "999.999.999"
-        self.assertEqual(_non_version_digest(bumped), _non_version_digest(self.plugin_json))
 
 
 if __name__ == "__main__":

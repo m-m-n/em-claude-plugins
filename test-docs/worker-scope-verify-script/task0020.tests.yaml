@@ -1,0 +1,183 @@
+task_id: task0020
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests on the clean base state -> Ran 23787 tests, OK (skipped=8). Refreshed after the parent-side adoption of phase-state.md: the parent's state adds no failure of its own (the merged suite below is green)
+final_failures: []             # python3 -m unittest discover -s tests re-executed on the re-implementation on the updated parent -> Ran 24061 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify_rollback_docs.TestAC1UnstageAndTheEndOfThePhase.test_the_removal_step_defines_every_removal_kind_once
+      - tests.test_scope_verify_rollback_docs.TestAC1UnstageAndTheEndOfThePhase.test_unstage_removes_only_the_index_entry
+      - tests.test_scope_verify_rollback_docs.TestAC1UnstageAndTheEndOfThePhase.test_unstage_moves_removes_and_restores_nothing_in_the_working_tree
+      - tests.test_scope_verify_rollback_docs.TestAC1UnstageAndTheEndOfThePhase.test_unstage_is_listed_in_the_abort_report
+      - tests.test_scope_verify_rollback_docs.TestAC1UnstageAndTheEndOfThePhase.test_unstage_names_both_causes_an_index_entry_is_left_in_place
+      - tests.test_scope_verify_rollback_docs.TestAC1UnstageAndTheEndOfThePhase.test_a_retain_or_unstage_ends_the_phase_after_the_step_without_stale_handling
+      - tests.test_scope_verify_rollback_docs.TestAC1UnstageAndTheEndOfThePhase.test_the_end_of_the_phase_holds_even_when_head_moved
+      - tests.test_scope_verify_rollback_docs.TestAC1UnstageAndTheEndOfThePhase.test_the_paths_of_a_retain_or_unstage_item_are_reported
+      - tests.test_scope_verify_rollback_docs.TestAC1UnstageAndTheEndOfThePhase.test_the_existing_kinds_and_the_quoting_rule_stay
+      - tests.test_scope_verify_rollback_docs.TestAC1UnstageAndTheEndOfThePhase.test_the_unstage_matchers_fire_on_a_step_without_the_kind
+      - tests.test_scope_verify_dispatch_order_docs.TestAC4RemovalStep.test_the_removal_step_is_found_with_its_five_kinds
+      - tests.test_implement_phase_guard_compatible_wording.TestCreateSpecRemovalStepWording.test_the_unstage_kind_reuses_the_staged_command_and_names_none_of_its_own
+    red_confirmed: true
+    red_reason: >-
+      Run with the new module present and the four documents at the base
+      state (a scratch copy of the base revision with the new and edited test
+      files). The removal step held five kinds: "AssertionError: Lists differ:
+      ['none', 'retain', 'staged', 'tracked', 'untracked'] != ['none',
+      'retain', 'staged', 'tracked', 'unstage', 'untracked']" (also in the
+      adjusted TestAC4RemovalStep test), the four bullet tests raised
+      "KeyError: 'unstage'", and the end-of-phase tests failed with
+      "AssertionError: no sentence contains all of ('`retain`', '`unstage`',
+      'ends the phase')" and "no sentence reports the paths of a `retain` or
+      `unstage` item". The new wording test in
+      test_implement_phase_guard_compatible_wording failed with a ValueError on
+      the missing "- `unstage`:" bullet. The existing-kinds test
+      (test_the_existing_kinds_and_the_quoting_rule_stay) and the matcher
+      self-test (test_the_unstage_matchers_fire_on_a_step_without_the_kind)
+      passed before the change by design: the first guards behavior that
+      pre-existed, the second runs on forged text.
+  AC-2:
+    tests:
+      - tests.test_scope_verify_rollback_docs.TestAC2ParentCheck.test_the_check_reads_every_directory_segment_without_following_links
+      - tests.test_scope_verify_rollback_docs.TestAC2ParentCheck.test_the_check_runs_before_any_removal_that_touches_the_working_tree
+      - tests.test_scope_verify_rollback_docs.TestAC2ParentCheck.test_the_check_stands_before_the_first_removal_kind_of_the_step
+      - tests.test_scope_verify_rollback_docs.TestAC2ParentCheck.test_a_failed_check_removes_and_restores_nothing_for_any_path
+      - tests.test_scope_verify_rollback_docs.TestAC2ParentCheck.test_a_failed_check_leaves_the_index_unchanged_lists_the_paths_and_stops
+      - tests.test_scope_verify_rollback_docs.TestAC2ParentCheck.test_the_failed_check_effects_come_after_the_condition
+      - tests.test_scope_verify_rollback_docs.TestAC2ParentCheck.test_the_parent_check_matchers_fire_on_a_paragraph_without_the_rule
+      - tests.test_implement_phase_guard_compatible_wording.TestCreateSpecRemovalStepWording.test_the_parent_check_and_the_closing_paragraphs_name_no_git_command
+    red_confirmed: true
+    red_reason: >-
+      Run with the new module present and the documents at the base state. The
+      class fixture failed with "AssertionError: expected exactly one
+      paragraph starting '**Parent check', found 0", so every test of
+      TestAC2ParentCheck errored; the wording test in
+      test_implement_phase_guard_compatible_wording failed on the missing
+      "**Parent check (mandatory).**" paragraph. The matcher self-test of the
+      class runs on forged text and is covered by the same fixture error.
+  AC-3:
+    tests:
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_create_spec_step_3_takes_the_violations_and_the_rollback_entries
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_create_spec_step_3_handles_a_rollback_entry_like_a_violation
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_create_spec_step_3_removes_nothing_of_an_adopted_result
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_create_spec_step_3_removes_both_lists_before_stale_handling_when_head_moved
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_create_spec_step_4_names_the_three_outcomes_and_both_lists
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_create_spec_step_4_keeps_the_abort_after_the_removal
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_section_8_stale_removes_violations_and_rollback_then_runs_stale_handling
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_section_8_scope_violation_removes_violations_and_rollback_then_aborts
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_section_8_a_failure_field_removes_violations_and_rollback
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_section_8_names_the_removal_step_that_does_the_removal
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_section_8_states_that_a_retain_or_unstage_ends_the_phase_without_stale_handling
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_design_step_5_stale_removes_violations_and_rollback_then_runs_stale_handling
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_design_step_5_scope_violation_removes_violations_and_rollback_then_aborts
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_design_step_5_a_failure_field_removes_violations_and_rollback
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_design_step_5_ends_the_phase_at_a_retain_or_unstage
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_the_rollback_matchers_fire_on_the_text_before_this_task
+    red_confirmed: true
+    red_reason: >-
+      Run with the new module present and the documents at the base state.
+      Create-spec: "AssertionError: no sentence contains all of
+      ('`{path, removal}`', '`violations`', '`rollback`')", "('`rollback`',
+      'like', 'violation')" and "('`scope_violation`', '`rollback`')", and
+      "False is not true : When HEAD moved and the output carries violations,
+      they are removed here, before stale handling (step 5) runs." Section 8:
+      "False is not true" on the base bullets of `stale`, `scope_violation`
+      and the failure fields (none carried `rollback`), and "section 8 does
+      not name the shared removal step". Design step 5: "False is not true"
+      on the base sentences of `stale`, `scope_violation` and the failure
+      fields, and "no sentence contains all of ('`retain`', '`unstage`',
+      'stale handling', '中止')". test_create_spec_step_4_keeps_the_abort_after_the_removal
+      and the matcher self-test passed before the change by design: the first
+      guards wording that pre-existed (step 4's abort after step 3's removal),
+      the second runs on forged text.
+  AC-4:
+    tests:
+      - tests.test_scope_verify_rollback_docs.TestAC4FailureFieldMovesTheRunToFailed.test_section_8_moves_the_run_to_failed_resets_the_id_and_commits
+      - tests.test_scope_verify_rollback_docs.TestAC4FailureFieldMovesTheRunToFailed.test_section_8_then_handles_the_result_like_any_failed_planner_result
+      - tests.test_scope_verify_rollback_docs.TestAC4FailureFieldMovesTheRunToFailed.test_design_step_5_moves_the_run_to_failed_resets_the_id_and_commits
+      - tests.test_scope_verify_rollback_docs.TestAC4FailureFieldMovesTheRunToFailed.test_design_step_5_then_handles_the_result_like_section_8
+      - tests.test_scope_verify_rollback_docs.TestAC4FailureFieldMovesTheRunToFailed.test_create_spec_step_4_states_the_same_transition
+      - tests.test_scope_verify_rollback_docs.TestAC4FailureFieldMovesTheRunToFailed.test_the_removal_comes_before_the_commit_at_every_site
+      - tests.test_scope_verify_rollback_docs.TestAC4FailureFieldMovesTheRunToFailed.test_the_transition_table_names_the_failure_field_trigger
+      - tests.test_scope_verify_rollback_docs.TestAC4FailureFieldMovesTheRunToFailed.test_the_lifecycle_names_the_failure_field_trigger
+      - tests.test_scope_verify_rollback_docs.TestAC4FailureFieldMovesTheRunToFailed.test_the_failed_transition_matchers_fire_on_the_lifecycle_before_this_task
+      - tests.test_scope_verify_dispatch_order_docs.TestAC3AbandonedDispatchPhaseState.test_the_transition_table_names_the_abandoned_dispatch_trigger
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac5_step_5_keeps_the_status_commit_and_summary_sentences
+      - tests.test_recording_write_sites_docs.TestAC5DesignStep5.test_step_5_keeps_the_status_commit_after_the_recording
+      - tests.test_scope_verify_precheck_order_docs.TestAC3AbandonedDispatchTriggersPhaseState.test_the_transition_row_names_the_pinned_snapshot_and_the_mismatch
+    red_confirmed: true
+    red_reason: >-
+      Run with the new module present and the documents at the base state.
+      "AssertionError: no sentence contains all of ('`validator_failure`',
+      '`artifact_validation_failure`', '`failed`', '`active_request_id`',
+      '`commit-docs.sh`')" for section 8 and for the design step, "no sentence
+      contains all of ('`validator_failure`', '`failed`',
+      '`active_request_id`', '`commit-docs.sh`')" for create-spec step 4, "no
+      sentence contains all of ('`validator_failure`', '`artifact_validation_failure`', '`failed`',
+      '`active_request_id`', '`null`', '`commit-docs.sh`')" for the lifecycle,
+      and "AssertionError: 0 != 1" for the transition table, which held no
+      `dispatched` to `failed` row naming the failure fields. The two adjusted
+      tests of other modules (the abandoned-dispatch row filter and the order
+      of the status commit in the design step, in two modules) relax a pin to make room for
+      the new row and the new `commit-docs.sh` mention; they passed before the
+      change and after it, and the matcher self-test runs on forged text.
+  AC-5:
+    tests:
+      - tests.test_scope_verify_rollback_docs.TestAC5StaleHandling.test_the_step_cites_the_recovery_of_phase_state
+      - tests.test_scope_verify_rollback_docs.TestAC5StaleHandling.test_the_step_takes_the_return_time_stale_verdict_as_the_trigger
+      - tests.test_scope_verify_rollback_docs.TestAC5StaleHandling.test_the_step_syncs_through_the_refresh_script
+      - tests.test_scope_verify_rollback_docs.TestAC5StaleHandling.test_the_step_records_discarded_stale_and_the_counter_in_one_commit_before_re_dispatch
+      - tests.test_scope_verify_rollback_docs.TestAC5StaleHandling.test_the_order_is_sync_then_record_then_recompute_then_re_dispatch
+      - tests.test_scope_verify_rollback_docs.TestAC5StaleHandling.test_the_step_discards_the_output_and_keeps_the_new_request_id_wording
+      - tests.test_scope_verify_rollback_docs.TestAC5StaleHandling.test_the_step_holds_no_reset_literal_and_names_no_integration_branch_target
+      - tests.test_scope_verify_rollback_docs.TestAC5StaleHandling.test_the_step_does_not_restate_the_recovery_counter_or_cap
+      - tests.test_scope_verify_rollback_docs.TestAC5StaleHandling.test_the_stale_matchers_fire_on_the_reset_literal_text_before_this_task
+      - tests.test_scope_verify_rollback_docs.TestAC5StaleHandling.test_the_transition_table_names_the_return_time_stale_trigger
+      - tests.test_scope_verify_rollback_docs.TestAC5StaleHandling.test_the_lifecycle_exception_covers_the_return_time_stale_trigger
+      - tests.test_scope_verify_rollback_docs.TestAC5StaleHandling.test_the_recovery_itself_is_kept
+      - tests.test_scope_verify_rollback_docs.TestAC5StaleHandling.test_section_8_and_design_step_5_send_a_stale_result_to_the_create_spec_stale_handling
+      - tests.test_scope_verify_create_spec_docs.TestAc2PostDispatchSteps.test_step_5_keeps_the_integration_branch_reset_literal
+      - tests.test_scope_verify_dispatch_order_docs.TestAC5KeptAnchors.test_the_five_post_dispatch_steps_and_the_reset_literal_stay
+      - tests.test_scope_verify_precheck_order_docs.TestAC6KeptAnchorsAndCitations.test_the_removal_step_and_the_reset_literal_stay
+      - tests.test_implement_phase_guard_compatible_wording.TestRefreshLiteralSurvivesAtEveryOtherFile.test_create_spec_stale_handling_contains_the_literal
+    red_confirmed: true
+    red_reason: >-
+      Run with the new module and the adjusted tests present and the documents
+      at the base state. The step held the reset literal: "AssertionError:
+      'reset --hard' unexpectedly found in \"5. **Stale handling**: ... `git -C
+      {integration worktree} reset --hard em-workflow/{feature}/integration`
+      ...\"", "no sentence contains all of ('Artifact-commit exit-4 recovery',
+      'return-time', '`stale`', 'trigger')", "no sentence contains all of
+      ('`discarded_stale`', 'counter', 'one', 'before any re-dispatch')",
+      "Lists differ: ['Artifact-commit exit-4 recovery',
+      'references/phase-state.md', 'fixed order'] != []"; the transition table
+      and the lifecycle exception failed with "'return-time' missing". The
+      three adjusted tests of other modules failed against the base documents
+      as well (the refresh script absent from the step, and the step holding
+      `reset --hard`). The recovery guard (test_the_recovery_itself_is_kept),
+      the wording guards (discard / new request_id wording, no restated
+      counter or cap) and the matcher self-test passed before the change by
+      design: they guard text that pre-existed or run on forged text.
+  AC-6:
+    tests:
+      - tests.test_scope_verify_rollback_docs.TestAC6KeptAnchors.test_the_five_post_dispatch_steps_keep_their_labels_and_order
+      - tests.test_scope_verify_rollback_docs.TestAC6KeptAnchors.test_the_closing_paragraph_and_the_exclusivity_subsection_stay
+      - tests.test_scope_verify_rollback_docs.TestAC6KeptAnchors.test_compare_output_names_the_rollback_member
+      - tests.test_scope_verify_rollback_docs.TestAC6KeptAnchors.test_every_dispatch_site_keeps_its_digest_owner_citations
+      - tests.test_scope_verify_rollback_docs.TestAC6KeptAnchors.test_dispatch_digest_wiring_passes_on_the_real_repository
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestEveryInScopeSiteExtractsAndPasses.test_every_site_yields_and_passes
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestNoExclusionListAndSetAsideSites.test_no_extracted_command_of_any_site_carries_a_forced_flag
+      - tests.test_implement_phase_guard_compatible_wording.TestCreateSpecRemovalStepWording.test_the_stale_handling_step_names_no_git_command_and_one_refresh_invocation
+      - tests.test_check_plugin_invariants.TestDispatchDigestWiring.test_passes_on_the_real_repository
+    red_confirmed: true
+    red_reason: >-
+      Run with the adjusted guard tests present and the documents at the base
+      state. The site "create-spec stale handling" of the guard test (now of
+      kind refresh_script) failed both site checks with "AssertionError:
+      create-spec stale handling: zero extracted commands of kind
+      'refresh_script'", and the new wording test in
+      test_implement_phase_guard_compatible_wording failed because the base
+      step still named the git reset command and no refresh invocation; the
+      compare-output test failed with "False is not
+      true" because step 1 named no `rollback` member. The kept-anchor tests,
+      the digest owner citations, the dispatch digest wiring check and the
+      invariants check passed before the change by design: the anchors are kept
+      by not editing them, and no check could fail first.

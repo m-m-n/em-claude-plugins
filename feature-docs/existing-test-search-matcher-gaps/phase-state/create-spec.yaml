@@ -1,0 +1,71 @@
+schema_version: 1
+feature: existing-test-search-matcher-gaps
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 548fe02ba2579e97b26b22a606a6be342fc24a0a
+last_input_digest: sha256:756ba1597a966a09fb117df77bb4e06373db3d5f4b5a39ca91da076311325459
+active_request_id: null
+packets: {}
+answers:
+  design-step.recommendation:
+    packet_id: null
+    answered_at: '2026-12-04T09:45:42+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - skip
+    freeform: null
+    normalized_answer: skip the design step (single test module fix; no UI)
+    resolution_note: 'gate: create-spec.design-step; batch-policies decide_autonomously
+      -> accepted analyst recommendation skip'
+  design-system.kind:
+    packet_id: null
+    answered_at: '2026-12-04T09:45:42+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - none
+    freeform: null
+    normalized_answer: none
+    resolution_note: 'gate: create-spec.design-system; batch-policies top_candidate_or_none
+      -> zero candidates -> none'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: invalid_output
+  input_digest: sha256:7110942a67c1f6044756e371d3ba7745ff53e12ed0368e231bd41ed9dae6e63e
+  output_digest: null
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:7110942a67c1f6044756e371d3ba7745ff53e12ed0368e231bd41ed9dae6e63e
+  output_digest: sha256:327abb31f4ac3c784cb9f76527210dd84a9dc15ed518bf455393e1c86930ba72
+  self_write_set: []
+- request_id: create-spec-run-0003
+  status: invalid_input
+  input_digest: sha256:756ba1597a966a09fb117df77bb4e06373db3d5f4b5a39ca91da076311325459
+  output_digest: null
+- request_id: create-spec-run-0004
+  status: completed
+  input_digest: sha256:756ba1597a966a09fb117df77bb4e06373db3d5f4b5a39ca91da076311325459
+  output_digest: sha256:801eba8993e6cbb0534bf1d2da863207072c381067cb5e7ad5eeabc942c3db81
+  self_write_set:
+  - feature-docs/existing-test-search-matcher-gaps/REQUIREMENTS.md
+  - feature-docs/existing-test-search-matcher-gaps/SPEC.md
+artifacts:
+- path: feature-docs/existing-test-search-matcher-gaps/REQUIREMENTS.md
+  sha256: sha256:1f9d81ce11ba714e02d344eb02a51474d15ec0fabc8d77147ff6b0a3809c9ffb
+  produced_by: create-spec-run-0004
+- path: feature-docs/existing-test-search-matcher-gaps/SPEC.md
+  sha256: sha256:2413db23953dc033ed56489cdd18c317b0f85e8ee0e0acdc68aa70f087d0f87b
+  produced_by: create-spec-run-0004
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache:
+  design_system_candidates:
+    generation_digest: sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+    resolved_at_generation: 1
+    paths: []
+    digests: {}
+    truncated: false
+last_error: null

@@ -1,0 +1,60 @@
+task_id: task0002
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 19798 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 19813 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_accountability_run_id_match.TestAC4ContractRecordingRule.test_forged_contract_without_the_per_run_statement_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC4ContractRecordingRule.test_forged_contract_without_the_run_id_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC4ContractRecordingRule.test_forged_contract_without_the_exact_copy_of_file_and_line_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC4ContractRecordingRule.test_forged_contract_without_the_null_line_rule_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC4ContractRecordingRule.test_forged_contract_without_one_entry_per_run_is_rejected
+      - tests.test_review_accountability_run_id_match.TestForgedCopyKeepsTheLineStructure.test_a_phrase_wrapped_over_two_lines_is_replaced_inside_its_section
+      - tests.test_review_accountability_run_id_match.TestForgedCopyKeepsTheLineStructure.test_the_headings_and_the_fences_of_the_document_stay
+      - tests.test_review_accountability_run_id_match.TestForgedCopyKeepsTheLineStructure.test_an_occurrence_outside_the_section_is_left_alone
+      - tests.test_review_accountability_run_id_match.TestForgedCopyKeepsTheLineStructure.test_it_fails_when_the_phrase_is_only_outside_the_section
+      - tests.test_review_accountability_run_id_match.TestForgedCopyKeepsTheLineStructure.test_it_fails_when_the_phrase_is_absent
+      - tests.test_review_accountability_run_id_match.TestForgedCopyKeepsTheLineStructure.test_it_fails_when_the_section_is_absent
+      - tests.test_review_accountability_run_id_match.TestForgedCopyKeepsTheLineStructure.test_it_fails_when_the_replacement_changes_nothing
+      - tests.test_review_accountability_run_id_match.TestForgedCopyKeepsTheLineStructure.test_it_fails_when_the_replacement_differs_in_whitespace_only
+      - tests.test_review_accountability_run_id_match.TestForgedCopyKeepsTheLineStructure.test_every_forged_contract_keeps_its_headings_and_fences
+    red_confirmed: true
+    red_reason: "With the assertions changed to the exact expected list and the old forging step (whitespace normalization of the whole contract) still in place, the five forged-contract tests failed; test_forged_contract_without_the_run_id_is_rejected reported AssertionError: Lists differ: ['no Output Object section'] != [\"the Output Object section lacks 'the entry carries the `run_id` of the run that reported the site'\"]. The tests of the new forging step errored with NameError: name '_forge_in_section' is not defined."
+  AC-2:
+    tests:
+      - tests.test_review_accountability_run_id_match.TestAC4ContractRecordingRule.test_forged_contract_with_the_rule_before_the_false_positive_sentence
+      - tests.test_review_accountability_run_id_match.TestForgedCopyKeepsTheLineStructure.test_moving_a_rule_changes_only_its_place
+      - tests.test_review_accountability_run_id_match.TestForgedCopyKeepsTheLineStructure.test_moving_fails_when_the_anchor_is_absent
+      - tests.test_review_accountability_run_id_match.TestForgedCopyKeepsTheLineStructure.test_the_contract_with_the_rule_moved_keeps_its_headings_and_fences
+    red_confirmed: true
+    red_reason: "With the old forging step still in place, test_forged_contract_with_the_rule_before_the_false_positive_sentence failed against the expected list ['the per-run rule comes before the false positive sentence']: the matcher returned ['no Output Object section'] on that copy. The tests of the move step errored with NameError: name '_move_before' is not defined."
+  AC-3:
+    tests:
+      - tests.test_review_accountability_run_id_match.TestAC5AgentRecordingRule.test_forged_agent_without_the_per_run_statement_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC5AgentRecordingRule.test_forged_agent_without_the_run_id_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC5AgentRecordingRule.test_forged_agent_without_the_file_and_line_of_the_run_is_rejected
+      - tests.test_review_accountability_run_id_match.TestAC5AgentRecordingRule.test_forged_agent_without_one_entry_per_run_is_rejected
+      - tests.test_review_accountability_run_id_match.TestForgedCopyKeepsTheLineStructure.test_every_forged_agent_keeps_its_headings_and_fences
+    red_confirmed: true
+    red_reason: "With the assertions changed to the exact expected list and the old forging step still in place, the four forged-agent tests failed; test_forged_agent_without_the_run_id_is_rejected reported AssertionError: Lists differ: ['no Step 2 section'] != ['Step 2 lacks \"the entry carries that run\\'s `run_id`\"']. test_every_forged_agent_keeps_its_headings_and_fences errored with NameError: name '_forge_in_section' is not defined."
+  AC-4:
+    tests:
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_forged_copy_with_the_old_step_5_sentence_is_rejected
+      - tests.test_review_accountability_run_id_match.TestForgedCopyKeepsTheLineStructure.test_the_forged_step_5_section_keeps_its_headings_and_fences
+    red_confirmed: true
+    red_reason: "With the assertions changed to the exact expected list and the old forging step still in place, test_forged_copy_with_the_old_step_5_sentence_is_rejected failed with AssertionError: Lists differ: the matcher returned the problem 'the fenced formula block differs from its literal' first, in front of the two expected problems. test_the_forged_step_5_section_keeps_its_headings_and_fences errored with NameError: name '_forge_in_section' is not defined."
+  AC-5:
+    tests:
+      - tests.test_review_accountability_run_id_match.TestAC4ContractRecordingRule.test_shipped_contract_states_the_per_run_record
+      - tests.test_review_accountability_run_id_match.TestAC5AgentRecordingRule.test_shipped_agent_states_the_same_recording_rule
+      - tests.test_review_accountability_run_id_match.TestAC3FindingsSideAndStep5.test_the_step_5_sentence_names_only_the_findings_side
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests listed here detect an empty problem list on the shipped contract, the shipped agent and the shipped step 5 text; no red state occurred for this change. They passed before the change and pass after it with their expected values unchanged, and the matchers they call are not edited."
+  AC-6:
+    tests:
+      - tests.test_review_accountability_run_id_match.TestAC7StandardLibraryOnly.test_this_module_imports_the_standard_library_only
+      - tests.test_review_accountability_run_id_match.TestAC7StandardLibraryOnly.test_the_check_rejects_a_third_party_import
+      - tests.test_review_accountability_run_id_match.TestAC7StandardLibraryOnly.test_the_check_rejects_a_from_import_of_a_third_party_module
+      - tests.test_review_accountability_run_id_match.TestAC7StandardLibraryOnly.test_the_check_rejects_a_relative_import
+    red_confirmed: false
+    red_reason: "The criterion is that the full suite has no new failure compared with the baseline, that the module still imports the standard library only, and that the change set holds only the Scope file and this record. The suite was green at the baseline (Ran 19798 tests, OK) and the module imported only the standard library from its first run, so no check of the criterion failed before the change. The existing test_this_module_imports_the_standard_library_only detects a third-party import in this module; no red state occurred for this change. The change-set part is checked by reading the branch diff, not by a test."

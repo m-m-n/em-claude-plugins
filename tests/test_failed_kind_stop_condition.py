@@ -56,6 +56,14 @@ message rather than a terminal line; the guarantee this sentence states --
 no result emitted, no new stop reason code added -- is unchanged). A pure
 regression guard (Test Notes); no new matcher, so no additional negative
 proof beyond this module's pre-existing AC-10 detector coverage.
+
+Refreshed by develop-next-action-script/task0002 (FR12, SPEC A3, A4): the
+block is now two results (`auto_resume` and `stop`) that next-action decides,
+so the AC-3 / AC-5 branch-condition phrases pin the `stop` item; the
+stop-condition-3 item and the independence statements cite the three Step B
+labels without the bold markers (each bold label occurs exactly once, as its
+own block's heading), so AC-8 asserts exactly one bold occurrence and the
+extraction-anchor checks count the label text. Method names are unchanged.
 """
 
 import ast
@@ -108,6 +116,13 @@ NEW_BLOCK_END = "| step | 実行方法 |"
 
 PRECEDENCE_BLOCK_ANCHOR = "**停止条件 3 との優先関係**"
 VERIFY_CAP_EXCEPTION_ANCHOR = "**batch: verify の cap 到達に対する停止条件の例外**"
+# develop-next-action-script/task0002: the bold form of each label occurs only
+# as its own block's heading, so every citation of a block elsewhere (item 3,
+# the pointer paragraph, the independence statements) uses the label text
+# without the bold markers. The extraction-anchor checks below count THAT form.
+PRECEDENCE_LABEL_TEXT = PRECEDENCE_BLOCK_ANCHOR.strip("*")
+VERIFY_CAP_EXCEPTION_LABEL_TEXT = VERIFY_CAP_EXCEPTION_ANCHOR.strip("*")
+NEW_BLOCK_LABEL_TEXT = NEW_BLOCK_ANCHOR.strip("*")
 
 # task0006 AC-5: content unique to each excluded block's own BODY (not its
 # bolded label -- the auto-resume block's own independence-declaration
@@ -313,8 +328,9 @@ class TestAC3CapAndAtCapNoWrite(SkillDocTestCase):
         self.assertTrue(
             _contains(
                 self.new_block,
-                "実行済み回数が cap に達している場合 → 要ユーザー判断の"
-                "場合と同じ扱いとし、停止条件 3 が発火する",
+                "`stop`（`failed_kind` が要ユーザー判断を示す場合、"
+                "対話実行の場合、実行済み回数が cap に達している場合）"
+                "→ 停止条件 3 が従来どおり発火する",
             )
         )
 
@@ -366,8 +382,8 @@ class TestAC5BatchOnlyInteractiveUnchanged(SkillDocTestCase):
         self.assertTrue(
             _contains(
                 self.new_block,
-                "値が外部要因を示し、かつ対話実行の場合 → 停止条件 3 が"
-                "従来どおり発火する",
+                "対話実行の場合、実行済み回数が cap に達している場合）"
+                "→ 停止条件 3 が従来どおり発火する",
             )
         )
 
@@ -458,8 +474,8 @@ class TestAC8ExistingBlocksUnchangedAndIndependenceDeclared(SkillDocTestCase):
         self.assertTrue(
             _contains(
                 self.new_block,
-                "この block は上記「**停止条件 3 との優先関係**」および"
-                "「**batch: verify の cap 到達に対する停止条件の例外**」"
+                "この block は上記「停止条件 3 との優先関係」および"
+                "「batch: verify の cap 到達に対する停止条件の例外」"
                 "のいずれとも独立しており、両ブロックの本文を変更しない。",
             )
         )
@@ -472,7 +488,7 @@ class TestAC8ExistingBlocksUnchangedAndIndependenceDeclared(SkillDocTestCase):
         self.assertTrue(
             _contains(
                 self.step_b_section,
-                "この例外は上記「**停止条件 3 との優先関係**」ブロックが"
+                "この例外は上記「停止条件 3 との優先関係」ブロックが"
                 "定める自動再エントリ carve-out（`needs_update` に対する"
                 "例外）とは独立しており、同ブロックの本文・網羅性宣言を"
                 "変更しない。",
@@ -480,14 +496,24 @@ class TestAC8ExistingBlocksUnchangedAndIndependenceDeclared(SkillDocTestCase):
         )
 
     def test_anchor_labels_reused_by_the_new_block_are_not_bare_duplicates(self):
-        # Both pre-existing anchor labels are cited once more inside the
-        # new block's own independence statement, on top of their
-        # pre-existing occurrences (heading + existing pointer/citation).
-        # Counted on the whitespace-stripped form since this document
-        # hard-wraps mid-phrase (Test Notes).
-        self.assertGreaterEqual(_stripped_count(self.text, PRECEDENCE_BLOCK_ANCHOR), 4)
-        self.assertGreaterEqual(
-            _stripped_count(self.text, VERIFY_CAP_EXCEPTION_ANCHOR), 3
+        # develop-next-action-script/task0002 (SPEC A4 / IMPLEMENTATION C4):
+        # each bold label appears exactly once in the document, as its own
+        # block's heading; every other citation (the stop-condition-3 item,
+        # the pointer paragraph, the independence statements) names the
+        # block by the label text without the bold markers. Counted on the
+        # whitespace-stripped form since this document hard-wraps
+        # mid-phrase (Test Notes). Previously the bold form was asserted at
+        # least 4 / 3 times.
+        self.assertEqual(_stripped_count(self.text, PRECEDENCE_BLOCK_ANCHOR), 1)
+        self.assertEqual(_stripped_count(self.text, VERIFY_CAP_EXCEPTION_ANCHOR), 1)
+        self.assertEqual(_stripped_count(self.text, NEW_BLOCK_ANCHOR), 1)
+        # The plain citations are still present (the bold form is not the
+        # only way the labels are reachable).
+        self.assertGreater(
+            _stripped_count(self.text, PRECEDENCE_BLOCK_ANCHOR.strip("*")), 1
+        )
+        self.assertGreater(
+            _stripped_count(self.text, VERIFY_CAP_EXCEPTION_ANCHOR.strip("*")), 1
         )
 
 
@@ -538,15 +564,19 @@ class TestExtractionStartsAtTheBlocksOwnHeading(SkillDocTestCase):
     def test_precedence_block_label_cited_at_most_the_one_legitimate_time(
         self,
     ):
+        # Two legitimate plain citations lie inside the extracted range: the
+        # block's own independence statement and the tier-upgrade paragraph's
+        # "自動再エントリ carve-out の一員" sentence (which was already plain
+        # text at base, so it was never counted by the bold-form check).
         self.assertLessEqual(
-            _stripped_count(self.new_block, PRECEDENCE_BLOCK_ANCHOR), 1
+            _stripped_count(self.new_block, PRECEDENCE_LABEL_TEXT), 2
         )
 
     def test_verify_cap_exception_label_cited_at_most_the_one_legitimate_time(
         self,
     ):
         self.assertLessEqual(
-            _stripped_count(self.new_block, VERIFY_CAP_EXCEPTION_ANCHOR), 1
+            _stripped_count(self.new_block, VERIFY_CAP_EXCEPTION_LABEL_TEXT), 1
         )
 
     def test_extracted_section_excludes_the_precedence_blocks_own_body(self):
@@ -563,19 +593,20 @@ class TestExtractionStartsAtTheBlocksOwnHeading(SkillDocTestCase):
         self,
     ):
         # Proves the four checks above are not vacuously true: the SAME
-        # document, sliced from the label's bare (buggy) first occurrence
-        # instead of the heading anchor, DOES contain both blocks' own body
-        # content and cites both labels MORE than the one legitimate time --
-        # so a regression back to the bare anchor would be caught by every
-        # one of the four assertions above.
-        buggy_superset = _section(self.text, NEW_BLOCK_ANCHOR, NEW_BLOCK_END)
+        # document, sliced from the label text's bare (buggy) first
+        # occurrence (inside the stop-condition-3 item's pointer; the bold
+        # form no longer occurs there) instead of the heading anchor, DOES
+        # contain both blocks' own body content and cites both labels MORE
+        # than the one legitimate time -- so a regression back to the bare
+        # anchor would be caught by every one of the four assertions above.
+        buggy_superset = _section(self.text, NEW_BLOCK_LABEL_TEXT, NEW_BLOCK_END)
         self.assertTrue(_contains(buggy_superset, PRECEDENCE_EXHAUSTIVENESS_SENTENCE))
         self.assertTrue(_contains(buggy_superset, VERIFY_CAP_FIRST_BULLET))
         self.assertGreater(
-            _stripped_count(buggy_superset, PRECEDENCE_BLOCK_ANCHOR), 1
+            _stripped_count(buggy_superset, PRECEDENCE_LABEL_TEXT), 2
         )
         self.assertGreater(
-            _stripped_count(buggy_superset, VERIFY_CAP_EXCEPTION_ANCHOR), 1
+            _stripped_count(buggy_superset, VERIFY_CAP_EXCEPTION_LABEL_TEXT), 1
         )
 
     def test_heading_anchor_occurs_exactly_once(self):
@@ -600,7 +631,7 @@ class TestAC9StopConditionListPointsAtNewBlock(SkillDocTestCase):
         self.assertTrue(
             _contains(
                 self.stop_condition_3_item,
-                "「**停止条件 3 との優先関係**」参照",
+                "Step B の「停止条件 3 との優先関係」",
             )
         )
 
@@ -608,7 +639,7 @@ class TestAC9StopConditionListPointsAtNewBlock(SkillDocTestCase):
         self.assertTrue(
             _contains(
                 self.stop_condition_3_item,
-                "「**batch: implement の failed_kind による自動再開**」参照",
+                "「batch: implement の failed_kind による自動再開」参照",
             )
         )
 

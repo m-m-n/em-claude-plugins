@@ -1,0 +1,47 @@
+task_id: task0005
+baseline_failures: []          # 4a: python3 test/run-tests.py before any edit -> all four units passed
+final_failures: []             # re-executed after the implementation and after this record: python3 test/run-tests.py -> every unit passed
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_cross_feature_plan_edit_validator.TestZeroTaskAdmission.test_task0005_ac1_any_value_read_as_no_entry_with_no_carried_task_and_no_fix_is_one_error
+    red_confirmed: true
+    red_reason: "AssertionError: 0 != 1 : [] -- a completed replace_planning result whose tasks_patch.entries was an empty list, an empty string, zero or false (with or without --dry-run-apply, with the fix list absent, empty or not a list) produced no tasks_patch.entries error before the change. The null, empty mapping and absent spellings passed before and stay green."
+  AC-2:
+    tests:
+      - tests.test_cross_feature_plan_edit_validator.TestZeroTaskAdmission.test_task0005_ac2_carried_ids_that_carry_no_task_of_the_workflow_are_one_error
+      - tests.test_cross_feature_plan_edit_validator.TestZeroTaskAdmission.test_task0005_ac2_a_carried_list_of_non_strings_carries_no_task_and_raises_nothing
+    red_confirmed: true
+    red_reason: "AssertionError: 0 != 1 : [] -- empty entries with a non-empty carried_task_ids list none of whose items is a key of the supplied workflow's tasks (tasks absent, empty, or holding other ids) produced no tasks_patch.entries error before the change; with carried_task_ids an empty string, zero, false or an empty mapping the only error was tasks_patch.carried_task_ids ('must be a list'), so the same assertion failed with 0 != 1."
+  AC-3:
+    tests:
+      - tests.test_cross_feature_plan_edit_validator.TestZeroTaskAdmission.test_task0005_ac3_a_declared_fix_admits_every_case_that_leaves_the_task_set_empty
+      - tests.test_cross_feature_plan_edit_validator.TestZeroTaskAdmission.test_task0005_ac3_a_carried_id_registered_in_the_supplied_workflow_carries_a_task
+      - tests.test_cross_feature_plan_edit_validator.TestZeroTaskAdmission.test_task0005_ac3_without_a_workflow_a_non_empty_carried_list_carries_a_task
+    red_confirmed: false
+    red_reason: "These cases guard against the new reading rejecting too much; the validator before the change admitted every one of them (it never judged these inputs), so no red state occurred for this change. A dedicated new module is out of scope, but the existing TestZeroTaskAdmission.test_ac3_a_zero_task_result_with_a_declared_fix_validates (and its dry-run twin) and test_ac3_a_result_with_carried_tasks_is_not_judged_by_the_check detect the same over-rejection for the declared-fix and carried-task results."
+  AC-4:
+    tests:
+      - tests.test_cross_feature_plan_edit_validator.TestZeroTaskAdmission.test_task0005_ac4_a_tasks_patch_that_is_absent_or_not_a_mapping_is_rejected
+      - tests.test_cross_feature_plan_edit_validator.TestZeroTaskAdmission.test_task0005_ac4_a_tasks_patch_that_is_not_a_mapping_raises_nothing_without_a_workflow
+      - tests.test_cross_feature_plan_edit_validator.TestZeroTaskAdmission.test_task0005_ac4_a_non_empty_entries_value_that_is_not_a_mapping_is_rejected
+    red_confirmed: true
+    red_reason: "AttributeError: 'str' object has no attribute 'get' (the same for a list, a number and true) -- a tasks_patch that was a non-empty string, a non-empty list, a non-zero number or true made validate_workflow_patch raise instead of rejecting. The absent and falsy tasks_patch values and the non-empty entries values that are not mappings (test_task0005_ac4_a_non_empty_entries_value_that_is_not_a_mapping_is_rejected) were already rejected by the structural checks and passed before."
+  AC-5:
+    tests:
+      - tests.test_cross_feature_plan_edit_validator.TestZeroTaskAdmissionExitCodes.test_task0005_ac5_the_inputs_of_ac1_and_ac2_exit_1
+      - tests.test_cross_feature_plan_edit_validator.TestZeroTaskAdmissionExitCodes.test_task0005_ac5_the_inputs_of_ac4_exit_1
+    red_confirmed: true
+    red_reason: "AssertionError: 0 != 1 -- main() exited 0 for the AC-1 and AC-2 inputs the check did not reject; AssertionError: 2 != 1 : execution error: unexpected exception during --kind 'worker-result' validation: 'str' object has no attribute 'get' (and 'items' for a non-empty entries value that is not a mapping, with --feature-dir) -- main() exited 2 for the AC-4 inputs."
+  AC-6:
+    tests:
+      - tests.test_cross_feature_plan_edit_validator.TestBytePinAndHygiene.test_ac7_the_module_imports_the_standard_library_only
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing TestBytePinAndHygiene.test_ac7_the_module_imports_the_standard_library_only detects a non-standard-library import in tests/test_cross_feature_plan_edit_validator.py; no red state occurred for this change. Every existing case of that module passes unchanged and the suite shows no new failure compared with base_commit: python3 test/run-tests.py ran before the edit and after it, both with every unit passed."
+  AC-7:
+    tests:
+      - tests.test_cross_feature_plan_edit_validator.TestBytePinAndHygiene.test_task0005_ac7_the_pin_is_preceded_by_a_refresh_comment_naming_task0005
+      - tests.test_cross_feature_plan_edit_validator.TestBytePinAndHygiene.test_task0005_ac7_every_refresh_comment_of_this_feature_is_kept
+      - tests.test_gate_option_vocabulary.TestFrozenMachineReadSurface.test_validate_worker_output_py_byte_identical
+    red_confirmed: true
+    red_reason: "AssertionError: 'cross-feature-plan-edit/task0005' not found in the text of tests/test_gate_option_vocabulary.py before the refresh comment was added; test_validate_worker_output_py_byte_identical failed against the changed validator with '466893e3...' != 'dc04a3c8...' (the sha256 of the changed file against the old pin) until the pin was refreshed. test_task0005_ac7_every_refresh_comment_of_this_feature_is_kept passed before and stays green."

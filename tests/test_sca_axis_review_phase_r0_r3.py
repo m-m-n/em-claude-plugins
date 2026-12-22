@@ -78,13 +78,16 @@ UNTRUSTED_INPUT_HEADING = "## Untrusted-Input Handling"
 # it read BEFORE this task's change (this task never edits review-protocol.md
 # -- NFR1 -- so this is also its expected content AFTER). Captured by direct
 # inspection of the file at task start.
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR6): the
+# network-calls bullet no longer allows `codex exec -p litellm`; the agy
+# wrapper and the codex wrapper are the only calls left.
 PINNED_READ_ONLY_CONSTRAINT = """## Read-only Constraint
 
 - No `git commit`, `git checkout`, `git stash`, `git reset`, branch switches.
 - No formatter / linter runs that modify files.
 - No `Write` / `Edit` of project files.
-- No network calls except the cross-model harness invocation (codex wrapper /
-  `codex exec -p litellm`, each in its own reviewer only).
+- No network calls except the cross-model harness invocation (agy wrapper /
+  codex wrapper, each in its own reviewer only).
 - Allowed read-only git: `git diff`, `git diff HEAD`, `git rev-parse`,
   `git status --porcelain`, `git log`."""
 
@@ -285,11 +288,16 @@ class TestAC1R0NotionTaskDispatchProbe(unittest.TestCase):
         )
 
     def test_probe_placed_after_probe_litellm_before_load_prior_rounds(self):
-        idx_litellm = self.r0.index("Probe litellm")
+        # The name is kept so the records that list it keep resolving. The
+        # litellm probe step was removed by task0002 of retire-muse-spark
+        # (FR6); the notion-task-dispatch probe now follows the codex / agy
+        # probe step and still precedes the step that loads prior rounds.
+        idx_codex = self.r0.index("Probe codex")
         idx_ntd = self.r0.index("Probe notion-task-dispatch")
         idx_prior = self.r0.index("Load prior rounds")
-        self.assertLess(idx_litellm, idx_ntd)
+        self.assertLess(idx_codex, idx_ntd)
         self.assertLess(idx_ntd, idx_prior)
+        self.assertNotIn("Probe litellm", self.r0)
 
 
 # ---------------------------------------------------------------------------
@@ -493,6 +501,35 @@ class TestAC5Axis2RunIdentityAndDownstreamPath(unittest.TestCase):
         )
         self.assertIn("`perspectives_dispatched`", norm)
         self.assertIn("`reviewer_outputs`", norm)
+
+    def test_r3a_statement_is_qualified_by_the_manifest_part_rule(self):
+        # vulnerability-composite-site-file task0002 (FR6, TS-8): the one
+        # difference is the manifest-part rule of Phase R3b.
+        norm = _norm(self.r3a)
+        self.assertIn(
+            "no special case exists for `source: tool`, except the "
+            "manifest-part rule of Phase R3b's "
+            '"`vulnerability` site identity" paragraph.',
+            norm,
+        )
+
+    def test_r3b_axis_2_statements_are_qualified_by_the_manifest_part_rule(self):
+        # vulnerability-composite-site-file task0002 (FR6, TS-8): the lead and
+        # the last sentence of the axis 2 paragraph name the manifest-part rule
+        # as the one difference.
+        norm = _norm(self.r3b)
+        self.assertIn(
+            "exactly as they apply to any Task-dispatched perspective's run, "
+            "except for the manifest-part rule of the "
+            '"`vulnerability` site identity" paragraph below.',
+            norm,
+        )
+        self.assertIn(
+            "differently from `source: agy` / `source: codex` / "
+            "`source: claude`, except for the manifest-part rule of the "
+            '"`vulnerability` site identity" paragraph below.',
+            norm,
+        )
 
     def test_r3b_states_no_special_case_for_source_tool(self):
         norm = _norm(self.r3b)

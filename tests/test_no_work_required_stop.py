@@ -30,6 +30,16 @@ Covers task0004 Acceptance Criteria
   library, and pairs each matcher with a negative proof and a non-vacuity
   guard.
 
+emit-batch-result-script/task0002 retargets this module to the shrunken
+document: `## Stop reason codes` and `## Consumer constraints` are gone, so
+the closed set of reason codes is the Reason code column of the coverage
+table (each code once, with the state the script gives the stop point of its
+row), the set-size prose lives in no sentence, the uncovered-code computation
+reads that column plus the reserved `context_budget_reached`, and the domain
+reader takes the `state` domain, and the `none` it adds to the reason domain,
+from the script's output for the documented `stop_point` values. Test names
+are kept because records cite them.
+
 Per NFR7 (task-tier-reduction), this module imports the Python standard
 library only -- unlike the batch-structured-result-output feature's D6,
 this feature names no third-party exception, so PyYAML is never imported
@@ -48,7 +58,12 @@ no import from another test module; every constant needed here is
 re-declared locally.
 """
 
+import json
+import os
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -80,6 +95,9 @@ PRE_EXISTING_REASON_CODE_STATE_PAIRS = (
 
 EXPECTED_REASON_CODE_STATE_PAIRS = PRE_EXISTING_REASON_CODE_STATE_PAIRS + (
     (NEW_REASON_CODE, "stopped"),
+    # Added by git-binding-change-stop/task0003: the stop after a dispatch
+    # that changed the content of a git configuration file.
+    ("git_binding_changed", "stopped"),
     # Added by stop-reason-coverage/task0001: the catch-all code.
     ("unmapped_stop", "stopped"),
 )
@@ -109,6 +127,13 @@ EXPECTED_NEW_COVERAGE_ROW = (
 COMMAND_REFUSAL_COVERAGE_ROW = (
     "| `command-refusal` | `gate_fail_closed` | `references/batch-policies.yaml` |"
 )
+# Added by git-binding-change-stop/task0003: the row of the stop after a
+# dispatch that changed the content of a git configuration file, directly
+# before the catch-all's row.
+GIT_BINDING_CHANGED_COVERAGE_ROW = (
+    "| `git-binding-changed` | `git_binding_changed` | "
+    "`references/phases/create-spec-phase.md` |"
+)
 UNMAPPED_TERMINATING_STOP_COVERAGE_ROW = (
     "| `unmapped-terminating-stop` | `unmapped_stop` | "
     "`references/batch-terminal-line.md` |"
@@ -134,6 +159,119 @@ RESPONSIBILITY_BOUNDARY_PRE_CHANGE_TEXT = (
     "information beyond paths: once emitted, the result's content is relayed\n"
     "outside of em-workflow's own process boundary.\n"
 )
+
+
+# --- The script's outcome for a stop point --------------------------------
+# `## Result format` names the `stop_point` vocabulary and the scene each
+# value is chosen for. `scripts/emit-batch-result.py` derives the `state` and
+# the `reason` of each value, so a test takes the pair from the script's
+# standard output. The probe writes one valid seven-key input document into a
+# private temporary directory, runs the script as a subprocess, and reads the
+# pair from the eight lines it prints. No pair is read from the document or
+# from a literal stop-point-to-outcome mapping.
+
+_EMIT_SCRIPT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "em-workflow",
+    "scripts",
+    "emit-batch-result.py",
+)
+
+# Input side only (`## Field values`, `step`): the stop points whose `step`
+# the input rules fix. Every other stop point takes `implement`.
+_PROBE_FIXED_STEP = {
+    "completed": "retrospect",
+    "verify-rework-cap": "verify",
+    "stop-condition-6": "no-step",
+    "step-a-abort": "no-step",
+    "step-c-abort": "no-step",
+}
+_PROBE_OUTPUT_KEYS = [
+    "state",
+    "step",
+    "reason",
+    "detail",
+    "feature",
+    "branch",
+    "pr_url",
+    "resume_conditions",
+]
+_PROBE_RESUME_RULE = re.compile(r"^emit-batch-result: rule \(j\) resume_conditions: ")
+_PROBE_LINE = re.compile(r'^([a-z_]+): "(.*)"$')
+_probe_cache = {}
+
+
+def _probe_run(stop_point, resume_conditions):
+    document = {
+        "stop_point": stop_point,
+        "step": _PROBE_FIXED_STEP.get(stop_point, "implement"),
+        "detail": "probe of the script outcome",
+        "resume_conditions": resume_conditions,
+        "feature": "sample-feature",
+        "branch": "",
+        "pr_url": "",
+    }
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "em-workflow-batch-result-probe.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(document, handle)
+        return subprocess.run(
+            [sys.executable, _EMIT_SCRIPT, path],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
+            check=False,
+        )
+
+
+def script_outcome(stop_point):
+    """The (state, reason) pair the script prints for `stop_point`, cached per
+    test run. A stop point that is not stopped is rejected with rule (j) while
+    `resume_conditions` is non-empty, so the probe runs once more with it
+    empty; any other rejection fails with the script's standard error."""
+    if stop_point not in _probe_cache:
+        done = _probe_run(stop_point, "Resolve it.")
+        if done.returncode == 1 and _PROBE_RESUME_RULE.match(done.stderr):
+            done = _probe_run(stop_point, "")
+        if done.returncode != 0:
+            raise AssertionError(
+                "emit-batch-result.py rejected the probe of %r (exit %d): %s"
+                % (stop_point, done.returncode, done.stderr)
+            )
+        values = {}
+        for line in done.stdout.splitlines():
+            match = _PROBE_LINE.match(line)
+            if match is None:
+                raise AssertionError("unparsed result line: %r" % line)
+            values[match.group(1)] = match.group(2)
+        if list(values) != _PROBE_OUTPUT_KEYS:
+            raise AssertionError("unexpected result keys: %r" % list(values))
+        _probe_cache[stop_point] = (values["state"], values["reason"])
+    return _probe_cache[stop_point]
+
+
+_STOP_POINT_LIST = re.compile(
+    r"`stop_point` is one of these (\d+) values:\n(.*?)\n\nWhen the script exits 1",
+    re.DOTALL,
+)
+
+
+def _documented_stop_points(text):
+    """(declared count, names) of the `stop_point` list of `## Result format`,
+    in document order. Only the names that open each bullet are read: a state
+    or a reason code is never taken from the list."""
+    match = _STOP_POINT_LIST.search(text)
+    if match is None:
+        raise AssertionError("no `stop_point` list in `## Result format`")
+    names = []
+    for item in re.split(r"^- ", match.group(2), flags=re.MULTILINE):
+        item = re.sub(r"\s+", " ", item).strip()
+        if not item:
+            continue
+        head = item.split(" \u2014 ", 1)[0] if " \u2014 " in item else item.split(":", 1)[1]
+        names += re.findall(r"`([a-z0-9-]+)`", head.split(". ", 1)[0])
+    return int(match.group(1)), names
 
 
 def _read(path):
@@ -169,16 +307,43 @@ def _table_row(text, anchor):
     return text[idx:end]
 
 
-def _reason_code_state_pairs(text):
-    section = _section(text, "## Stop reason codes", "## Stop point coverage")
-    rows = _table_rows(section)
+def _coverage_stop_point_codes(text):
+    """(stop point, reason code) of each row of the coverage table, in table
+    order."""
+    rows = _table_rows(_section(text, "## Stop point coverage", "Precedence rule:"))
     pairs = []
     for row in rows:
-        code_match = re.match(r"^`([a-z_]+)`$", row[0])
-        state_match = re.match(r"^`([a-z_]+)`$", row[-1])
-        if code_match and state_match:
-            pairs.append((code_match.group(1), state_match.group(1)))
+        stop_point_match = re.match(r"^`([a-z0-9-]+)`$", row[0])
+        code_match = re.match(r"^`([a-z_]+)`$", row[1])
+        if stop_point_match and code_match:
+            pairs.append((stop_point_match.group(1), code_match.group(1)))
     return pairs
+
+
+def _probed_outcomes():
+    """The script's (state, reason) for each of the stop points the live
+    document's `stop_point` list names."""
+    _, names = _documented_stop_points(_read(CONTRACT_PATH))
+    return {name: script_outcome(name) for name in names}
+
+
+def _reason_code_state_pairs(text, outcomes=None):
+    """The distinct codes of the coverage table's Reason code column, in table
+    order, each paired with the state the script gives the stop point of its
+    row (`outcomes` maps a stop point to the script's (state, reason); the
+    probed outcomes of the live document when omitted). The state is empty
+    when a row's stop point has no outcome, when the script gives it a reason
+    other than the row's code, or when the rows of one code disagree."""
+    if outcomes is None:
+        outcomes = _probed_outcomes()
+    states = {}
+    for stop_point, code in _coverage_stop_point_codes(text):
+        state, reason = outcomes.get(stop_point, ("", None))
+        states.setdefault(code, []).append(state if reason == code else "")
+    return [
+        (code, found[0] if len(set(found)) == 1 else "")
+        for code, found in states.items()
+    ]
 
 
 def _coverage_data_rows(text):
@@ -208,10 +373,17 @@ class TestReasonCodeTableRow(unittest.TestCase):
 
     def test_new_row_present_with_stopped_state(self):
         self.assertIn((NEW_REASON_CODE, "stopped"), _reason_code_state_pairs(self.text))
+        self.assertNotIn("Stop reason codes", self.text)
 
     def test_new_row_meaning_mentions_no_work_remains(self):
-        row = _table_row(self.text, f"| `{NEW_REASON_CODE}` |")
-        self.assertIn("no work remains", row)
+        """Retargeted: the Meaning cell is removed with the reason-code
+        table; the code is bound by exactly one coverage row, whose stop
+        point is the hyphenated `no-work-required`."""
+        rows = [
+            row for row in _coverage_data_rows(self.text)
+            if f"`{NEW_REASON_CODE}`" in row
+        ]
+        self.assertEqual(rows, [EXPECTED_NEW_COVERAGE_ROW])
 
     def test_exactly_one_new_row_and_pre_existing_rows_unchanged(self):
         self.assertEqual(
@@ -219,30 +391,68 @@ class TestReasonCodeTableRow(unittest.TestCase):
         )
 
     def test_negative_proof_an_added_extra_row_is_detected(self):
-        section = _section(self.text, "## Stop reason codes", "## Stop point coverage")
         synthetic = self.text.replace(
-            section, section + "| `extra_code` | Something new | `stopped` |\n"
+            UNMAPPED_TERMINATING_STOP_COVERAGE_ROW + "\n",
+            UNMAPPED_TERMINATING_STOP_COVERAGE_ROW
+            + "\n| `extra-stop` | `extra_code` | `references/x.md` |\n",
         )
+        self.assertNotEqual(synthetic, self.text)
         self.assertNotEqual(
             _reason_code_state_pairs(synthetic), list(EXPECTED_REASON_CODE_STATE_PAIRS)
         )
 
     def test_negative_proof_the_new_row_removed_is_detected(self):
-        # Non-vacuity: the anchor genuinely locates a row in the real text
-        # (would raise ValueError otherwise).
-        row = _table_row(self.text, f"| `{NEW_REASON_CODE}` |")
-        synthetic = self.text.replace(row + "\n", "")
+        # Non-vacuity: the row genuinely sits in the real text.
+        self.assertIn(EXPECTED_NEW_COVERAGE_ROW + "\n", self.text)
+        synthetic = self.text.replace(EXPECTED_NEW_COVERAGE_ROW + "\n", "")
         self.assertNotEqual(
             _reason_code_state_pairs(synthetic), list(EXPECTED_REASON_CODE_STATE_PAIRS)
         )
 
+    def test_each_row_takes_its_state_and_code_from_the_script(self):
+        outcomes = _probed_outcomes()
+        rows = _coverage_stop_point_codes(self.text)
+        self.assertEqual(len(rows), 15)
+        for stop_point, code in rows:
+            with self.subTest(stop_point=stop_point):
+                self.assertEqual(outcomes[stop_point], ("stopped", code))
+
+    def test_negative_proof_a_forged_outcome_is_detected(self):
+        probed = _probed_outcomes()
+        forged_outcomes = {
+            # a state other than `stopped`
+            "no-work-required": ("phase_done", "no_work_required"),
+            # a reason other than the row's code
+            "stop-condition-3": ("stopped", "step_stuck"),
+            # one of the two rows of a shared code
+            "command-refusal": ("completed", "gate_fail_closed"),
+        }
+        for stop_point, forged_outcome in forged_outcomes.items():
+            with self.subTest(stop_point=stop_point):
+                forged = dict(probed)
+                forged[stop_point] = forged_outcome
+                # Non-vacuity: the forged table differs from the probed one in
+                # that stop point only, and still yields fourteen pairs.
+                self.assertEqual(
+                    [k for k in forged if forged[k] != probed[k]], [stop_point]
+                )
+                pairs = _reason_code_state_pairs(self.text, forged)
+                self.assertEqual(len(pairs), 14)
+                self.assertNotEqual(pairs, list(EXPECTED_REASON_CODE_STATE_PAIRS))
+
+    def test_a_row_without_a_probed_outcome_pairs_with_an_empty_state(self):
+        probed = _probed_outcomes()
+        without = {k: v for k, v in probed.items() if k != NEW_STOP_POINT}
+        self.assertEqual(len(without), len(probed) - 1)
+        pairs = _reason_code_state_pairs(self.text, without)
+        self.assertEqual(len(pairs), 14)
+        self.assertIn((NEW_REASON_CODE, ""), pairs)
+        self.assertNotEqual(pairs, list(EXPECTED_REASON_CODE_STATE_PAIRS))
+
     def test_negative_proof_a_pre_existing_row_changed_is_detected(self):
-        original_row = (
-            "| `step_stuck` | A workflow step could not make progress and "
-            "is stuck | `stopped` |"
-        )
+        original_row = PRE_EXISTING_COVERAGE_ROWS[0]
         self.assertIn(original_row, self.text)
-        altered_row = original_row.replace("`stopped`", "`completed`")
+        altered_row = original_row.replace("`step_stuck`", "`unmapped_stop`")
         synthetic = self.text.replace(original_row, altered_row)
         self.assertNotEqual(
             _reason_code_state_pairs(synthetic), list(EXPECTED_REASON_CODE_STATE_PAIRS)
@@ -273,12 +483,19 @@ class TestSetSizeProseConsistent(unittest.TestCase):
         self.assertNotIn("13 documented values", self.text)
 
     def test_new_word_form_size_prose_present(self):
-        self.assertIn("Closed set of thirteen stop reason codes", self.text)
-        self.assertIn("one of fourteen documented values", self.text)
+        """Retargeted by emit-batch-result-script/task0002: no sentence states
+        the set size any more -- the closed set is the coverage table's
+        Reason code column (fourteen codes) plus the reserved
+        `context_budget_reached`, so the sizes are computed here instead."""
+        self.assertNotIn("Closed set of", self.text)
+        self.assertNotIn("documented values", self.text)
+        self.assertNotIn("reserved value", self.text)
+        self.assertEqual(len(_reason_code_state_pairs(self.text)), 14)
         self.assertIn(
-            "The fourteen are the thirteen stop reason codes", self.text
+            "The Reason code column below, with the reserved "
+            "`context_budget_reached`, is the closed set of stop reason codes",
+            _normalize(self.text),
         )
-        self.assertIn("a fourteenth, reserved value", self.text)
 
     def test_negative_proof_old_prose_would_have_matched_the_absence_checks(self):
         # Non-vacuity for test_old_word_form_size_prose_is_gone: the OLD
@@ -316,12 +533,18 @@ class TestCoverageTableRow(unittest.TestCase):
         # stop-reason-coverage/task0001 inserts `command-refusal` directly
         # after `policy-option-unavailable` (index 5 of the pre-existing
         # rows) and appends `unmapped-terminating-stop` as the last row.
+        # git-binding-change-stop/task0003 inserts `git-binding-changed`
+        # directly before that last row.
         self.assertEqual(
             _coverage_data_rows(self.text),
             list(PRE_EXISTING_COVERAGE_ROWS[:6])
             + [COMMAND_REFUSAL_COVERAGE_ROW]
             + list(PRE_EXISTING_COVERAGE_ROWS[6:])
-            + [EXPECTED_NEW_COVERAGE_ROW, UNMAPPED_TERMINATING_STOP_COVERAGE_ROW],
+            + [
+                EXPECTED_NEW_COVERAGE_ROW,
+                GIT_BINDING_CHANGED_COVERAGE_ROW,
+                UNMAPPED_TERMINATING_STOP_COVERAGE_ROW,
+            ],
         )
 
     def test_negative_proof_removed_coverage_row_is_detected(self):
@@ -349,7 +572,7 @@ class TestPrecedenceParagraphUnchanged(unittest.TestCase):
     def setUpClass(cls):
         cls.text = _read(CONTRACT_PATH)
         cls.paragraph = _section(
-            cls.text, "Precedence rule:", "\n\n## Consumer constraints"
+            cls.text, "Precedence rule:", "\n\n## Result on a non-terminal turn"
         )
 
     def test_colliding_stop_points_unchanged(self):
@@ -378,22 +601,25 @@ class TestExactlyOneCodeHasNoStopPoint(unittest.TestCase):
 
     def test_statement_sentence_still_present(self):
         self.assertIn(
-            "Exactly one documented `reason` code, `context_budget_reached`, "
-            "has no stop point in the table above",
+            "Exactly one code of the closed reason-code set, "
+            "`context_budget_reached`, has no stop point in the table above",
             _normalize(self.text),
         )
 
-    # `context_budget_reached` is documented as part of the `reason` domain
-    # (`## Field values`) but deliberately carries no row in the `## Stop
-    # reason codes` table -- it is consumer-reserved and never emitted by
-    # em-workflow, so `_reason_code_state_pairs` (which parses only that
-    # table) never yields it. It must be added explicitly to reconstruct
-    # the full DOCUMENTED `reason` domain this edge case is about.
+    # `context_budget_reached` belongs to the closed reason-code set but
+    # deliberately carries no row in the coverage table -- it is
+    # consumer-reserved and never emitted by em-workflow, so
+    # `_reason_code_state_pairs` (which reads that table's Reason code
+    # column) never yields it. It must be added explicitly to reconstruct
+    # the full closed set this edge case is about. `declared_extra` lets a
+    # negative proof declare a code in the closed set without giving it a
+    # row.
     RESERVED_CONSUMER_REASON_VALUE = "context_budget_reached"
 
-    def _uncovered_codes(self, text):
+    def _uncovered_codes(self, text, declared_extra=()):
         reason_codes = {code for code, _ in _reason_code_state_pairs(text)}
         reason_codes.add(self.RESERVED_CONSUMER_REASON_VALUE)
+        reason_codes.update(declared_extra)
         coverage_section = _section(text, "## Stop point coverage", "Precedence rule:")
         covered_codes = set()
         for row in _table_rows(coverage_section):
@@ -406,9 +632,12 @@ class TestExactlyOneCodeHasNoStopPoint(unittest.TestCase):
         self.assertEqual(self._uncovered_codes(self.text), {"context_budget_reached"})
 
     def test_negative_proof_missing_new_coverage_row_is_detected(self):
+        # The code stays declared in the closed set while its coverage row
+        # is gone: it is then uncovered, besides the reserved value.
         synthetic = self.text.replace(EXPECTED_NEW_COVERAGE_ROW + "\n", "")
+        self.assertNotEqual(synthetic, self.text)
         self.assertEqual(
-            self._uncovered_codes(synthetic),
+            self._uncovered_codes(synthetic, declared_extra={NEW_REASON_CODE}),
             {"context_budget_reached", NEW_REASON_CODE},
         )
 
@@ -478,7 +707,6 @@ def assemble(values):
     return "\n".join(lines) + "\n"
 
 
-_STATE_DOMAIN_RE = re.compile(r"`state` [—-]+ the run's terminal outcome: (.+?)\.")
 _STEP_IDS_RE = re.compile(r"the seven `workflow\.yaml` step ids \(([^)]*)\)")
 _STEP_SENTINEL_RE = re.compile(r"single sentinel `([a-z-]+)`")
 _BACKTICK_TOKEN_RE = re.compile(r"`([a-zA-Z0-9_-]+)`")
@@ -493,8 +721,9 @@ def _ssot_domains(text):
     contract document -- never declared as fixed literals here, so a
     forgotten addition to the SSOT is caught the same way it would be by a
     consumer reading the live document."""
-    field_values = _normalize(_section(text, "## Field values", "## Stop reason codes"))
-    state_match = _STATE_DOMAIN_RE.search(field_values)
+    field_values = _normalize(
+        _section(text, "## Field values", "\n## Stop point coverage")
+    )
     step_ids_match = _STEP_IDS_RE.search(field_values)
     step_sentinel_match = _STEP_SENTINEL_RE.search(field_values)
     step_domain = None
@@ -502,13 +731,16 @@ def _ssot_domains(text):
         step_domain = _BACKTICK_TOKEN_RE.findall(step_ids_match.group(1)) + [
             step_sentinel_match.group(1)
         ]
-    reason_domain = {code for code, _ in _reason_code_state_pairs(text)} | {"none"}
+    # The script derives `state` and `reason` from `stop_point`, so the `state`
+    # domain, and the reasons that are not coverage codes (`none`), are the
+    # script's output for the documented `stop_point` values.
+    outcomes = _probed_outcomes()
+    reason_domain = {code for code, _ in _reason_code_state_pairs(text)} | {
+        reason for state, reason in outcomes.values() if state != "stopped"
+    }
+    state_domain = sorted({state for state, _ in outcomes.values()})
     return {
-        "state_domain": (
-            _BACKTICK_TOKEN_RE.findall(state_match.group(1))
-            if state_match is not None
-            else None
-        ),
+        "state_domain": state_domain or None,
         "step_domain": step_domain,
         "reason_domain": reason_domain,
     }
@@ -531,7 +763,8 @@ MAX_DOCUMENT_BYTES = 64 * 1024
 
 
 def rejection_reasons(values, ssot_text):
-    """The contract's consumer constraints (`## Consumer constraints`) plus
+    """The checks `scripts/emit-batch-result.py` runs on its input (the old
+    `## Consumer constraints` list, kept here as a module-local model) plus
     the `resume_conditions` field-value invariant (`## Field values`) and
     the domain-membership emitter obligation, evaluated directly on the
     SOURCE values (this module never runs a real parser -- see module
@@ -616,6 +849,24 @@ class TestNoWorkRequiredResultSatisfiesTheContract(unittest.TestCase):
         values = _no_work_required_values("Some guidance.")
         values["reason"] = "made_up_reason_not_in_domain"
         self.assertIn("reason_outside_domain", rejection_reasons(values, self.ssot_text))
+
+    def test_the_domains_come_from_the_script(self):
+        domains = _ssot_domains(self.ssot_text)
+        self.assertEqual(domains["state_domain"], ["completed", "phase_done", "stopped"])
+        self.assertIn("none", domains["reason_domain"])
+        self.assertEqual(len(domains["reason_domain"]), 15)
+
+    def test_negative_proof_an_out_of_domain_state_is_rejected(self):
+        accepted = _no_work_required_values("Some guidance.")
+        # Non-vacuity: the baseline is accepted and the forged values differ
+        # from it in `state` only.
+        self.assertEqual(rejection_reasons(accepted, self.ssot_text), set())
+        forged = dict(accepted)
+        forged["state"] = "paused"
+        self.assertEqual(
+            [k for k in forged if forged[k] != accepted[k]], ["state"]
+        )
+        self.assertIn("state_outside_domain", rejection_reasons(forged, self.ssot_text))
 
     def test_negative_proof_the_no_step_sentinel_is_required_to_be_in_domain(self):
         # Non-vacuity: `no-step` genuinely belongs to the SSOT's step

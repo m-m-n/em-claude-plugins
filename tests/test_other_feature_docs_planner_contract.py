@@ -26,6 +26,11 @@ Covers task0002 Acceptance Criteria
 - AC-7 is the whole suite (`python3 -m unittest discover -s tests`); it has no
   test of its own.
 
+cross-feature-plan-edit/task0002 refreshed the scope-rule and out-of-scope
+matchers of `TestAC2ScopeRule`: another feature's task plan, a Markdown file
+directly inside its `tasks/`, is in scope. Each refreshed matcher has a
+negative proof against the base revision's wording.
+
 Convention: standard library `unittest` only, no other test module imported.
 Every assertion reads the section it concerns on whitespace-flattened text,
 and every custom matcher has a negative proof against an in-test sample (a
@@ -37,6 +42,7 @@ for the digest-sentence and gate-id rules; this module never writes under
 import ast
 import importlib.util
 import re
+import sys
 import unittest
 from pathlib import Path
 
@@ -223,7 +229,12 @@ def _load_checker():
         "_check_plugin_invariants_for_other_feature_docs", CHECKER_PATH
     )
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
     return module
 
 
@@ -341,9 +352,30 @@ def check_scope_rule(section):
         _require(needle in two, "condition 2 lacks %r" % needle)
     for needle in ("`.md`", "case-sensitive"):
         _require(needle in three, "condition 3 lacks %r" % needle)
-    for needle in ("`phase-state/`", "`tasks/`", "`design/mockups/`", "by segments"):
+    for needle in (
+        "`phase-state/`",
+        "`tasks/`",
+        "`design/mockups/`",
+        "by segments",
+        # cross-feature-plan-edit/task0002: the `tasks/` rule.
+        "not inside `phase-state/` or `design/mockups/` of a feature directory",
+        "inside `tasks/` of a feature directory",
+        "a file directly in that directory",
+        "exactly four segments",
+    ):
         _require(needle in four, "condition 4 lacks %r" % needle)
     return items
+
+
+def check_in_scope_sentence(section):
+    """cross-feature-plan-edit/task0002: a Markdown file directly inside
+    another feature's `tasks/` is in scope."""
+    hits = _sentence_with(
+        section, "Markdown file directly inside another feature's `tasks/`", "task plan"
+    )
+    sentence = _only(hits, "sentence naming a Markdown file directly inside `tasks/`")
+    _require("is in scope" in sentence, "the in-scope sentence lacks 'is in scope'")
+    return sentence
 
 
 def check_out_of_scope(section):
@@ -351,6 +383,13 @@ def check_out_of_scope(section):
     sentence = _only(hits, "sentence opening the out-of-scope list")
     for token in OUT_OF_SCOPE_TOKENS:
         _require(token in sentence, "the out-of-scope sentence lacks %s" % token)
+    # cross-feature-plan-edit/task0002: only what is deeper under `tasks/` is
+    # out of scope.
+    for needle in (
+        "anything inside `phase-state/` or `design/mockups/`",
+        "anything deeper under `tasks/`",
+    ):
+        _require(needle in sentence, "the out-of-scope sentence lacks %r" % needle)
     return sentence
 
 
@@ -427,19 +466,38 @@ GOOD_SCOPE = """\
 2. It has at least three segments, the first is exactly `feature-docs` and
    the second is not the feature being planned.
 3. Its last segment ends with `.md` (case-sensitive).
+4. It is not inside `phase-state/` or `design/mockups/` of a feature
+   directory, and inside `tasks/` of a feature directory it is a file
+   directly in that directory (exactly four segments), compared by segments.
+
+A Markdown file directly inside another feature's `tasks/` (its task plan) is
+in scope. Out of scope are `feature-docs/LESSONS.md` (it has two segments),
+`workflow.yaml` (it is not Markdown), anything inside `phase-state/` or
+`design/mockups/`, and anything deeper under `tasks/`. An out-of-scope path is
+never granted and never written. A planner that needs an out-of-scope path
+writes nothing to it and returns `blocked` naming the path. A stage-2 planner
+that needs a document it was not granted returns `blocked` naming the path.
+
+- `other-feature-doc-scope`: a path out of scope.
+- `other-feature-doc-request`: a malformed request result.
+- `other-feature-doc-fix`: a malformed fix declaration.
+"""
+
+# The base revision's condition 4 and out-of-scope sentence
+# (cross-feature-plan-edit/task0002 negative proofs).
+BASE_CONDITION_4_AND_OUT_OF_SCOPE = """\
+1. It is a non-empty string that is not absolute, holds no NUL character and
+   has no `..` segment.
+2. It has at least three segments, the first is exactly `feature-docs` and
+   the second is not the feature being planned.
+3. Its last segment ends with `.md` (case-sensitive).
 4. It is not inside `phase-state/`, `tasks/` or `design/mockups/` of a
    feature directory, compared by segments.
 
 Out of scope are therefore `feature-docs/LESSONS.md` (it has two segments),
 `workflow.yaml` (it is not Markdown) and anything inside `phase-state/`,
 `tasks/` or `design/mockups/`. An out-of-scope path is never granted and never
-written. A planner that needs an out-of-scope path writes nothing to it and
-returns `blocked` naming the path. A stage-2 planner that needs a document it
-was not granted returns `blocked` naming the path.
-
-- `other-feature-doc-scope`: a path out of scope.
-- `other-feature-doc-request`: a malformed request result.
-- `other-feature-doc-fix`: a malformed fix declaration.
+written.
 """
 
 GOOD_UNTRUSTED = """\
@@ -597,6 +655,9 @@ class TestAC2ScopeRule(unittest.TestCase):
     def test_out_of_scope_paths_are_named(self):
         check_out_of_scope(self.section)
 
+    def test_a_markdown_file_directly_inside_tasks_is_in_scope(self):
+        check_in_scope_sentence(self.section)
+
     def test_out_of_scope_path_is_never_granted_or_written_and_blocked_names_it(self):
         check_blocked_outcomes(self.section)
 
@@ -626,7 +687,9 @@ class TestAC2MatcherProofs(unittest.TestCase):
             "holds no NUL character and\n   has no `..` segment",
             "is not the feature being planned",
             "(case-sensitive)",
-            "`design/mockups/` of a\n   feature directory, compared by segments",
+            "not inside `phase-state/` or `design/mockups/` of a feature\n   directory",
+            "a file\n   directly in that directory",
+            "(exactly four segments), compared by segments",
         ):
             with self.subTest(dropped=dropped):
                 forged = _forge(GOOD_SCOPE, dropped, "x")
@@ -636,10 +699,33 @@ class TestAC2MatcherProofs(unittest.TestCase):
 
     def test_scope_matcher_rejects_a_fifth_condition(self):
         forged = GOOD_SCOPE.replace(
-            "\nOut of scope", "5. It exists.\n\nOut of scope", 1
+            "\nA Markdown file directly", "5. It exists.\n\nA Markdown file directly", 1
         )
+        self.assertNotEqual(forged, GOOD_SCOPE)
         with self.assertRaises(AssertionError):
             check_scope_rule(forged)
+
+    def test_scope_matcher_rejects_the_base_revision_condition_4(self):
+        with self.assertRaises(AssertionError):
+            check_scope_rule(BASE_CONDITION_4_AND_OUT_OF_SCOPE)
+
+    def test_out_of_scope_matcher_rejects_the_base_revision_sentence(self):
+        with self.assertRaises(AssertionError):
+            check_out_of_scope(BASE_CONDITION_4_AND_OUT_OF_SCOPE)
+
+    def test_in_scope_matcher_accepts_the_good_sample_and_rejects_the_base_revision(self):
+        check_in_scope_sentence(GOOD_SCOPE)
+        with self.assertRaises(AssertionError):
+            check_in_scope_sentence(BASE_CONDITION_4_AND_OUT_OF_SCOPE)
+        for dropped in (
+            "Markdown file directly inside another feature's `tasks/`",
+            "(its task plan) ",
+            "in scope",
+        ):
+            with self.subTest(dropped=dropped):
+                forged = _forge(GOOD_SCOPE, dropped, "")
+                with self.assertRaises(AssertionError):
+                    check_in_scope_sentence(forged)
 
     def test_out_of_scope_matcher_accepts_the_good_sample_and_rejects_a_missing_path(self):
         check_out_of_scope(GOOD_SCOPE)

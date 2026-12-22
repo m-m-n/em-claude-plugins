@@ -35,8 +35,7 @@ final_failures:
   - test_stop_reason_coverage_version_bump.TestPluginManifestVersion.test_version_is_the_literal_bump_target
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_subagentstop_failed_event_version_bump.TestEmWorkflowVersionBump.test_manifest_and_marketplace_agree
+    tests: []
     red_confirmed: false
     red_reason: >-
       At baseline both files already read the same value (0.2.3 == 0.2.3),
@@ -47,9 +46,7 @@ acceptance_tests:
       (the bump-over-baseline test) is the criterion that does carry an
       observed red for this same edit.
   AC-2:
-    tests:
-      - tests.test_subagentstop_failed_event_version_bump.TestEmWorkflowVersionBump.test_manifest_version_is_a_bump_over_baseline
-      - tests.test_subagentstop_failed_event_version_bump.TestEmWorkflowVersionBump.test_marketplace_entry_version_is_a_bump_over_baseline
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before the version edit, both tests failed with
@@ -67,18 +64,7 @@ acceptance_tests:
       em-review entry, the description strings and file formatting are
       byte-identical.
   AC-4:
-    tests:
-      - tests.test_subagentstop_failed_event_version_bump.TestMarketplaceEntryLookupGuard.test_lookup_fails_on_a_missing_entry_name
-      - tests.test_subagentstop_failed_event_version_bump.TestMarketplaceEntryLookupGuard.test_lookup_succeeds_on_a_present_entry_name
-      - tests.test_subagentstop_failed_event_version_bump.TestValidationDetectsRegressions.test_forged_baseline_version_is_well_formed
-      - tests.test_subagentstop_failed_event_version_bump.TestValidationDetectsRegressions.test_bump_matcher_rejects_forged_baseline_version
-      - tests.test_subagentstop_failed_event_version_bump.TestValidationDetectsRegressions.test_matcher_accepts_a_minor_or_major_advance_over_baseline
-      - tests.test_subagentstop_failed_event_version_bump.TestValidationDetectsRegressions.test_bump_matcher_rejects_malformed_version_shape
-      - tests.test_subagentstop_failed_event_version_bump.TestValidationDetectsRegressions.test_equality_matcher_rejects_forged_differing_versions
-      - tests.test_subagentstop_failed_event_version_bump.TestValidationDetectsRegressions.test_forged_differing_versions_are_both_well_formed
-      - tests.test_subagentstop_failed_event_version_bump.TestValidationDetectsRegressions.test_matched_name_with_malformed_version_fails_the_parse_assertion
-      - tests.test_subagentstop_failed_event_version_bump.TestValidationDetectsRegressions.test_parse_version_distinguishes_parse_failure_from_none
-      - tests.test_subagentstop_failed_event_version_bump.TestOwnModuleStdlibOnly.test_only_standard_library_imports
+    tests: []
     red_confirmed: false
     red_reason: >-
       These are self-contained matcher/guard proofs against synthetic

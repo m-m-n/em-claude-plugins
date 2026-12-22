@@ -10,7 +10,10 @@ Covers task0002 Acceptance Criteria
 - AC-1 (FR3): the abort-phase option's write description states that the
   same single write carries `failed_kind`, and states the orphaned-origin
   condition that selects the external-cause (`infra`) value and the
-  otherwise-decision (`decision`) fallback.
+  otherwise-decision (`decision`) fallback. (Since
+  implement-queue-state-script/task0004: the option writes the queue state
+  script's `failure_policy.abort_failed_kind` of a run made at the moment the
+  abort runs; the per-task rule is the script's.)
 - AC-2 (FR4): the batch `implement.failed-task` paragraph states how its
   abort writes the kind field. (Originally: the decision-required value
   unconditionally, explicitly including the orphaned-origin case. Since
@@ -41,6 +44,15 @@ Covers task0002 Acceptance Criteria
   revisions.
 - AC-8 (NFR4): `python3 -m unittest discover -s tests` passes with this
   module present, and this module imports only the standard library.
+
+Retargeted by workflow-transition-script/task0003: the three terminal writes
+and the route-back write set are now the `abort`, `gate-rejected` and
+`routeback` ops of `workflow-transition.py`. The commit-message anchors name
+the subject (without the hand-written `commit-docs.sh` call and captured-tip
+variable), the write-set marker is the op's "makes one ordered workflow.yaml
+write set" sentence, the cleanup-ordering anchor is the result's `committed`
+condition, and the phrases that spanned deliberate line wraps in the source
+are matched after whitespace normalisation.
 
 This module reads only `em-workflow/references/implement-phase.md`, follows
 the established test-module convention (standard library only, document
@@ -83,17 +95,13 @@ NEXT_SECTION_HEADING = "### Supporting cast"
 
 ABORT_PHASE_MARKER = "- **abort phase**"
 NO_SKIP_OPTION_MARKER = "There is NO skip option"
-GATE_REJECTED_MARKER = "When the gate does not hold"
-ROUTEBACK_WRITE_SET_MARKER = "then make one ordered workflow.yaml write set"
+GATE_REJECTED_MARKER = "When `routeback.admissible` is false"
+ROUTEBACK_WRITE_SET_MARKER = "then makes one ordered workflow.yaml write set"
 BATCH_PARAGRAPH_MARKER = "Batch mode (`references/batch-mode.md`"
 
-ABORT_COMMIT_MSG = 'docs({feature}): implement phase aborted" "$ABORT_TIP"'
-GATE_REJECTED_COMMIT_MSG = (
-    'docs({feature}): implement route-back gate rejected" "$TERMINAL_TIP"'
-)
-ROUTEBACK_COMMIT_MSG = (
-    'docs({feature}): implement route back to planning" "$ROUTEBACK_TIP"'
-)
+ABORT_COMMIT_MSG = "`docs({feature}): implement phase aborted`"
+GATE_REJECTED_COMMIT_MSG = "`docs({feature}): implement route-back gate rejected`"
+ROUTEBACK_COMMIT_MSG = "`docs({feature}): implement route back to planning`"
 
 ONLY_SIDE_EFFECT_PHRASE = (
     "the terminal status write and its own commit are the ONLY side effect"
@@ -102,11 +110,29 @@ ONLY_SIDE_EFFECT_PHRASE = (
 # --- AC-1: abort-phase option ------------------------------------------------
 
 ABORT_SAME_WRITE_PHRASE = "together with `failed_kind` in that same single write"
-ABORT_ORPHANED_TO_INFRA_PHRASE = (
+# implement-queue-state-script/task0004: the interactive abort writes the
+# value the queue state script reports as `failure_policy.abort_failed_kind`,
+# read from a run made at the moment the abort runs. The per-task rule (the
+# orphaned-origin condition selecting `infra`, `decision` otherwise, and the
+# citation of the orphaned-`launched` convergence paragraph) left this
+# document with the script, so the three phrases that pinned it moved with it:
+# the script value is pinned in its place, and the old rule is pinned absent.
+# workflow-transition-script/task0003: the bullet runs the `abort` op, whose
+# own run of the queue state script supplies the value.
+ABORT_SCRIPT_VALUE_PHRASE = (
+    "together with `failed_kind` in that same single write, valued "
+    "`failure_policy.abort_failed_kind` of the queue state script run it "
+    "makes at the moment the abort runs"
+)
+ABORT_OLD_ORPHANED_TO_INFRA_PHRASE = (
     "`infra` when the failing task's failure originates from a journal\n"
     "  `failed` event whose reason is `orphaned`"
 )
-ABORT_OTHERWISE_DECISION_PHRASE = "`decision` otherwise"
+ABORT_OLD_OTHERWISE_DECISION_PHRASE = "`decision`\n  otherwise"
+ABORT_OLD_CONVERGENCE_CITATION = (
+    "the orphaned-`launched` convergence paragraph above already "
+    "establishes this"
+)
 
 # --- AC-2: batch second-failure paragraph -----------------------------------
 
@@ -120,15 +146,15 @@ ABORT_OTHERWISE_DECISION_PHRASE = "`decision` otherwise"
 # orphaned-infra-resume/task0005: the scope clause now names the union of the
 # tasks reconciled `failed` and the tasks workflow.yaml reports as
 # `status: failed`, so the pinned scope phrase moved with it.
+# implement-queue-state-script/task0002: the classification rule is the queue
+# state script's (case table of task0001); the batch abort writes the value
+# the script reports as `failure_policy.abort_failed_kind`, read from a run
+# made at the moment the abort runs, so the scope phrase moved with it and the
+# orphaned-condition clause (a C3 rule sentence) is no longer pinned here.
 BATCH_CLASSIFICATION_SCOPE_PHRASE = (
-    "together with `failed_kind`\nfollowing the abort-phase option's rule "
-    "above, applied to the union of\nevery task whose Step I.2.b step 1 "
-    "reconciled state is `failed` and\nevery task that workflow.yaml reports "
-    "as `status: failed`, at the moment\nthe abort runs"
-)
-BATCH_ORPHANED_CONDITION_PHRASE = (
-    "originates from a journal `failed` event whose reason is `orphaned` or\n"
-    "`stale-launched`"
+    "together with `failed_kind` valued "
+    "`failure_policy.abort_failed_kind` of a script run made at the moment "
+    "the abort runs"
 )
 BATCH_STOP_PRECEDENCE_CITATION_PHRASE = (
     "the run's stop is\nbound as before, since "
@@ -139,7 +165,7 @@ BATCH_STOP_PRECEDENCE_CITATION_PHRASE = (
 # --- AC-3: route-back gate rejected terminal --------------------------------
 
 REJECTED_DECISION_UNCONDITIONAL_PHRASE = (
-    "together with `failed_kind` valued `decision`\n  unconditionally"
+    "together with `failed_kind` valued `decision` unconditionally"
 )
 REJECTED_SINGLE_WRITE_PHRASE = "the single write this path makes"
 
@@ -166,12 +192,12 @@ ORPHANED_LAUNCHED_CONVERGENCE_OPENING = (
     "Orphaned-`launched` convergence (FR4): a `failed` event whose reason "
     "is\n`orphaned`"
 )
-GATE_MERGED_CONJUNCT_PHRASE = "no task has status `merged`"
-GATE_IN_PROGRESS_CONJUNCT_PHRASE = "no task has status `in_progress`"
-GATE_THIRD_CONJUNCT_OPENING = (
-    "A third conjunct blocks\n  independently of both halves above"
-)
-CLEANUP_ORDERING_PHRASE = "Only once that commit\n  succeeds, clean up"
+# implement-queue-state-script/task0002: the gate is the script's
+# `routeback.admissible`; its blocker kinds are what the document names.
+GATE_MERGED_CONJUNCT_PHRASE = "`status_merged`"
+GATE_IN_PROGRESS_CONJUNCT_PHRASE = "`status_in_progress`"
+GATE_THIRD_CONJUNCT_OPENING = "`journal_merged`"
+CLEANUP_ORDERING_PHRASE = "Only once the result's `committed` is true, clean up"
 
 
 def _read():
@@ -230,24 +256,36 @@ class TestAbortPhaseOptionCarriesFailedKind(FailedKindDocTestCase):
     def test_states_same_single_write_carries_failed_kind(self):
         self.assertIn(ABORT_SAME_WRITE_PHRASE, self._abort_bullet())
 
+    # implement-queue-state-script/task0004: the three tests below keep their
+    # names (test IDs are recorded elsewhere); their assertions now pin the
+    # script-valued abort and the absence of the per-task rule.
     def test_orphaned_origin_selects_infra(self):
-        # Matched against the raw (un-normalized) text: this marker spans a
-        # deliberate line wrap in the source.
-        self.assertIn(
-            ABORT_ORPHANED_TO_INFRA_PHRASE, self._abort_bullet(raw=True)
-        )
+        # The orphaned-origin condition is no longer stated here: the script
+        # decides it, and the bullet writes the script's value. Matched
+        # after whitespace normalisation (the phrase spans line wraps in the
+        # source).
+        bullet = self._abort_bullet()
+        self.assertIn(ABORT_SCRIPT_VALUE_PHRASE, bullet)
+        self.assertNotIn(_norm(ABORT_OLD_ORPHANED_TO_INFRA_PHRASE), bullet)
 
     def test_otherwise_decision_fallback(self):
-        self.assertIn(ABORT_OTHERWISE_DECISION_PHRASE, self._abort_bullet())
+        # The `decision` fallback of the per-task rule left the document with
+        # the rule; the script's value is the only source.
+        bullet = self._abort_bullet(raw=True)
+        self.assertIn("`failure_policy.abort_failed_kind`", bullet)
+        self.assertNotIn(ABORT_OLD_OTHERWISE_DECISION_PHRASE, bullet)
 
     def test_cites_orphaned_launched_convergence_rather_than_a_new_lookup(self):
-        # Design: the determination is stated as a property of the
-        # already-reconciled failure, citing the convergence paragraph at
-        # the head of I.2.c, not as a new lookup step.
+        # The determination is no longer stated as a property of the
+        # reconciled failure: the bullet does not cite the convergence
+        # paragraph at the head of I.2.c, and it reads the script's output
+        # of a run made at the moment the abort runs.
+        bullet = self._abort_bullet()
+        self.assertNotIn(ABORT_OLD_CONVERGENCE_CITATION, bullet)
         self.assertIn(
-            "the orphaned-`launched` convergence paragraph above already "
-            "establishes this",
-            self._abort_bullet(),
+            "of the queue state script run it makes at the moment the abort "
+            "runs",
+            bullet,
         )
 
     def test_abort_bullet_only_side_effect_sentence_unchanged(self):
@@ -269,12 +307,7 @@ class TestBatchSecondFailureWritesDecisionUnconditionally(FailedKindDocTestCase)
     # new classification wording instead of the unconditional decision value.
     def test_writes_decision_unconditionally(self):
         self.assertIn(
-            BATCH_CLASSIFICATION_SCOPE_PHRASE, self._batch_paragraph(raw=True)
-        )
-
-    def test_explicitly_overrides_orphaned_origin_case(self):
-        self.assertIn(
-            BATCH_ORPHANED_CONDITION_PHRASE, self._batch_paragraph(raw=True)
+            BATCH_CLASSIFICATION_SCOPE_PHRASE, self._batch_paragraph()
         )
 
     def test_cites_batch_terminal_line_for_unaffected_stop(self):
@@ -296,10 +329,10 @@ class TestBatchSecondFailureWritesDecisionUnconditionally(FailedKindDocTestCase)
         self.assertIn("`implement.failed-task`", self._batch_paragraph())
 
     def test_negative_proof_matcher_flags_absence_when_override_removed(self):
-        synthetic = self._batch_paragraph(raw=True).replace(
-            BATCH_ORPHANED_CONDITION_PHRASE, ""
+        synthetic = self._batch_paragraph().replace(
+            BATCH_CLASSIFICATION_SCOPE_PHRASE, ""
         )
-        self.assertNotIn(BATCH_ORPHANED_CONDITION_PHRASE, synthetic)
+        self.assertNotIn(BATCH_CLASSIFICATION_SCOPE_PHRASE, synthetic)
 
 
 # --- AC-3: route-back gate rejected terminal (FR5) --------------------------
@@ -309,7 +342,7 @@ class TestGateRejectedTerminalWritesDecisionUnconditionally(FailedKindDocTestCas
     def test_writes_decision_unconditionally(self):
         self.assertIn(
             REJECTED_DECISION_UNCONDITIONAL_PHRASE,
-            self._gate_rejected_branch(raw=True),
+            self._gate_rejected_branch(),
         )
 
     def test_states_reason_is_planning_side_blocker(self):
@@ -336,7 +369,7 @@ class TestGateRejectedTerminalWritesDecisionUnconditionally(FailedKindDocTestCas
         )
 
     def test_negative_proof_matcher_flags_absence_when_value_removed(self):
-        synthetic = self._gate_rejected_branch(raw=True).replace(
+        synthetic = self._gate_rejected_branch().replace(
             REJECTED_DECISION_UNCONDITIONAL_PHRASE, ""
         )
         self.assertNotIn(REJECTED_DECISION_UNCONDITIONAL_PHRASE, synthetic)
@@ -455,7 +488,7 @@ class TestCitationDisciplineAtFirstUse(FailedKindDocTestCase):
     # order, so the field's first use moved there. The route-back clause
     # (asserted in TestRouteBackWriteSetClearsFailedKind above) keeps its
     # own citation but is no longer the FIRST one.
-    PHASE_START_WRITE_MARKER = "In all cases set `implement` status to"
+    PHASE_START_WRITE_MARKER = "In all cases the op sets `implement` status to"
 
     def test_first_failed_kind_occurrence_is_the_phase_start_write(self):
         first_idx = self.text.index("failed_kind")
@@ -525,7 +558,7 @@ class TestOnlySideEffectSentenceSurvivesOnAllThreePaths(FailedKindDocTestCase):
     def test_routeback_states_single_pre_cleanup_commit(self):
         write_set = self._routeback_write_set()
         self.assertIn(
-            "Commit that write set next, BEFORE any cleanup", write_set
+            "commits that write set next, BEFORE any cleanup", write_set
         )
 
     def test_negative_proof_matcher_fires_on_synthetic_copy_missing_sentence(self):
@@ -554,10 +587,10 @@ class TestGateAndConvergenceUnchanged(FailedKindDocTestCase):
         self.assertIn(GATE_IN_PROGRESS_CONJUNCT_PHRASE, self.section)
 
     def test_gate_third_conjunct_present(self):
-        self.assertIn(GATE_THIRD_CONJUNCT_OPENING, self.raw_section)
+        self.assertIn(GATE_THIRD_CONJUNCT_OPENING, self.section)
 
     def test_cleanup_ordering_present(self):
-        self.assertIn(CLEANUP_ORDERING_PHRASE, self.raw_section)
+        self.assertIn(CLEANUP_ORDERING_PHRASE, self.section)
 
     def test_no_skip_option_paragraph_present(self):
         self.assertIn(

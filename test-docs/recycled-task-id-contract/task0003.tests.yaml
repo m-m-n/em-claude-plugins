@@ -4,17 +4,19 @@ final_failures: []
 acceptance_tests:
   AC-1:
     tests: []
-    red_confirmed: true
+    red_confirmed: false
     red_reason: >-
-      Not a single test; a property of the module verified by inspection and
-      grep. Before this task, four methods in TestObserveHookSource each
-      paired a table hook path with an expected classification (True/False
-      on reads_per_task_status), so the criterion was unmet ("red" by
-      inspection). After deleting them, a repo-wide grep for
-      reads_per_task_status( outside this module returns nothing, and the
-      only remaining hook-name literals in this module (EXPECTED_HOOK_
-      FILENAMES) name files with no paired classification, matching the
-      criterion's explicit carve-out for structural guards.
+      Not a single test; a property of the module checked by grep and by
+      reading the module. Before this task, reading the module found four
+      methods in TestObserveHookSource that each paired a table hook path
+      with an expected classification (True/False on
+      reads_per_task_status), so the criterion was unmet. No failure of
+      that check was observed before the implementation. After deleting
+      them, a repo-wide grep for reads_per_task_status( outside this module
+      returns nothing, and the only remaining hook-name literals in this
+      module (EXPECTED_HOOK_FILENAMES) name files with no paired
+      classification, matching the criterion's explicit carve-out for
+      structural guards.
   AC-2:
     tests: [tests.test_hook_classification_pin.TestHookClassificationPin.test_documented_classification_matches_observed_classification_for_every_row]
     red_confirmed: false
@@ -67,39 +69,41 @@ acceptance_tests:
       TDD order.
   AC-6:
     tests: []
-    red_confirmed: true
+    red_confirmed: false
     red_reason: >-
-      Build/inspection check, not a test: `head` of the import block shows
-      only ast, re, tempfile, unittest, pathlib.Path (stdlib only,
-      unchanged by this edit); the module's path
+      Build/inspection check, not a test: inspection of the import block,
+      the module path and the added method name. `head` of the import
+      block shows only ast, re, tempfile, unittest, pathlib.Path (stdlib
+      only, unchanged by this edit); the module's path
       (tests/test_hook_classification_pin.py) is unchanged; the one added
       method follows test_<condition>_<expected_result>
-      (test_workflow_yaml_mention_moved_from_docstring_to_code_flips_
-      observation). Before verifying, this was an unconfirmed assumption
-      about the diff ("red" in the sense of unverified); confirmed true
-      after inspection.
+      (test_workflow_yaml_mention_moved_from_docstring_to_code_flips_observation).
+      The inspection confirmed the criterion is met after the edit, and no
+      failure of this inspection was observed before the implementation.
   AC-7:
     tests: []
-    red_confirmed: true
+    red_confirmed: false
     red_reason: >-
       Build/inspection check: `git status --porcelain` and `git diff
       --stat -- em-workflow/hooks/` show zero changes under the hooks
       directory and exactly one file modified overall
-      (tests/test_hook_classification_pin.py). Before verifying this was an
-      unconfirmed assumption about the diff; confirmed true after
-      inspection.
+      (tests/test_hook_classification_pin.py). The inspection confirmed the
+      criterion is met after the edit, and no failure of this inspection
+      was observed before the implementation.
   AC-8:
     tests: []
-    red_confirmed: true
+    red_confirmed: false
     red_reason: >-
-      Whole-suite run, not a single test. Pre-change baseline (4a): 1506
-      tests, 0 failures. Post-change: `python3 -m unittest discover -s
-      tests` reports "Ran 1503 tests ... OK" -- lower by exactly 3 (4
-      methods removed, 1 synthetic method added by AC-5), matching the
-      criterion's formula, with zero failures and zero errors.
+      Whole-suite run, not a single test. The pre-change baseline (4a)
+      passed: 1506 tests, 0 failures, so no failure of this check was
+      observed before the implementation. Post-change: `python3 -m
+      unittest discover -s tests` reports "Ran 1503 tests ... OK" -- lower
+      by exactly 3 (4 methods removed, 1 synthetic method added by AC-5),
+      matching the criterion's formula, with zero failures and zero
+      errors.
   AC-9:
     tests: []
-    red_confirmed: true
+    red_confirmed: false
     red_reason: >-
       Inspection check: grepped the module for the four deleted method
       names (test_queue_stop_guard_reads_status,
@@ -113,4 +117,5 @@ acceptance_tests:
       only) and to point at the synthetic pair now carrying the load-bearing
       proof. Before the edit this comment overclaimed load-bearing proof it
       no longer solely carried (a defect this task fixes); after, it does
-      not.
+      not. The grep ran after the edit only, and no failure of it was
+      observed before the implementation.

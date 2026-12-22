@@ -48,8 +48,23 @@ For every critical/high finding a dispatched reviewer run reported this
 round, account for it explicitly: carry it forward into `findings`, or
 record it in `dismissed_sites` with the run it came from and the reason you
 dropped it (false positive / demoted / already resolved per
-`round_context` / duplicate of another finding / `not reproduced`). A site
-you neither carry forward nor dismiss is not accounted for.
+`round_context` / duplicate of another finding / `not reproduced` /
+`no realistic occurrence`). A critical/high site counts as carried forward
+only when an entry of `findings` accounts for it under the contract's
+condition in its `## Output Object` section; otherwise it needs a record in
+`dismissed_sites`. A site you neither carry forward nor dismiss is
+not accounted for. A site kept at a severity below high is recorded as
+demoted in addition to its entry. A site merged into an entry that does not
+account for it is recorded as duplicate of another finding. Each such record
+carries the reporting run's `run_id`, `file` and `line`. A dismissal is
+recorded per reporting run: the entry
+carries that run's `run_id` and the `file` and `line` that run reported, and a
+site two runs reported gets one entry per run. A reviewer-reported finding you
+dismiss as `no realistic occurrence` is recorded in `dismissed_sites` at every
+severity, `medium` included; this adds no recording duty for the other
+reasons. You
+judge it as the contract's `## Occurrence Condition` section states,
+applying the occurrence condition of the protocol's `## Severity` section.
 
 You verify reproduction-bearing `security` findings, and judge the ones
 without usable steps, exactly as the contract's `## Reproduction Verification`

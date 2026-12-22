@@ -65,6 +65,12 @@ EXISTING_DISMISSAL_REASONS = [
     "duplicate of another finding",
 ]
 
+# Refreshed by feature-docs/review-realistic-occurrence-criterion/tasks/task0003.md
+# (FR8, FR14): the reason list now ends with `no realistic occurrence`, after
+# `not reproduced`. The four existing values and `not reproduced` keep their
+# wording and order; the expected list is compared exactly.
+NEW_DISMISSAL_REASONS = ["not reproduced", "no realistic occurrence"]
+
 
 def _read(path):
     return path.read_text(encoding="utf-8")
@@ -166,10 +172,12 @@ def output_object_problems(text):
         reasons = [
             r.replace("`", "").strip() for r in reasons_clause.group(1).split(" / ")
         ]
-        if reasons != EXISTING_DISMISSAL_REASONS + ["not reproduced"]:
+        if reasons != EXISTING_DISMISSAL_REASONS + NEW_DISMISSAL_REASONS:
             problems.append(f"dismissed_sites reasons are {reasons!r}")
         if not _has_token(reasons_clause.group(1), "not reproduced"):
             problems.append("`not reproduced` is not written as an exact literal")
+        if not _has_token(reasons_clause.group(1), "no realistic occurrence"):
+            problems.append("`no realistic occurrence` is not written as an exact literal")
 
     carry = re.search(r"`reproduction` is carried from the reviewer finding[^.]*\.", norm)
     if not carry:
@@ -434,9 +442,13 @@ def agent_problems(text):
             "already resolved per round_context",
             "duplicate of another finding",
             "not reproduced",
+            "no realistic occurrence",
         ],
     ):
-        problems.append("Step 2 does not list `not reproduced` after the four reasons")
+        problems.append(
+            "Step 2 does not list `not reproduced` and `no realistic occurrence` "
+            "after the four reasons"
+        )
 
     norm = _norm(text)
     if "`## Reproduction Verification`" not in norm:
@@ -481,8 +493,15 @@ class TestAC1OutputObject(ContractCase):
             "one of false positive /",
             "one of `not reproduced` / false positive /",
         )
-        forged = _mutate(forged, " / duplicate of another finding / `not reproduced`.",
-                         " / duplicate of another finding.")
+        # Refreshed by feature-docs/review-realistic-occurrence-criterion/tasks/task0003.md
+        # (FR14): the list no longer ends with `not reproduced`, so the second
+        # replacement drops it from before the new last value.
+        forged = _mutate(
+            forged,
+            " / duplicate of another finding / `not reproduced` / "
+            "`no realistic occurrence`.",
+            " / duplicate of another finding / `no realistic occurrence`.",
+        )
         self.assertTrue(output_object_problems(forged))
 
     def test_forged_contract_without_reproduction_finding_field_fails(self):

@@ -1,0 +1,55 @@
+task_id: task0005
+baseline_failures: []          # 4a: python3 test/run-tests.py before any file was touched -> Ran 6194 tests, OK (4 units passed)
+final_failures: []             # re-executed after implementation and after this record: python3 test/run-tests.py
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_git_binding_change_stop_return_sites_docs.TestAC1Section8OutcomeBullet.test_the_outcome_bullet_for_binding_changed_exists
+      - tests.test_git_binding_change_stop_return_sites_docs.TestAC1Section8OutcomeBullet.test_the_bullet_adopts_nothing_and_cites_the_owner_subsection
+      - tests.test_git_binding_change_stop_return_sites_docs.TestAC1Section8OutcomeBullet.test_the_bullet_follows_the_verdict_bullets_and_precedes_the_removal_bullet
+      - tests.test_git_binding_change_stop_return_sites_docs.TestAC1Section8OutcomeBullet.test_the_adopts_no_result_unless_sentence_is_still_present
+      - tests.test_git_binding_change_stop_return_sites_docs.TestAC1Section8OutcomeBullet.test_the_first_exit_2_sentence_is_still_the_script_exit_bullet
+    red_confirmed: true
+    red_reason: "Run against the base create-plan-phase.md: test_the_outcome_bullet_for_binding_changed_exists failed with AssertionError: unexpectedly None; test_the_bullet_adopts_nothing_and_cites_the_owner_subsection failed with AssertionError: Lists differ: ['section 8 has no outcome bullet for `binding_changed`'] != []; test_the_bullet_follows_the_verdict_bullets_and_precedes_the_removal_bullet failed with \"outcome bullets missing: ['- `binding_changed`:']\". The other two tests guard sentences that pre-exist (the 'adopts no result unless' sentence and the first 'exit 2' sentence) and passed against the base."
+  AC-2:
+    tests:
+      - tests.test_git_binding_change_stop_return_sites_docs.TestAC2Section8Removal.test_the_removal_of_a_binding_changed_result_is_the_one_removal_step
+      - tests.test_git_binding_change_stop_return_sites_docs.TestAC2Section8Removal.test_the_existing_retain_or_unstage_sentence_still_ends_the_phase_without_stale_handling
+    red_confirmed: true
+    red_reason: "Run against the base create-plan-phase.md: test_the_removal_of_a_binding_changed_result_is_the_one_removal_step failed with AssertionError: Lists differ, all three problems reported (no sentence ties the `binding_changed` removal to the one removal step, none states the retain or unstage item ends the phase with the existing abort, none states the commit-docs.sh exit 4 recovery). The second test guards the pre-existing retain or unstage sentence and passed against the base."
+  AC-3:
+    tests:
+      - tests.test_git_binding_change_stop_return_sites_docs.TestAC3Section13FailureOutcome.test_the_final_path_failure_outcome_follows_the_owner_subsection
+      - tests.test_git_binding_change_stop_return_sites_docs.TestAC3Section13FailureOutcome.test_the_feature_docs_failure_outcome_follows_the_owner_subsection
+      - tests.test_git_binding_change_stop_return_sites_docs.TestAC3Section13FailureOutcome.test_the_failure_paragraphs_are_the_ones_the_other_tests_pin
+      - tests.test_git_binding_change_stop_return_sites_docs.TestAC3Section13FailureOutcome.test_the_bold_labels_of_section_13_stay
+    red_confirmed: true
+    red_reason: "Run against the base create-plan-phase.md: both test_the_final_path_failure_outcome_follows_the_owner_subsection and test_the_feature_docs_failure_outcome_follows_the_owner_subsection failed with AssertionError: Lists differ: ['no sentence handles a `binding_changed` verdict', ...] != []. The last two tests guard the pinned paragraph shape and the bold labels and passed against the base."
+  AC-4:
+    tests:
+      - tests.test_git_binding_change_stop_return_sites_docs.TestAC4DesignStep5.test_step_5_does_not_adopt_a_binding_changed_result_and_cites_the_owner
+      - tests.test_git_binding_change_stop_return_sites_docs.TestAC4DesignStep5.test_step_5_names_no_reason_code_literal
+    red_confirmed: true
+    red_reason: "Run against the base SKILL.md: test_step_5_does_not_adopt_a_binding_changed_result_and_cites_the_owner failed with AssertionError: Lists differ: ['step 5 has no sentence that names `binding_changed`'] != []. test_step_5_names_no_reason_code_literal guards the absence of the literals and passed against the base."
+  AC-5:
+    tests:
+      - tests.test_other_feature_docs_create_plan_docs.TestAC3ScopeVerificationAndRecording.test_the_return_time_order_paragraph_is_byte_identical
+      - tests.test_scope_verify_return_sites_docs.TestAC6CitationsAndStructure.test_ac6_the_h2_heading_list_is_unchanged
+      - tests.test_scope_verify_return_sites_docs.TestAC6CitationsAndStructure.test_ac6_create_plan_names_neither_git_hash_object_nor_gio_trash
+      - tests.test_scope_verify_return_sites_docs.TestAC5DesignBranchUnchangedParts.test_ac5_steps_1_to_3_are_unchanged
+      - tests.test_scope_verify_return_sites_docs.TestAC5DesignBranchUnchangedParts.test_ac5_the_branch_introduction_is_unchanged
+      - tests.test_scope_verify_return_sites_docs.TestAC5DesignBranchUnchangedParts.test_ac5_the_numbering_stays_1_to_5
+      - tests.test_scope_verify_return_sites_docs.TestAC3AC4AC5DesignStep5.test_ac3_script_exit_2_stops_and_reports
+      - tests.test_scope_verify_rollback_docs.TestAC3ViolationsAndRollbackAreUndone.test_section_8_states_that_a_retain_or_unstage_ends_the_phase_without_stale_handling
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests listed here detect the pinned return-time order digest, the create-plan H2 list, the absence of `git hash-object` and `gio trash`, the digests and numbering of design steps 1 to 3 and the branch introduction, and the step-5 and section 8 sentences that the doc tests select; no red state occurred for this change, because these pins are kept and passed before and after. The other existing doc tests named in the task plan (test_scope_verify_return_sites_docs, test_scope_verify_rollback_docs, test_other_feature_docs_create_plan_docs, test_final_path_correction_docs, test_feature_docs_entry_develop_docs, test_self_write_digest_wiring, test_recording_write_sites_docs, test_recheck_dispatch_sites_docs) were re-run in full and pass."
+  AC-6:
+    tests:
+      - tests.test_git_binding_change_stop_return_sites_docs.TestForgedBulletMatcher.test_the_good_sample_passes
+      - tests.test_git_binding_change_stop_return_sites_docs.TestForgedBulletMatcher.test_fires_when_the_bullet_adopts_the_result
+      - tests.test_git_binding_change_stop_return_sites_docs.TestForgedBulletOrderMatcher.test_fires_when_the_bullet_follows_the_script_exit_bullet
+      - tests.test_git_binding_change_stop_return_sites_docs.TestForgedRemovalMatcher.test_fires_on_the_text_before_this_task
+      - tests.test_git_binding_change_stop_return_sites_docs.TestForgedFailureOutcomeMatcher.test_fires_on_every_dropped_pinned_phrase
+      - tests.test_git_binding_change_stop_return_sites_docs.TestForgedDesignStepMatcher.test_fires_on_every_reason_code_literal
+    red_confirmed: false
+    red_reason: "The forged-text cases test the matchers on handwritten samples, not the documents, so they passed on their first run and no red state occurred against the base documents; the red of each matcher against the real documents is recorded under AC-1 to AC-4. The no-new-failure outcome of `python3 test/run-tests.py` has no executable check that can be made to fail first. Sensitivity of the forged cases was checked in-process by replacing each matcher with a function that returns no problems: the forged-case tests then failed (bullet matcher 8, order matcher 3, removal matcher 5, failure-outcome matcher 9, design-step matcher 5, owner-citation matcher 4 of the 30 forged-case tests)."

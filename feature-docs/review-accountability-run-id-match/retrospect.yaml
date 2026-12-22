@@ -1,0 +1,96 @@
+feature: review-accountability-run-id-match
+collected_at: '2026-12-11T02:54:41+09:00'
+session_ids:
+- 01a26116-9e33-7470-bba1-af8509242dc8.jsonl
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures:
+  - id: TS-9
+    category: spec
+    note: 'The shipped contract and agent pass their matchers, but the forged copies fail for an unrelated reason. Every forged-copy
+      test of TestAC4ContractRecordingRule (6) and TestAC5AgentRecordingRule (4) in tests/test_review_accountability_run_id_match.py
+      passes the whole document through _norm before the matcher, which joins the headings into one line. A copy that is only
+      normalized, with no rule text changed, already returns ''no Output Object section'' (contract) and ''no Step 2 section''
+      (agent), so assertTrue holds whatever text was removed. The loss of the per-run rule is therefore not checked by the
+      suite. test_forged_copy_with_the_old_step_5_sentence_is_rejected has the same defect (a normalized copy alone returns
+      ''the fenced formula block differs from its literal''). The matchers themselves are sound for the contract: with line
+      breaks kept, removing each rule phrase returns the error that names that phrase.'
+  - id: AC-7
+    category: spec
+    note: 'The contract text meets the criterion, but its verification method (contract matcher with forged copies, TS-9)
+      does not detect a missing recording rule: the forged copies fail on the missing Output Object heading. Same cause as
+      TS-9.'
+  - id: AC-8
+    category: spec
+    note: 'The evaluator agent text meets the criterion, but its verification method (agent matcher with a forged copy, TS-9)
+      does not detect a missing recording rule: the forged copies fail on the missing Step 2 heading. Same cause as TS-9.'
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: 'description_plus_code の最終スコア 1.04（バケット 1 の確率 0.95）と事前調査（change_containment: single_module、changes_external_contract:
+      false）から評価器が reduced を返した'
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.06
+        confidence: 0.94
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a
+            small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.94
+          '2': 0.06
+          '3': 0.0
+      observed_at: '2026-12-10T23:58:02+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.04
+        confidence: 0.95
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a
+            small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.01
+          '1': 0.95
+          '2': 0.04
+          '3': 0.0
+      observed_at: '2026-12-10T23:59:33+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/references/review-phase.md
+      - tests/test_review_phase_llm_led.py
+      changed_lines_approx: 25
+      new_functions_needed: false
+      new_files_needed: false
+      new_dependencies_needed: false
+      covering_tests_exist: true
+      spillover_modules: []
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 2
+      body_change_kind: wording_or_rule_addition
+      change_containment: single_module
+      caller_and_dependency_count: 3
+      changes_external_contract: false
+      changes_behavior: true
+      evidence: 現行のR3bは同じファイルの5行以内なら、却下記録のrun_idや理由を照合せず処理済みとする。40行目のsecurityのhighは43行目の別実行のmedium却下で復元されない。em-workflow/references/review-phase.md:626,666。R5はmediumの却下も保存し、元の重大度はrun_id付きの報告にある。同ファイル:556,1169,1226。既存テストは現行の照合文を検査し、近接する別の却下による復元漏れは検査していない。tests/test_review_phase_llm_led.py:735。呼び出し元はreviewとdevelopで、評価結果の定義は評価契約にある。em-workflow/skills/review/SKILL.md:21、em-workflow/skills/develop/SKILL.md:872、em-workflow/references/review-evaluation-contract.md:98
+follow_up_drafts: []
+lessons_candidates:
+- 改変コピーを照合関数に渡すテスト 11 件が、規則の文言ではなく見出しや数式ブロックの欠落で通っていた。assertTrue だけで確かめていたため、削除した文言に対応するエラーかどうかを見ていなかった。review round 1 が medium
+  で指摘し、verify round 1 が TS-9 / AC-7 / AC-8 の fail にして、task0002 で直した
+- 事前調査の見積りは変更 25 行・追加テスト 2 件・新規ファイルなしだったが、実際は新しいテストファイルが 1 つでき、そのファイルだけで 1113 行になった
+- reduced tier で IMPLEMENTATION.md を作っていないのに、task0001 の implementer に implementation_md_path が渡り、implementer が不在を deviations
+  に報告した
+- review round 1 の medium 指摘 5 件が deferred のまま残っている。そのうち 8fb02e5f066eee0c の中身は task0002 で直っている。残る 4 件は変更前からある挙動

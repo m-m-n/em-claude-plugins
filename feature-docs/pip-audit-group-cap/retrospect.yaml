@@ -1,0 +1,108 @@
+feature: pip-audit-group-cap
+collected_at: '2026-12-06T07:15:00+09:00'
+session_ids:
+- 01a24837-d4be-714b-b6ad-47f5738828fe
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses:
+  - task: task0002
+    files:
+    - test-docs/pip-audit-group-cap/task0001.tests.yaml
+  verification_failures:
+  - id: AC-6
+    category: spec
+    note: prepared_requirements_files ignores every OSError from os.unlink in its finally, and _audit_prepared_groups then enters the next group and calls mkstemp. When a removal fails, two prepared files
+      exist at the next launch and one remains after the scan, while the unit completes with no reason. FR5 requires at most one prepared file at any time with no exception for a removal failure. TS-4 does
+      not inject a removal failure, so it still passes. Review finding e94e2202fe5d8cf8.
+  - id: SC-1
+    category: spec
+    note: 'FR5 is not fully implemented: the at-most-one prepared file rule breaks on a removal failure, as recorded under AC-6.'
+  - id: TM-3
+    category: security
+    note: TM-3 requires at most one prepared file at any time; a removal failure leaves the previous file while the next is created, as recorded under AC-6.
+  - id: SC-4
+    category: security
+    note: SC-4 covers TM-1 to TM-4; TM-3 fails as recorded under TM-3.
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: description_plus_code の最終読み（score 1.44, bucket 1 が 0.57）で full を採用
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.06
+        confidence: 0.94
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.94
+          '2': 0.06
+          '3': 0.0
+      observed_at: '2026-12-05T20:03:05+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.44
+        confidence: 0.57
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.57
+          '2': 0.43
+          '3': 0.0
+      observed_at: '2026-12-05T20:04:49+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/scripts/scan-dependencies.py
+      - tests/test_sca_pip_lockfile_audit.py
+      - tests/test_sca_pip_manifest_prepared_audit.py
+      changed_lines_approx: 50
+      new_functions_needed: 0
+      new_files_needed: 0
+      new_dependencies_needed: 0
+      covering_tests_exist: true
+      spillover_modules:
+      - tests/test_sca_pip_manifest_prepared_audit.py
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 2
+      body_change_kind: new_logic
+      change_containment: single_module
+      caller_and_dependency_count: 10
+      changes_external_contract: true
+      changes_behavior: true
+      evidence: em-workflow/scripts/scan-dependencies.py:2743-2756 では正規化名ごとの異なる版の最大数だけグループを作る。:3606-3622 にはグループ数の上限判定がなく、:3039-3062 と :3551-3568 では全グループの一時ファイルを作成してから順次起動する。:1537-1567 の300秒は起動ごとに適用される。:4246-4249
+        と :4291-4303 は未完了理由を既存の skip_reason に集約できる。見積もりはロックファイル側で上限を判定し、共有ループが既存の一時ファイル作成処理を1グループずつ呼ぶ構成に基づく。呼び出し元と依存先は変更対象の関数同士の呼び出しを除き、本体コードの直接の呼び出し元2件と依存先8件を数えた。tests/test_sca_pip_lockfile_audit.py:543-569
+        と :1406-1437 は複数回の起動と終了時の削除を検証する。上限ちょうどで起動中の一時ファイルが1個だけ存在することと、上限超過で一時ファイル作成も起動も行わず固定の理由を返すことを確認するテストが必要。tests/test_sca_pip_manifest_prepared_audit.py:1226-1245 は共有ループの初回起動時に2ファイルが存在することを明示的に検証している。調査はソースの読み取りのみで、ファイル変更や再現実行は行っていない。
+follow_up_drafts:
+- origin_kind: verify
+  origin_id: AC-6
+  title: 準備ファイルの削除失敗で同時に 2 個以上の準備ファイルが残る（FR5 / AC-6）
+  body: 'em-workflow/scripts/scan-dependencies.py の prepared_requirements_files は finally で os.unlink の OSError をすべて無視し、_audit_prepared_groups はそのまま次のグループの mkstemp に進む。再現: a==1.0 と a==2.0 の 2 グループで最初の os.unlink
+    だけ PermissionError を返すと、2 回目の起動時にファイルが 2 個あり、終了後も 1 個残る。監査は completed=true で理由も無い。review finding e94e2202fe5d8cf8。'
+- origin_kind: verify
+  origin_id: SC-1
+  title: FR5 が削除失敗時に満たされず SC-1 が未達
+  body: AC-6 と同じ原因。FR5 の「同時に最大 1 個」が削除失敗時に崩れる。
+- origin_kind: verify
+  origin_id: TM-3
+  title: TM-3（準備ファイルは同時に最大 1 個）が削除失敗時に崩れる
+  body: AC-6 と同じ原因。
+- origin_kind: verify
+  origin_id: SC-4
+  title: SC-4（TM-1〜TM-4）が TM-3 の未達で未達
+  body: TM-3 の未達による。
+lessons_candidates:
+- 系譜 cap は ID だけで数えるため、SC-1 のような集約基準が別原因で 2 回失敗しただけで自動 rework が止まる。
+- verify round 2 で、review が unresolved (medium) のまま残した指摘 e94e2202fe5d8cf8 が FR5 違反として verify 失敗になった。medium の spec 違反は review 段で rework 対象にできると早い。

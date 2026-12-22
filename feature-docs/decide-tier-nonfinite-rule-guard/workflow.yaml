@@ -1,0 +1,299 @@
+schema_version: 1
+feature: decide-tier-nonfinite-rule-guard
+created: '2026-12-04'
+base_branch: main
+goal: |
+  # em-workflow: decide-tier.py がルール表の非有限値でフェイルオープンし、確率合計の境界値を丸め誤差で拒否する
+
+  種別: バグ
+
+  ## 現象
+
+  em-workflow の tier 評価器 `em-workflow/scripts/decide-tier.py` で、ルール表の数値検証と確率合計の検証に次の問題がある（feature `tier-decision-staged-jev` の review round 1 で検出、未修正のまま残っている）。
+
+  1. ルール表の `probability_sum_tolerance` が `.nan` / `.inf` でも受理され、確率合計の検証が常に通る。4 つの確率がすべて 0.9（合計 3.6）でも `minimal` が返る
+  2. 行の下限（`bucket0_floor` など）が `.nan` だと `value < nan` が常に False になり、行が無条件に一致する。`{0:0,1:0,2:0,3:1.0}` でも `minimal` が返る
+  3. 確率合計がちょうど許容境界（0.98 / 1.02）の入力が、浮動小数の丸め誤差（差が 0.020000000000000018 になる）で拒否され、`fallback_matrix:malformed_input` で `full` になる
+  4. 4 バケット揃っていない判定スコアを `tier_decision.confidence` へ転記する方法が `create-spec-phase.md` の対応表で決まっていない（low）
+
+  ## 再現手順
+
+  1. ルール表の `probability_sum_tolerance` を `.nan` にし、確率 `{0:0.9,1:0.9,2:0.9,3:0.9}` で評価器を呼ぶ → `minimal`
+  2. ルール表の `bucket0_floor` を `.nan` にし、確率 `{0:0,1:0,2:0,3:1.0}` で評価器を呼ぶ → `minimal`
+  3. 既定のルール表で確率 `{0:0.80,1:0.18,2:0,3:0}` を渡す → `full`（`fallback_matrix:malformed_input`）
+
+  ## 期待する挙動
+
+  - 非有限・負の許容誤差や非有限の下限はルール表の不備として扱い、該当項目名を理由に含めて `full` を返す
+  - 合計と 1 の差が許容誤差ちょうどの入力は通す（FR3 の「以内」）
+  - 欠損スコアの転記規則が phase-state.md / develop SKILL.md 手順 8 / create-spec-phase.md の対応表で一致している
+
+  ## 完了の定義
+
+  - [ ] 再現手順で現象が起きない
+  - [ ] 再発を検出するテストがある（nan / inf / 負の tolerance、nan の floor、合計 0.98 / 1.02 が通り 0.97 / 1.03 が拒否されること）
+
+  ## 該当箇所
+
+  - `em-workflow/scripts/decide-tier.py:227`（合計の比較）
+  - `em-workflow/scripts/decide-tier.py:399`（tolerance の検証、`_numeric`）
+  - `em-workflow/scripts/decide-tier.py:266`（`evaluate_row` の floor）
+  - `em-workflow/references/phases/create-spec-phase.md:336`（転記表）
+  - review 記録: ブランチ `em-workflow/tier-decision-staged-jev/integration` の `feature-docs/tier-decision-staged-jev/reviews/round1.yaml`（stable_id 8609798723450eab / b0a24d943ecd84ad / e43f514eac5bdc03）
+
+  ## 実害・発生条件
+
+  1・2 はルール表が壊れているときに `full` ではなく最も削る `minimal` に倒れる（フェイルオープン）。3 は安全側（`full`）に倒れるが、境界ちょうどの正しい入力で工程が削減されない。
+
+  ## 追加指示
+
+  - 実装が終わったら integration ブランチを remote に push し、base_branch に対して gh pr create で PR を作成する。integration ブランチはローカルにもリモートにも残す（base_branch へ自動マージしない）。
+  - 不明点は Codex に相談し、比較してより良いと判断した案を採用する。
+  - その議論の内容を Notion に記録する。
+parent_branch: em-workflow/decide-tier-nonfinite-rule-guard/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.89
+      '2': 0.11
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.52
+      '2': 0.48
+      '3': 0.0
+  at: '2026-12-04T15:33:30+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 8f2f930abaa2168e12d5aab57bbc929788fb1a81
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI を持たない CLI スクリプトと、Markdown / YAML 文書だけの変更。デザインシステム候補は 0 件。
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: e55e81a956de37ece876a35a2825cd41b74d9c0d
+- id: implement
+  status: completed
+  base_commit: c9fd636f1484c699c493548e5e67137b31bb2571
+  completed_at_commit: bde6f1b97138b3d5d359a24c9a77c6a1ae66c6a9
+- id: review
+  status: completed
+  completed_at_commit: 0c8edb4fe49459bf9a227100a6075373e8a82982
+- id: verify
+  status: completed
+  completed_at_commit: 82ce7b0d62daf96bd4f004e477fae58b95034fc2
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - AC1
+  - AC2
+  - AC3
+  - AC4
+  - AC5
+  - AC6
+  - TM-1
+  - TM-2
+  - TM-3
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: d5ae512e784e20372ce46cb520859f31e790e815
+tasks:
+  task0001:
+    title: Rule-table defect guards and exact sum boundary in decide-tier.py
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/decide-tier.py
+    - em-workflow/references/tier-rules.yaml
+    - tests/test_decide_tier_nonfinite_rule_guard.py
+    - tests/test_decide_tier_final_score.py
+    - tests/test_tier_evaluator_contract.py
+    - tests/test_tier_rules.py
+    - tests/test_tier_rules_buckets_codex_facts.py
+    - tests/test_tier_decision_record.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    complexity: medium
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR5
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    notes: null
+    branch: em-workflow/decide-tier-nonfinite-rule-guard/task0001
+  task0002:
+    title: Single-owner confidence transcription rule for missing buckets
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/references/phases/create-spec-phase.md
+    - em-workflow/references/phase-state.md
+    - em-workflow/skills/develop/SKILL.md
+    - tests/test_tier_confidence_transcription_rule.py
+    - tests/test_tier_record_schema_v2.py
+    - tests/test_tier_decision_record.py
+    - tests/test_tier_worktree_bootstrap.py
+    - tests/test_tier_phase_preconditions.py
+    - tests/test_develop_tier_staged_procedure.py
+    - tests/test_tier_decision_step_a.py
+    skills: []
+    domains:
+    - data-persistence
+    complexity: low
+    requirements:
+    - FR4
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    notes: null
+    branch: em-workflow/decide-tier-nonfinite-rule-guard/task0002
+review:
+  status: completed
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - performance
+  - spec
+  residual_critical_high: 0
+  needs_rework: false
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - spec
+    discretionary: []
+    cross_validation: false
+requirements:
+  FR1:
+    title: 許容誤差の不備検出
+    status: resolved
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-4
+    - TS-8
+  FR2:
+    title: 下限の不備検出
+    status: resolved
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+    - TS-4
+    - TS-9
+  FR3:
+    title: 合計の境界値を受理
+    status: resolved
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+    - TS-4
+  FR4:
+    title: 欠損バケットの confidence 転記規則
+    status: resolved
+    tasks:
+    - task0002
+    tests:
+    - TS-5
+  FR5:
+    title: 説明文の更新
+    status: resolved
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+  NFR1:
+    title: 評価器に数値リテラルを持たせない
+    status: resolved
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+  NFR2:
+    title: CLI の出力
+    status: resolved
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+    - TS-6
+  NFR3:
+    title: テストの作法
+    status: resolved
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-6
+  NFR4:
+    title: version
+    status: resolved
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-7
+  NFR5:
+    title: 既存テスト
+    status: resolved
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-6
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

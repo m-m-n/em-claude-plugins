@@ -1,0 +1,78 @@
+task_id: task0001
+baseline_failures: []          # python3 -m unittest discover -s tests, run before any file was
+                                # touched: "Ran 18568 tests in 643.966s / OK (skipped=1)" -- no
+                                # failures inherited.
+final_failures: []             # same command, run again after the record edit and this record were
+                                # written: "Ran 18569 tests in 630.610s / OK (skipped=1)" (+1 test:
+                                # the per-record method the existing record check generates for this
+                                # new record). The re-run could not be skipped: the suite reads
+                                # test-docs records.
+acceptance_tests:
+  # TASK.md carries no AC-n labels; AC-1 to AC-6 below are its "Expected Result" bullets in order.
+  AC-1:
+    tests: []
+    red_confirmed: true
+    red_reason: >
+      No test ID can select this check (the task forbids changing tests), so `tests` is empty.
+      The executed check is a one-off python3 + PyYAML comparison run in the worktree against
+      `test-docs/tests-yaml-record-contract/task0001.tests.yaml`; it is not committed. Run before
+      any edit, it printed "FAIL AC-1 AC-7 tests==[] and red_confirmed is False" (AC-7 still read
+      `red_confirmed: true`) and exited 1. After the edit the same check printed "PASS" for this
+      line and exited 0.
+  AC-2:
+    tests: []
+    red_confirmed: true
+    red_reason: >
+      Same one-off check, not committed, so `tests` is empty. Run before any edit, it printed
+      "FAIL" for all four AC-2 lines: red_reason states "no red was observed"; red_reason states
+      that reading the pre-bump value 0.2.8 "is not an observation of a failure"; red_reason has
+      no inferred-failure wording (the old text contained "strictly past baseline" and "would
+      fail" and "Manually verified"); red_reason keeps the 0.2.9 fact labelled "after the bump".
+      After the edit all four printed "PASS".
+  AC-3:
+    tests: []
+    red_confirmed: true
+    red_reason: >
+      Same one-off check, not committed, so `tests` is empty. Run before any edit, it printed
+      "FAIL AC-3 one notes sentence names unconfirmed_reds with both AC-7 and AC-8" (the old
+      notes named only AC-8 next to `unconfirmed_reds`) and "FAIL AC-3 notes has no 'deliberately
+      non-permanent manual check'" (the old notes contained that phrase). After the edit both
+      printed "PASS". An earlier, weaker draft of the first line (any mention of AC-7, AC-8 and
+      `unconfirmed_reds` anywhere in notes) passed on the old notes and was tightened to the
+      per-sentence form before the red run recorded here.
+  AC-4:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_tests_yaml_record_contract_task0001_tests_yaml
+    red_confirmed: false
+    red_reason: >
+      A dedicated new module is out of scope, but the existing
+      tests.test_tests_yaml_id_resolution.TestRecordResolution method for this record reads the
+      actual `test-docs/tests-yaml-record-contract/task0001.tests.yaml` and detects a record that
+      no longer extracts or whose `acceptance_tests.*.tests` IDs no longer resolve (it covers that
+      `AC-7.tests` stays `[]`); no red state occurred for this change. It passed before and after
+      the edit. The remaining claim, that every key and value outside
+      `acceptance_tests.AC-7.red_confirmed`, `acceptance_tests.AC-7.red_reason` and `notes` is
+      unchanged, was checked by the same one-off comparison against `git show HEAD:<record>`
+      (PyYAML parse of both sides, those three values removed, equality asserted); that line
+      printed "PASS" both before and after the edit, because nothing had changed yet before it.
+  AC-5:
+    tests: []
+    red_confirmed: false
+    red_reason: >
+      The verifiable outcome is `git diff --name-only` against the base of this branch listing
+      only `test-docs/tests-yaml-record-contract/task0001.tests.yaml` and this feature's
+      `test-docs/tests-yaml-ac7-unconfirmed-red/task0001.tests.yaml`. With no edit made yet the
+      diff was empty, so the property held trivially and no failing check was observed; no test
+      in the suite asserts it.
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: >
+      The outcome is the project test command `python3 -m unittest discover -s tests` run at the
+      repository root. It was green before any edit (baseline above) and green after (final run
+      above), so no failing state was observed for this criterion.
+notes: >
+  Unconfirmed reds for the report's `unconfirmed_reds`: AC-4 (existing record test detects the
+  property, no red state), AC-5 (diff scope held trivially before any edit) and AC-6 (suite green
+  before and after). AC-1 to AC-3 were observed red with a one-off, uncommitted check because the
+  task forbids adding tests.

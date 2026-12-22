@@ -1,0 +1,114 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_rework_planner_expected_status.AgentSectionTests.test_ac1_states_the_source_of_expected_status
+      - tests.test_rework_planner_expected_status.AgentSectionTests.test_ac1_states_the_summary_block_is_not_used
+    red_confirmed: true
+    red_reason: >-
+      Before the edit to rework-planner.md, both tests failed with
+      "AssertionError: False is not true": the `## Workflow patch, never a
+      direct write` section held neither the claim that `expected.status`
+      is the current status of the `workflow[]` step with the same
+      `step_id` nor the claim that the status of the `review:` summary
+      block is not used.
+  AC-2:
+    tests:
+      - tests.test_rework_planner_expected_status.AgentSectionTests.test_ac2_states_the_review_started_values
+    red_confirmed: true
+    red_reason: >-
+      Before the edit to rework-planner.md, the test failed with
+      "AssertionError: False is not true": the section did not state the
+      current values `completed` for `implement` and `in_progress` for
+      `review` for rework that starts from review.
+  AC-3:
+    tests:
+      - tests.test_rework_planner_expected_status.AgentSectionTests.test_ac3_docs_only_paragraph_states_the_same_rule
+      - tests.test_rework_planner_docs_only_doc.AgentPatchShapeTests.test_docs_only_patch_shape_is_described
+    red_confirmed: true
+    red_reason: >-
+      Before the edit to rework-planner.md,
+      AgentSectionTests.test_ac3_docs_only_paragraph_states_the_same_rule
+      failed with "AssertionError: False is not true", printing the
+      docs-only round paragraph as it stood (it carried no statement about
+      `expected.status`). The second test is the existing pin of the
+      phrases that paragraph must keep; it passed before and after the
+      edit and is listed for the "still holds every pinned phrase" half
+      of the criterion.
+  AC-4:
+    tests:
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_c1_accepts_its_claim
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_c1_accepts_a_line_wrapped_claim
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_c1_rejects_a_sample_that_lacks_it
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_c1_rejects_the_summary_block_as_the_source
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_c1_rejects_the_base_commit_section
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_c2_accepts_its_claim
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_c2_rejects_a_sample_that_lacks_it
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_c2_rejects_the_opposite_statement
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_c2_rejects_the_base_commit_section
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_c3_accepts_its_claim
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_c3_rejects_a_sample_that_lacks_it
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_c3_rejects_a_wrong_review_value
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_c3_rejects_the_base_commit_section
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_c4_accepts_its_claim
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_c4_rejects_a_paragraph_that_lacks_it
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_c4_rejects_the_base_commit_docs_only_paragraph
+      - tests.test_rework_planner_expected_status.MatcherNonVacuityTests.test_the_base_commit_section_has_the_docs_only_paragraph_to_locate
+    red_confirmed: false
+    red_reason: >-
+      The matchers and their samples are the deliverable of this criterion
+      and were written together with their tests, so these tests were green
+      on their first run; no red state occurred for this change. The
+      base_commit text is exercised against the real file by the AC-1 to
+      AC-3 tests, which failed on it before the edit. As an extra check,
+      replacing each matcher with an always-true function made its
+      rejection tests fail (3 for C1, 3 for C2, 3 for C3, 2 for C4).
+  AC-5:
+    tests:
+      - tests.test_rework_planner_expected_status.DryRunReproductionTests.test_fixture_review_statuses_differ_as_in_the_failure
+      - tests.test_rework_planner_expected_status.DryRunReproductionTests.test_fixture_implement_step_is_completed_with_a_base_commit
+      - tests.test_rework_planner_expected_status.DryRunReproductionTests.test_the_two_patches_differ_only_in_the_review_expected_status
+      - tests.test_rework_planner_expected_status.DryRunReproductionTests.test_patch_with_the_summary_block_status_is_rejected_for_the_review_entry
+      - tests.test_rework_planner_expected_status.DryRunReproductionTests.test_patch_with_the_step_status_is_accepted
+    red_confirmed: false
+    red_reason: >-
+      The criterion pins the existing behavior of validate-worker-output.py
+      (application rule 3), which this task does not change, so there is no
+      implementation step that could make these tests red; no red state
+      occurred for this change. A run of both patches before the tests were
+      relied on showed the validator exit 1 with exactly one
+      `expected-mismatch` error ("step_patches[1] expected.status
+      'pending' does not match current 'in_progress'") for the bad patch
+      and exit 0 with no output for the good patch.
+  AC-6:
+    tests:
+      - tests.test_validate_worker_output
+      - tests.test_rework_docs_only_validator_rules
+      - tests.test_worker_contract_docs
+      - tests.test_rework_planner_docs_only_doc
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope (the criterion is "no diff
+      against base_commit" for em-workflow/scripts/validate-worker-output.py
+      and em-workflow/references/contracts/rework-planner-contract.md), but
+      the existing test_validate_worker_output and
+      test_rework_docs_only_validator_rules detect behavior changes of the
+      validator, and test_worker_contract_docs and
+      test_rework_planner_docs_only_doc detect content changes of the
+      contract; no red state occurred for this change. `git diff` against
+      base_commit on both paths is empty.
+  AC-7:
+    tests:
+      - tests.test_new_worker_agents
+      - tests.test_rework_planner_docs_only_doc
+      - tests.test_assumptions_reversible_criterion
+      - tests.test_failed_items_category
+      - tests.test_worker_contract_docs
+    red_confirmed: false
+    red_reason: >-
+      The five pin-holding modules passed without edits both before and
+      after the rework-planner.md edit, and the full suite was green at
+      base_commit (baseline_failures is empty); no red state occurred for
+      this change.

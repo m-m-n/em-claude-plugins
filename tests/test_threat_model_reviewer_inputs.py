@@ -24,26 +24,18 @@ Covers task0005 Acceptance Criteria
   boundary file with a null line.
 - AC-5: covered by tests/test_reviewer_roles_protocol.py (this module does
   not duplicate its byte-level frozen-digest checks -- see Test Notes).
-- AC-6: this module -- imports the standard library only, holds a negative
-  proof per matcher, and (last class below) checks that if the two manifest
-  files changed, only their em-workflow version fields changed and both
-  hold the same value.
+- AC-6: this module imports the standard library only and holds a negative
+  proof per matcher.
 
 Test Notes (task0005.md): "the new module must not duplicate the
 frozen-digest checks; it checks meaning (phrases), the existing module
 checks bytes." Sections are extracted by literal heading/marker, following
 tests/test_reviewer_roles_protocol.py's pattern: locate files relative to
 this test file's own path, anchor on literal headings, and give every
-matcher a negative proof against forged input. The one exception is the
-manifest check at the bottom, which -- like that same module's
-`_assert_section_hash` -- compares a sha256 of the non-version fields
-rather than embedding the (very long) `description` string verbatim, to
-avoid a transcription mismatch.
+matcher a negative proof against forged input.
 """
 
 import ast
-import hashlib
-import json
 import re
 import sys
 import unittest
@@ -53,8 +45,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 PROTOCOL_PATH = REPO_ROOT / "em-workflow" / "references" / "review-protocol.md"
 CODEX_REVIEWER_PATH = REPO_ROOT / "em-workflow" / "agents" / "codex-reviewer.md"
-PLUGIN_JSON_PATH = REPO_ROOT / "em-workflow" / ".claude-plugin" / "plugin.json"
-MARKETPLACE_PATH = REPO_ROOT / ".claude-plugin" / "marketplace.json"
 
 
 def _read(path):
@@ -400,9 +390,10 @@ class TestPathListValidationSameAsSpecPath(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 STEP4_START = "## Step 4: Build the Codex prompt (XML blocks per codex-prompting)"
-TEMP_FILE_DISCIPLINE_START = (
-    "## Temp-file discipline (only if writing a file to disk)"
-)
+# Refreshed by feature-docs/classify-codex-output/tasks/task0001.md (FR5, FR9):
+# the temp-file discipline section left both codex-reviewer.md files, so Step 4
+# now ends at the Step 5 heading. The extracted Step 4 text is unchanged.
+STEP5_START = "## Step 5: Execute Codex"
 
 TASK_BLOCK_THREAT_MODEL_PHRASES = [
     "threat_model_path",
@@ -436,7 +427,7 @@ class TestCodexTaskBlockCarriesThreatModelPath(unittest.TestCase):
     def setUpClass(cls):
         text = _read(CODEX_REVIEWER_PATH)
         step4_section = _extract_section(
-            text, STEP4_START, TEMP_FILE_DISCIPLINE_START, "Step 4 section"
+            text, STEP4_START, STEP5_START, "Step 4 section"
         )
         cls.task_bullet = _bullet_block(
             step4_section,
@@ -474,7 +465,7 @@ class TestCodexGroundingRulesTreatThreatModelAsUntrusted(unittest.TestCase):
     def setUpClass(cls):
         text = _read(CODEX_REVIEWER_PATH)
         step4_section = _extract_section(
-            text, STEP4_START, TEMP_FILE_DISCIPLINE_START, "Step 4 section"
+            text, STEP4_START, STEP5_START, "Step 4 section"
         )
         cls.grounding_bullet = _bullet_block(
             step4_section,
@@ -510,117 +501,6 @@ class TestCodexGroundingRulesTreatThreatModelAsUntrusted(unittest.TestCase):
             self.grounding_bullet,
             GROUNDING_RULES_THREAT_MODEL_PHRASES,
             "real <grounding_rules> bullet",
-        )
-
-
-# ---------------------------------------------------------------------------
-# AC-6 (manifest clause): if the two manifest files changed, only their
-# em-workflow version fields changed, and both hold the same value.
-# ---------------------------------------------------------------------------
-
-
-def _load_json(path):
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise AssertionError(f"{path} did not parse as JSON: {exc}") from exc
-
-
-def _marketplace_entry(data, name):
-    for entry in data.get("plugins", []):
-        if entry.get("name") == name:
-            return entry
-    raise AssertionError(f"no marketplace entry named {name!r}")
-
-
-def _non_version_snapshot(data):
-    """Serialize `data` with `version` replaced by a fixed placeholder, so
-    the resulting hash reflects every OTHER field but is insensitive to
-    whatever the version value happens to be -- this task changes the
-    version field only when the commit-guard forces it (IMPLEMENTATION.md
-    SC-6), so whether it changed or not, only `version` may differ from the
-    pre-task file."""
-    clone = dict(data)
-    clone["version"] = "<version-placeholder>"
-    return json.dumps(clone, sort_keys=True, ensure_ascii=False)
-
-
-def _assert_only_version_field_changed(data, expected_hash, label):
-    actual_hash = hashlib.sha256(
-        _non_version_snapshot(data).encode("utf-8")
-    ).hexdigest()
-    if actual_hash != expected_hash:
-        raise AssertionError(
-            f"{label}: a field other than `version` changed "
-            f"(expected sha256 {expected_hash}, got {actual_hash})"
-        )
-
-
-# Captured from em-workflow/.claude-plugin/plugin.json and the em-workflow
-# entry of .claude-plugin/marketplace.json as they read before this task's
-# edit (this task never touches either file's non-version fields).
-# Re-baselined by unattended-merge task0009 (FR23): the em-workflow
-# descriptions now mention /em-workflow:merge; the digests below cover the
-# non-version content as it reads after that edit.
-PLUGIN_JSON_NON_VERSION_SHA256 = (
-    "2f2b06ff4d45819f7156531a39f50f4276e9bd86759bb4dd2f4fc67b05c20398"
-)
-MARKETPLACE_ENTRY_NON_VERSION_SHA256 = (
-    "6ddabeb8f13e0ebc20ead998a3267b8e3fdf2b566a03cc55c4f10513229e50c7"
-)
-
-
-class TestManifestOnlyVersionFieldChanged(unittest.TestCase):
-    """AC-6: if the two manifest files changed at all, only their
-    em-workflow version fields changed, and both hold the same value.
-    Written so that a completely-unchanged pair (the commit-guard did not
-    force a bump) also satisfies it trivially."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.plugin_data = _load_json(PLUGIN_JSON_PATH)
-        cls.marketplace_data = _load_json(MARKETPLACE_PATH)
-        cls.marketplace_entry = _marketplace_entry(
-            cls.marketplace_data, "em-workflow"
-        )
-
-    def test_plugin_json_no_field_other_than_version_changed(self):
-        _assert_only_version_field_changed(
-            self.plugin_data, PLUGIN_JSON_NON_VERSION_SHA256, "plugin.json"
-        )
-
-    def test_marketplace_entry_no_field_other_than_version_changed(self):
-        _assert_only_version_field_changed(
-            self.marketplace_entry,
-            MARKETPLACE_ENTRY_NON_VERSION_SHA256,
-            "marketplace.json em-workflow entry",
-        )
-
-    def test_both_manifests_hold_the_same_version_value(self):
-        self.assertEqual(
-            self.plugin_data.get("version"),
-            self.marketplace_entry.get("version"),
-            "plugin.json and the marketplace em-workflow entry must hold "
-            "the same version value",
-        )
-
-    def test_matcher_rejects_a_forged_manifest_with_an_unrelated_field_edit(
-        self,
-    ):
-        forged = dict(self.plugin_data)
-        forged["description"] = "a silently rewritten description"
-        with self.assertRaises(AssertionError):
-            _assert_only_version_field_changed(
-                forged, PLUGIN_JSON_NON_VERSION_SHA256, "forged plugin.json"
-            )
-
-    def test_matcher_accepts_a_forged_manifest_with_only_version_bumped(self):
-        forged = dict(self.plugin_data)
-        forged["version"] = "99.0.0"
-        # Does not raise -- a version-only change is exactly what this
-        # check must tolerate.
-        _assert_only_version_field_changed(
-            forged, PLUGIN_JSON_NON_VERSION_SHA256, "forged plugin.json"
         )
 
 

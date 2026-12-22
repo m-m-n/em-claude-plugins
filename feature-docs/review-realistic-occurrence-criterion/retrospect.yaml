@@ -1,0 +1,115 @@
+feature: review-realistic-occurrence-criterion
+collected_at: '2026-12-10T22:00:39+09:00'
+session_ids:
+- 01a26009-7c8e-71f4-bb93-0a180ac2abae
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: description_plus_code の最終読みがバケット 1 に 0.59、バケット 2 に 0.41 の確率を置き、full を採用した
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.24
+        confidence: 0.76
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files
+            together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to
+            the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.76
+          '2': 0.24
+          '3': 0.0
+      observed_at: '2026-12-10T19:39:44+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.41
+        confidence: 0.59
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files
+            together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to
+            the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.59
+          '2': 0.41
+          '3': 0.0
+      observed_at: '2026-12-10T19:42:07+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/references/review-protocol.md
+      - em-workflow/skills/review-comprehensive/SKILL.md
+      - em-workflow/agents/codex-reviewer.md
+      - em-workflow/skills/codex-prompting/SKILL.md
+      - em-workflow/references/review-evaluation-contract.md
+      - em-workflow/agents/review-evaluator.md
+      - em-workflow/references/review-phase.md
+      - tests/test_reviewer_roles_protocol.py
+      - tests/test_cyber_policy_refused_skip_semantics.py
+      - tests/test_codex_reviewer_cyber_policy_rule.py
+      - tests/test_reproduction_reviewer_instructions.py
+      - tests/test_reproduction_evaluation_contract.py
+      - tests/test_review_evaluation_contract.py
+      - tests/test_reproduction_review_phase_workflow.py
+      changed_lines_approx: 110
+      new_functions_needed: false
+      new_files_needed: false
+      new_dependencies_needed: false
+      covering_tests_exist: true
+      spillover_modules: []
+      work_still_required: true
+      work_evidence: 'em-workflow/references/review-protocol.md:151–162 では、現実的な使い方で起きるという条件が high にだけあり、medium
+        に発生条件がない。報告対象から外すのは具体的な失敗経路がない推測などで、特殊な条件が重なる場合や、セキュリティと不可逆な操作の例外は定義されていない。em-workflow/skills/review-comprehensive/SKILL.md:24–26,41–43
+        の境界値と除外の指示に共通基準を明示する。em-workflow/skills/review-security/SKILL.md:42–45 には具体的な攻撃経路や現実的な脅威モデルに関する既存の除外がある。新しい発生条件による除外の例外は共通プロトコルで明示できる。
+
+
+        em-workflow/references/review-phase.md:202,231–244,482–486,1021–1031 は、Codex と Claude の両方に同じ protocol_path
+        を渡す。Claude は em-workflow/agents/reviewer.md:23–38 で共通プロトコル全体を読む。Codex に実際に送る指示は em-workflow/agents/codex-reviewer.md:54–74,129–132
+        で組み立てられ、重大度は現在、値と報告の下限だけを渡す。em-workflow/skills/codex-prompting/SKILL.md:27–37 の組み立て指示も同じなので、両方で共通プロトコルの判定基準と例外を渡すよう揃える。em-review/references/review-protocol.md:3–7,139–150
+        にも同じ旧定義がある。同ファイルは独立した em-review プラグインの定義で、今回の em-workflow の両経路は参照していない。
+
+
+        em-workflow/references/review-evaluation-contract.md:98–119 と em-workflow/agents/review-evaluator.md:45–52
+        は、現行の却下理由を列挙し、記録義務を critical/high に置いている。新しい理由で medium を findings から外して dismissed_sites に記録する規則を揃える。契約の
+        :252–265 にはセキュリティの再現確認の結果と『既存の4理由』への参照もある。em-workflow/references/review-phase.md:1169–1178,1224–1246
+        では、記録例が critical/high を対象とし、理由欄を既存の評価役の理由と not reproduced で説明している。新しい理由を記録対象に明示できる。:112–120,656–671
+        の再現不可の持ち越しと critical/high の記録漏れ防止は既存の別規則で、:1480–1483 の対話表示も critical/high に限られる。新しい理由は既存の reason
+        欄に許容値を追加するため、出力契約が変わる。
+
+
+        tests/test_reviewer_roles_protocol.py:335–339,460–482,804–811 は重大度節と Codex エージェント本文を固定している。tests/test_cyber_policy_refused_skip_semantics.py:289–321,490–493
+        はプロトコルの復元結果を、tests/test_codex_reviewer_cyber_policy_rule.py:316–321,686 は Codex エージェントの Step 6
+        より前をハッシュで固定している。tests/test_reproduction_reviewer_instructions.py:416–429,493–499 は Codex の task
+        ブロックの冒頭を固定しており、同ブロックで新基準の伝達も確認できる。tests/test_reproduction_evaluation_contract.py:158–172,269–282,424–439,473–485
+        は理由の値・順序・再現確認時の文言を検査する。tests/test_review_evaluation_contract.py:573–585 と tests/test_reproduction_review_phase_workflow.py:555–560,587–613
+        は理由の記載と保存、既存の持ち越しを検査する。既存テストを使って、通常利用での medium、特殊条件が重なる指摘の除外、セキュリティと不可逆な操作それぞれの例外、Codex への伝達、評価役による却下と保存を確認できる。
+
+
+        呼び出し元・依存先の11件は、変更候補とテストを除いた em-workflow 内の直接参照をファイル単位で数えた。入口2件、Claude エージェント1件、観点の登録・出力スキーマ・Codex
+        起動スクリプト3件、総合観点以外の観点スキル5件。変更行数と追加テスト件数は見積もり。ファイル操作とテスト実行は行っておらず、全テストの通過は未確認。'
+      fact_fields:
+        test_change_kind: new_behavior_tests
+        added_test_cases_approx: 6
+        body_change_kind: wording_or_rule_addition
+        change_containment: multiple_modules
+        caller_and_dependency_count: 11
+        changes_external_contract: true
+        changes_behavior: true
+follow_up_drafts: []
+lessons_candidates:
+- implement の起動前に 1 回停止した。オーケストレーターが integration worktree へ cd した後は、プロジェクトのルートへ戻れず、queue_launch_guard.py
+  が implementer の起動を拒否した。プロジェクトのルートから起動し直して再開した。

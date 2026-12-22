@@ -1,0 +1,92 @@
+task_id: task0005
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_develop_tier_upgrade_script_calls.TestAC1UpgradeCall.test_call_and_four_inputs_present
+      - tests.test_develop_tier_upgrade_script_calls.TestAC1StageOrder.test_stage1_application_precedes_every_status_sentence
+      - tests.test_develop_tier_upgrade_script_calls.TestAC1StageOrder.test_stage1_application_is_in_the_authorization_paragraph
+      - tests.test_develop_tier_upgrade_script_calls.TestAC1StageOrder.test_stage1_application_precedes_stage2_application
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged SKILL.md. test_call_and_four_inputs_present
+      failed with "Lists differ: ['the call to scripts/tier.py upgrade is
+      missing', ...] != []". Two TestAC1StageOrder tests failed with
+      "AssertionError: False is not true" and the third with "unexpectedly
+      None" (the stage-1 sentence lookup in the authorization paragraph),
+      because no sentence applied the first stage and committed it. The negative
+      proofs on forged samples (stages swapped, status sentence first,
+      missing --origin-id) were green before and after, as intended.
+  AC-2:
+    tests:
+      - tests.test_develop_tier_upgrade_script_calls.TestAC2BranchesApplyStage2.test_minimal_paragraph_applies_stage2_and_commits
+      - tests.test_develop_tier_upgrade_script_calls.TestAC2BranchesApplyStage2.test_reduced_paragraph_applies_stage2_and_commits
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged SKILL.md, both tests failed with
+      "AssertionError: False is not true": neither paragraph held a sentence
+      applying the second stage in the returned order and committing it.
+      The record-first marker before each status marker and the reduced
+      paragraph's create-spec, design, create-plan order and attribution
+      were already stated at the base and are kept; the existing
+      tests.test_tier_upgrade_authorization.TestAC1RecordPrecedesStatusWrites
+      and TestAC3ReducedFullOrdering detect them, and no red state occurred
+      for those two points.
+  AC-3:
+    tests:
+      - tests.test_develop_tier_upgrade_script_calls.TestAC3RestorePointWritesCompletionRecord.test_paragraph_runs_upgrade_complete_and_commits
+      - tests.test_develop_tier_upgrade_script_calls.TestAC3RestorePointWritesCompletionRecord.test_the_call_is_upgrade_complete_not_upgrade
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged SKILL.md, both tests failed with
+      "AssertionError: False is not true": the paragraph wrote the record by
+      prose and named no tier.py upgrade-complete call. The section 8a and
+      --once statements (test_section_8a_and_once_statements_are_unchanged)
+      were green before and after, as the criterion requires them unchanged.
+  AC-4:
+    tests:
+      - tests.test_develop_tier_upgrade_script_calls.TestAC4BlockKeepsItsFixedRules.test_no_fixed_rule_is_missing
+      - tests.test_develop_tier_upgrade_script_calls.TestAC4BlockKeepsItsFixedRules.test_empty_write_set_leaves_everything_as_it_is
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged SKILL.md, test_no_fixed_rule_is_missing
+      failed with "Lists differ: [\"'`write_set` が空' missing\",
+      \"'何も書かず' missing\"] != []" and the second test failed with
+      "AssertionError: False is not true": the empty write_set statement is
+      new. The upgrade-only rule, both triggers and the 降格の禁止 paragraph
+      were already present and are kept (existing
+      tests.test_tier_reduction_develop_loop.TestUpgradeProcedureExpressedAsSkippedToPending
+      detects them; no red state occurred for those parts).
+  AC-5:
+    tests:
+      - tests.test_develop_tier_upgrade_script_calls.TestAC5PhaseStateNamesTheCalls.test_spec_change_row_names_tier_py_upgrade
+      - tests.test_develop_tier_upgrade_script_calls.TestAC5PhaseStateNamesTheCalls.test_completion_section_names_tier_py_upgrade_complete
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged phase-state.md, both tests failed with
+      "AssertionError: False is not true": neither the spec_change row nor
+      the completion record section named scripts/tier.py upgrade or
+      scripts/tier.py upgrade-complete. The second-writer and only-writer
+      statements, the fields and the reader are kept; the existing
+      tests.test_batch_stop_contract.TestSpecChangeStopDecisionCitation and
+      tests.test_spec_change_replan_authorization.TestPhaseStateNamesBothSpecChangeWriters
+      detect the row text that stays, and no red state occurred for it.
+  AC-6:
+    tests:
+      - tests.test_tier_upgrade_authorization.TestAC1AuthRecordFields.test_no_auth_record_field_violation
+      - tests.test_tier_upgrade_authorization.TestAC1AuthRecordFields.test_origin_pair_sourced_from_trigger
+    red_confirmed: true
+    red_reason: >-
+      The two assertions that asserted the replaced per-field record
+      description now assert the tier.py upgrade call and its inputs. Run
+      against the unchanged SKILL.md, test_no_auth_record_field_violation
+      failed listing the five missing elements (scripts/tier.py upgrade,
+      --workflow, --trigger, --origin-id, --recorded-at-commit) and
+      test_origin_pair_sourced_from_trigger failed with "AssertionError:
+      False is not true". No other test module under the planned files
+      asserted replaced text (tests.test_tier_reduction_develop_loop,
+      tests.test_spec_change_replan_authorization, tests.test_phase_state_doc
+      and tests.test_batch_stop_contract stay unchanged and green), so none
+      needed a changed assertion. The full suite result is in
+      final_failures.

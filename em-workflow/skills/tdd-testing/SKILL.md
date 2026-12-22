@@ -28,10 +28,12 @@ comes from the injected layer skill.
    indistinguishable afterwards from a test that genuinely went red→green.
 3. Implement the minimal code to pass. Run; iterate to green.
 4. Refactor with the tests as the safety net. Re-run.
-5. Repeat per criterion (or per small cluster of criteria).
-6. Re-run the full suite and compare against the baseline from step 0. It
-   must end **no worse**: anything failing now that was not failing then is
-   yours.
+5. Repeat per criterion (or per small cluster of criteria). In steps 2 to 5,
+   run only the related tests: the ones you wrote or changed and the existing
+   ones that exercise the files you changed.
+6. Run the full suite once at the end and compare against the baseline from
+   step 0. It must end **no worse**: anything failing now that was not failing
+   then is yours.
 
 Follow the project's existing test conventions (locations, naming,
 frameworks) — read neighboring tests before writing yours. `test/README.md`
@@ -94,13 +96,18 @@ If the search finds an existing test that genuinely reads/exercises the
 changed file:
 
 - List that test's module/class under `tests:` for the criterion.
-- Write `red_reason` in this shape: a dedicated new module is out of
-  scope, but the existing `<test>` detects `<behavior>`; no red state
-  occurred for this change.
 - Record `red_confirmed` as whatever you actually observed — `true` only
   if you watched that existing test fail before your change existed,
   `false` otherwise. Finding an existing test does not by itself justify
   `red_confirmed: true`.
+- When you record `red_confirmed: false`, write `red_reason` in this
+  three-part shape: a dedicated new module is out of scope, but the
+  existing `<test>` detects `<behavior>`; no red state occurred for this
+  change.
+- When you record `red_confirmed: true`, write `red_reason` as the
+  failure you actually observed: which test failed and what failure it
+  reported. The three-part shape above, including "no red state occurred
+  for this change", is not used there.
 
 A hit against a synthetic fixture (e.g. a copy built in a temporary
 directory) rather than the actual changed file does not count as

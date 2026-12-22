@@ -60,11 +60,15 @@ wording and are exempt):
   proof is TestPointerSiteMatcherCanFail.test_matcher_rejects_section_missing_the_reference,
   non-vacuity guard is
   TestPointerSiteMatcherCanFail.test_forged_section_missing_reference_is_well_formed_and_found.
-- `_states_turn_ends_with_marker_line_only` (marker-only-turn matcher,
-  AC-2): negative proof is
-  TestMarkerOnlyMatcherCanFail.test_matcher_rejects_section_without_exclusivity_wording,
+- `_states_turn_ends_with_nonterminal_result_only` (non-terminal-result-only
+  turn matcher, AC-2; retargeted by batch-nonterminal-turn-result/task0004
+  from the retired marker-line matcher): negative proof is
+  TestMarkerOnlyMatcherCanFail.test_matcher_rejects_section_without_exclusivity_wording
+  and TestMarkerOnlyMatcherCanFail.test_matcher_rejects_the_pre_change_marker_line_wording,
   non-vacuity guard is
-  TestMarkerOnlyMatcherCanFail.test_forged_section_is_well_formed_and_found.
+  TestMarkerOnlyMatcherCanFail.test_forged_section_is_well_formed_and_found
+  and
+  TestMarkerOnlyMatcherCanFail.test_forged_pre_change_section_is_well_formed_and_found.
 - `_states_batch_once_boundary_terminal_line_only` (AC-2's `--once`
   phase-boundary half): negative proof is
   TestBatchOnceTerminalOnlyMatcherCanFail.test_matcher_rejects_section_without_exclusivity_clause,
@@ -125,6 +129,36 @@ Matcher -> negative-proof inventory (task0007 addition):
   TestStopReportMessageBoundaryMatcherCanFail.test_matcher_rejects_pre_task0007_wording
   (the pre-task0007 section text, verbatim), non-vacuity guard is
   TestStopReportMessageBoundaryMatcherCanFail.test_forged_old_section_is_well_formed_and_found.
+
+Extended again by batch-nonterminal-turn-result/task0004 (IMPLEMENTATION.md
+SC1, SC2, D5, D7): the marker line is retired, so stop condition 5's site,
+the `--once` 非境界 note and the バッチ構造化結果 section's non-regression
+pins are retargeted from the marker line to the SSOT's non-terminal result
+(`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` together with
+`## Result on a non-terminal turn`). The marker-line matcher is replaced by
+`_states_turn_ends_with_nonterminal_result_only` (inventory above); the
+generalized no-result pin (構造化結果を出力しない) and the distinguishing
+sentence (マーカー行とは別物である) are restated as absences, since the
+section now says those turns emit the SSOT's non-terminal result. Test class
+and method names are kept (several recorded test IDs reference them); only
+their bodies are retargeted. The pre-change wording of each site is a forged
+section in the new tests/test_nonterminal_result_develop_skill.py.
+
+Extended again by emit-batch-result-script/task0003 (FR1, FR6, FR7): the batch
+structured result is now the standard output of `emit-batch-result.py`, so
+the sites above are retargeted from the SSOT's non-terminal result to the
+script's output. `_states_turn_ends_with_nonterminal_result_only` now asks
+for the script instead of the SSOT citation, and
+`_states_batch_once_boundary_terminal_line_only` asks for 「`emit-batch-
+result.py` の出力以外のナラティブ」. In `TestTerminalLineSectionNonRegression`
+the Read-before-emit check is replaced by the run-the-script check (the
+section no longer tells the model to Read `batch-terminal-line.md` before
+output), the whole-final-message pin follows the new sentence, and the
+stop-point enumeration pin follows the citation of the SSOT's `## Stop point
+coverage` table. The stop-report pins (`TestStopAbortExceptionStatedOnce`)
+are unchanged. The wording each retargeted matcher accepted at the base
+commit is kept as a `BASE_COMMIT_*` forged section; the matcher must reject
+it.
 """
 
 import ast
@@ -140,6 +174,22 @@ SKILL_PATH = PLUGIN_ROOT / "skills" / "develop" / "SKILL.md"
 # pointer convention -- SKILL.md's own ${CLAUDE_PLUGIN_ROOT}-prefixed
 # convention).
 BATCH_MODE_REFERENCE = "${CLAUDE_PLUGIN_ROOT}/references/batch-mode.md"
+
+# batch-nonterminal-turn-result/task0004 (IMPLEMENTATION.md SC2): the
+# citation form SKILL.md uses for a non-terminal turn's final message -- the
+# SSOT path together with the heading citation. Declared locally; this module
+# never asserts that the SSOT defines the section (cross-task safety).
+NONTERMINAL_RESULT_REFERENCE = "${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md"
+NONTERMINAL_RESULT_HEADING = "## Result on a non-terminal turn"
+
+# emit-batch-result-script/task0003: the script that produces the result and
+# the invocation the バッチ構造化結果 section states. Declared locally; this
+# module reads SKILL.md as text and never runs, imports or stats the script.
+SCRIPT_NAME = "emit-batch-result.py"
+SCRIPT_COMMAND = (
+    "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH"
+)
+STOP_POINT_COVERAGE_HEADING = "## Stop point coverage"
 
 FILE_END_MARKER = "$ARGUMENTS"
 
@@ -298,14 +348,19 @@ def _names_batch_mode_discipline(section):
     return BATCH_MODE_REFERENCE in section
 
 
-def _states_turn_ends_with_marker_line_only(section):
-    """Marker-only-turn matcher (AC-2, Design items 4/7): true iff
-    `section` names the discipline document, mentions the marker line, and
-    states exclusivity (nothing else on that turn's final message) via
-    「のみ」 or 「だけ」."""
+def _states_turn_ends_with_nonterminal_result_only(section):
+    """Non-terminal-result-only-turn matcher (AC-2, Design items 4/7;
+    retargeted by batch-nonterminal-turn-result/task0004 from the retired
+    marker-line matcher `_states_turn_ends_with_marker_line_only`; retargeted
+    again by emit-batch-result-script/task0003): true iff `section` names the
+    script whose output is that turn's final message (`emit-batch-result.py`),
+    does not name the marker line, and states exclusivity (nothing else on that
+    turn's final message) via 「のみ」 or 「だけ」. It no longer asks for the
+    SSOT's non-terminal result section as the text of the message."""
+    stripped = _strip_ws(section)
     return (
-        BATCH_MODE_REFERENCE in section
-        and "マーカー行" in section
+        _strip_ws(SCRIPT_NAME) in stripped
+        and "マーカー行" not in section
         and ("のみ" in section or "だけ" in section)
     )
 
@@ -314,13 +369,38 @@ def _states_batch_once_boundary_terminal_line_only(section):
     """`--once` phase-boundary matcher for batch mode (AC-2, Design item
     7): true iff `section` names batch mode, names the structured result
     (restated by batch-structured-result-output/task0003 from the retired
-    "終端行" term), and states that no narration other than the structured
-    result is emitted."""
+    "終端行" term), and states that no narration other than the output of
+    `emit-batch-result.py` is emitted (retargeted by
+    emit-batch-result-script/task0003 from 「構造化結果以外のナラティブ」)."""
     return (
         "batch" in section
         and "構造化結果" in section
-        and "以外" in section
-        and "ナラティブ" in section
+        and _strip_ws(f"`{SCRIPT_NAME}`の出力以外のナラティブ") in _strip_ws(section)
+    )
+
+
+def _states_script_emission_rule(section):
+    """emit-batch-result-script/task0003 (AC-1): true iff `section` states the
+    emission rule -- the final assistant message is the standard output of
+    the script's invocation, nothing else -- and no longer instructs the model
+    to Read the SSOT immediately before output."""
+    stripped = _strip_ws(section)
+    return (
+        _strip_ws(SCRIPT_COMMAND) in stripped
+        and _strip_ws("最後の assistant メッセージの全体を") in stripped
+        and _strip_ws("標準出力そのもの") in stripped
+        and _strip_ws("を Read し") not in stripped
+    )
+
+
+def _cites_stop_point_coverage_table(section):
+    """emit-batch-result-script/task0003 (AC-3): true iff `section` names its
+    terminal occasions by citing the SSOT's `## Stop point coverage` table
+    (the plugin-root path together with the heading citation)."""
+    stripped = _strip_ws(section)
+    return (
+        _strip_ws(NONTERMINAL_RESULT_REFERENCE) in stripped
+        and _strip_ws(STOP_POINT_COVERAGE_HEADING) in stripped
     )
 
 
@@ -448,10 +528,16 @@ class TestStopCondition5MarkerOnly(unittest.TestCase):
         cls.section = _section(cls.text, STOP_CONDITION_5_MARKER, TURN_END_ANCHOR)
 
     def test_section_states_marker_line_only(self):
+        # Name kept so recorded test IDs stay valid; since
+        # batch-nonterminal-turn-result/task0004 the site no longer names the
+        # marker line (D7), and since emit-batch-result-script/task0003 it
+        # states that the wait turn's final assistant message is the output
+        # of emit-batch-result.py and nothing else.
         self.assertTrue(
-            _states_turn_ends_with_marker_line_only(self.section),
+            _states_turn_ends_with_nonterminal_result_only(self.section),
             "expected 停止条件 5's site to state that the wait turn's final "
-            "assistant message is the marker line and nothing else",
+            "assistant message is the output of emit-batch-result.py and "
+            "nothing else",
         )
 
     def test_section_covers_both_wait_forms(self):
@@ -603,10 +689,16 @@ class TestOnceBoundaryBatchWiring(unittest.TestCase):
         cls.section = _section(cls.text, ONCE_BOUNDARY_HEADING, STOP_REPORT_HEADING)
 
     def test_non_boundary_note_states_marker_line_only(self):
+        # Name kept so recorded test IDs stay valid; since
+        # batch-nonterminal-turn-result/task0004 the note no longer names the
+        # marker line (D7), and since emit-batch-result-script/task0003 it
+        # states that those turns' final assistant message is the output of
+        # emit-batch-result.py and nothing else.
         self.assertTrue(
-            _states_turn_ends_with_marker_line_only(self.section),
+            _states_turn_ends_with_nonterminal_result_only(self.section),
             "expected the 非境界 note to state that those turns' final "
-            "assistant message is the marker line and nothing else",
+            "assistant message is the output of emit-batch-result.py and "
+            "nothing else",
         )
 
     def test_non_boundary_note_names_all_three_turns(self):
@@ -617,8 +709,9 @@ class TestOnceBoundaryBatchWiring(unittest.TestCase):
     def test_batch_once_boundary_states_terminal_line_only(self):
         self.assertTrue(
             _states_batch_once_boundary_terminal_line_only(self.section),
-            "expected the batch `--once` phase-boundary case to state "
-            "terminal line only, no other narration",
+            "expected the batch `--once` phase-boundary case to state that "
+            "no narration other than the output of emit-batch-result.py is "
+            "emitted",
         )
 
     def test_interactive_once_ending_line_unchanged(self):
@@ -719,33 +812,75 @@ class TestTerminalLineSectionNonRegression(unittest.TestCase):
         self.assertNotIn("\n## ", between)
 
     def test_read_before_emit_instruction_present(self):
-        self.assertIn(
-            "${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` を Read し、",
-            self.section,
+        # Name kept so recorded test IDs stay valid. Replaced by
+        # emit-batch-result-script/task0003 (AC-1): the section no longer
+        # tells the model to Read the SSOT immediately before output; it
+        # tells the model to run the script and emit its output.
+        self.assertTrue(
+            _states_script_emission_rule(self.section),
+            "expected the section to state that the final assistant message "
+            "is the standard output of "
+            "`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py "
+            "INPUT_JSON_PATH`",
         )
+        self.assertNotIn("を Read し", self.section)
+        self.assertNotIn("出力の直前に", self.section)
 
     def test_result_is_whole_final_message_rule_present(self):
+        # Restated by emit-batch-result-script/task0003: the whole final
+        # assistant message is the script's standard output, with nothing
+        # else in it.
         self.assertIn(
-            _strip_ws("最後の assistant メッセージの全体を構造化結果とする"),
+            _strip_ws("最後の assistant メッセージの全体を"),
+            _strip_ws(self.section),
+        )
+        self.assertIn(
+            _strip_ws("標準出力そのもの（構造化結果）とし、それ以外の内容を一切含まない"),
             _strip_ws(self.section),
         )
 
     def test_generalized_no_line_rule_present(self):
-        self.assertIn("構造化結果を出力しない", self.section)
+        # Retargeted by batch-nonterminal-turn-result/task0004: the
+        # generalized rule keeps its three instances (停止条件 5, the launch
+        # ターン, the wake ターン) but no longer says those turns emit no
+        # structured result -- they emit the SSOT's non-terminal result.
+        self.assertNotIn("構造化結果を出力しない", self.section)
         self.assertIn("停止条件 5", self.section)
         self.assertIn("launch ターン", self.section)
         self.assertIn("wake ターン", self.section)
+        self.assertIn(
+            _strip_ws(NONTERMINAL_RESULT_HEADING), _strip_ws(self.section)
+        )
 
     def test_stop_point_enumeration_present(self):
-        for marker in ("停止条件 2", "停止条件 3", "停止条件 4", "停止条件 6"):
-            self.assertIn(marker, self.section)
+        # Name kept so recorded test IDs stay valid. Retargeted by
+        # emit-batch-result-script/task0003 (AC-3): the section names the
+        # terminal stop points by citing the SSOT's `## Stop point coverage`
+        # table instead of listing the stop conditions one by one.
+        self.assertTrue(
+            _cites_stop_point_coverage_table(self.section),
+            "expected the section to cite the SSOT's Stop point coverage "
+            "table for the terminal stop points",
+        )
+        self.assertIn(
+            _strip_ws("`## Stop point coverage` 表が列挙する停止点のすべて"),
+            _strip_ws(self.section),
+        )
 
     def test_once_occasion_present(self):
         self.assertIn("`--once` のフェーズ境界で終わる", self.section)
 
     def test_gains_distinguishing_sentence_naming_the_discipline(self):
-        self.assertTrue(_names_batch_mode_discipline(self.section))
-        self.assertIn("マーカー行とは別物である", self.section)
+        # Retargeted by batch-nonterminal-turn-result/task0004: the
+        # distinguishing sentence (the structured result is a different thing
+        # from the marker line) is deleted -- the marker line is retired
+        # (D7) -- and the section cites the SSOT's non-terminal result
+        # section for the turns that end without a terminal state instead.
+        self.assertNotIn("マーカー行", self.section)
+        self.assertNotIn("別物", self.section)
+        stripped = _strip_ws(self.section)
+        self.assertIn(_strip_ws(NONTERMINAL_RESULT_REFERENCE), stripped)
+        self.assertIn(_strip_ws(NONTERMINAL_RESULT_HEADING), stripped)
 
     def test_section_restates_no_forbidden_literal(self):
         self.assertEqual(_find_forbidden_literal_violations(self.section), [])
@@ -845,27 +980,84 @@ class TestPointerSiteMatcherCanFail(unittest.TestCase):
 
 class TestMarkerOnlyMatcherCanFail(unittest.TestCase):
     """Test Notes: negative proof plus non-vacuity guard for
-    `_states_turn_ends_with_marker_line_only` -- a forged section that
-    names the discipline and the marker line but omits the exclusivity
-    wording (「のみ」/「だけ」)."""
+    `_states_turn_ends_with_nonterminal_result_only` (retargeted by
+    batch-nonterminal-turn-result/task0004 from the marker-line matcher; the
+    class and method names are kept so recorded test IDs stay valid). Two
+    forged sections: one that names the script but omits the exclusivity
+    wording (「のみ」/「だけ」), the real pre-change wording of the site, which
+    names the retired marker line, and (emit-batch-result-script/task0003) the
+    wording of the site at the base commit, which cites the SSOT's non-terminal
+    result section with exclusivity but never names the script."""
 
     FORGED_SECTION = (
-        f"batch: このターンは {BATCH_MODE_REFERENCE} が定めるマーカー行を"
+        f"batch: このターンは `{SCRIPT_NAME}` の出力を"
         "最後の assistant メッセージとして出す。"
     )
 
+    # Verbatim pre-change batch note after the stop list.
+    FORGED_PRE_CHANGE_SECTION = (
+        "batch: 停止条件 5 の待機ターンは、(a)(b) いずれの形でも最後の assistant\n"
+        f"メッセージとして `{BATCH_MODE_REFERENCE}` の\n"
+        "出力抑制規律が定めるマーカー行のみを出す（implement の launch / wake\n"
+        "ターンについては下記「`--once` のフェーズ境界」の非境界の note も参照）。\n"
+    )
+
+    # Verbatim base-commit batch note after the stop list.
+    FORGED_BASE_COMMIT_SECTION = (
+        "batch: 停止条件 5 の待機ターンは、(a)(b) いずれの形でも最後の assistant\n"
+        f"メッセージとして `{NONTERMINAL_RESULT_REFERENCE}`\n"
+        f"の `{NONTERMINAL_RESULT_HEADING}` が定める結果のみを出す（implement の\n"
+        "launch / wake ターンについては下記「`--once` のフェーズ境界」の非境界の\n"
+        "note も参照）。\n"
+    )
+
     def test_forged_section_is_well_formed_and_found(self):
-        self.assertIn(BATCH_MODE_REFERENCE, self.FORGED_SECTION)
-        self.assertIn("マーカー行", self.FORGED_SECTION)
+        self.assertIn(SCRIPT_NAME, self.FORGED_SECTION)
+        self.assertNotIn("マーカー行", self.FORGED_SECTION)
         self.assertNotIn("のみ", self.FORGED_SECTION)
         self.assertNotIn("だけ", self.FORGED_SECTION)
 
+    def test_forged_pre_change_section_is_well_formed_and_found(self):
+        self.assertIn(BATCH_MODE_REFERENCE, self.FORGED_PRE_CHANGE_SECTION)
+        self.assertIn("マーカー行", self.FORGED_PRE_CHANGE_SECTION)
+        self.assertIn("のみ", self.FORGED_PRE_CHANGE_SECTION)
+        self.assertNotIn(NONTERMINAL_RESULT_REFERENCE, self.FORGED_PRE_CHANGE_SECTION)
+
+    def test_forged_base_commit_section_is_well_formed_and_found(self):
+        # It carries the SSOT citation, the heading and the exclusivity
+        # wording and names no marker line, so the rejection below exercises
+        # the missing script only.
+        self.assertIn(NONTERMINAL_RESULT_REFERENCE, self.FORGED_BASE_COMMIT_SECTION)
+        self.assertIn(NONTERMINAL_RESULT_HEADING, self.FORGED_BASE_COMMIT_SECTION)
+        self.assertIn("のみ", self.FORGED_BASE_COMMIT_SECTION)
+        self.assertNotIn("マーカー行", self.FORGED_BASE_COMMIT_SECTION)
+        self.assertNotIn(SCRIPT_NAME, self.FORGED_BASE_COMMIT_SECTION)
+
     def test_matcher_rejects_section_without_exclusivity_wording(self):
-        self.assertFalse(_states_turn_ends_with_marker_line_only(self.FORGED_SECTION))
+        self.assertFalse(
+            _states_turn_ends_with_nonterminal_result_only(self.FORGED_SECTION)
+        )
+
+    def test_matcher_rejects_the_pre_change_marker_line_wording(self):
+        self.assertFalse(
+            _states_turn_ends_with_nonterminal_result_only(self.FORGED_PRE_CHANGE_SECTION)
+        )
+
+    def test_matcher_rejects_the_base_commit_wording(self):
+        self.assertFalse(
+            _states_turn_ends_with_nonterminal_result_only(self.FORGED_BASE_COMMIT_SECTION)
+        )
+
+    def test_matcher_rejects_section_citing_the_result_but_naming_the_marker_line(self):
+        self.assertFalse(
+            _states_turn_ends_with_nonterminal_result_only(
+                self.FORGED_SECTION + "マーカー行のみとする。"
+            )
+        )
 
     def test_matcher_accepts_section_with_exclusivity_wording(self):
         self.assertTrue(
-            _states_turn_ends_with_marker_line_only(self.FORGED_SECTION + "マーカー行のみとする。")
+            _states_turn_ends_with_nonterminal_result_only(self.FORGED_SECTION + "その結果のみとする。")
         )
 
 
@@ -889,8 +1081,116 @@ class TestBatchOnceTerminalOnlyMatcherCanFail(unittest.TestCase):
         )
 
     def test_matcher_accepts_section_with_exclusivity_clause(self):
-        extended = self.FORGED_SECTION + "構造化結果以外のナラティブは一切出さない。"
+        # Retargeted by emit-batch-result-script/task0003: the clause names
+        # the output of the script, not "the structured result".
+        extended = (
+            self.FORGED_SECTION
+            + f"`{SCRIPT_NAME}` の出力以外のナラティブは一切出さない。"
+        )
         self.assertTrue(_states_batch_once_boundary_terminal_line_only(extended))
+
+    def test_matcher_rejects_the_base_commit_clause(self):
+        # The clause as it stood at the base commit names the structured
+        # result, not the script's output.
+        base_commit_clause = (
+            self.FORGED_SECTION + "構造化結果以外のナラティブは一切出さない。"
+        )
+        self.assertIn("以外", base_commit_clause)
+        self.assertIn("ナラティブ", base_commit_clause)
+        self.assertNotIn(SCRIPT_NAME, base_commit_clause)
+        self.assertFalse(_states_batch_once_boundary_terminal_line_only(base_commit_clause))
+
+
+class TestScriptEmissionRuleMatcherCanFail(unittest.TestCase):
+    """emit-batch-result-script/task0003 (AC-1): negative proof plus
+    non-vacuity guard for `_states_script_emission_rule` -- the section as it
+    stood at the base commit, which tells the model to Read the SSOT
+    immediately before output and never names the script, and a forged section
+    that names the script but still carries the Read instruction."""
+
+    FORGED_BASE_COMMIT_SECTION = (
+        f"{TERMINAL_LINE_HEADING}\n\n"
+        "`--batch` 実行では、そのターンでランが同 SSOT の定める終端状態に達した\n"
+        "場合、その終端状態に達したターンの最後の assistant メッセージの全体を\n"
+        "構造化結果とする。キーの集合・順序・エスケープ・値の集合は\n"
+        "`references/batch-terminal-line.md` を唯一の SSOT とし、ここでは\n"
+        "「いつ出すか」だけを定める。出力の直前に\n"
+        f"`{NONTERMINAL_RESULT_REFERENCE}` を Read し、\n"
+        "そこに定義されたキーの集合・順序・値の集合をそのまま使う。\n"
+    )
+
+    FORGED_RULE_WITH_READ_SECTION = (
+        f"{TERMINAL_LINE_HEADING}\n\n"
+        "`--batch` 実行では、次のターンの最後の assistant メッセージの全体を、\n"
+        f"`{SCRIPT_COMMAND}`\n"
+        "の標準出力そのものとする。出力の直前に\n"
+        f"`{NONTERMINAL_RESULT_REFERENCE}` を Read し、値を選ぶ。\n"
+    )
+
+    def test_forged_sections_are_well_formed_and_found(self):
+        # The base-commit forgery carries the whole-message sentence and the
+        # SSOT path but not the script; the second forgery carries the whole
+        # rule and the Read instruction.
+        stripped_base = _strip_ws(self.FORGED_BASE_COMMIT_SECTION)
+        self.assertIn(_strip_ws("最後の assistant メッセージの全体を"), stripped_base)
+        self.assertIn(_strip_ws("を Read し"), stripped_base)
+        self.assertNotIn(SCRIPT_NAME, self.FORGED_BASE_COMMIT_SECTION)
+        stripped_read = _strip_ws(self.FORGED_RULE_WITH_READ_SECTION)
+        self.assertIn(_strip_ws(SCRIPT_COMMAND), stripped_read)
+        self.assertIn(_strip_ws("標準出力そのもの"), stripped_read)
+        self.assertIn(_strip_ws("を Read し"), stripped_read)
+
+    def test_matcher_rejects_the_base_commit_section(self):
+        self.assertFalse(_states_script_emission_rule(self.FORGED_BASE_COMMIT_SECTION))
+
+    def test_matcher_rejects_a_section_that_still_instructs_a_read(self):
+        self.assertFalse(
+            _states_script_emission_rule(self.FORGED_RULE_WITH_READ_SECTION)
+        )
+
+    def test_matcher_accepts_the_rule_without_a_read_instruction(self):
+        accepted = self.FORGED_RULE_WITH_READ_SECTION.replace(
+            "出力の直前に\n" f"`{NONTERMINAL_RESULT_REFERENCE}` を Read し、値を選ぶ。\n",
+            "値は SSOT に従って選ぶ。\n",
+        )
+        self.assertNotIn("を Read し", accepted)
+        self.assertTrue(_states_script_emission_rule(accepted))
+
+
+class TestStopPointCoverageCitationMatcherCanFail(unittest.TestCase):
+    """emit-batch-result-script/task0003 (AC-3): negative proof plus
+    non-vacuity guard for `_cites_stop_point_coverage_table` -- the paragraph
+    as it stood at the base commit, which lists the stop conditions one by one
+    and never cites the coverage table by heading."""
+
+    FORGED_BASE_COMMIT_SECTION = (
+        "対象は Step C の完了処理（通常完了）と `--once` のフェーズ境界で終わる\n"
+        "ターンに加えて、停止条件 2（スタック）、\n"
+        "停止条件 3（failed / needs_update）、停止条件 4（YAML parse エラー）、\n"
+        "停止条件 6（git-setup 中断）、フェーズ内のゲート中断、Step C 内の中断、\n"
+        "そして implement / verify フェーズが定める\n"
+        "終端停止 — 同 SSOT が列挙する停止点のすべてを含む。\n"
+    )
+
+    def test_forged_section_is_well_formed_and_found(self):
+        self.assertIn("停止条件 2", self.FORGED_BASE_COMMIT_SECTION)
+        self.assertIn("同 SSOT が列挙する停止点", self.FORGED_BASE_COMMIT_SECTION)
+        self.assertNotIn(STOP_POINT_COVERAGE_HEADING, self.FORGED_BASE_COMMIT_SECTION)
+
+    def test_matcher_rejects_the_base_commit_enumeration(self):
+        self.assertFalse(_cites_stop_point_coverage_table(self.FORGED_BASE_COMMIT_SECTION))
+
+    def test_matcher_rejects_a_heading_without_the_path(self):
+        self.assertFalse(
+            _cites_stop_point_coverage_table(f"`{STOP_POINT_COVERAGE_HEADING}` 表が列挙する")
+        )
+
+    def test_matcher_accepts_the_path_with_the_heading(self):
+        self.assertTrue(
+            _cites_stop_point_coverage_table(
+                f"`{NONTERMINAL_RESULT_REFERENCE}` の `{STOP_POINT_COVERAGE_HEADING}` 表"
+            )
+        )
 
 
 class TestStepA5RecordingMatcherCanFail(unittest.TestCase):

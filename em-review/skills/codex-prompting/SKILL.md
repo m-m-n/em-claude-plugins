@@ -1,6 +1,6 @@
 ---
 name: codex-prompting
-description: Codex CLI へ送るプロンプトの構造化規則（em-review codex-reviewer 静的プリロード用）。GPT-5 系プロンプティング知見のエッセンス — XML タグによるブロック分類と組み合わせ規則、レビュー用途の推奨 4 ブロック（task / structured_output_contract / grounding_rules / dig_deeper_nudge）を定義します。
+description: Codex CLI と Antigravity CLI へ送るプロンプトの構造化規則（em-review codex-reviewer / agy-reviewer 静的プリロード用）。GPT-5 系プロンプティング知見のエッセンス — XML タグによるブロック分類と組み合わせ規則、レビュー用途の推奨 4 ブロック（task / structured_output_contract / grounding_rules / dig_deeper_nudge）を定義します。
 user-invocable: false
 ---
 
@@ -40,9 +40,9 @@ What to review and how to get the data. Contains:
 
 The output shape. Contains:
 - "Output MUST validate against the provided JSON schema" (the schema itself
-  goes via `--output-schema`, not inline).
+  goes to the wrapper as a file, not inline).
 - Field-value pinning: `"category": "<perspective>"` on every finding;
-  `"source": "codex"` at the top level only; all fields present (null for
+  the reviewer's own `"source"` value at the top level only; all fields present (null for
   unknown line numbers).
 - The empty-result form when nothing is found.
 

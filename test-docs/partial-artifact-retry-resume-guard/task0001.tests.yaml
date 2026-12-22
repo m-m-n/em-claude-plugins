@@ -1,0 +1,75 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 18807 tests, OK (skipped=1)
+final_failures: []             # re-executed after implementation and after writing this record: python3 -m unittest discover -s tests -> OK (skipped=1), including the 50 tests of the new module
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC1Determination.test_live_introduction_states_observation_and_determination
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC1Determination.test_observation_is_before_the_worktree_creation_command_runs
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC1Determination.test_the_three_partial_states_are_named
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC1Determination.test_decision_reads_observed_state_not_journal_reason
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC1Placement.test_live_resume_guard_places_every_statement_before_the_first_bullet
+    red_confirmed: true
+    red_reason: "Run against the unedited document, the determination matcher test failed with AssertionError: Lists differ, the matcher listing the missing observation and state constants ('missing observe-both-sides-before-creation', 'missing state-only-the-branch-remains', ...) against an expected []; the three-states test failed once per state and the placement test failed because no statement lay before the first bullet."
+  AC-2:
+    tests:
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC2Routing.test_live_introduction_states_the_routing
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC2Routing.test_partial_retry_is_the_clean_bullet_and_never_the_reuse
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC2Routing.test_both_present_keeps_the_retry_bullet_without_overriding_i2c
+    red_confirmed: true
+    red_reason: "Run against the unedited document, the routing matcher test failed with AssertionError: Lists differ, listing the six missing routing constants (partial-retry-is-clean-reattempt-not-reuse, both-present-retried-as-before, ...) against an expected []; the two statement tests failed on assertIn."
+  AC-3:
+    tests:
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC3Scope.test_live_introduction_names_the_scope
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC3Scope.test_the_three_retry_routes_are_named
+    red_confirmed: true
+    red_reason: "Run against the unedited document, the scope matcher test failed with AssertionError: Lists differ, listing the five missing scope constants against an expected []; the route test failed once for each of the interactive retry, the batch single automatic retry and the retry after an infra auto-resume."
+  AC-4:
+    tests:
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC4Safety.test_a_set_aside_failure_cites_the_set_aside_paragraph
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC4Safety.test_live_introduction_is_safe
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC4Safety.test_live_introduction_holds_only_the_worktree_creation_command_span
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC4Safety.test_live_introduction_holds_none_of_the_four_forced_forms
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC4Safety.test_the_introduction_adds_no_deletion_or_registration_removal
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC4UnchangedNeighbours.test_the_two_bullets_and_the_a6_paragraph_follow_unchanged
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC4UnchangedNeighbours.test_the_opening_phrase_is_kept
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC1Placement.test_resume_guard_holds_exactly_two_top_level_bullets
+    red_confirmed: true
+    red_reason: "Only the citation clause was observed red: test_a_set_aside_failure_cites_the_set_aside_paragraph failed against the unedited document with AssertionError: 'A set-aside failure follows the set-aside paragraph below as written there' not found. The other clauses (no git command span beyond the worktree creation command, none of the four forced forms, two top-level bullets, byte-identical bullets and Step A.6 paragraph, opening phrase kept) are invariants that already held at base, so their tests passed before the edit by design; the safety matcher's own detection is proven by its forced-form and extra-span forgeries, which fail the matcher on forged text."
+  AC-5:
+    tests:
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC1Determination.test_determination_matcher_flags_each_removal_forgery
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC1Determination.test_determination_matcher_flags_the_pre_change_introduction
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC2Routing.test_routing_matcher_flags_each_removal_forgery
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC2Routing.test_routing_matcher_flags_the_pre_change_introduction
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC3Scope.test_scope_matcher_flags_each_removal_forgery
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC3Scope.test_scope_matcher_flags_the_pre_change_introduction
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC4Safety.test_safety_matcher_flags_each_forced_form_forgery
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC4Safety.test_safety_matcher_flags_each_extra_git_command_span_forgery
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC4Safety.test_safety_matcher_flags_a_git_command_outside_a_backticked_span
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC4Safety.test_safety_matcher_passes_on_the_pre_change_introduction
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC1Placement.test_placement_matcher_flags_each_statement_moved_after_the_bullet
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC1Placement.test_placement_matcher_flags_a_third_top_level_bullet
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC1Placement.test_placement_matcher_flags_the_pre_change_introduction
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestPreChangeGuards
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestStandardLibraryOnly
+    red_confirmed: true
+    red_reason: "Run against the unedited document, the removal-forgery tests of the determination, routing and scope matchers and the statement-moved placement test errored with AnchorError: constant not present, a removal forgery is vacuous (the live introduction held no constant to remove), and TestPreChangeGuards.test_every_constant_is_present_exactly_once_in_the_live_introduction failed for every constant. The pre-change, forced-form, extra-span, third-bullet and standard-library tests act on forged text or on the module's own source, so they passed before the edit by design."
+  AC-6:
+    tests:
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestHygiene
+      - tests.test_implement_phase_task_set_aside_docs.TestAC7DocumentHygiene
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope for the document-wide hygiene check, but the existing tests.test_implement_phase_task_set_aside_docs.TestAC7DocumentHygiene detects an absolute home-directory path or a Notion URL anywhere in implement-phase.md; no red state occurred for this change. The new TestHygiene covers the rewritten introduction and the new module's own source and also passed before the edit, because the property is the absence of forbidden content. The diff-scope clause (changes only inside the Resume guard introduction, only the new module added under tests/, batch-mode.md, every existing test module and every plugin.json / marketplace.json unchanged) has no executable check that can fail first (the new module runs no git); it was verified with git diff against base_commit."
+  AC-7:
+    tests:
+      - tests.test_implement_phase_task_set_aside_docs
+      - tests.test_canonical_worktree_path_docs
+      - tests.test_write_rejection_parent_docs
+      - tests.test_stale_launched_missing_artifacts_doc_contract
+      - tests.test_implement_routeback_gate
+      - tests.test_orphaned_infra_resume_retry_round
+      - tests.test_prelaunch_failed_launch_state
+      - tests.test_prelaunch_inprogress_launch_order
+    red_confirmed: false
+    red_reason: "The outcome is the exit code of python3 -m unittest discover -s tests compared with the baseline, which can fail only after an edit breaks a pin. A dedicated new module is out of scope, but the eight existing modules listed above read implement-phase.md and detect a broken pin of the Resume guard (bullet count, byte-identical bullets, label counts, reason-code placement, forced forms, anchor order); they passed before the edit and after it, so no red state occurred for this change."

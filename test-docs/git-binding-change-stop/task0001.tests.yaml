@@ -1,0 +1,67 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 test/run-tests.py before any edit -> all four units passed, no failure
+final_failures: []             # re-executed after implementation and after this record: python3 test/run-tests.py -> all four units passed (6431, 5663, 6059 and 6179 tests, OK), no failure
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify_binding_changed.TestToleratedConfigurationChange.test_ts1_branch_section_added_to_the_common_configuration
+      - tests.test_scope_verify_binding_changed.TestToleratedConfigurationChange.test_ts2_branch_section_deleted_and_an_untracked_worker_file
+      - tests.test_scope_verify_binding_changed.TestToleratedConfigurationChange.test_a_scope_violation_is_still_reported_with_binding_changed
+      - tests.test_scope_verify_binding_changed.TestToleratedConfigurationChange.test_head_moved_is_still_reported_with_binding_changed
+      - tests.test_scope_verify_binding_changed.TestToleratedConfigurationChange.test_every_configuration_file_kind_is_tolerated
+      - tests.test_scope_verify_binding_changed.TestToleratedConfigurationChange.test_a_configuration_symlink_to_a_changed_file_is_tolerated
+    red_confirmed: true
+    red_reason: "Run against the base scope-verify.py, every one of these failed with AssertionError: 2 not found in (0, 1) : (None, \"scope-verify: the worktree's git directory binding changed\\n\"): compare exited 2 with nothing on stdout for the added branch section (TS-1), for the deleted branch section with an untracked worker file (TS-2), and for each configuration file kind of the subtests."
+  AC-2:
+    tests:
+      - tests.test_scope_verify_binding_changed.TestBindingDifferenceStaysExit2
+      - tests.test_scope_verify_git_state.TestControlState
+      - tests.test_scope_verify_git_state.TestHeadReference
+    red_confirmed: false
+    red_reason: "a dedicated new module is out of scope, but the existing tests.test_scope_verify_git_state.TestControlState and TestHeadReference detect a hook added or changed, a hook's owner-execute bit, core.hooksPath, the exclude and attributes files, files that appear later and HEAD switches; no red state occurred for this change. The guards added in TestBindingDifferenceStaysExit2 (replace ref, include that adds a file, core.ignorecase toggled, a configuration file that vanishes or changes type, configuration content together with a control file that is no configuration file) passed against the base script too."
+  AC-3:
+    tests:
+      - tests.test_scope_verify_binding_changed.TestRecordsAreInTheSnapshot
+    red_confirmed: true
+    red_reason: "Run against the base scope-verify.py: test_the_snapshot_carries_both_records and test_ignore_case_is_false_when_the_setting_is_unset failed with KeyError: 'ignore_case'; test_a_document_without_the_classification_is_an_input_error and test_a_consistent_edit_of_the_classification_is_exit_2 failed with KeyError: 'config_files'; test_a_document_without_ignore_case_is_an_input_error failed with KeyError: 'ignore_case'; the three subtests of test_a_malformed_record_is_an_input_error failed because compare accepted the rewritten document instead of exiting 2. test_editing_ignore_case_without_the_digest_is_exit_2, test_editing_the_classification_without_the_digest_is_exit_2 and the control test_a_rewritten_document_with_both_records_is_read passed against the base script."
+  AC-3-binding-before-changes:
+    tests:
+      - tests.test_scope_verify_binding_changed.TestBindingIsJudgedBeforeAnyChangeIsRead
+    red_confirmed: false
+    red_reason: "a dedicated new module is out of scope, but the existing tests.test_scope_verify_git_state.TestControlState exit-2 cases detect that the binding judgment ends the run with exit 2 and nothing on stdout; no red state occurred for this change. The new test_a_hook_added, test_configuration_content_with_a_changed_exclude_file and test_ignorecase_toggled (no hash-object call and no change-reading git call in a binding exit 2) passed against the base script because the binding judgment already ran before any change was read. test_a_tolerated_change_still_reads_the_changes failed against the base script with AssertionError: 0 != 2 (compare exited 2 for the tolerated configuration change)."
+  AC-4:
+    tests:
+      - tests.test_scope_verify_binding_changed.TestBindingChangedMember
+      - tests.test_scope_verify.TestScopeJudgment.test_ac4_every_output_has_the_pinned_members
+      - tests.test_scope_verify_rollback.TestRollbackList.test_ac5_the_output_carries_the_pinned_members
+    red_confirmed: true
+    red_reason: "Run against the base scope-verify.py: test_exit_0_with_nothing_changed, test_exit_0_with_a_permitted_change and test_exit_1_with_a_violation failed with KeyError: 'binding_changed'; test_member_order failed with AssertionError: Lists differ (the base output has no binding_changed between head_moved and violations); test_the_marker_is_a_double_quoted_literal_in_the_source failed because '\"binding_changed\"' is not in the source; test_ac4_every_output_has_the_pinned_members failed with AssertionError: Items in the first set but not the second: 'binding_changed'; test_ac5_the_output_carries_the_pinned_members failed on the same member set."
+  AC-5:
+    tests:
+      - tests.test_scope_verify_binding_changed.TestReadOnly.test_the_run_changes_nothing_and_the_configuration_stays_changed
+      - tests.test_scope_verify_git_state.TestNoMutation.test_ac6_compare_with_a_configuration_change_is_binding_changed_and_changes_nothing
+    red_confirmed: true
+    red_reason: "Run against the base scope-verify.py, test_the_run_changes_nothing_and_the_configuration_stays_changed failed with AssertionError: 2 not found in (0, 1) : (None, \"scope-verify: the worktree's git directory binding changed\\n\") and test_ac6_compare_with_a_configuration_change_is_binding_changed_and_changes_nothing failed because compare exited 2 where 0 was expected."
+  AC-6:
+    tests:
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_plain_repository_configuration_change_is_binding_changed
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_plain_repository_per_worktree_configuration_change_is_binding_changed
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_plain_repository_included_file_beside_the_configuration_is_binding_changed
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_common_configuration_change_is_binding_changed
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_per_worktree_configuration_change_is_binding_changed
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_global_configuration_file_change_is_binding_changed
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_included_configuration_file_change_is_binding_changed
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_system_configuration_file_change_is_binding_changed
+      - tests.test_scope_verify_git_state.TestNoMutation.test_ac6_compare_with_a_configuration_change_is_binding_changed_and_changes_nothing
+      - tests.test_scope_verify_git_state.TestControlState.test_ac1_configuration_change_does_not_hide_a_scope_violation
+    red_confirmed: true
+    red_reason: "Run against the base scope-verify.py, each of these ten failed with AssertionError: 2 not found in (0, 1) (the revised cases, where the base compare exits 2 for the configuration-content change) or with compare exiting 2 where 0 was expected (the AC-6 control-change case)."
+  AC-7:
+    tests:
+      - tests.test_scope_verify_binding_changed.TestModuleDocstring
+      - tests.test_scope_verify_flagged_baseline.TestNothingChangesOnRefusal.test_ac6_the_module_docstring_defines_the_reason_token
+      - tests.test_scope_verify_ignore_rules.TestDocstring
+      - tests.test_scope_verify_index_kind.TestDocstring
+      - tests.test_scope_verify_snapshot_size.TestModuleDocstring
+    red_confirmed: true
+    red_reason: "Run against the base scope-verify.py, test_the_snapshot_records_are_listed failed with AssertionError: 'ignore_case ' not found in the normalized docstring, test_the_member_is_defined failed with AssertionError: 'binding_changed ' not found in the normalized docstring, and test_the_exit_2_list_names_what_still_exits_2 errored with ValueError: substring not found (no 'Binding judgment.' paragraph). The existing docstring tests of the other four modules passed before and after, as the criterion requires them to keep passing."

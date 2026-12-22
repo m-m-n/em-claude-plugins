@@ -1,0 +1,107 @@
+task_id: task0002
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_occurrence_condition_reviewer_delivery.TestRealDocuments.test_ac1_codex_reviewer_task_bullet_ends_with_the_instruction
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexReviewerForgeries.test_instruction_removed_fails_ac1
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexReviewerForgeries.test_instruction_only_in_grounding_rules_fails_ac1
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexReviewerForgeries.test_instruction_without_the_section_name_fails_ac1
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexReviewerForgeries.test_instruction_without_the_task_block_fails_ac1
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexReviewerForgeries.test_reworded_earlier_text_of_the_bullet_fails_ac1
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexReviewerForgeries.test_instruction_before_the_reproduction_sentence_fails_ac1
+    red_confirmed: true
+    red_reason: >-
+      Before codex-reviewer.md carried the instruction,
+      test_ac1_codex_reviewer_task_bullet_ends_with_the_instruction failed with
+      "AC-1 codex-reviewer: the `<task>` bullet ends with the base text". The
+      forged-document tests failed at their first step, the acceptance of the
+      real text, with the same message.
+  AC-2:
+    tests:
+      - tests.test_occurrence_condition_reviewer_delivery.TestRealDocuments.test_ac2_codex_prompting_floor_item_gives_the_instruction
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexPromptingForgeries.test_instruction_removed_fails_ac2
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexPromptingForgeries.test_instruction_only_in_grounding_rules_fails_ac2
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexPromptingForgeries.test_instruction_without_the_section_name_fails_ac2
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexPromptingForgeries.test_floor_item_without_its_lead_fails_ac2
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexPromptingForgeries.test_floor_item_without_a_level_fails_ac2
+    red_confirmed: true
+    red_reason: >-
+      Before the codex-prompting skill carried the instruction,
+      test_ac2_codex_prompting_floor_item_gives_the_instruction failed with
+      "AC-2 codex-prompting: the Severity floor item ends with the base text".
+      The forged-document tests failed at the acceptance of the real text with
+      the same message.
+  AC-3:
+    tests:
+      - tests.test_occurrence_condition_reviewer_delivery.TestRealDocuments.test_ac3_no_other_block_mentions_the_section
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexReviewerForgeries.test_instruction_also_in_grounding_rules_fails_ac3
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexReviewerForgeries.test_instruction_also_in_dig_deeper_nudge_fails_ac3
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexReviewerForgeries.test_instruction_also_in_output_contract_fails_ac3
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexReviewerForgeries.test_instruction_without_the_word_verbatim_fails_ac3
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexPromptingForgeries.test_instruction_also_in_grounding_rules_fails_ac3
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexPromptingForgeries.test_instruction_also_in_output_contract_fails_ac3
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexPromptingForgeries.test_instruction_also_in_dig_deeper_nudge_fails_ac3
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexPromptingForgeries.test_instruction_also_in_another_task_item_fails_ac3
+      - tests.test_occurrence_condition_reviewer_delivery.TestCodexPromptingForgeries.test_instruction_without_the_word_verbatim_fails_ac3
+    red_confirmed: true
+    red_reason: >-
+      Before the two documents carried the instruction,
+      test_ac3_no_other_block_mentions_the_section failed for both documents
+      with "AC-3 codex-reviewer: the `<task>` bullet ends with the base text"
+      and "AC-3 codex-prompting: the Severity floor item ends with the base
+      text". The forged-document tests failed at the acceptance of the real
+      text with the same messages.
+  AC-4:
+    tests:
+      - tests.test_occurrence_condition_reviewer_delivery.TestRealDocuments.test_ac4_comprehensive_edge_item_refers_to_the_section
+      - tests.test_occurrence_condition_reviewer_delivery.TestComprehensiveForgeries.test_reference_removed_fails_ac4
+      - tests.test_occurrence_condition_reviewer_delivery.TestComprehensiveForgeries.test_reference_moved_to_what_not_to_flag_fails_ac4
+      - tests.test_occurrence_condition_reviewer_delivery.TestComprehensiveForgeries.test_reference_without_the_section_name_fails_ac4
+      - tests.test_occurrence_condition_reviewer_delivery.TestComprehensiveForgeries.test_reference_without_the_occurrence_condition_fails_ac4
+      - tests.test_occurrence_condition_reviewer_delivery.TestComprehensiveForgeries.test_reference_without_the_exemption_fails_ac4
+      - tests.test_occurrence_condition_reviewer_delivery.TestComprehensiveForgeries.test_item_that_lost_an_example_fails_ac4
+      - tests.test_occurrence_condition_reviewer_delivery.TestComprehensiveForgeries.test_reworded_example_list_fails_ac4
+    red_confirmed: true
+    red_reason: >-
+      Before the comprehensive skill carried the reference,
+      test_ac4_comprehensive_edge_item_refers_to_the_section failed with
+      "AC-4 review-comprehensive: the edge-case item ends with the base text".
+      The forged-document tests failed at the acceptance of the real text with
+      the same message.
+  AC-5:
+    tests:
+      - tests.test_occurrence_condition_reviewer_delivery.TestRealDocuments.test_ac5_documents_name_the_section_and_copy_no_phrase
+      - tests.test_occurrence_condition_reviewer_delivery.TestCopyAndNameForgeries.test_a_forged_document_with_one_phrase_added_fails_ac5
+      - tests.test_occurrence_condition_reviewer_delivery.TestCopyAndNameForgeries.test_case_and_whitespace_do_not_hide_a_phrase_ac5
+      - tests.test_occurrence_condition_reviewer_delivery.TestCopyAndNameForgeries.test_a_forged_document_without_the_section_name_fails_ac5
+    red_confirmed: true
+    red_reason: >-
+      Before the three documents named the section,
+      test_ac5_documents_name_the_section_and_copy_no_phrase failed for each
+      document with "AC-5 <document>: does not refer to '## Severity'". The
+      absence of the C5 phrases already held at the base commit, so only the
+      naming half of this criterion was observed red. The forged-document
+      tests failed at the acceptance of the real text with the same message.
+  AC-6:
+    tests:
+      - tests.test_occurrence_condition_reviewer_delivery.TestRefreshedPinsCarryComment.test_codex_steps_digest_pin_carries_a_refresh_comment
+      - tests.test_occurrence_condition_reviewer_delivery.TestRefreshedPinsCarryComment.test_pre_step6_pin_carries_a_refresh_comment
+      - tests.test_occurrence_condition_reviewer_delivery.TestRefreshedPinsCarryComment.test_a_pin_file_without_the_comment_fails
+      - tests.test_reviewer_roles_protocol.TestCodexReviewerAgentPrimaryRoleStatement.test_steps_including_scratchpad_discipline_section_verbatim
+      - tests.test_codex_reviewer_cyber_policy_rule.TestPluginParityAndPinnedText.test_ac4_text_before_step6_is_byte_identical_to_base_commit
+    red_confirmed: true
+    red_reason: >-
+      The refresh-comment tests failed with "no refresh comment names
+      feature-docs/review-realistic-occurrence-criterion/tasks/task0002.md"
+      before the pins were refreshed. After the three documents changed and
+      before the pins were refreshed, the existing
+      test_steps_including_scratchpad_discipline_section_verbatim failed with a
+      section byte-content mismatch for AC-5 (Steps 0-6), and
+      test_ac4_text_before_step6_is_byte_identical_to_base_commit failed for
+      em-workflow with "the text before the Step 6 heading differs from its
+      base-commit content". The standard-library-only import check of the new
+      module (TestOwnModuleStdlibOnly.test_only_standard_library_imports) was
+      green on its first run, so it is not listed here, and the whole-suite
+      comparison with the baseline is a run result, not a single test.

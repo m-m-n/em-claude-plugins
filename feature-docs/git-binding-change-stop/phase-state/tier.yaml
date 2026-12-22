@@ -1,0 +1,89 @@
+schema_version: 2
+feature: git-binding-change-stop
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.86
+    confidence: 0.86
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.14
+      '2': 0.86
+      '3': 0.0
+  observed_at: '2026-12-20T21:33:18+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 2.03
+    confidence: 0.96
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.96
+      '3': 0.04
+  observed_at: '2026-12-20T21:35:06+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/scripts/scope-verify.py
+  - em-workflow/scripts/worker-return.py
+  - em-workflow/scripts/emit-batch-result.py
+  - em-workflow/references/batch-terminal-line.md
+  - em-workflow/references/phases/create-spec-phase.md
+  - em-workflow/references/phases/create-plan-phase.md
+  - em-workflow/references/phase-state.md
+  - em-workflow/skills/develop/SKILL.md
+  - tests/test_scope_verify_git_state.py
+  - tests/test_worker_return.py
+  - tests/test_worker_return_rollback.py
+  - tests/test_scope_verify_return_sites_docs.py
+  - tests/test_scope_verify_rollback_docs.py
+  - tests/test_emit_batch_result.py
+  - tests/test_batch_stop_contract.py
+  - tests/test_batch_stop_contract_skill_wiring.py
+  - tests/test_batch_quiet_output_discipline.py
+  - tests/test_control_char_abort_stop_reason.py
+  - tests/test_failed_kind_batch_docs.py
+  - tests/test_final_path_correction_docs.py
+  - tests/test_next_action_stop_point_coverage.py
+  - tests/test_no_work_required_stop.py
+  - tests/test_nonterminal_result_contract.py
+  - tests/test_orphaned_infra_resume_batch_docs.py
+  - tests/test_review_cap_rework_terminal_line.py
+  - tests/test_stop_reason_catch_all.py
+  - tests/test_structured_result_conformance.py
+  - tests/test_structured_result_consumer_constraints.py
+  - tests/test_write_rejection_parent_docs.py
+  changed_lines_approx: 520
+  new_functions_needed: true
+  new_files_needed: false
+  new_dependencies_needed: false
+  covering_tests_exist: true
+  spillover_modules:
+  - worker-return
+  - phase-state
+  - create-spec
+  - create-plan
+  - design
+  - batch-terminal-line
+  - emit-batch-result
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 18
+  body_change_kind: new_logic
+  change_containment: multiple_modules
+  caller_and_dependency_count: 8
+  changes_external_contract: true
+  changes_behavior: true
+decided_at: '2026-12-20T21:35:06+09:00'

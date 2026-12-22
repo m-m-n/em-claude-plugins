@@ -1,0 +1,90 @@
+schema_version: 1
+feature: destructive-guard-rm-dashdash-operand
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 3687ea022cdef2c7af974732b4dd76332d7cf9bc
+last_input_digest: sha256:12ebe09c4427ebd3f27850611368f2a4b906d140c8250be1abc3e08f6e1cb82b
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-05T17:04:00+09:00'
+    questions:
+    - question_id: requirement.recursive-flag-after-dashdash
+      status: answered
+    - question_id: requirement.companion-dash-exclusions
+      status: answered
+    - question_id: design.step.recommendation
+      status: answered
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-05T16:57:00+09:00'
+    source: batch_policy
+    answer_mode: select
+    selected_option_ids:
+    - derive_from_task_description
+    normalized_answer: 'feature name derived from the task description: destructive-guard-rm-dashdash-operand'
+  requirement.recursive-flag-after-dashdash:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-05T17:08:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - keep_flag_reading
+    normalized_answer: Keep the recursive-flag reading unchanged (short_flags/has
+      over all args). A non-recursive rm -- -rf shape changes from allow to deny.
+    resolution_note: 'gate: create-spec.requirement-clarification (policy action codex_consultation,
+      record_as_assumption); codex_consulted: true (entry codex, 1 turn); options:
+      keep_flag_reading / stop_flags_at_dashdash; Codex and the worker both chose
+      keep_flag_reading. Key points: stopping the flag scan at -- would turn rm -f
+      -- -r /var/x from deny to allow, which the definition of done forbids; the non-recursive
+      rm -- -rf shape becomes deny (over-detection on the safe side). Adopted. Opus
+      escalation: not run.'
+  requirement.companion-dash-exclusions:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-05T17:08:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - check_rm_only
+    normalized_answer: Change only the check_rm target filter. rm_protected_operand_numbers,
+      has_qualifying_rm_operand and write_targets keep their behaviour; their docstrings
+      state their set is a subset of check_rm's judged set.
+    resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted:
+      true (entry codex, 1 turn); options: check_rm_only / align_all; Codex and the
+      worker both chose check_rm_only. Key points: a dash-leading word cannot name
+      a real protected self-config path; widening the protected set could let a self-modification
+      ask displace the rm deny in aggregation; the existing pin on rm_protected_operand_numbers
+      stays valid. Docstrings are corrected to say the sets are a subset of check_rm''s
+      judged set. Adopted. Opus escalation: not run.'
+  design.step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-05T17:08:00+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    normalized_answer: 'Skip the design step: hook script fix with no UI.'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:5af442fd5e7cad7a1a00ecf12e660ca7f50bf07d54a0fadb86007a8b46b068df
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:c836069535fb470ee9910890dbb65ce7e656de7cd1d2057343dd815a720cd7bd
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:12ebe09c4427ebd3f27850611368f2a4b906d140c8250be1abc3e08f6e1cb82b
+  self_write_set:
+  - feature-docs/destructive-guard-rm-dashdash-operand/SPEC.md
+artifacts:
+- path: feature-docs/destructive-guard-rm-dashdash-operand/SPEC.md
+  sha256: sha256:b8c8185c45809f7c35111b769857975fdfa94f39fee19067846d5eeab261d674
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

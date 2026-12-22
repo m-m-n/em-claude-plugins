@@ -267,6 +267,43 @@ Matcher -> negative-proof inventory (task0007 addition):
   and the cap-reached run's own pinned sentences, but not the general
   rule's every-terminal-turn subject statement), non-vacuity guard is
   TestGeneralRuleMatcherCanFail.test_forged_cap_only_section_is_well_formed_and_found.
+
+Extended again by batch-nonterminal-turn-result/task0004 (IMPLEMENTATION.md
+SC1, SC2, D5, D7; only the classes that read SKILL.md -- the classes that read
+`batch-mode.md` belong to task0002). The structured result section no longer
+says a turn that ends without a terminal state emits no structured result:
+stop condition 5's wait turn, implement's launch turn and its wake turn end
+with the SSOT's non-terminal result, cited as
+`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` together with
+`## Result on a non-terminal turn`. `_states_generalized_no_line_rule` is
+retargeted accordingly (it still requires 停止条件 5, the launch ターン and the
+wake ターン together, plus the citation, and rejects the retired
+「構造化結果を出力しない」 wording); its negative proof
+(TestNoLineGeneralizationMatcherCanFail) now forges both the
+停止条件-5-only wording and the real pre-change no-result paragraph, each
+with a non-vacuity guard. `test_subsection_states_wait_turn_emits_no_result`
+keeps its name (recorded test IDs reference it) and now asserts the new
+wording. FORGED_CAP_REACHED_ONLY_SECTION and its negative proof are kept
+unchanged; it is a forged document, so the pre-change one-result-per-run
+sentence it carries stays.
+
+Extended again by emit-batch-result-script/task0003 (FR1, FR6, FR7, FR8; only
+the SKILL.md assertions -- the classes that read `batch-mode.md` and
+`implement-phase.md` belong to task0004). 「## バッチ構造化結果」 is now the
+script-emission rule: the final assistant message of every turn it names is
+the standard output of
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH`
+and nothing else; the input document is written under `/tmp` with the
+file-writing tool and only its path is passed (TM-4); the exit-1 handling is
+cited from `batch-terminal-line.md`'s `## Result format`; the terminal
+occasions are named by citing its `## Stop point coverage` table. The
+binding assertions are the new methods of
+`TestBatchTerminalLineSubsectionWiring` and their negative proofs
+(`TestScriptEmissionMatchersCanFail`). The Read-before-emit assertion for
+SKILL.md is replaced by the run-the-script assertion; the old stop-condition
+enumeration pins follow the table citation; the general message-boundary
+matcher asks for 「上記のすべてのターン」 as its subject. The recorded test IDs
+keep resolving: no class or method of this module is renamed or removed.
 """
 
 import ast
@@ -311,6 +348,11 @@ CONTRACT_DOC_REFERENCE = "references/batch-terminal-line.md"
 CONTRACT_DOC_PLUGIN_ROOT_REFERENCE = (
     "${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md"
 )
+# batch-nonterminal-turn-result/task0004 (IMPLEMENTATION.md SC2): the heading
+# citation SKILL.md pairs with CONTRACT_DOC_PLUGIN_ROOT_REFERENCE when it
+# states a non-terminal turn's final message. Declared locally; this module
+# never asserts that the SSOT defines the section (cross-task safety).
+NONTERMINAL_RESULT_HEADING = "## Result on a non-terminal turn"
 
 # The contract's literals (IMPLEMENTATION.md Shared Components SC5 --
 # batch-structured-result-output), which a pointer document may name the
@@ -342,6 +384,9 @@ REASON_CODES = (
     # Added by stop-reason-coverage/task0001: the catch-all fallback code
     # for every batch-terminating stop no other row names.
     "unmapped_stop",
+    # Added by git-binding-change-stop/task0003: the stop after a dispatch
+    # that changed the content of a git configuration file.
+    "git_binding_changed",
 )
 FIELD_NAME_TOKENS = (
     "`state`",
@@ -382,8 +427,24 @@ ONCE_BOUNDARY_STATE_VALUE = "phase_done"
 # double-limiting wording put the `--once` phase-boundary turn (which does
 # not end the run) outside the definition's own words, even though the
 # enumeration further down already lists it as a target.
-DEFINITION_CONDITION_PHRASE = "ランが同 SSOT の定める終端状態に達した"
+#
+# emit-batch-result-script/task0003: the section's occasion list now states
+# the condition as "ランが終端状態に達したターン" (the terminal states are the
+# SSOT's, cited by the list itself), so the phrase follows; the old
+# run-ending-turn limit stays forbidden.
+DEFINITION_CONDITION_PHRASE = "ランが終端状態に達したターン"
 OLD_RUN_ENDING_TURN_PHRASE = "ランを終わらせるターン"
+
+# emit-batch-result-script/task0003: the script that produces the result, the
+# invocation the section states, and the SSOT headings the section cites.
+# Declared locally; this module reads SKILL.md as text and never runs,
+# imports or stats the script.
+SCRIPT_NAME = "emit-batch-result.py"
+SCRIPT_COMMAND = (
+    "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH"
+)
+STOP_POINT_COVERAGE_HEADING = "## Stop point coverage"
+RESULT_FORMAT_HEADING = "## Result format"
 
 # feature-docs/develop-once-option/tasks/task0008.md AC-1/AC-2:
 # `batch-mode.md`'s `## Terminal line` opening definition must state the
@@ -483,21 +544,23 @@ def _find_contract_literal_violations(text):
 
 
 def _states_generalized_no_line_rule(text):
-    """AC-2's generalization matcher: true iff `text` states the no-result
-    rule generally -- keeping the 停止条件 5 / 構造化結果を出力しない anchors
-    that already proved the original (task0002) wait-turn guarantee, restated
-    by task0003 for the structured result (`構造化結果を出力しない` replaces
-    the retired `終端行を出力しない`) -- AND additionally names implement's
-    launch turn and wake turn as further instances of the same rule, rather
-    than stopping at 停止条件 5 alone (task0002's narrower wording, which is
-    exactly what the negative proof below forges). All four are required
-    together."""
+    """AC-2's generalization matcher, retargeted by
+    batch-nonterminal-turn-result/task0004 (the function name is kept): true
+    iff `text` states the rule for turns that end without the run reaching a
+    terminal state generally -- 停止条件 5 plus implement's launch turn and
+    wake turn as its instances (all three required together, so a text naming
+    停止条件 5 alone, task0002's narrower wording, is rejected) -- AND states
+    that such a turn emits the SSOT's non-terminal result (the plugin-root
+    path together with the heading citation) rather than the retired
+    「構造化結果を出力しない」 wording, which must be gone."""
     stripped = _strip_ws(text)
     return (
         "停止条件 5" in text
-        and "構造化結果を出力しない" in text
         and _strip_ws("launch ターン") in stripped
         and _strip_ws("wake ターン") in stripped
+        and _strip_ws(CONTRACT_DOC_PLUGIN_ROOT_REFERENCE) in stripped
+        and _strip_ws(NONTERMINAL_RESULT_HEADING) in stripped
+        and _strip_ws("構造化結果を出力しない") not in stripped
     )
 
 
@@ -559,10 +622,78 @@ def _states_terminal_turn_message_boundary_general_rule(section):
     the real file."""
     stripped = _strip_ws(section)
     return (
-        _strip_ws("終端状態に達したすべてのターン") in stripped
+        _strip_ws("上記のすべてのターン") in stripped
         and _strip_ws("それ以外の内容を一切含まない") in stripped
         and _strip_ws("この最後のメッセージより前のメッセージで出力する") in stripped
     )
+
+
+def _states_script_emission_rule(section):
+    """emit-batch-result-script/task0003 (AC-1): true iff `section` states the
+    emission rule -- the final assistant message is the standard output of the
+    script's invocation, with nothing else -- and no longer instructs the
+    model to Read the SSOT immediately before output."""
+    stripped = _strip_ws(section)
+    return (
+        _strip_ws(SCRIPT_COMMAND) in stripped
+        and _strip_ws("最後の assistant メッセージの全体を") in stripped
+        and _strip_ws("標準出力そのもの") in stripped
+        and _strip_ws("それ以外の内容を一切含まない") in stripped
+        and _strip_ws("を Read し") not in stripped
+        and _strip_ws("出力の直前に") not in stripped
+    )
+
+
+def _states_input_document_rule(section):
+    """emit-batch-result-script/task0003 (AC-1, TM-4): true iff `section`
+    says the input document is written with the file-writing tool under
+    `/tmp`, that only its path is put on the command line, and that it is
+    never built in a shell."""
+    stripped = _strip_ws(section)
+    return (
+        _strip_ws("入力文書はファイル書き込みツールで `/tmp` 配下に書き") in stripped
+        and _strip_ws("コマンドラインにはそのパスだけを渡す") in stripped
+        and _strip_ws("シェルで組み立てない") in stripped
+    )
+
+
+def _cites_result_format_for_exit_1(section):
+    """emit-batch-result-script/task0003 (AC-2): true iff `section` hands the
+    exit-1 handling to the SSOT's `## Result format` by citation and restates
+    none of it (no rule letter, no fail-closed wording, no stderr line)."""
+    stripped = _strip_ws(section)
+    return (
+        _strip_ws("exit 1 を返したときの扱いは") in stripped
+        and _strip_ws(CONTRACT_DOC_REFERENCE) in stripped
+        and _strip_ws(f"`{RESULT_FORMAT_HEADING}` に従う") in stripped
+        and "rule (" not in section
+        and "fail-closed" not in section
+        and "stderr" not in section
+    )
+
+
+def _cites_stop_point_coverage_table(section):
+    """emit-batch-result-script/task0003 (AC-3): true iff `section` names its
+    terminal occasions by citing the SSOT's `## Stop point coverage` table
+    (the plugin-root path together with the heading citation)."""
+    stripped = _strip_ws(section)
+    return (
+        _strip_ws(CONTRACT_DOC_PLUGIN_ROOT_REFERENCE) in stripped
+        and _strip_ws(STOP_POINT_COVERAGE_HEADING) in stripped
+        and _strip_ws("表が列挙する停止点のすべて") in stripped
+    )
+
+
+def _stop_report_pointer_resolves(skill_text):
+    """emit-batch-result-script/task0003 (AC-3): true iff the stop report's
+    pointer 「下記「バッチ構造化結果」が列挙する停止点のすべてを含む」 is
+    present and the section it names cites the coverage table, so the pointer
+    still resolves."""
+    stop_report = _section(skill_text, STOP_REPORT_HEADING, NEW_SUBSECTION_HEADING)
+    section = _section(skill_text, NEW_SUBSECTION_HEADING, FILE_END_MARKER)
+    return _strip_ws("下記「バッチ構造化結果」が列挙する停止点のすべてを含む") in _strip_ws(
+        stop_report
+    ) and _cites_stop_point_coverage_table(section)
 
 
 class TestBatchTerminalLineSubsectionWiring(unittest.TestCase):
@@ -599,11 +730,19 @@ class TestBatchTerminalLineSubsectionWiring(unittest.TestCase):
 
     def test_subsection_states_result_is_whole_final_message(self):
         # FR2 (task0003): the structured result is the WHOLE final assistant
-        # message of the turn that reaches a terminal state -- not a line
-        # appended to it.
+        # message of the turn -- not a line appended to it. Restated by
+        # emit-batch-result-script/task0003 (AC-1): the whole message is the
+        # script's standard output, with nothing else in it.
         self.assertIn(
-            _strip_ws("最後の assistant メッセージの全体を構造化結果とする"),
+            _strip_ws("最後の assistant メッセージの全体を"),
             _strip_ws(self.section),
+        )
+        self.assertTrue(
+            _states_script_emission_rule(self.section),
+            "expected the section to state that the final assistant message "
+            "is the standard output of "
+            "`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py "
+            "INPUT_JSON_PATH` and nothing else",
         )
 
     def test_subsection_covers_normal_completion(self):
@@ -611,32 +750,40 @@ class TestBatchTerminalLineSubsectionWiring(unittest.TestCase):
         self.assertIn("通常完了", self.section)
 
     def test_subsection_covers_the_terminating_stops(self):
-        for marker in (
-            "停止条件 2",
-            "停止条件 3",
-            "停止条件 4",
-            "停止条件 6",
-            "フェーズ内のゲート中断",
-            "Step C 内の中断",
-        ):
-            self.assertIn(marker, self.section)
-        self.assertIn(
-            _strip_ws("implement / verify フェーズが定める終端停止"),
-            _strip_ws(self.section),
+        # Retargeted by emit-batch-result-script/task0003 (AC-3): the
+        # terminating stops are named by citing the SSOT's
+        # `## Stop point coverage` table (every stop point of it), not listed
+        # one by one -- stop conditions 2, 3, 4 and 6, the in-phase gate
+        # abort, the Step C abort and the implement / verify terminal stops
+        # are all rows of that table.
+        self.assertTrue(
+            _cites_stop_point_coverage_table(self.section),
+            "expected the section to name the terminating stops by citing "
+            "the SSOT's Stop point coverage table",
         )
+        self.assertIn("Step C の完了処理", self.section)
 
     def test_subsection_covers_step_a_and_docs_commit_conflict_stops(self):
         # AC-1 (task0005): the two stops finding 0637708c55c7f230 /
         # 0637708c55c7f231 identified as missing from the enumeration.
-        self.assertIn("Step A の feature 解決失敗", self.section)
-        self.assertIn(
-            _strip_ws("commit-docs.sh の 2 回目の exit 4 によるフェーズ中断"),
-            _strip_ws(self.section),
+        # Retargeted by emit-batch-result-script/task0003 (AC-3): the table
+        # citation covers every stop point, so neither stop can be missing
+        # from the section; the stop report's pointer to the stop points the
+        # section enumerates still resolves.
+        self.assertTrue(
+            _stop_report_pointer_resolves(self.text),
+            "expected the stop report's pointer to the stop points listed by "
+            "「バッチ構造化結果」 to resolve to a section citing the coverage table",
         )
 
     def test_subsection_states_wait_turn_emits_no_result(self):
+        # Name kept so recorded test IDs stay valid. Retargeted by
+        # batch-nonterminal-turn-result/task0004: the wait turn (停止条件 5)
+        # is no longer a no-result turn -- the subsection says it emits the
+        # SSOT's non-terminal result, citing the section.
         self.assertIn("停止条件 5", self.section)
-        self.assertIn("構造化結果を出力しない", self.section)
+        self.assertNotIn(_strip_ws("構造化結果を出力しない"), _strip_ws(self.section))
+        self.assertIn(_strip_ws(NONTERMINAL_RESULT_HEADING), _strip_ws(self.section))
 
     def test_no_line_rule_is_generalized_over_non_terminal_turn_ends(self):
         # AC-2 (task0005, finding 55903a56e01e5125): not just 停止条件 5 --
@@ -662,14 +809,60 @@ class TestBatchTerminalLineSubsectionWiring(unittest.TestCase):
         )
 
     def test_subsection_instructs_reading_the_contract_doc_before_emitting(self):
-        # AC-3 (task0005, finding 6a1c9f2d84be3057).
+        # AC-3 (task0005, finding 6a1c9f2d84be3057). Replaced by
+        # emit-batch-result-script/task0003 (AC-1): the section no longer
+        # tells the model to Read the contract document immediately before
+        # emitting; it tells the model to run the script and emit its output.
         self.assertTrue(
+            _states_script_emission_rule(self.section),
+            "expected the section to tell the model to emit the output of "
+            "emit-batch-result.py and no longer to Read the contract "
+            "document immediately before emitting",
+        )
+        self.assertFalse(
             _has_read_instruction_for_contract_doc(
                 self.section, CONTRACT_DOC_PLUGIN_ROOT_REFERENCE
             ),
-            "expected an instruction to Read the plugin-root-prefixed "
-            "contract document immediately before emitting the line",
+            "the section must not instruct a Read of the contract document",
         )
+
+    def test_subsection_covers_the_non_terminal_occasions_under_the_same_rule(self):
+        # AC-1 (emit-batch-result-script/task0003): stop condition 5's wait
+        # turn, the implement launch turn and the wake turn are occasions of
+        # the same rule, listed together with the terminal ones.
+        stripped = _strip_ws(self.section)
+        self.assertIn(_strip_ws("ランが終端状態に達しないままターンを終える場合"), stripped)
+        self.assertIn(_strip_ws("停止条件 5 の待機ターン"), stripped)
+        self.assertIn(_strip_ws("launch ターン"), stripped)
+        self.assertIn(_strip_ws("wake ターン"), stripped)
+        self.assertIn(
+            _strip_ws(f"`{NONTERMINAL_RESULT_HEADING}` の first-match 規則で選ぶ"),
+            stripped,
+        )
+
+    def test_subsection_states_the_input_document_rule(self):
+        # AC-1 (emit-batch-result-script/task0003, TM-4): the input document
+        # is written with the file-writing tool under /tmp, only its path is
+        # passed, and it is never built in a shell.
+        self.assertTrue(
+            _states_input_document_rule(self.section),
+            "expected the section to say the input document is written with "
+            "the file-writing tool under /tmp, with only its path on the "
+            "command line and never built in a shell",
+        )
+
+    def test_subsection_cites_result_format_for_exit_1_without_restating_it(self):
+        # AC-2 (emit-batch-result-script/task0003, FR8).
+        self.assertTrue(
+            _cites_result_format_for_exit_1(self.section),
+            "expected the section to cite the contract document's "
+            "`## Result format` for the exit-1 handling, without restating it",
+        )
+
+    def test_subsection_cites_the_stop_point_coverage_table(self):
+        # AC-3 (emit-batch-result-script/task0003, FR7).
+        self.assertTrue(_cites_stop_point_coverage_table(self.section))
+        self.assertTrue(_stop_report_pointer_resolves(self.text))
 
     def test_step_c_report_item_points_at_structured_result(self):
         # AC-4 (task0003): the audit items are carried IN FULL inside the
@@ -703,10 +896,16 @@ class TestBatchTerminalLineSubsectionWiring(unittest.TestCase):
 # Read-before-emit instruction and the cap-specific sentences"), WITHOUT the
 # general rule's every-terminal-turn subject statement (Test Notes edge
 # case: "it must not be satisfied by the cap-reached paragraph alone").
+#
+# Refreshed by emit-batch-result-script/task0003: the forged section carries
+# the script-emission rule (the section's new first paragraph) where it used
+# to carry the Read-before-emit instruction, so it stays "otherwise well
+# formed" against the live section.
 FORGED_CAP_REACHED_ONLY_SECTION = (
     f"{NEW_SUBSECTION_HEADING}\n\n"
-    "出力の直前に `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` "
-    "を Read し、そこに定義されたキーの集合・順序・値の集合をそのまま使う。\n\n"
+    "`--batch` 実行では、次のターンの最後の assistant メッセージの全体を、"
+    f"`{SCRIPT_COMMAND}` の標準出力そのもの（構造化結果）とし、"
+    "それ以外の内容を一切含まない。\n\n"
     "cap 到達走行（stop point `verify-rework-cap`）は、Step C の完了処理まで"
     "到達し worktree 掃除と終了報告を完了させたうえで、通常完了ではなく"
     "停止として構造化結果を出す。cap 到達走行の実行した step は verify で"
@@ -731,15 +930,172 @@ class TestGeneralRuleMatcherCanFail(unittest.TestCase):
     def test_forged_cap_only_section_is_well_formed_and_found(self):
         self.assertIn(NEW_SUBSECTION_HEADING, FORGED_CAP_REACHED_ONLY_SECTION)
         self.assertTrue(
-            _has_read_instruction_for_contract_doc(
-                FORGED_CAP_REACHED_ONLY_SECTION, CONTRACT_DOC_PLUGIN_ROOT_REFERENCE
-            ),
-            "forged sample must carry the Read-before-emit instruction",
+            _states_script_emission_rule(FORGED_CAP_REACHED_ONLY_SECTION),
+            "forged sample must carry the script-emission rule",
         )
         self.assertIn(
             _strip_ws("構造化結果は 1 走行につき 1 件出力し"),
             _strip_ws(FORGED_CAP_REACHED_ONLY_SECTION),
         )
+
+
+# Verbatim paragraphs of 「## バッチ構造化結果」 at the base commit (the
+# opening paragraph, the general rule, the enumeration and the no-result
+# paragraph), used as the forged material of the script-emission matchers'
+# negative proofs (emit-batch-result-script/task0003): the section told the
+# model to Read the SSOT immediately before output and listed the stop
+# conditions one by one.
+BASE_COMMIT_RESULT_SECTION = (
+    "## バッチ構造化結果\n"
+    "\n"
+    "`--batch` 実行では、そのターンでランが同 SSOT の定める終端状態に達した\n"
+    "場合、その終端状態に達したターンの最後の assistant メッセージの全体を\n"
+    "構造化結果とする。Step C の完了処理・`--once` のフェーズ境界・下記に\n"
+    "列挙する終端の停止条件は、いずれもこの条件が成り立つ場合の列挙であり、\n"
+    "条件に対する追加の制限ではない。キーの集合・順序・エスケープ・値の集合は\n"
+    "`references/batch-terminal-line.md` を唯一の SSOT とし、ここでは\n"
+    "「いつ出すか」だけを定める。出力の直前に\n"
+    "`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` を Read し、\n"
+    "そこに定義されたキーの集合・順序・値の集合をそのまま使う。ランが終端状態\n"
+    "に達しないままターンを終える場合 — 停止条件 5 の待機ターン、implement\n"
+    "フェーズの launch ターン、wake ターン — は、そのターンの最後の assistant\n"
+    "メッセージが `${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の\n"
+    "`## Result on a non-terminal turn` が定める結果となる。最後のメッセージが\n"
+    "その結果のみを含み、そのターンの他の出力はそれより前のメッセージで出す、\n"
+    "という規則は、これらのターンにも同様に適用する。\n"
+    "\n"
+    "終端状態に達したすべてのターンについて、この最後の assistant メッセージは\n"
+    "構造化結果のみを含み、それ以外の内容を一切含まない。そのターンが負う\n"
+    "報告 — 停止の原因・影響範囲・リカバリ手順、Step C の完了報告、監査項目の\n"
+    "人間可読な説明 — は、いずれもこの最後のメッセージより前のメッセージで\n"
+    "出力する。この規則は cap 到達走行のような特定のラン種別に限らず、終端\n"
+    "状態に達したターン全般に及ぶ。\n"
+    "\n"
+    "対象は Step C の完了処理（通常完了）と `--once` のフェーズ境界で終わる\n"
+    "ターンに加えて、停止条件 2（スタック）、\n"
+    "停止条件 3（failed / needs_update）、停止条件 4（YAML parse エラー）、\n"
+    "停止条件 6（git-setup 中断）、フェーズ内のゲート中断、Step C 内の中断、\n"
+    "Step A の feature 解決失敗（fail-closed 識別子ゲート、またはパス引数も\n"
+    "タスク記述も無い batch 起動による中断）、commit-docs.sh の 2 回目の\n"
+    "exit 4 によるフェーズ中断、そして implement / verify フェーズが定める\n"
+    "終端停止 — 同 SSOT が列挙する停止点のすべてを含む。\n"
+    "\n"
+    "ターンが終わる時点でランが終端状態（同 SSOT が定める終端状態のいずれか）\n"
+    "に達していない場合は、そのターンの最後の assistant メッセージとして\n"
+    "`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の\n"
+    "`## Result on a non-terminal turn` が定める結果を出す。停止条件 5\n"
+    "（implementer の完了通知待ち）はこの規則のインスタンスであり、implement\n"
+    "フェーズの launch ターン（起動直後にターンを終える）と wake ターン\n"
+    "（補充後にターンを終える）も同様である。\n"
+    "\n"
+)
+
+
+class TestScriptEmissionMatchersCanFail(unittest.TestCase):
+    """emit-batch-result-script/task0003 (AC-1, AC-2, AC-3): negative proofs
+    plus non-vacuity guards for `_states_script_emission_rule`,
+    `_states_input_document_rule`, `_cites_result_format_for_exit_1`,
+    `_cites_stop_point_coverage_table` and `_stop_report_pointer_resolves`.
+    The forged material is the section as it stood at the base commit
+    (`BASE_COMMIT_RESULT_SECTION`) and single-defect forgeries of the live
+    section."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.live_text = _read(SKILL_PATH)
+        cls.live = _section(cls.live_text, NEW_SUBSECTION_HEADING, FILE_END_MARKER)
+        cls.base = _section(
+            BASE_COMMIT_RESULT_SECTION + FILE_END_MARKER,
+            NEW_SUBSECTION_HEADING,
+            FILE_END_MARKER,
+        )
+
+    def test_base_commit_section_is_well_formed_and_found(self):
+        # The slicer finds the base-commit section, and it genuinely carries
+        # the Read instruction, the one-by-one enumeration and the
+        # non-terminal citation -- but not the script, the input document rule
+        # or the coverage table citation.
+        stripped = _strip_ws(self.base)
+        self.assertIn(_strip_ws("を Read し"), stripped)
+        self.assertIn("停止条件 6", self.base)
+        self.assertIn(_strip_ws(NONTERMINAL_RESULT_HEADING), stripped)
+        self.assertIn(_strip_ws("最後の assistant メッセージの全体を"), stripped)
+        self.assertNotIn(SCRIPT_NAME, self.base)
+        self.assertNotIn(STOP_POINT_COVERAGE_HEADING, self.base)
+        self.assertNotIn(RESULT_FORMAT_HEADING, self.base)
+        self.assertNotIn("/tmp", self.base)
+
+    def test_live_section_is_accepted_by_every_matcher(self):
+        self.assertTrue(_states_script_emission_rule(self.live))
+        self.assertTrue(_states_input_document_rule(self.live))
+        self.assertTrue(_cites_result_format_for_exit_1(self.live))
+        self.assertTrue(_cites_stop_point_coverage_table(self.live))
+        self.assertTrue(_stop_report_pointer_resolves(self.live_text))
+
+    def test_matchers_reject_the_base_commit_section(self):
+        self.assertFalse(_states_script_emission_rule(self.base))
+        self.assertFalse(_states_input_document_rule(self.base))
+        self.assertFalse(_cites_result_format_for_exit_1(self.base))
+        self.assertFalse(_cites_stop_point_coverage_table(self.base))
+
+    def test_emission_rule_matcher_rejects_a_live_section_with_a_read_instruction(self):
+        forged = self.live + (
+            "出力の直前に "
+            f"`{CONTRACT_DOC_PLUGIN_ROOT_REFERENCE}` を Read し、値を選ぶ。"
+        )
+        self.assertNotEqual(forged, self.live)
+        self.assertFalse(_states_script_emission_rule(forged))
+
+    def test_emission_rule_matcher_rejects_a_live_section_without_the_command(self):
+        forged = self.live.replace(SCRIPT_COMMAND, "別のコマンド")
+        self.assertNotEqual(forged, self.live)
+        self.assertFalse(_states_script_emission_rule(forged))
+
+    def test_input_document_matcher_rejects_each_single_defect(self):
+        for old, new in (
+            ("ファイル書き込みツールで", "シェルのリダイレクトで"),
+            ("`/tmp` 配下に書き", "リポジトリ配下に書き"),
+            ("コマンドラインにはそのパスだけを渡す", "コマンドラインに内容を渡す"),
+            ("（シェルで組み立てない）", ""),
+        ):
+            with self.subTest(defect=old):
+                forged = self.live.replace(old, new)
+                self.assertNotEqual(forged, self.live)
+                self.assertFalse(_states_input_document_rule(forged))
+
+    def test_exit_1_matcher_rejects_a_restatement_and_a_missing_citation(self):
+        restated = self.live + "rule (l) output のときは結果を出さない（fail-closed）。"
+        self.assertNotEqual(restated, self.live)
+        self.assertFalse(_cites_result_format_for_exit_1(restated))
+        uncited = self.live.replace("`## Result format` に従う", "に従う")
+        self.assertNotEqual(uncited, self.live)
+        self.assertFalse(_cites_result_format_for_exit_1(uncited))
+
+    def test_coverage_matcher_rejects_a_live_section_without_the_table_citation(self):
+        forged = self.live.replace(
+            "`## Stop point coverage` 表が列挙する停止点のすべて", "停止点のすべて"
+        )
+        self.assertNotEqual(forged, self.live)
+        self.assertFalse(_cites_stop_point_coverage_table(forged))
+
+    def test_pointer_matcher_rejects_a_section_that_does_not_cite_the_table(self):
+        forged_text = self.live_text.replace(self.live, self.base)
+        self.assertNotEqual(forged_text, self.live_text)
+        # Non-vacuity: the forged text still has the stop report's pointer
+        # and the section heading, so only the table citation is missing.
+        self.assertIn(
+            _strip_ws("下記「バッチ構造化結果」が列挙する停止点のすべてを含む"),
+            _strip_ws(forged_text),
+        )
+        self.assertIn(NEW_SUBSECTION_HEADING, forged_text)
+        self.assertFalse(_stop_report_pointer_resolves(forged_text))
+
+    def test_pointer_matcher_rejects_a_stop_report_without_the_pointer(self):
+        forged_text = self.live_text.replace(
+            "下記「バッチ構造化結果」が列挙する停止点のすべてを含む", "下記の停止点を含む"
+        )
+        self.assertNotEqual(forged_text, self.live_text)
+        self.assertFalse(_stop_report_pointer_resolves(forged_text))
 
 
 class TestBatchTerminalLineDefinitionCondition(unittest.TestCase):
@@ -816,8 +1172,16 @@ class TestSkillMdNamesNoTerminalStateCount(unittest.TestCase):
         self.assertNotIn(_strip_ws("2 つの終端状態"), _strip_ws(self.text))
 
     def test_replacement_wording_present(self):
+        # Retargeted by emit-batch-result-script/task0003: the section no
+        # longer says 「同 SSOT が定める終端状態のいずれか」; its occasion
+        # list states the condition as 「ランが終端状態に達した」 /
+        # 「ランが終端状態に達しない」 without naming a count.
         self.assertIn(
-            _strip_ws("同 SSOT が定める終端状態のいずれか"),
+            _strip_ws("ランが終端状態に達したターン"),
+            _strip_ws(self.text),
+        )
+        self.assertIn(
+            _strip_ws("ランが終端状態に達しないままターンを終える場合"),
             _strip_ws(self.text),
         )
 
@@ -831,28 +1195,48 @@ class TestSkillMdNamesNoTerminalStateCount(unittest.TestCase):
 
 class TestNoLineGeneralizationMatcherCanFail(unittest.TestCase):
     """AC-2 / Test Notes (a): negative proof plus non-vacuity guard for
-    `_states_generalized_no_line_rule` -- a forged subsection that names
-    only 停止条件 5, matching task0002's pre-rework wording (restated here in
-    task0003's post-rename terminology, 構造化結果, since the rule under test
-    is the GENERALIZATION scope, not the retired term itself)."""
+    `_states_generalized_no_line_rule`, retargeted by
+    batch-nonterminal-turn-result/task0004 to the non-terminal result.
+    Two forged subsections: one that names only 停止条件 5 (the
+    un-generalized wording) while citing the SSOT's non-terminal result
+    section, and the real pre-change no-result paragraph, which names all
+    three instances but states the retired 「構造化結果を出力しない」 and
+    cites no section."""
 
     FORGED_NO_LINE_ONLY_TEXT = (
         "...\n\n"
         f"{NEW_SUBSECTION_HEADING}\n\n"
         "停止条件 5（implementer の完了通知待ち）でターンを終える場合は、"
-        "ラン自体は継続しているため構造化結果を出力しない。\n\n"
+        f"{CONTRACT_DOC_PLUGIN_ROOT_REFERENCE} の "
+        f"`{NONTERMINAL_RESULT_HEADING}` が定める結果を出す。\n\n"
+        f"{FILE_END_MARKER}\n"
+    )
+
+    # Verbatim pre-change no-result paragraph of the structured result section.
+    FORGED_PRE_CHANGE_NO_RESULT_TEXT = (
+        "...\n\n"
+        f"{NEW_SUBSECTION_HEADING}\n\n"
+        "ターンが終わる時点でランが終端状態（同 SSOT が定める終端状態のいずれか）\n"
+        "に達していない場合は、構造化結果を出力しない。停止条件 5\n"
+        "（implementer の完了通知待ち）はこの規則のインスタンスであり、implement\n"
+        "フェーズの launch ターン（起動直後にターンを終える）と wake ターン\n"
+        "（補充後にターンを終える）も同様である。\n\n"
         f"{FILE_END_MARKER}\n"
     )
 
     def test_forged_no_line_only_subsection_is_well_formed_and_found(self):
         # Non-vacuity guard: the slicer finds it, and it genuinely carries
-        # both pre-existing anchors -- so the rejection below exercises the
-        # generalization requirement, not a slicing or fixture defect.
+        # 停止条件 5 and the non-terminal result citation but names neither
+        # the launch nor the wake turn -- so the rejection below exercises
+        # the generalization requirement, not a slicing or fixture defect.
         section = _section(
             self.FORGED_NO_LINE_ONLY_TEXT, NEW_SUBSECTION_HEADING, FILE_END_MARKER
         )
         self.assertIn("停止条件 5", section)
-        self.assertIn("構造化結果を出力しない", section)
+        self.assertIn(NONTERMINAL_RESULT_HEADING, section)
+        self.assertIn(CONTRACT_DOC_PLUGIN_ROOT_REFERENCE, section)
+        self.assertNotIn("launch ターン", section)
+        self.assertNotIn("wake ターン", section)
 
     def test_matcher_rejects_subsection_naming_stop_condition_5_only(self):
         section = _section(
@@ -862,6 +1246,41 @@ class TestNoLineGeneralizationMatcherCanFail(unittest.TestCase):
             _states_generalized_no_line_rule(section),
             "matcher failed to detect the un-generalized (停止条件 5 only) wording",
         )
+
+    def test_forged_pre_change_no_result_subsection_is_well_formed_and_found(self):
+        section = _section(
+            self.FORGED_PRE_CHANGE_NO_RESULT_TEXT, NEW_SUBSECTION_HEADING, FILE_END_MARKER
+        )
+        # It carries all three instances and the retired wording, so the
+        # rejection below exercises the non-terminal-result requirement.
+        self.assertIn("停止条件 5", section)
+        self.assertIn(_strip_ws("launch ターン"), _strip_ws(section))
+        self.assertIn(_strip_ws("wake ターン"), _strip_ws(section))
+        self.assertIn("構造化結果を出力しない", section)
+        self.assertNotIn(NONTERMINAL_RESULT_HEADING, section)
+
+    def test_matcher_rejects_the_pre_change_no_result_paragraph(self):
+        section = _section(
+            self.FORGED_PRE_CHANGE_NO_RESULT_TEXT, NEW_SUBSECTION_HEADING, FILE_END_MARKER
+        )
+        self.assertFalse(
+            _states_generalized_no_line_rule(section),
+            "matcher failed to detect the pre-change no-result wording",
+        )
+
+    def test_matcher_rejects_paragraph_citing_the_result_but_keeping_the_retired_wording(self):
+        section = _section(
+            self.FORGED_PRE_CHANGE_NO_RESULT_TEXT, NEW_SUBSECTION_HEADING, FILE_END_MARKER
+        ) + f"{CONTRACT_DOC_PLUGIN_ROOT_REFERENCE} の `{NONTERMINAL_RESULT_HEADING}`"
+        self.assertFalse(_states_generalized_no_line_rule(section))
+
+    def test_matcher_accepts_a_paragraph_naming_all_three_instances_and_citing_the_result(self):
+        section = (
+            "停止条件 5 はこの規則のインスタンスであり、launch ターンと wake ターンも"
+            f"同様に {CONTRACT_DOC_PLUGIN_ROOT_REFERENCE} の "
+            f"`{NONTERMINAL_RESULT_HEADING}` が定める結果を出す。"
+        )
+        self.assertTrue(_states_generalized_no_line_rule(section))
 
 
 class TestReadInstructionMatcherCanFail(unittest.TestCase):
@@ -909,7 +1328,14 @@ class TestOwnReasonCodeTupleIsFourteen(unittest.TestCase):
     code for every batch-terminating stop no other row names)."""
 
     def test_reason_codes_tuple_has_fourteen_members(self):
-        self.assertEqual(len(REASON_CODES), 14)
+        # git-binding-change-stop/task0003 adds `git_binding_changed`: the
+        # tuple has fifteen members (the method name is kept because other
+        # records cite it by ID).
+        self.assertEqual(len(REASON_CODES), 15)
+
+    def test_reason_codes_tuple_includes_git_binding_changed(self):
+        # AC-5 (git-binding-change-stop/task0003, TS-7).
+        self.assertIn("git_binding_changed", REASON_CODES)
 
     def test_reason_codes_tuple_includes_the_two_rework_codes(self):
         self.assertIn("feature_resolution_aborted", REASON_CODES)
@@ -999,10 +1425,28 @@ class TestBatchModeTerminalLineWiring(unittest.TestCase):
         # bare-relative-path convention (matching its pre-existing mention
         # in this same section) rather than SKILL.md's ${CLAUDE_PLUGIN_ROOT}
         # convention.
-        self.assertTrue(
-            _has_read_instruction_for_contract_doc(self.section, CONTRACT_DOC_REFERENCE),
-            "expected an instruction to Read the contract document "
-            "immediately before emitting the line",
+        #
+        # Retargeted by emit-batch-result-script/task0004 (FR1, FR7; method
+        # name kept because records cite it): the result is now produced by
+        # `scripts/emit-batch-result.py`, so the section instructs running
+        # the script instead of reading the contract document before
+        # emitting, and still names the contract document for the input
+        # values.
+        normalized = re.sub(r"\s+", " ", self.section)
+        self.assertIn(
+            "the final assistant message is exactly the stdout of "
+            "`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py "
+            "INPUT_JSON_PATH`",
+            normalized,
+        )
+        self.assertNotIn("Immediately before emitting it, Read", normalized)
+        self.assertIsNone(
+            re.search(r"\bRead\b", self.section),
+            "the section still instructs reading a document before emitting",
+        )
+        self.assertIn(
+            f"the input values are chosen per `{CONTRACT_DOC_REFERENCE}`",
+            normalized,
         )
 
     def test_section_restates_no_contract_literal(self):

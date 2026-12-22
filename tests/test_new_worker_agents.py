@@ -50,7 +50,8 @@ ENVELOPE_REF = "references/contracts/worker-envelope.md"
 REQUIRED_FRONTMATTER_KEYS = ("name", "description", "model", "effort", "tools")
 
 # Canonical common-rule sentences. Every one of the three new worker
-# prompts must contain each of these substrings (compared against
+# prompts must contain each of these substrings, except that rework-planner
+# has its own sentence about what it reads (compared against
 # whitespace-normalized text, so a prose line-wrap edit does not make an
 # otherwise-unchanged sentence fail) -- these are prose a later fourth
 # worker can copy verbatim, per the task's shared-helper instruction.
@@ -62,6 +63,11 @@ COMMON_NO_DISCOVERY_SUBSTRING = (
     "You read only the fixed-path inputs the envelope supplies plus the "
     "entries listed in `resolved_input_paths`, and never perform your own "
     "filesystem discovery beyond that list."
+)
+# rework-planner plans code changes, so it also reads the project itself.
+PLANNER_READING_SUBSTRING = (
+    "You read the fixed-path inputs the envelope supplies plus the entries "
+    "listed in `resolved_input_paths`. You may also search and read"
 )
 COMMON_NO_ASK_SUBSTRING = "you have no `AskUserQuestion` tool and never ask the user directly"
 COMMON_SINGLE_OUTPUT_SUBSTRING = "single structured object conforming to the common worker envelope"
@@ -177,7 +183,9 @@ def _assert_common_worker_rules(testcase, path, contract_ref):
         f"{path.name}: missing the workflow.yaml-read-only / never-commits statement",
     )
     testcase.assertIn(
-        COMMON_NO_DISCOVERY_SUBSTRING,
+        PLANNER_READING_SUBSTRING
+        if path == REWORK_PLANNER_PATH
+        else COMMON_NO_DISCOVERY_SUBSTRING,
         norm_text,
         f"{path.name}: missing the reads-only-supplied-paths statement",
     )

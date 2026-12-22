@@ -410,7 +410,9 @@ class TestNpmRunsFromAnIsolationDirectory(IsolationCase):
         self.assertEqual(self.content(record, "package-lock.json"), lock)
         self.assertEqual(sorted(record["entries"]), ["package-lock.json", "package.json"])
         self.assertFalse(result["skipped"], result)
-        self.assertEqual([f["file"] for f in result["findings"]], ["package.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]], ["package.json#lodash@GHSA-p6mc-m468-83gw"]
+        )
 
     def test_ac1_the_copies_are_regular_files_not_links(self):
         self.npm_project("")
@@ -429,7 +431,9 @@ class TestNpmRunsFromAnIsolationDirectory(IsolationCase):
         (record,) = self.launches("npm")
         self.assertConfigurationNotDiscoverable(record)
         self.assertEqual(self.content(record, "package.json"), manifest)
-        self.assertEqual([f["file"] for f in result["findings"]], ["services/api/package.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]], ["services/api/package.json#lodash@GHSA-p6mc-m468-83gw"]
+        )
 
     def test_ac1_shrinkwrap_is_the_only_anchor_copied_when_both_anchors_exist(self):
         manifest, lock = self.npm_project("")
@@ -448,7 +452,9 @@ class TestNpmRunsFromAnIsolationDirectory(IsolationCase):
         result = self.scan(["a/package-lock.json"])
         (record,) = self.launches("npm")
         self.assertRanFromTheTempParent(record)
-        self.assertEqual([f["file"] for f in result["findings"]], ["a/package-lock.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]], ["a/package-lock.json#lodash@GHSA-p6mc-m468-83gw"]
+        )
 
     def test_ac1_the_project_tree_is_left_untouched(self):
         self.write(".npmrc", ADVERSARIAL_NPMRC)
@@ -491,7 +497,9 @@ class TestCargoRunsFromAnIsolationDirectoryWithTheCopiedLockfile(IsolationCase):
         (record,) = self.launches("cargo-audit")
         self.assertRanFromTheTempParent(record)
         self.assertEqual(record["argv"][2], "--file")
-        self.assertEqual([f["file"] for f in result["findings"]], ["crates/a/Cargo.toml"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]], ["crates/a/Cargo.toml#foo@RUSTSEC-2023-0001"]
+        )
         self.assertEqual([f["title"].split(":")[0] for f in result["findings"]], ["foo"])
 
     def test_ac2_the_registry_cargo_entry_declares_the_lockfile_target_flag(self):
@@ -578,7 +586,13 @@ class TestEachGroupGetsItsOwnDirectoryAndItsOwnCopies(IsolationCase):
         )
         self.assertEqual(
             [f["file"] for f in result["findings"]],
-            ["a/package.json", "b/package.json", "c/package.json", "x/Cargo.toml", "y/Cargo.toml"],
+            [
+                "a/package.json#lodash@GHSA-p6mc-m468-83gw",
+                "b/package.json#lodash@GHSA-p6mc-m468-83gw",
+                "c/package.json#lodash@GHSA-p6mc-m468-83gw",
+                "x/Cargo.toml#foo@RUSTSEC-2023-0001",
+                "y/Cargo.toml#foo@RUSTSEC-2023-0001",
+            ],
         )
         self.assertFalse(result["skipped"], result)
 
@@ -729,7 +743,9 @@ class TestACopyFailureAffectsOnlyItsOwnGroup(IsolationCase):
         self.assertEqual([self.content(r, "package.json") for r in records], [manifest_b])
         self.assertTrue(result["skipped"])
         self.assertEqual(result["skip_reason"], "npm_isolation_failed")
-        self.assertEqual([f["file"] for f in result["findings"]], ["b/package.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]], ["b/package.json#lodash@GHSA-p6mc-m468-83gw"]
+        )
         self.assertEqual(
             result["summary"],
             "Scanned npm; 1 finding(s) at or above threshold. Not completed: npm_isolation_failed.",
@@ -748,7 +764,9 @@ class TestACopyFailureAffectsOnlyItsOwnGroup(IsolationCase):
             [base64.b64decode(r["argv_files"][r["argv"][3]]) for r in records], [lock_y]
         )
         self.assertEqual(result["skip_reason"], "cargo_isolation_failed")
-        self.assertEqual([f["file"] for f in result["findings"]], ["y/Cargo.toml"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]], ["y/Cargo.toml#foo@RUSTSEC-2023-0001"]
+        )
         self.assertPathFree(result)
         self.assertNoIsolationDirectoryRemains()
 
@@ -774,7 +792,9 @@ class TestACopyFailureAffectsOnlyItsOwnGroup(IsolationCase):
             (self.root / "a" / "package-lock.json").chmod(0o644)
         self.assertEqual([self.content(r, "package.json") for r in self.launches("npm")], [manifest_b])
         self.assertEqual(result["skip_reason"], "npm_isolation_failed")
-        self.assertEqual([f["file"] for f in result["findings"]], ["b/package.json"])
+        self.assertEqual(
+            [f["file"] for f in result["findings"]], ["b/package.json#lodash@GHSA-p6mc-m468-83gw"]
+        )
         self.assertPathFree(result)
         self.assertNoIsolationDirectoryRemains()
 

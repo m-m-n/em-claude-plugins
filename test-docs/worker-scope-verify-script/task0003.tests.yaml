@@ -1,0 +1,63 @@
+task_id: task0003
+# Full suite (python3 -m unittest discover -s tests) run before any edit:
+# 22906 tests, OK, no failure.
+baseline_failures: []
+# Full suite re-executed after the implementation and after this record was
+# written (the record is itself checked by tests.test_tests_yaml_id_resolution).
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify_create_spec_docs.TestAc1PreDispatchSnapshotCall
+    red_confirmed: true
+    red_reason: "Run against the base revision's create-spec-phase.md (a copy of HEAD's em-workflow/references): 10 of the 13 tests in TestAc1PreDispatchSnapshotCall failed or errored and the other 3 (clean check is fail-closed, verification digests are not git blob ids, no whole-tree hashing pass) were guards on kept wording. test_the_section_names_the_scope_script_by_path failed with \"'`scripts/scope-verify.py`' not found\" in the Scope verification section, test_exit_1_aborts_without_dispatching_and_reports_the_offending_paths failed because the section had no 'Exit `1`' bullet, test_snapshot_runs_before_every_dispatch failed because no 'scope-verify.py snapshot --worktree ... --write-policy' call existed, and test_pre_dispatch_verification_follows_the_snapshot errored with ValueError (substring 'snapshot document' not found) because the old Pre-dispatch snapshot table named no snapshot document."
+  AC-2:
+    tests:
+      - tests.test_scope_verify_create_spec_docs.TestAc2PostDispatchSteps
+      - tests.test_phase_protocols.TestScopeVerificationCleanPreconditionAndChangeSet
+      - tests.test_phase_protocols.TestScopeVerificationPathRulesAndTrash
+      - tests.test_implement_phase_guard_compatible_wording
+      - tests.test_protocol_git_ops_pass_destructive_guard
+      - tests.test_declared_change_set_invariants.TestNoVerifySideExclusionRule
+    red_confirmed: true
+    red_reason: "Run against the base revision's create-spec-phase.md: test_the_section_contains_none_of_the_git_command_strings failed (the section named git status, git rev-parse, git hash-object and git ls-files), test_step_1_runs_compare_against_the_pinned_sha failed (no 'scope-verify.py compare --snapshot' call), test_step_4_reads_head_moved failed (no `head_moved`), test_step_2_summarizes_every_rule_family errored with KeyError 'Judge permitted scope' before the label tolerance for the trailing period was added and failed on the missing 'performed by `compare`' afterwards, and test_the_section_leaves_reason_tokens_to_the_script failed (no docstring ownership statement). The five-step order, the Stale handling reset literal and the closing paragraph are kept content, so their guards (and the existing tests listed for the Stale handling slice markers and the exclusion-rule matcher) passed before the change."
+  AC-3:
+    tests:
+      - tests.test_scope_verify_create_spec_docs.TestAc3ViolationRemoval
+    red_confirmed: true
+    red_reason: "Run against the base revision's create-spec-phase.md: 6 of the 9 tests in TestAc3ViolationRemoval failed. test_removal_is_assigned_to_the_orchestrator_by_the_removal_values failed because step 3 named no `removal` values (`tracked`, `untracked`, `none`), test_none_means_nothing_to_undo and test_the_scripts_never_remove_anything failed on the missing sentences, and test_violations_are_removed_before_stale_handling_when_head_moved failed because step 3 did not say violations are removed before stale handling when HEAD moved. The step order and the gio-unavailable wording are kept content (their guards passed before the change)."
+  AC-4:
+    tests:
+      - tests.test_scope_verify_create_spec_docs.TestAc4SnapshotDocumentAndDigest
+    red_confirmed: true
+    red_reason: "Run against the base revision's create-spec-phase.md: all 7 tests in TestAc4SnapshotDocumentAndDigest failed, e.g. test_the_whole_snapshot_stdout_object_is_written_as_the_snapshot_document with \"'the whole stdout object' not found\" in the old Pre-dispatch snapshot section (it held the git-command table), test_snapshot_digest_is_kept_for_the_post_return_document and test_the_post_return_document_is_written_only_after_the_worker_returned because neither document nor digest existed, and test_compare_exit_2_stops_the_phase_and_adopts_nothing because step 1 described no compare call."
+  AC-5:
+    tests:
+      - tests.test_scope_verify_create_spec_docs.TestAc5KeptContent
+      - tests.test_exclusivity_interval_docs
+      - tests.test_create_spec_goal_persistence
+      - tests.test_create_spec_reentry_preservation
+      - tests.test_orchestrator_doc_edits_action_docs
+      - tests.test_phase_protocols.TestScopeVerificationPreDispatchContainment
+    red_confirmed: false
+    red_reason: "The criterion preserves content that already existed (the Exclusivity subsection bytes, the H2 heading list, the audit statement), so no check of it can fail before the change. TestAc5KeptContent pins the subsection by a sha256 computed from the base revision and the heading list by value, and the existing tests.test_exclusivity_interval_docs, tests.test_create_spec_goal_persistence, tests.test_create_spec_reentry_preservation, tests.test_orchestrator_doc_edits_action_docs and tests.test_phase_protocols.TestScopeVerificationPreDispatchContainment detect a change to the Exclusivity subsection, the H2 heading list and the audit statement; no red state occurred for this change."
+  AC-6:
+    tests:
+      - tests.test_scope_verify_create_spec_docs.TestAc6ValidationLayersOwnerSplit
+      - tests.test_worker_contract_docs.TestWorkerEnvelopeValidationLayers
+      - tests.test_return_time_recheck_docs
+      - tests.test_self_write_digest_docs
+    red_confirmed: true
+    red_reason: "Run against the base revision's worker-envelope.md: test_layer_4_names_the_scope_script_and_leaves_removal_and_stale_handling and test_layer_5_names_the_calculating_scripts_and_leaves_the_recording_write failed on AssertionError (the owner cells began 'Orchestrator (Bash)', not 'Script'), test_layer_5_names_the_two_sites_that_run_the_return_script failed (\"'design step' not found in 'Orchestrator (Bash)'\") and test_the_lead_sentence_says_the_layers_are_split_between_scripts_and_the_orchestrator failed (the lead named only the validation script). After tests.test_worker_contract_docs.TestWorkerEnvelopeValidationLayers.test_layer_owner_split_matches_design was edited to expect the script owner kind for layers 4 and 5, it failed with {4: 'script', 5: 'script', ...} != {4: 'orchestrator', 5: 'orchestrator', ...}. The seven-row shape, the owners of layers 1, 2, 3, 6 and 7 and the byte-identity of Rule R1 are kept content and their guards passed before the change."
+  AC-7:
+    tests:
+      - tests.test_artifact_digest_docs.TestCreateSpecPhaseWiring
+      - tests.test_phase_protocols.TestScopeVerificationSnapshotCost
+      - tests.test_phase_protocols.TestScopeVerificationCandidateDerivedEnumeration
+      - tests.test_phase_protocols.TestScopeVerificationCleanPreconditionAndChangeSet
+      - tests.test_phase_protocols.TestScopeVerificationPathRulesAndTrash
+      - tests.test_phase_protocols.TestScopeVerificationOwnershipAndReference
+      - tests.test_worker_contract_docs.TestWorkerEnvelopeValidationLayers
+      - tests.test_check_plugin_invariants
+    red_confirmed: true
+    red_reason: "After the pinned wording of these tests was rewritten and before the documents were edited, 10 tests failed: in TestCreateSpecPhaseWiring test_snapshot_section_has_no_targets_digest_table_row (the old '| `write_policy.targets` digests' row was found), test_snapshot_section_does_not_name_git_hash_object, test_snapshot_section_keeps_blob_lookup_and_hashing_out_of_the_snapshot, test_post_dispatch_content_reading_limitation_is_still_present, test_post_dispatch_comparison_runs_compare_and_names_no_git_hash_object and test_scope_verification_section_names_no_git_hash_object; in tests.test_phase_protocols test_changed_path_limitation_is_present, test_candidates_derived_from_status_and_index_comparison and test_blob_ids_and_modes_queried_only_for_candidates (\"'derives its candidates from changes-proportional sources' not found\"); and test_layer_owner_split_matches_design. The remaining listed tests keep their checks on kept content and passed before and after."

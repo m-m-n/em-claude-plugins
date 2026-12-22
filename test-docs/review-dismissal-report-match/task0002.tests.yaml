@@ -1,0 +1,67 @@
+task_id: task0002
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 19902 tests, OK (skipped=1)
+final_failures: []             # re-executed after the implementation and after this record: python3 -m unittest discover -s tests -> Ran 19942 tests, OK (skipped=1)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_not_reproduced_recording_rule.TestAC1RecordedOnlyForReportedSite.test_shipped_contract_states_the_site_a_not_reproduced_entry_is_recorded_for
+      - tests.test_review_not_reproduced_recording_rule.TestAC1RecordedOnlyForReportedSite.test_forged_contract_without_the_statement_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC1RecordedOnlyForReportedSite.test_forged_contract_without_the_security_perspective_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC1RecordedOnlyForReportedSite.test_forged_contract_without_the_report_of_the_site_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC1RecordedOnlyForReportedSite.test_forged_contract_without_any_item_citation_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC1RecordedOnlyForReportedSite.test_forged_contract_citing_only_item_2_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC1RecordedOnlyForReportedSite.test_forged_contract_citing_only_item_3_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC1RecordedOnlyForReportedSite.test_forged_contract_with_the_statement_in_another_item_fails
+    red_confirmed: true
+    red_reason: "Against the unchanged contract, the shipped-contract test failed with AssertionError: Lists differ, the `not reproduced` outcome lacking 'A `not reproduced` entry is recorded only for a site', 'a run dispatched for the `security` perspective', 'reported with steps that can be verified' and 'neither item 2 nor item 3 applies to that report'. Every forged-copy test failed with AssertionError: cannot forge, because the replaced statement occurs 0 times in the unchanged contract."
+  AC-2:
+    tests:
+      - tests.test_review_not_reproduced_recording_rule.TestAC2UnbackedEntryAndOwner.test_shipped_contract_states_the_effect_of_an_unbacked_entry_and_the_owner
+      - tests.test_review_not_reproduced_recording_rule.TestAC2UnbackedEntryAndOwner.test_shipped_outcome_does_not_restate_the_conditions_of_the_match
+      - tests.test_review_not_reproduced_recording_rule.TestAC2UnbackedEntryAndOwner.test_forged_contract_without_the_statement_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC2UnbackedEntryAndOwner.test_forged_contract_that_still_accounts_for_the_site_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC2UnbackedEntryAndOwner.test_forged_contract_that_still_carries_the_entry_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC2UnbackedEntryAndOwner.test_forged_contract_without_the_owner_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC2UnbackedEntryAndOwner.test_forged_contract_naming_another_owner_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC2UnbackedEntryAndOwner.test_forged_contract_with_the_statement_in_another_item_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC2UnbackedEntryAndOwner.test_forged_outcome_that_restates_a_condition_of_the_match_fails
+    red_confirmed: true
+    red_reason: "Against the unchanged contract, the shipped-contract test failed with AssertionError: Lists differ, the `not reproduced` outcome lacking 'An entry that no such report backs', 'neither accounts for a site', 'nor is carried to a later round' and '`references/review-phase.md` owns the match'. The forged-copy tests failed with AssertionError: cannot forge, because the replaced statement occurs 0 times. The no-restated-conditions shipped test passed before the change, as a guard that the new text does not restate the match; the forged-outcome test of that guard failed on the same missing statement."
+  AC-3:
+    tests:
+      - tests.test_review_not_reproduced_recording_rule.TestAC3MergedReportWithoutSteps.test_shipped_item_7_states_the_reason_of_a_merged_report_without_steps
+      - tests.test_review_not_reproduced_recording_rule.TestAC3MergedReportWithoutSteps.test_forged_contract_without_the_statement_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC3MergedReportWithoutSteps.test_forged_contract_that_does_not_follow_item_2_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC3MergedReportWithoutSteps.test_forged_contract_that_records_the_report_as_not_reproduced_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC3MergedReportWithoutSteps.test_forged_contract_without_the_dismissal_condition_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC3MergedReportWithoutSteps.test_forged_contract_with_the_statement_in_another_item_fails
+    red_confirmed: true
+    red_reason: "Against the unchanged contract, the shipped-contract test failed with AssertionError: Lists differ, item 7 lacking 'When the merged finding is dismissed as `not reproduced`', 'a merged report without steps follows item 2' and 'when it is dismissed, is recorded with another existing reason'. The forged-copy tests failed with AssertionError: cannot forge, because the replaced statement occurs 0 times."
+  AC-4:
+    tests:
+      - tests.test_review_not_reproduced_recording_rule.TestAC4RoundContextBullet.test_shipped_round_context_bullet_states_the_source_of_the_entries
+      - tests.test_review_not_reproduced_recording_rule.TestAC4RoundContextBullet.test_forged_contract_without_the_statement_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC4RoundContextBullet.test_forged_contract_that_takes_every_recorded_entry_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC4RoundContextBullet.test_forged_contract_with_the_statement_in_another_bullet_fails
+    red_confirmed: true
+    red_reason: "Against the unchanged contract, the shipped-contract test failed with AssertionError: Lists differ, the round_context bullet lacking 'The not-reproduced entries come only from entries a security report backed'. The forged-copy tests failed with AssertionError: cannot forge, because the replaced statement occurs 0 times."
+  AC-5:
+    tests:
+      - tests.test_review_not_reproduced_recording_rule.TestAC5ListsAndFieldsStay.test_shipped_contract_keeps_the_reasons_and_fields_of_the_base_commit
+      - tests.test_review_not_reproduced_recording_rule.TestAC5ListsAndFieldsStay.test_forged_reason_list_with_another_reason_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC5ListsAndFieldsStay.test_forged_reason_list_without_the_last_reason_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC5ListsAndFieldsStay.test_forged_root_field_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC5ListsAndFieldsStay.test_forged_finding_field_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC5ListsAndFieldsStay.test_forged_dismissed_entry_field_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC5ListsAndFieldsStay.test_a_contract_that_names_the_marker_fails
+      - tests.test_review_not_reproduced_recording_rule.TestAC5ListsAndFieldsStay.test_a_contract_that_names_source_run_ids_fails
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_output_object_fields_equal_the_base_ones
+      - tests.test_reproduction_evaluation_contract.TestAC1OutputObject.test_shipped_contract_has_no_output_object_problems
+    red_confirmed: false
+    red_reason: "The criterion keeps the reason list and the field lists of the base commit and keeps `report_matched` out of the contract, so every check passed against the unchanged contract; no red state occurred for this change. A dedicated new module for the same lists is out of scope, but the existing tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_output_object_fields_equal_the_base_ones and tests.test_reproduction_evaluation_contract.TestAC1OutputObject.test_shipped_contract_has_no_output_object_problems detect a changed root field, finding field, dismissed entry field or reason list. The forged-copy tests of the new module show that each check rejects a drift, and they pass because they reject it."
+  AC-6:
+    tests:
+      - tests.test_review_not_reproduced_recording_rule.TestAC6OwnModuleStdlibOnly.test_only_standard_library_imports
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_reproduction_verification_equals_the_base_text
+    red_confirmed: true
+    red_reason: "The digest check was observed red: after the contract change and before the refresh of REPRODUCTION_VERIFICATION_DIGEST, tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts.test_reproduction_verification_equals_the_base_text failed with AssertionError: Lists differ, 'the Reproduction Verification section differs from the base text'; it passes after only the constant and its comment changed. The stdlib-only imports test of the new module is a guard that passed from the first run; no red state occurred for it. The full-suite comparison with the baseline is the final_failures entry above."

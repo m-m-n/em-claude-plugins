@@ -6,19 +6,22 @@ tasks/task0004.md):
 
 - AC-1: in both `review-phase.md` files, the Phase R2 codex bullet states that
   an entry's `effort: E` is added to the input block as `effort: E`, passed
-  through verbatim with no allow-list check; the litellm bullet adds no
+  through verbatim with no allow-list check; the claude fable bullet adds no
   `effort`; the chain entry shape reads `{harness, model?, effort?}`.
+  (retire-muse-spark task0002, FR3, FR6: the litellm bullet was removed and the
+  `{harness: claude, model: fable}` bullet takes its place in these checks; the
+  test names that records list keep their old `litellm` wording.)
 - AC-2: em-workflow's Phase R2b and Phase R4 "same input block" sentences are
   unchanged (pinned literally; neither section mentions `effort`).
 - AC-3: em-workflow's Phase R3a `perspectives_dispatched` description lists
-  `effort` for codex runs given an `effort`; its Phase R5 `perspective_runs`
-  example has a codex row carrying `effort`, and the comment there says
+  `effort` for agy and codex runs given an `effort`; its Phase R5 `perspective_runs`
+  example has an agy row carrying `effort`, and the comment there says
   `effort` is attached only to a codex run given one.
-- AC-4: em-review's round-record `perspective_runs` example has a codex row
-  carrying `effort` and the same comment; no litellm example row in either
+- AC-4: em-review's round-record `perspective_runs` example has an agy row
+  carrying `effort` and the same comment; no claude example row in either
   document carries `effort`.
 - AC-6: every check here is a pure function of the text it receives, scoped to
-  its own region (the R2 codex bullet, the R2 litellm bullet, the R3a
+  its own region (the R2 codex bullet, the R2 claude fable bullet, the R3a
   `perspectives_dispatched` bullet, the `perspective_runs` block of the R5
   example), and each has a negative proof on forged text.
 
@@ -47,8 +50,9 @@ R4_HEADING = "## Phase R4: Bounded auto-fix"
 R5_HEADING = "## Phase R5: Persist the round record"
 R6_HEADING = "## Phase R6: Report (Japanese)"
 
+AGY_BULLET_LEAD = "- `{harness: agy}`"
 CODEX_BULLET_LEAD = "- `{harness: codex}`"
-LITELLM_BULLET_LEAD = "- `{harness: litellm"
+CLAUDE_BULLET_LEAD = "- `{harness: claude, model: fable}`"
 DISPATCHED_BULLET_LEAD = "- `perspectives_dispatched`"
 
 OLD_CHAIN_SHAPE = "`{harness, model?}`"
@@ -62,7 +66,7 @@ EFFORT_SENTENCE_PHRASES = (
     "passed through verbatim",
     "with no allow-list check",
 )
-ONLY_THIS_BULLET_PHRASE = "Only this bullet adds `effort`"
+ONLY_THESE_BULLETS_PHRASE = "Only the agy and codex bullets add `effort`"
 
 # Pinned literally: R2b's and R4's "same input block" sentences, byte for byte
 # as they stood before this task. Their wording already covers `effort`.
@@ -86,10 +90,11 @@ R4_SAME_INPUT_BLOCK = (
 
 # The Japanese sentences of the `perspective_runs` comment, whitespace removed.
 MODEL_COMMENT_SENTENCE = (
-    "`model`はlitellmハーネスと、`model`を渡したcodexのときだけ付ける。"
+    "`model`はagyのハーネス、`model`を渡したcodex、claudefableのときだけ付ける"
+    "（fableの値は`fable`）。"
 )
-EFFORT_COMMENT_START = "`effort`は`effort`を渡したcodexのときだけ付ける。"
-EFFORT_COMMENT_NOT_LITELLM = "litellmの行には付けず"
+EFFORT_COMMENT_START = "`effort`は`effort`を渡したagyとcodexのときだけ付ける。"
+EFFORT_COMMENT_NOT_CLAUDE = "claudeの行には付けず"
 EFFORT_COMMENT_NOT_BARE_CODEX = "`effort`を渡していないcodexの行にも付けない。"
 
 
@@ -136,7 +141,7 @@ def bullet(text, lead):
     raise ValueError("bullet not found: %s" % lead)
 
 
-# -- AC-1: the Phase R2 codex bullet and litellm bullet -----------------------
+# -- AC-1: the Phase R2 codex bullet and claude fable bullet ------------------
 
 
 def codex_bullet_problems(bullet_text):
@@ -149,13 +154,16 @@ def codex_bullet_problems(bullet_text):
     for phrase in EFFORT_SENTENCE_PHRASES:
         if phrase not in match.group(0):
             problems.append("effort sentence lacks: %s" % phrase)
-    if ONLY_THIS_BULLET_PHRASE not in norm:
-        problems.append("missing: %s" % ONLY_THIS_BULLET_PHRASE)
+    if ONLY_THESE_BULLETS_PHRASE not in norm:
+        problems.append("missing: %s" % ONLY_THESE_BULLETS_PHRASE)
     return problems
 
 
-def litellm_bullet_mentions_effort(bullet_text):
-    return "effort" in bullet_text.lower()
+def claude_bullet_adds_effort(bullet_text):
+    """True when the claude fable bullet tells the orchestrator to add an
+    `effort` to the input block (the `effort: E` form). The bullet may say that
+    no `effort` is added; that sentence is not the key form."""
+    return re.search(r"effort\s*:", bullet_text) is not None
 
 
 def chain_shape_problems(r2_text):
@@ -172,9 +180,10 @@ def chain_shape_problems(r2_text):
 # -- AC-3: the R3a `perspectives_dispatched` bullet ---------------------------
 
 DISPATCHED_MODEL_PHRASE = (
-    "`model` for litellm runs and for codex runs given a `model`"
+    "`model` for agy runs, for codex runs given a `model` and for claude "
+    "fable runs"
 )
-DISPATCHED_EFFORT_PHRASE = "`effort` for codex runs given an `effort`"
+DISPATCHED_EFFORT_PHRASE = "`effort` for agy and codex runs given an `effort`"
 
 
 def dispatched_bullet_problems(bullet_text):
@@ -184,8 +193,8 @@ def dispatched_bullet_problems(bullet_text):
         problems.append("lost: %s" % DISPATCHED_MODEL_PHRASE)
     if DISPATCHED_EFFORT_PHRASE not in norm:
         problems.append("missing: %s" % DISPATCHED_EFFORT_PHRASE)
-    if "`effort` for litellm" in norm:
-        problems.append("lists `effort` for litellm runs")
+    if "`effort` for claude" in norm:
+        problems.append("lists `effort` for claude runs")
     return problems
 
 
@@ -216,26 +225,30 @@ def _source_of(row):
     return match.group(1) if match else None
 
 
-def codex_rows_with_model_and_effort(block):
+def agy_rows_with_model_and_effort(block):
     return [
         row
         for row in example_rows(block)
-        if _source_of(row) == "codex"
+        if _source_of(row) == "agy"
         and re.search(r"\bmodel: [\w.\-]+", row)
         and re.search(r"\beffort: [a-z]+", row)
     ]
 
 
-def rows_with_effort_outside_codex(block):
+def rows_with_effort_outside_agy(block):
     return [
         row
         for row in example_rows(block)
-        if "effort" in row and _source_of(row) != "codex"
+        if "effort" in row and _source_of(row) != "agy"
     ]
 
 
-def litellm_rows(block):
-    return [row for row in example_rows(block) if _source_of(row) == "litellm"]
+def claude_fable_rows(block):
+    return [
+        row
+        for row in example_rows(block)
+        if _source_of(row) == "claude" and re.search(r"\bmodel: fable\b", row)
+    ]
 
 
 def comment_problems(block):
@@ -250,12 +263,12 @@ def comment_problems(block):
     if start == -1:
         return problems + ["no `effort` sentence"]
     # The `effort` statement is two sentences: the opening one found above,
-    # then the one that excludes a litellm row and a codex row without
+    # then the one that excludes a claude row and a codex row without
     # `effort`. Scope the exclusion checks to those two sentences.
     second_end = compact.find("。", start + len(EFFORT_COMMENT_START))
     statement = compact[start:] if second_end == -1 else compact[start:second_end + 1]
-    if EFFORT_COMMENT_NOT_LITELLM not in statement:
-        problems.append("does not exclude litellm")
+    if EFFORT_COMMENT_NOT_CLAUDE not in statement:
+        problems.append("does not exclude claude")
     if EFFORT_COMMENT_NOT_BARE_CODEX not in statement:
         problems.append("does not exclude a codex run without `effort`")
     return problems
@@ -271,15 +284,25 @@ class _R2Checks:
         cls.text = _read(cls.PATH)
         cls.r2 = section(cls.text, R2_HEADING, R2B_HEADING)
         cls.codex = bullet(cls.r2, CODEX_BULLET_LEAD)
-        cls.litellm = bullet(cls.r2, LITELLM_BULLET_LEAD)
+        cls.claude = bullet(cls.r2, CLAUDE_BULLET_LEAD)
 
     # AC-1 positive checks
 
     def test_codex_bullet_sends_effort_verbatim_without_allow_list(self):
         self.assertEqual(codex_bullet_problems(self.codex), [])
 
+    def test_agy_bullet_sends_model_and_effort_verbatim(self):
+        self.assertIn(
+            "with the entry's `model` and `effort` added to the input block, "
+            "passed through verbatim",
+            _norm(bullet(self.r2, AGY_BULLET_LEAD)),
+        )
+
     def test_litellm_bullet_never_adds_effort(self):
-        self.assertFalse(litellm_bullet_mentions_effort(self.litellm))
+        # The name is kept so the records that list it keep resolving; the
+        # bullet is the claude fable bullet now.
+        self.assertFalse(claude_bullet_adds_effort(self.claude))
+        self.assertIn("no `effort` is added to the input block", _norm(self.claude))
 
     def test_chain_entry_shape_names_effort(self):
         self.assertEqual(chain_shape_problems(self.r2), [])
@@ -289,8 +312,10 @@ class _R2Checks:
     def test_non_vacuity_codex_bullet_still_sends_model(self):
         self.assertIn("add `model: M` to the input block", _norm(self.codex))
 
-    def test_non_vacuity_litellm_bullet_still_sends_model(self):
-        self.assertIn("`model: M`", _norm(self.litellm))
+    def test_non_vacuity_claude_bullet_still_names_the_fable_model(self):
+        self.assertIn(
+            "model set to `fable`", _norm(self.claude)
+        )
 
     def test_non_vacuity_effort_sentence_is_inside_the_codex_bullet_only(self):
         self.assertIn("effort", self.codex)
@@ -319,13 +344,14 @@ class _R2Checks:
         self.assertNotEqual(codex_bullet_problems(forged), [])
 
     def test_forged_bullet_without_the_only_this_bullet_sentence_is_rejected(self):
-        forged = _norm(self.codex).replace(ONLY_THIS_BULLET_PHRASE, "Any bullet adds")
+        forged = _norm(self.codex).replace(ONLY_THESE_BULLETS_PHRASE, "Any bullet may add")
         self.assertNotEqual(forged, _norm(self.codex), "forge changed nothing")
         self.assertNotEqual(codex_bullet_problems(forged), [])
 
     def test_forged_litellm_bullet_that_adds_effort_is_rejected(self):
-        forged = self.litellm + "\n  Also add `effort: E` to the input block.\n"
-        self.assertTrue(litellm_bullet_mentions_effort(forged))
+        # The name is kept so the records that list it keep resolving.
+        forged = self.claude + "\n  Also add `effort: E` to the input block.\n"
+        self.assertTrue(claude_bullet_adds_effort(forged))
 
     def test_forged_section_with_the_old_chain_shape_is_rejected(self):
         forged = _norm(self.r2).replace(NEW_CHAIN_SHAPE, OLD_CHAIN_SHAPE)
@@ -351,55 +377,57 @@ class _RecordChecks:
     # AC-3 / AC-4 positive checks
 
     def test_a_codex_example_row_carries_model_and_effort(self):
-        self.assertNotEqual(codex_rows_with_model_and_effort(self.block), [])
+        self.assertNotEqual(agy_rows_with_model_and_effort(self.block), [])
 
     def test_no_non_codex_example_row_carries_effort(self):
-        self.assertEqual(rows_with_effort_outside_codex(self.block), [])
+        self.assertEqual(rows_with_effort_outside_agy(self.block), [])
 
     def test_comment_says_effort_is_attached_only_to_a_codex_run_given_one(self):
         self.assertEqual(comment_problems(self.block), [])
 
     # non-vacuity guards
 
-    def test_non_vacuity_example_has_litellm_rows(self):
-        self.assertNotEqual(litellm_rows(self.block), [])
+    def test_non_vacuity_example_has_claude_fable_rows(self):
+        self.assertNotEqual(claude_fable_rows(self.block), [])
 
     def test_non_vacuity_example_has_codex_rows(self):
         self.assertNotEqual(
-            [r for r in example_rows(self.block) if _source_of(r) == "codex"], []
+            [r for r in example_rows(self.block) if _source_of(r) == "agy"], []
         )
 
-    def test_non_vacuity_litellm_rows_still_carry_model(self):
-        for row in litellm_rows(self.block):
-            self.assertRegex(row, r"\bmodel: ")
+    def test_non_vacuity_claude_fable_rows_still_carry_model(self):
+        for row in claude_fable_rows(self.block):
+            self.assertRegex(row, r"\bmodel: fable\b")
 
     # negative proofs on forged text
 
     def test_forged_litellm_row_carrying_effort_is_rejected(self):
+        # The name is kept so the records that list it keep resolving; the row
+        # is the claude fable row now.
         forged = self.block.replace(
-            "source: litellm, model: muse-spark,",
-            "source: litellm, model: muse-spark, effort: high,",
+            "source: claude, model: fable,",
+            "source: claude, model: fable, effort: high,",
             1,
         )
         self.assertNotEqual(forged, self.block, "forge changed nothing")
-        self.assertNotEqual(rows_with_effort_outside_codex(forged), [])
+        self.assertNotEqual(rows_with_effort_outside_agy(forged), [])
 
     def test_forged_claude_row_carrying_effort_is_rejected(self):
         forged = self.block + (
             "  - {perspective: spec, source: claude, effort: high, "
             "status: completed}\n"
         )
-        self.assertNotEqual(rows_with_effort_outside_codex(forged), [])
+        self.assertNotEqual(rows_with_effort_outside_agy(forged), [])
 
     def test_forged_block_without_an_effort_row_is_rejected(self):
         forged = re.sub(r" effort: [a-z]+,", "", self.block)
         self.assertNotEqual(forged, self.block, "forge changed nothing")
-        self.assertEqual(codex_rows_with_model_and_effort(forged), [])
+        self.assertEqual(agy_rows_with_model_and_effort(forged), [])
 
     def test_forged_block_with_effort_but_no_model_is_rejected(self):
-        forged = re.sub(r" model: gpt[\w.\-]*,", "", self.block)
+        forged = re.sub(r" model: gemini[\w.\-]*,", "", self.block)
         self.assertNotEqual(forged, self.block, "forge changed nothing")
-        self.assertEqual(codex_rows_with_model_and_effort(forged), [])
+        self.assertEqual(agy_rows_with_model_and_effort(forged), [])
 
     def test_forged_comment_without_the_effort_sentence_is_rejected(self):
         forged = "\n".join(
@@ -409,8 +437,8 @@ class _RecordChecks:
         self.assertNotEqual(forged, self.block, "forge changed nothing")
         self.assertNotEqual(comment_problems(forged), [])
 
-    def test_forged_comment_that_attaches_effort_to_litellm_is_rejected(self):
-        forged = re.sub(r"litellm の行には付けず", "litellm の行にも付け", self.block)
+    def test_forged_comment_that_attaches_effort_to_claude_is_rejected(self):
+        forged = re.sub(r"claude の行には付けず", "claude の行にも付け", self.block)
         self.assertNotEqual(forged, self.block, "forge changed nothing")
         self.assertNotEqual(comment_problems(forged), [])
 
@@ -459,15 +487,17 @@ class EmWorkflowR3aDispatchedTest(unittest.TestCase):
             self.assertIn(field, norm)
 
     def test_forged_bullet_without_effort_is_rejected(self):
-        forged = re.sub(r",? and `effort` for codex runs given an `effort`", "",
+        forged = re.sub(r",? and `effort` for agy and codex runs given an `effort`", "",
                         _norm(self.bullet))
         self.assertNotEqual(forged, _norm(self.bullet), "forge changed nothing")
         self.assertNotEqual(dispatched_bullet_problems(forged), [])
 
     def test_forged_bullet_listing_effort_for_litellm_runs_is_rejected(self):
+        # The name is kept so the records that list it keep resolving; the
+        # forged text lists `effort` for claude runs.
         forged = _norm(self.bullet).replace(
             DISPATCHED_EFFORT_PHRASE,
-            "`effort` for litellm runs and for codex runs given an `effort`",
+            "`effort` for claude runs and for agy and codex runs given an `effort`",
         )
         self.assertNotEqual(forged, _norm(self.bullet), "forge changed nothing")
         self.assertNotEqual(dispatched_bullet_problems(forged), [])

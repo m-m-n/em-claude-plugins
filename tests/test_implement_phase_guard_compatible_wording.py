@@ -36,6 +36,18 @@ Covers task0001 Acceptance Criteria
   call running `commit-docs.sh` itself contains no heredoc; the bullet's
   opening line is unchanged; no new git command is introduced.
 
+Later change (workflow-transition-script/task0008): the Branch & Worktree
+Model's refresh bullet no longer holds a hand-written `reset --hard` line or the
+literal-target rule; the wake-phase refresh is one invocation of the locked
+refresh script (`python3 {refresh_script} --feature {feature} --project-root
+{project_root}`), so `TestLiteralRefreshTargetRule` pins that invocation and the
+absence of the rule and of its excluded-form list.
+
+Later change (worker-scope-verify-script/task0012): `TestCreateSpecRemovalStepWording`
+pins that the removal step of create-spec's post-dispatch comparison names one
+git command, the index-entry removal of the `staged` kind, and no recursive
+delete.
+
 This module reads only `em-workflow/references/implement-phase.md`,
 `em-workflow/references/phase-state.md`, `em-workflow/skills/develop/SKILL.md`
 and `em-workflow/references/phases/create-spec-phase.md`. It does not
@@ -188,8 +200,19 @@ LITERAL_TARGET_RULE_ANCHOR = (
 )
 
 
+REFRESH_INVOCATION = (
+    "`python3 {refresh_script} --feature {feature} --project-root {project_root}`"
+)
+
+
 class TestLiteralRefreshTargetRule(unittest.TestCase):
-    """AC-3 (FR3)."""
+    """AC-3 (FR3), superseded by workflow-transition-script/task0008 (rework
+    round 1, IMPLEMENTATION.md C8, D4): the wake-phase refresh is one
+    invocation of the locked refresh script, so the orchestrator no longer
+    writes a reset target at all. The literal-target rule and its list of
+    excluded forms (shell variable, captured SHA, `HEAD`, a
+    `refs/heads/`-prefixed name, an omitted target) are gone; the checks below
+    keep their names and pin the replacement."""
 
     @classmethod
     def setUpClass(cls):
@@ -197,10 +220,15 @@ class TestLiteralRefreshTargetRule(unittest.TestCase):
         cls.section = _normalize_ws(_branch_worktree_model_section(cls.text))
 
     def test_rule_present(self):
-        self.assertIn(LITERAL_TARGET_RULE_ANCHOR, self.section)
-        self.assertIn("em-workflow/{feature}/integration", self.section)
+        # Replaced: the refresh is the C8 invocation, and the literal-target
+        # rule is no longer stated.
+        self.assertIn(REFRESH_INVOCATION, self.section)
+        self.assertNotIn(LITERAL_TARGET_RULE_ANCHOR, self.section)
+        self.assertIn("refs/heads/em-workflow/{feature}/integration", self.section)
 
     def test_rule_names_all_five_excluded_forms(self):
+        # Replaced: no sentence lists the excluded target forms any more, the
+        # `refs/heads/`-prefixed name included.
         for phrase in (
             "shell variable",
             "captured SHA",
@@ -209,24 +237,28 @@ class TestLiteralRefreshTargetRule(unittest.TestCase):
             "omitted target",
         ):
             with self.subTest(phrase=phrase):
-                self.assertIn(phrase, self.section)
+                self.assertNotIn(phrase, self.section)
 
     def test_rule_occurs_exactly_once_in_whole_file(self):
+        # Replaced: the literal-target rule occurs nowhere in the file.
         normalized_whole_file = _normalize_ws(self.text)
         self.assertEqual(
-            normalized_whole_file.count(LITERAL_TARGET_RULE_ANCHOR), 1
+            normalized_whole_file.count(LITERAL_TARGET_RULE_ANCHOR), 0
+        )
+        self.assertEqual(
+            normalized_whole_file.count("`refs/heads/`-prefixed name"), 0
         )
 
     def test_rule_precedes_exit4_recovery_bullet(self):
-        rule_idx = self.section.index(LITERAL_TARGET_RULE_ANCHOR)
+        invocation_idx = self.section.index(REFRESH_INVOCATION)
         exit4_idx = self.section.index("**exit-4 recovery**")
-        self.assertLess(rule_idx, exit4_idx)
+        self.assertLess(invocation_idx, exit4_idx)
 
     def test_added_text_has_no_git_prefixed_code_span(self):
         raw_bullet = _refresh_bullet(self.text)
         added_start = raw_bullet.index("NFR2).") + len("NFR2).")
         added_text = raw_bullet[added_start:]
-        self.assertIn("reset target", added_text)
+        self.assertIn("{refresh_script}", added_text)
         for span in re.findall(r"`([^`]*)`", added_text, re.DOTALL):
             self.assertFalse(
                 _normalize_ws(span).strip().startswith("git"),
@@ -247,6 +279,11 @@ class TestLiteralRefreshTargetRule(unittest.TestCase):
     def test_exit4_recovery_bullet_wording_untouched(self):
         self.assertIn("RE-CAPTURE the tip from the branch ref", self.section)
 
+    def test_refresh_bullet_holds_no_reset_command_of_its_own(self):
+        raw_bullet = _normalize_ws(_refresh_bullet(self.text))
+        self.assertNotIn("reset --hard", raw_bullet)
+        self.assertNotIn("git -C {integration_worktree} reset", raw_bullet)
+
 
 class TestRefreshLiteralSurvivesAtEveryOtherFile(unittest.TestCase):
     """AC-3: every in-scope refresh site outside implement-phase.md (Part C
@@ -256,6 +293,16 @@ class TestRefreshLiteralSurvivesAtEveryOtherFile(unittest.TestCase):
 
     REFRESH_LITERAL = "em-workflow/{feature}/integration"
 
+    # workflow-transition-script/task0009 (TS-40): the three sites below no
+    # longer hold a `git ... reset --hard em-workflow/{feature}/integration`
+    # of their own. Each refreshes through one invocation of the
+    # integration-refresh script, which names the branch by `--feature
+    # {feature}` and resets to the full ref itself, so the literal that this
+    # class pins at the other files is the invocation.
+    REFRESH_INVOCATION = (
+        "python3 {refresh_script} --feature {feature} --project-root"
+    )
+
     def test_phase_state_exit4_recoveries_contain_the_literal(self):
         text = _read(PHASE_STATE_PATH)
         phase_state_section = _slice(
@@ -263,23 +310,100 @@ class TestRefreshLiteralSurvivesAtEveryOtherFile(unittest.TestCase):
             "### Phase-state exit-4 recovery",
             "### Consecutive retry limit",
         )
-        self.assertIn("reset --hard em-workflow/{feature}/integration", phase_state_section)
+        flat = _normalize_ws(phase_state_section)
+        # Both recoveries (the Phase-state one and the Artifact-commit one)
+        # refresh through the invocation; neither holds a capture or a reset
+        # of its own.
+        self.assertEqual(flat.count(self.REFRESH_INVOCATION), 2)
+        self.assertNotIn("rev-parse", flat)
+        self.assertNotIn("reset --hard", flat)
 
     def test_develop_skill_step_a_and_exit4_contain_the_literal(self):
         text = _read(DEVELOP_SKILL_PATH)
         step_a_section = _normalize_ws(_slice(text, "## Step A:", "\n### tier 決定\n"))
-        self.assertIn("reset --hard em-workflow/{feature}/integration", step_a_section)
+        self.assertIn(self.REFRESH_INVOCATION, step_a_section)
+        self.assertNotIn("reset --hard em-workflow/{feature}/integration", step_a_section)
         exit4_section = _normalize_ws(
             _slice(text, "**exit-4 リカバリ**", "**batch: verify の cap 到達")
         )
-        self.assertIn(self.REFRESH_LITERAL, exit4_section)
+        self.assertIn(self.REFRESH_INVOCATION, exit4_section)
+        self.assertNotIn("rev-parse", exit4_section)
+        self.assertNotIn("reset --hard", exit4_section)
 
     def test_create_spec_stale_handling_contains_the_literal(self):
+        # worker-scope-verify-script/task0020 (D6): the Stale handling step
+        # syncs through the invocation of the integration-refresh script, like
+        # the other sites of this class, and holds no reset of its own.
         text = _read(CREATE_SPEC_PHASE_PATH)
-        stale_section = _slice(
-            text, "5. **Stale handling**:", "Running step 1 before evaluating"
+        stale_section = _normalize_ws(
+            _slice(text, "5. **Stale handling**:", "Running step 1 before evaluating")
         )
-        self.assertIn(self.REFRESH_LITERAL, stale_section)
+        self.assertIn(self.REFRESH_INVOCATION, stale_section)
+        self.assertNotIn("reset --hard", stale_section)
+        self.assertNotIn(self.REFRESH_LITERAL, stale_section)
+
+
+class TestCreateSpecRemovalStepWording(unittest.TestCase):
+    """worker-scope-verify-script/task0012 (AC-4): the removal step of
+    create-spec's post-dispatch comparison names exactly one git command, the
+    non-forced index-entry removal of the `staged` kind. The guard's verdict on
+    it is checked by `tests/test_protocol_git_ops_pass_destructive_guard.py`
+    (site "create-spec removal step")."""
+
+    STAGED_COMMAND = (
+        "git -C {integration worktree} update-index --force-remove -- {path}"
+    )
+
+    @staticmethod
+    def _git_spans(text):
+        return [
+            span
+            for span in re.findall(r"`([^`]*)`", _normalize_ws(text))
+            if span.strip().startswith("git")
+        ]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.step = _slice(
+            _read(CREATE_SPEC_PHASE_PATH),
+            "3. **Remove any violation**",
+            "4. **Evaluate whether HEAD moved**",
+        )
+
+    def test_the_staged_kind_names_the_index_entry_removal_command(self):
+        self.assertEqual(self._git_spans(self.step), [self.STAGED_COMMAND])
+
+    def test_the_step_holds_no_recursive_delete(self):
+        self.assertNotRegex(_normalize_ws(self.step), r"\brm\s+-")
+
+    def test_matcher_fires_on_a_step_with_a_second_git_command(self):
+        forged = "`" + self.STAGED_COMMAND + "` then `git -C x clean -fd`"
+        self.assertNotEqual(self._git_spans(forged), [self.STAGED_COMMAND])
+
+    def test_the_unstage_kind_reuses_the_staged_command_and_names_none_of_its_own(self):
+        # worker-scope-verify-script/task0020 (AC-1, AC-6): `unstage` removes
+        # only the index entry, with the command of `staged`.
+        flat = _normalize_ws(self.step)
+        unstage = flat[flat.index("- `unstage`:"):flat.index("- `none`:")]
+        self.assertIn("with the command of `staged`", unstage)
+        self.assertEqual(self._git_spans(unstage), [])
+
+    def test_the_parent_check_and_the_closing_paragraphs_name_no_git_command(self):
+        flat = _normalize_ws(self.step)
+        before_bullets = flat[: flat.index("- `tracked`:")]
+        after_bullets = flat[flat.index("- `none`:"):]
+        self.assertIn("**Parent check (mandatory).**", before_bullets)
+        self.assertEqual(self._git_spans(before_bullets), [])
+        self.assertEqual(self._git_spans(after_bullets), [])
+
+    def test_the_stale_handling_step_names_no_git_command_and_one_refresh_invocation(self):
+        stale = _slice(
+            _read(CREATE_SPEC_PHASE_PATH),
+            "5. **Stale handling**:",
+            "Running step 1 before evaluating",
+        )
+        self.assertEqual(self._git_spans(stale), [])
+        self.assertEqual(_normalize_ws(stale).count("python3 {refresh_script} "), 1)
 
 
 # --- AC-4: artifact-write rule ----------------------------------------------
@@ -351,6 +475,21 @@ PRE_CHANGE_ARTIFACT_BULLET_HEAD = (
 )
 
 
+# Verbatim excerpt of the refresh bullet at workflow-transition-script/task0008's
+# base revision (captured with `git show HEAD:em-workflow/references/implement-phase.md`),
+# the text the locked refresh invocation replaced.
+PRE_TASK0008_REFRESH_BULLET = (
+    "  tasks, refresh the integration worktree**:\n"
+    "  `git -C {integration_worktree} reset --hard em-workflow/{feature}/integration`\n"
+    "  (safe: the integration worktree never carries uncommitted state across\n"
+    "  turns — every workflow.yaml / document write, in every phase, is followed\n"
+    "  by a `commit-docs.sh` commit in the same step; NFR2). The reset target of\n"
+    "  every such refresh is always written as the literal branch name\n"
+    "  `em-workflow/{feature}/integration` — never a shell variable, a captured\n"
+    "  SHA, `HEAD`, a `refs/heads/`-prefixed name, or an omitted target.\n"
+)
+
+
 class TestPreChangeSampleGuards(unittest.TestCase):
     """Non-vacuity guards: every pre-change sample above really is a
     verbatim excerpt of the old, guard-incompatible text (tdd-testing
@@ -386,6 +525,13 @@ class TestValidationDetectsRegressions(unittest.TestCase):
     def test_literal_target_rule_matcher_flags_absence_in_pre_change(self):
         normalized = _normalize_ws(PRE_CHANGE_REFRESH_BULLET_TAIL)
         self.assertNotIn(LITERAL_TARGET_RULE_ANCHOR, normalized)
+
+    def test_refresh_invocation_matcher_flags_the_pre_task0008_bullet(self):
+        normalized = _normalize_ws(PRE_TASK0008_REFRESH_BULLET)
+        self.assertNotIn(REFRESH_INVOCATION, normalized)
+        self.assertIn("git -C {integration_worktree} reset --hard", normalized)
+        self.assertIn(LITERAL_TARGET_RULE_ANCHOR, normalized)
+        self.assertIn("`refs/heads/`-prefixed name", normalized)
 
     def test_write_tool_matcher_flags_absence_in_pre_change(self):
         normalized = _normalize_ws(PRE_CHANGE_ARTIFACT_BULLET_HEAD)
