@@ -19,8 +19,6 @@ Not allowed: language-specific code blocks, specific library/API calls
 snippets, struct/enum definitions, exhaustive step-by-step implementation
 order.
 
-Conversion example: `filepath.Base(p.path)` → "extract last segment of path".
-
 ## IMPLEMENTATION.md (thin, cross-task ONLY)
 
 Contains ONLY decisions that two or more tasks share. Per-task content
@@ -89,10 +87,7 @@ there.
    permitted to compile against a clearly-marked placeholder for a component
    another task builds, exactly one task's plan (or a dedicated integration
    task) must own replacing that placeholder with the real wiring, stated in
-   its Acceptance Criteria. "Integration wires it later" without an owning
-   task means nobody wires it until review.
-   (Evidence: braille-ar-overlay 2026-07-11 — MainActivity placeholder
-   reached review unwired; high findings b1f3fbd049a5cb53 / b1d63678861295ba)
+   its Acceptance Criteria.
 
 ## Plugin Version Handling
 
