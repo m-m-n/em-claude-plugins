@@ -157,10 +157,15 @@ When you run a newly written test and watch it fail, keep that observation:
 which test failed and what the failure said. You need it in 4c, and a test
 that was already green before you implemented anything proves nothing.
 
-The build must pass, and the suite must end no worse than your baseline —
-`final_failures` minus `baseline_failures` MUST be empty — before you
-proceed. Any test failing now that was not failing in 4a is a regression you
-caused: fix your change (never the test), or report `failed`.
+While you implement, run only the related tests: the tests you wrote or
+changed and the existing tests that exercise the files you changed. When the
+related tests cannot be run on their own, run `project_commands.test` instead.
+
+The build must pass, and the suite must end no worse than your baseline:
+`final_failures` minus `baseline_failures` MUST be empty before you commit.
+The final run in 4c decides this. Any test failing there that was not failing
+in 4a is a regression you caused: fix your change (never the test), or report
+`failed`.
 
 #### 4c. Write the test record
 
@@ -236,9 +241,13 @@ cannot skip. The same run result is never written into both
 `baseline_failures` and `final_failures` as if they were two independent
 observations.
 
-After writing the record, run `project_commands.test` again and confirm that
-no failure absent from the baseline you recorded in Step 4a remains. A
-failure caused by the record is fixed in the record.
+After writing the record, run `project_commands.test` once and confirm that
+no failure absent from the baseline you recorded in Step 4a remains. This is
+the final run: it checks the implementation and the record together. Finish
+the build and the format command before it. A failure caused by the record is
+fixed in the record. Fill in `final_failures` from this run; that edit alone
+needs no further run. After any other change to a file the suite reads, the
+final run is repeated.
 
 When renaming or deleting a test makes a record that belongs to another
 feature or another task fail the project's record check, fix that record's
