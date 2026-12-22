@@ -1,0 +1,81 @@
+schema_version: 1
+feature: pip-audit-group-cap
+phase: rework
+status: completed
+generation: 1
+base_revision: f127cb2a949916266b715b1a0e9b20906b9bbb36
+last_input_digest: sha256:329d62283631d6257180e11abb2947b30cf5cfa3423ad4f1befb37ec37f5c344
+active_request_id: null
+packets:
+  rework-q0001:
+    status: answered
+    issued_at: '2026-12-06T02:31:28+09:00'
+    questions:
+    - question_id: rework.ac5-toml-parser-reason
+      status: answered
+answers:
+  rework.ac5-toml-parser-reason:
+    packet_id: rework-q0001
+    answered_at: '2026-12-06T02:32:42+09:00'
+    source: batch-classification-gate
+    answer_mode: single_select
+    selected_option_ids:
+    - change-spec
+    freeform: null
+    normalized_answer: Change SPEC AC-5 and TS-3 so that an over-cap poetry.lock with tomllib unavailable
+      reports only pip_lockfile_unconvertible (the existing conversion check), with no pip_version_groups_exceeded
+      and no launch; re-plan so the TS-3 test runs the real conversion with only tomllib unavailable.
+      Code unchanged.
+    resolution_note: 'classification gate pass 1: verdict spec_gap (classifier codex), decision proceed;
+      see classification[0]'
+worker_runs:
+- request_id: rework-run-0001
+  status: needs_user_input
+  input_digest: sha256:329d62283631d6257180e11abb2947b30cf5cfa3423ad4f1befb37ec37f5c344
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:31d5ed5e800968c0204680a99dcd074d4e5ae424a57d14b5a433a397a36dd327
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/pip-audit-group-cap/IMPLEMENTATION.md: sha256:032426937442cf36241ebd273743ae6d47073224de618e528963b082d6a601f8
+    feature-docs/pip-audit-group-cap/SPEC.md: sha256:2079395de27d7fb425036ba29de5cd70a28da863d8cda161bb4a5b5ae408b56b
+    feature-docs/pip-audit-group-cap/VERIFICATION.md: sha256:f22ff66c2e0932d9411964d6d36910482587dd99a60e9e73a9a5fd49acb65b00
+    feature-docs/pip-audit-group-cap/tasks/task0001.md: sha256:66f1244df56b952876562a48974a957bb48ac403c278dc9a7cb5d29f2d30a0e4
+    feature-docs/pip-audit-group-cap/workflow.yaml: sha256:e1be7d1050ffef3a8095c603f7667b087515d435139480d162c928954c0e2c16
+  output_digest: sha256:633b70d11206274866f11d06cb292dde4300d243b206b1d91347d015d553df41
+  self_write_set: []
+artifacts: []
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
+classification:
+- classifier: codex
+  verdict: spec_gap
+  evidence_ids:
+  - FR1
+  - FR2
+  - FR4
+  - FR5
+  - AC-1
+  - AC-5
+  - TS-1
+  - TS-3
+  - SC-1
+  - SC-2
+  decision: proceed
+  reason: The goal (fixed version-group cap, no launch or prepared file above it, per-group temporary
+    files, regression test) is met (FR1, FR2, FR5, AC-1, TS-1). With tomllib unavailable the existing
+    conversion check fails first per FR4 and reports only pip_lockfile_unconvertible, which diverges from
+    the AC-5 / TS-3 text only. Codex recommended change-spec; the orchestrator agrees.
+spec_change:
+  reason: 'verify round 1: SPEC AC-5 / TS-3 expect pip_toml_parser_unavailable for an over-cap poetry.lock
+    with tomllib unavailable, but the existing conversion check reports pip_lockfile_unconvertible first
+    (same at the implement base commit). Classification gate: spec_gap, option change-spec.'
+  origin_kind: verify
+  origin_id: AC-5
+  recorded_at_commit: f127cb2a949916266b715b1a0e9b20906b9bbb36
+  consumed: true
+  replan_authorized: false

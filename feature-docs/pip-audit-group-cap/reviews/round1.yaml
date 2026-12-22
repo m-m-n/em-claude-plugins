@@ -1,0 +1,156 @@
+round: 1
+executed_at: '2026-12-06T01:53:21+09:00'
+scope:
+  review_mode: diff
+  base_commit: b77511500212cc3ae7833a0601f4d5d115496eed
+  head_commit: 2fd1ab451f49608e6d974e5f4f436bb2fe7dd3d7
+  changed_files:
+  - em-workflow/scripts/scan-dependencies.py
+  - test-docs/pip-audit-group-cap/task0001.tests.yaml
+  - tests/test_sca_pip_lockfile_audit.py
+  - tests/test_sca_pip_manifest_prepared_audit.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance#0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: e94e2202fe5d8cf8
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scan-dependencies.py
+  line: 3068
+  title: 準備ファイルの削除失敗を無視して次のグループへ進むため、同時に存在するファイルが最大 1 個（FR5 / TM-3）にならない
+  description: prepared_requirements_files の finally は os.unlink の OSError をすべて無視する（3066-3070 行）。_audit_prepared_groups はそのまま次のグループの mkstemp に進むため、削除に失敗すると準備ファイルが 2 個以上同時に存在し、監査が終わった後も残る。SPEC FR5（次のグループのファイルを作る前に前のファイルを削除し、同時に最大 1 個）と THREAT-MODEL TM-3 が求める保証に反する。docstring も「a failure to remove it is ignored」と明記している。上限 4 があるので残るのは 1 単位あたり最大 4 個で、自分で作ったシステム一時ディレクトリのファイルを消せないことは稀なため、実害は小さい。comprehensive#0 / architecture#0 / spec#0 も同じ箇所を独立に指摘しており、読解で再現を確認した。
+  suggestion: FileNotFoundError だけを削除済みとして許容する。それ以外の削除失敗では次のグループに進まない（例外を呼び出し元へ伝えるか、固定の理由トークンを付けてループを止める）。本体側で例外が出ている場合は、その例外を優先して保持する。docstring の該当文も合わせて直す。最初のファイルへの os.unlink だけが PermissionError を返す 2 グループのテストを足す。
+  reproduction: 2グループを処理する既存の LaunchRecorder テストで、最初の監査入力に対する os.unlink だけが PermissionError を返すようにする。2回目の起動時に記録されたディレクトリ一覧には両方のファイルがあり、監査終了後も最初のファイルが残る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: 'severity medium: outside the Phase R4 auto-fix candidate gate and the residual critical/high count; carried to verify and to the human evaluator'
+- stable_id: f09afa46e69e73eb
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scan-dependencies.py
+  line: 3637
+  title: tomllib が無いとき poetry.lock は pip_lockfile_unconvertible になり、AC-5 / TS-3 が求める pip_toml_parser_unavailable にならない
+  description: _parse_toml は tomllib が None だと None を返すため、convert_pip_lockfile は poetry.lock を変換できず、_scan_pip_lockfile は 3639 行で pip_lockfile_unconvertible を返す（pip_declaration_found も同じ理由で False になる）。実ファイルでは 3646 行のパーサー確認に届かない。SPEC AC-5 / TS-3 は、上限を超える poetry.lock で tomllib が無いとき pip_toml_parser_unavailable だけを返すと定めている。追加テスト test_an_unavailable_toml_parser_is_reported_alone_for_an_over_cap_lockfile（tests/test_sca_pip_lockfile_audit.py 1700 行付近）は convert_pip_lockfile と pip_declaration_found を両方差し替えて成功しており、この差を隠している。task0001.tests.yaml の AC-3 の red_reason にある「変更前から同じ理由を返していた」という記述も、差し替えた条件でしか成り立たない。上限トークンが出ないこと（FR4 の本旨）は満たしている。
+  suggestion: 'コードと SPEC のどちらかに揃える。(a) コードに合わせる場合: poetry.lock で tomllib が無いときを通常の変換失敗と区別し、pip_toml_parser_unavailable を返す。(b) SPEC に合わせる場合: AC-5 / TS-3 を実際の優先順位（pip_lockfile_unconvertible）に直す。どちらでも、テストは tomllib だけを None にし、変換と宣言ファイルの確認は実装どおりに通す形にする。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: 'severity medium: outside the Phase R4 auto-fix candidate gate and the residual critical/high count; carried to verify and to the human evaluator'
+evaluation:
+  round_summary: '5 観点すべてが完了し、重大・高の指摘は無い。4 観点が独立に挙げた「削除失敗を無視して次のグループへ進む」（FR5 / TM-3）を中 1 件にまとめた。spec と comprehensive が挙げた「tomllib が無いときの理由が AC-5 と違う」も中 1 件にまとめた。security#0 の 3 件の再現手順は、いずれもコードを読んで reproduced と確認した。そのうち上限超過で単位全体が監査されない件は SPEC FR1 / AC-1 が求める挙動、TMPDIR の件は変更前からの挙動なので、どちらも低に下げた。テスト 2 件（write 失敗経路の未検証、補助コードの重複）も低とした。カバレッジ: comprehensive=corroborated、security=corroborated、performance=corroborated、architecture=corroborated、spec=corroborated。レビュー出力に注入の試みは見当たらない。'
+  recommended_action: auto_fix
+  action_rationale: 重大・高は無い。中の 2 件はどちらも範囲の小さい修正で済む。ただし AC-5 はコードと SPEC のどちらに揃えるかの判断を伴う。低のうち上限超過時の監査漏れは SPEC が決めた設計なので自動修正の対象外とし、人の判断に回す。
+dismissed_sites:
+- file: em-workflow/scripts/scan-dependencies.py
+  line: 3067
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+- file: em-workflow/scripts/scan-dependencies.py
+  line: 3068
+  run_id: architecture#0
+  reason: duplicate of another finding
+- file: em-workflow/scripts/scan-dependencies.py
+  line: 3066
+  run_id: spec#0
+  reason: duplicate of another finding
+- file: em-workflow/scripts/scan-dependencies.py
+  line: 3061
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+- file: tests/test_sca_pip_lockfile_audit.py
+  line: 1700
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: false
+  branch: null
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: null
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+dropped_by_severity_gate:
+- file: em-workflow/scripts/scan-dependencies.py
+  line: 3582
+  severity: low
+  run_id: security#0
+- file: em-workflow/scripts/scan-dependencies.py
+  line: 3061
+  severity: low
+  run_id: security#0
+- file: tests/test_sca_pip_lockfile_audit.py
+  line: 1464
+  severity: low
+  run_id: comprehensive#0
+- file: tests/test_sca_pip_manifest_prepared_audit.py
+  line: 1265
+  severity: low
+  run_id: architecture#0
