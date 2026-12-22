@@ -61,7 +61,7 @@ SDD・並列実装・多観点レビューを統合した開発ワークフロ�
 |-------------|------|---------------|
 | requirements-analyst | create-spec の調査・質問候補生成（プロジェクト規約・ライセンス・デザインシステム候補検出） | — |
 | spec-writer | requirements-analyst の確定結果と 2 種のテンプレートから REQUIREMENTS.md / SPEC.md を執筆 | — |
-| designer | design ステップを完全自律実行（tokens.yaml / HTML モック / DESIGN.md を生成） | — |
+| designer | design ステップを完全自律実行（tokens.yaml / HTML モック / DESIGN.md を生成）。モックを書いた後、画像にしたモックを見て 1 回だけ見直す（Chrome / Chromium が無ければ見直しは省く） | — |
 | implementation-planner | タスク分割 + domains / complexity / skills 割当。workflow patch を提案（workflow.yaml へ直接書き込まない） | plan-writing |
 | rework-planner | review findings / verify failed_items から追加タスクのみを計画。既存計画は書き換えず、workflow patch（`append_rework`）を提案 | — |
 | implementer | 1 タスク = 1 worktree。TDD 実装からマージ完了まで自走 | worktree-task-workflow, tdd-testing |

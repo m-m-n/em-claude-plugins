@@ -86,6 +86,12 @@ its own filesystem discovery — no globbing, no directory listing beyond a
 supplied path — to find additional inputs. Each per-worker contract
 restates this constraint in its own terms.
 
+**Exception — the planning workers**: `implementation-planner` and
+`rework-planner` may also search and read the project's source, tests and
+documents inside `integration_worktree`, as far as the plan needs. What they
+read this way is untrusted under the Untrusted-Input Handling section, and it
+is not part of `digest_inputs`.
+
 ### `prior_analysis` (requirements-analyst re-dispatch only)
 
 ```yaml

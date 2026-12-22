@@ -28,10 +28,12 @@ comes from the injected layer skill.
    indistinguishable afterwards from a test that genuinely went red→green.
 3. Implement the minimal code to pass. Run; iterate to green.
 4. Refactor with the tests as the safety net. Re-run.
-5. Repeat per criterion (or per small cluster of criteria).
-6. Re-run the full suite and compare against the baseline from step 0. It
-   must end **no worse**: anything failing now that was not failing then is
-   yours.
+5. Repeat per criterion (or per small cluster of criteria). In steps 2 to 5,
+   run only the related tests: the ones you wrote or changed and the existing
+   ones that exercise the files you changed.
+6. Run the full suite once at the end and compare against the baseline from
+   step 0. It must end **no worse**: anything failing now that was not failing
+   then is yours.
 
 Follow the project's existing test conventions (locations, naming,
 frameworks) — read neighboring tests before writing yours. `test/README.md`

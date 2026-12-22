@@ -1,0 +1,25 @@
+schema_version: 1
+feature: workflow-step-key-order
+records:
+- question_id: create-plan.ts2-queue-state-fixture
+  packet_id: null
+  answered_at: '2026-12-21T23:55:00+09:00'
+  source: batch-opus-escalation
+  answer_mode: single_select
+  selected_option_ids:
+  - real_queue_state
+  freeform: null
+  normalized_answer: TS-2 runs with the test environment's real queue-state.py, not
+    a stub.
+  resolution_note: 'gate: create-plan.ts2-queue-state-fixture (non-packet; planner
+    deviated from SPEC TS-2 wording); options: real_queue_state / stub_queue_state;
+    choice: real_queue_state; Codex consulted: attempted (codex and agy both over
+    usage quota, no answer); the Opus escalation ran; its reasoning: start never reads
+    the queue-state document, so a stub adds almost nothing to TS-2; running the real
+    queue-state.py is the only way TS-2 shows start succeeds when queue-state.py runs,
+    which is the reported incident path (start with registered tasks) and checks SPEC
+    A3/A4; queue_state_core reads only from the column-0 tasks: line, so sorted-key
+    steps do not change its answer; a queue_state_failed stop is reported as a plan
+    deviation without changing queue-state.py (NFR2); both options touch only tests/test_workflow_transition_ops.py.
+    Caveat: SPEC.md TS-2 still says stub; recorded as a declared test-mechanism deviation,
+    no requirement or acceptance criterion changes.'

@@ -417,7 +417,11 @@ def split_lines(text):
 # --- the line editor -------------------------------------------------------------------
 
 WORKFLOW_KEY_RE = re.compile(r"workflow:[ \t]*(?:#.*)?")
-STEP_ITEM_RE = re.compile(r"( *)-( +)id:[ \t]+([^\s#\"'{\[][^\s#]*)(?:[ \t]+#.*)?[ \t]*")
+# The `id` key of a step entry as its text reads from the direct-key indent: the
+# plain key, its colon, then a plain scalar (no quote, brace, bracket or hash at
+# the start; no whitespace or hash inside), an optional comment and trailing
+# whitespace.
+STEP_ID_RE = re.compile(r"id:[ \t]+([^\s#\"'{\[][^\s#]*)(?:[ \t]+#.*)?[ \t]*")
 LIST_ITEM_RE = re.compile(r"( *)-( +)(.*\S)[ \t]*")
 EMPTY_FLOW_RE = re.compile(r"\[\s*\]")
 NULL_WORDS = ("", "null", "~", "Null", "NULL")
@@ -426,11 +430,13 @@ NULL_WORDS = ("", "null", "~", "Null", "NULL")
 class Entry:
     """One edited mapping: a `workflow` step entry or a `tasks.{T}` entry."""
 
-    def __init__(self, start, end, boundary, key_indent):
-        self.start = start  # the `- id:` line or the `taskNNNN:` line
+    def __init__(self, start, end, boundary, key_indent, inline_keys=False):
+        self.start = start  # the list-item line of a step or the `taskNNNN:` line
         self.end = end  # exclusive
         self.boundary = boundary  # a line at or below this indent ends the entry
         self.key_indent = key_indent  # indent of the direct keys
+        # A step's list-item line also holds a direct key, read from key_indent.
+        self.inline_keys = inline_keys
 
 
 class Editor:
@@ -472,16 +478,17 @@ class Editor:
                 continue
             end = index
             break
-        items = []
+        boundary = None
         for index in range(start + 1, end):
-            if body[index]:
+            line = lines[index]
+            if body[index] or line.strip() == "" or line.lstrip().startswith("#"):
                 continue
-            match = STEP_ITEM_RE.fullmatch(lines[index].rstrip("\n"))
-            if match:
-                items.append((index, len(match.group(1)), len(match.group(2)), match.group(3)))
-        if not items:
+            boundary = indent_of(line)
+            if not line[boundary:].startswith("-"):
+                raise EditError("unreadable workflow step")
+            break
+        if boundary is None:
             raise EditError("no workflow step")
-        boundary = items[0][1]
         starts = []
         for index in range(start + 1, end):
             line = lines[index]
@@ -489,17 +496,35 @@ class Editor:
                 continue
             if not line[boundary:].startswith("-"):
                 continue
-            match = STEP_ITEM_RE.fullmatch(line.rstrip("\n"))
-            if not match or len(match.group(1)) != boundary:
+            match = LIST_ITEM_RE.fullmatch(line.rstrip("\n"))
+            if match is None:
                 raise EditError("unreadable workflow step")
-            starts.append((index, boundary, len(match.group(2)), match.group(3)))
-        found = [item for item in starts if item[3] == step_id]
+            starts.append((index, boundary + 1 + len(match.group(2))))
+        found = []
+        for position, (index, key_indent) in enumerate(starts):
+            stop = starts[position + 1][0] if position + 1 < len(starts) else end
+            entry = Entry(index, stop, boundary, key_indent, inline_keys=True)
+            if self._step_id(entry) == step_id:
+                found.append(entry)
         if len(found) != 1:
             raise EditError("step not found or ambiguous")
-        index, _, gap, _ = found[0]
-        position = starts.index(found[0])
-        stop = starts[position + 1][0] if position + 1 < len(starts) else end
-        return Entry(index, stop, boundary, boundary + 1 + gap)
+        return found[0]
+
+    def _step_id(self, entry):
+        """The id of a step entry: the value of its one direct `id` key. An
+        entry with no `id` key, with two or more, or with an `id` value that is
+        not a plain scalar is unreadable. A list item whose content is a block
+        scalar is not a mapping, and its body is no key line."""
+        if self.lines[entry.start][entry.key_indent:entry.key_indent + 1] in ("|", ">"):
+            raise EditError("unreadable workflow step")
+        found = list(self.key_lines(entry, "id"))
+        if len(found) != 1:
+            raise EditError("unreadable workflow step")
+        text = self.lines[found[0]].rstrip("\n")[entry.key_indent:]
+        match = STEP_ID_RE.fullmatch(text)
+        if match is None:
+            raise EditError("unreadable workflow step")
+        return match.group(1)
 
     def task_blocks(self):
         """{task id: [(start, end)]} following the block scan of the common
@@ -560,14 +585,25 @@ class Editor:
         kind, name = target
         return self.find_step(name) if kind == "step" else self.find_task(name)
 
-    def find_key(self, entry, key):
+    def key_lines(self, entry, key):
+        """The indexes of the direct key lines of `key` in `entry`, in file
+        order: the list-item line of a step (its text from the direct-key
+        indent) and every later line outside a multi-line value body that holds
+        the key at exactly the direct-key indent. Deeper lines, body lines and
+        the items of an indentless list never match."""
+        if entry.inline_keys:
+            inline = re.compile(re.escape(key) + r":(?=[ \t]|$)")
+            if inline.match(self.lines[entry.start].rstrip("\n")[entry.key_indent:]):
+                yield entry.start
         pattern = re.compile(" " * entry.key_indent + re.escape(key) + r":(?=[ \t]|$)")
         for index in range(entry.start + 1, entry.end):
             if self.body[index]:
                 continue
             if pattern.match(self.lines[index].rstrip("\n")):
-                return index
-        return None
+                yield index
+
+    def find_key(self, entry, key):
+        return next(self.key_lines(entry, key), None)
 
     def content_end(self, entry):
         """The line after the entry's last content line: trailing blank lines
@@ -655,6 +691,9 @@ class Editor:
         if index is None:
             self._insert(self.content_end(entry), [new])
             return
+        # Everything before the direct-key indent stays: the indentation and,
+        # for a key on the list-item line, the dash and the spaces after it.
+        new = self.lines[index][:entry.key_indent] + key + ": " + text + "\n"
         end = self.value_end(entry, index, key)
         if not self.lines[end - 1].endswith("\n"):
             new = new[:-1]

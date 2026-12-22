@@ -165,6 +165,23 @@ Do not commit — the orchestrator (develop design step) runs
 `commit-docs.sh` after this agent returns; Task dispatch changes nothing
 here — this agent's only output is its returned envelope, never a commit.
 
+### D5: Visual review (only when dispatched with rendered mockups)
+
+When `design_inputs.rendered_mockups` is not empty, this dispatch reviews
+mockups that already exist: after D0, D1 to D4 are skipped and only this step
+runs. The images are the mockups as a browser draws them; a tall page is split
+into numbered images, top to bottom.
+
+- Read every image, and the source of the mockup it shows. Judge what is
+  visible as a demanding reviewer who did not make it: overlapping, clipped or
+  overflowing content, crowding, uneven alignment or spacing, text that is
+  hard to read, weak visual hierarchy, a state SPEC.md requires that is
+  missing or looks the same as another, anything that contradicts DESIGN.md.
+- Fix what you find in the mockup itself, and update DESIGN.md when a decision
+  changed. Use existing tokens only. A problem that needs a token change
+  becomes an Open item in DESIGN.md.
+- Write nothing when nothing needs fixing.
+
 ## Output
 
 Return the common worker result envelope with `status: completed` and
