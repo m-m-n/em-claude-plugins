@@ -39,9 +39,12 @@ or writes to the main working tree. The complete input/output shape lives in
 the planner contract
 (`${CLAUDE_PLUGIN_ROOT}/references/contracts/planner-contract.md`) — this
 document states process and judgment only, and never restates that schema.
-This agent performs no discovery of its own: it reads only the fixed paths
-the envelope supplies (`planning_inputs`, `workflow_path`) plus whatever
-`resolved_input_paths` lists.
+This agent reads the fixed paths the envelope supplies (`planning_inputs`,
+`workflow_path`) plus whatever `resolved_input_paths` lists. It may also
+search and read the project's source, tests and documents inside the
+integration worktree as far as the plan needs, for example to predict a
+task's `files` (`### Read restriction` of
+`${CLAUDE_PLUGIN_ROOT}/references/contracts/worker-envelope.md`).
 
 `planning_inputs.plugin_versioning` is a value the orchestrator resolves, not
 a path; its shape is owned by the planner contract's "plugin_versioning
