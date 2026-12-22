@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -156,6 +157,28 @@ class TestReplayIsolation(StubTestCase):
         self.write_guard("import time\nos.close(1); os.close(2)\ntime.sleep(60)")
         with mock.patch.object(self.runner, "GUARD_TIMEOUT_SECONDS", 1):
             self.assertEqual(self.runner.verdict("echo")[0], self.runner.TIMED_OUT)
+
+
+class TestReplayOfAnyHook(StubTestCase):
+    """replay() runs any hook file, not only the guard the runner judges."""
+
+    def test_replay_gives_the_raw_result_of_each_file(self):
+        for name, status in (("a", 0), ("b", 3)):
+            hook = self.root / (name + ".py")
+            hook.write_text(
+                "import sys\nprint(%r + sys.stdin.read())\n"
+                "print('err', file=sys.stderr)\nsys.exit(%d)" % (name, status),
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                self.runner.replay(str(hook), "入力", dict(os.environ), 10),
+                (status, name + "入力\n", "err\n"),
+            )
+
+    def test_replay_past_the_limit_raises_like_subprocess(self):
+        self.write_guard("import time\ntime.sleep(60)")
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.runner.replay(str(self.guard), "", dict(os.environ), 0.5)
 
 
 class TestRunLaunchesAFewCases(StubTestCase):

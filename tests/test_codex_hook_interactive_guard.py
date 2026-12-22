@@ -1,10 +1,12 @@
 """Contract tests for `scripts/codex-hook-interactive-guard.py`, which ships
 as two byte-identical copies: one in `em-workflow/` and one in `em-review/`.
 
-Every behavior test runs a copy as a separate process: the PreToolUse JSON
+Every behavior test runs a copy in a process of its own: the PreToolUse JSON
 goes in on standard input, and the test checks standard output, standard
-error and the exit status. The hook module is never imported, so no
-bytecode cache is left inside a distributed plugin directory.
+error and the exit status. The CASES table is replayed in forked children,
+apart from the first case of each verdict; everything else launches the hook.
+The hook module is never imported, so no bytecode cache is left inside a
+distributed plugin directory.
 
 `deny` cases guard the point of the hook: a launch of an interpreter or
 shell in interactive mode must be stopped. `silent` cases guard the cost:
@@ -16,13 +18,16 @@ test/README.md.
 """
 
 import ast
+import importlib.util
 import json
+import os
 import shlex
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOK_NAME = "codex-hook-interactive-guard.py"
@@ -1755,6 +1760,30 @@ def run_hook(path, payload, cwd=None, env=None, timeout=None):
     return proc.returncode, proc.stdout.decode("utf-8"), proc.stderr.decode("utf-8")
 
 
+def load_runner():
+    """The destructive-guard case runner, for its replay(). No bytecode is
+    written next to it."""
+    path = REPO_ROOT / "em-workflow" / "hooks" / "tests" / "run-destructive-guard.py"
+    spec = importlib.util.spec_from_file_location("run_destructive_guard_replay", path)
+    module = importlib.util.module_from_spec(spec)
+    with mock.patch.object(sys, "argv", [str(path)]), mock.patch.object(
+        sys, "dont_write_bytecode", True
+    ):
+        spec.loader.exec_module(module)
+    return module
+
+
+RUNNER = load_runner()
+REPLAY_TIMEOUT_SECONDS = 60
+
+
+def replay_hook(path, payload):
+    """What run_hook(path, payload) returns, without starting an interpreter."""
+    return RUNNER.replay(
+        str(path), json.dumps(payload), dict(os.environ), REPLAY_TIMEOUT_SECONDS
+    )
+
+
 class HookCopiesMixin:
     """Run each test body against both copies of the hook."""
 
@@ -1847,11 +1876,39 @@ class TestCasesTable(HookCopiesMixin, unittest.TestCase):
         self.assertIn("literal shell `-c` strings are judged at every level", lines[0])
         self.assertNotIn("one level", lines[0])
 
+    def test_the_first_case_of_each_verdict_is_launched_for_each_copy(self):
+        cases = [
+            ("deny", "a", "python3 -i"),
+            ("silent", "b", "ls"),
+            ("deny", "c", "bash -i"),
+            ("silent", "d", "pwd"),
+        ]
+        with mock.patch.dict(globals(), CASES=cases, run_hook=mock.Mock(wraps=run_hook)):
+            self.test_cases_run_against_both_copies()
+            launched = [
+                (call.args[0], call.args[1]["tool_input"]["command"])
+                for call in run_hook.call_args_list
+            ]
+        self.assertEqual(
+            launched,
+            [(path, command) for path in HOOK_PATHS.values() for command in ("python3 -i", "ls")],
+        )
+
+    def test_a_replay_equals_a_launch(self):
+        for plugin, path in self.for_each_copy():
+            for command in ("python3 -i", "ls -la", "echo 'あ'"):
+                with self.subTest(command=command):
+                    payload = payload_for(command)
+                    self.assertEqual(replay_hook(path, payload), run_hook(path, payload))
+
     def test_cases_run_against_both_copies(self):
         for plugin, path in self.for_each_copy():
+            launched = set()
             for expected, label, command in CASES:
                 with self.subTest(label=label, command=command):
-                    code, out, err = run_hook(path, payload_for(command))
+                    run = replay_hook if expected in launched else run_hook
+                    launched.add(expected)
+                    code, out, err = run(path, payload_for(command))
                     self.assertEqual(code, 0)
                     self.assertEqual(err, "")
                     if expected == "silent":
