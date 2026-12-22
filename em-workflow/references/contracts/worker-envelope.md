@@ -186,8 +186,7 @@ alters the worker's output shape). The orchestrator builds `input_digest`
 from exactly that worker's list — nothing more, nothing less. The
 orchestrator alone resolves any glob-derived category before dispatch and
 lists the resolved paths in `resolved_input_paths`; no worker performs its
-own filesystem discovery to expand this set. What a planner reads under the
-exception of `### Read restriction` is outside this list.
+own filesystem discovery to expand this set.
 
 **Recomputation and comparison timing** — what makes staleness detection
 work: the orchestrator computes `input_digest` once, before dispatch, and

@@ -46,17 +46,6 @@ class TestEnvelope(unittest.TestCase):
             "A worker never performs its own filesystem discovery", read_restriction()
         )
 
-    def test_the_digest_rule_cites_the_exception(self):
-        self.assertIn(
-            'no worker performs its own filesystem discovery to expand this set',
-            normalized(ENVELOPE),
-        )
-        self.assertIn(
-            "What a planner reads under the exception of `### Read restriction` "
-            "is outside this list.",
-            normalized(ENVELOPE),
-        )
-
 
 class TestPlanners(unittest.TestCase):
     def test_each_planner_may_search_and_read_the_project(self):
