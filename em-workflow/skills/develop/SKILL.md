@@ -1151,6 +1151,7 @@ design 専用の phase protocol は作らないため、ここが design 側の�
    では、返却された status を記録する書き込みで行う）。
    結果が `protocol_error` のとき、または終了コードが 0 以外のときは、
    `references/phase-state.md` の「Failed recording write」に従う。
+   記録の後、下の「モックの見直し」を済ませてから、design step の完了に進む。
    そのうえで成果物（DESIGN.md /
    更新された `design-system/` 配下 / mockup）を検証し、design step の
    `status` と `completed_at_commit`（規則 R2）を設定して commit-docs.sh で
@@ -1161,6 +1162,28 @@ design 専用の phase protocol は作らないため、ここが design 側の�
    進捗のナラティブと `payload.design_summary` の結果サマリ本文はランニング
    出力に出さない。workflow.yaml への書き込み・commit-docs.sh でのコミット・
    ゲート解決・design step の status 遷移は対話時と変わらない）
+
+#### モックの見直し
+
+designer が書いたモックを画像にし、designer にもう一度見せて直させる。
+design step の 1 回の実行につき 1 回だけ行い、見直しの dispatch の後には
+行わない。最初の dispatch の `written_artifacts` に mockup が無いときは
+行わない。
+
+- worktree の外の一時ディレクトリを `--out` に指定し、書かれた mockup の
+  絶対パスを引数にして
+  `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/render-mockups.py` を実行する。
+  画像はコミットしない
+- 終了コードが 0 以外のとき、または出力の `skipped` が null でないときは、
+  見直しをせずに design step の完了へ進む。質問も中止もしない
+- 最初の dispatch の成果物と `phase-state/design.yaml` を commit-docs.sh で
+  コミットする。design step の `status` は変えない
+- 出力の `images` を `design_inputs.rendered_mockups` に渡し、上の 4 と 5 の
+  手順で designer をもう一度 dispatch する。`write_policy.targets` は、
+  DESIGN.md と画像にした mockup だけを `replace_own` で持ち、
+  `allowed_write_roots` は空にする
+  （`references/contracts/designer-contract.md` の
+  `Visual review dispatch`）
 
 `skipped` の design step は designer を dispatch しない。
 `phase-state/design.yaml` も作らない。
