@@ -19,3 +19,12 @@ records:
     freeform: 'verify round 2: fail AC-6, SC-1, TM-3, SC-4 (option A: list the aggregate SC-1 too; lineage cap reached, no auto-rework)'
     normalized_answer: verify round 2 failed_items = AC-6, SC-1, TM-3, SC-4; lineage cap reached
     resolution_note: 'Codex consulted twice. (1) PASS+follow-up vs FAIL: Codex chose FAIL — FR5 requires at most one prepared file with no exception for a removal failure; prepared_requirements_files ignores unlink OSError (finding e94e2202fe5d8cf8). Not chosen: PASS with a follow-up task. (2) Whether to list the aggregate SC-1 (second appearance, lineage cap) or only direct items: Codex chose listing SC-1 — VERIFICATION.md defines SC-1 as its own criterion, round 1 recorded it the same way, and the cap counts IDs without comparing causes. Not chosen: omitting SC-1 so auto-rework runs. TM-3 and SC-4 listed; TS-4 and SC-2 stay passed (TS-4 does not inject a removal failure). Opus escalation not run.'
+  - question_id: verify.failed-item-classification
+    packet_id: null
+    answered_at: '2026-12-23T00:26:52+09:00'
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: 'verify round 3: AC-6, TM-3, SC-1, SC-4 pass; SC-6 pass'
+    normalized_answer: 'verify round 3: AC-6, TM-3, SC-1, SC-4 pass; SC-6 pass'
+    resolution_note: 'agy exited 75, codex answered. AC-6: a removal failure now stops the unit, so at most one prepared file exists; the none-remain clause covers scans whose removals succeed. Not chosen: fail because the undeletable file remains. SC-6: the review step is completed with no critical/high residual. Not chosen: send back to review because the conflict resolution in cafb1db79 was merged after the review. That resolution is reported as not covered by the review. Outside this feature''s scope (task0001 Out of Scope: a cap across pip units): after a failed removal, another pip unit in the same scan can create its own file. Opus escalation not run.'

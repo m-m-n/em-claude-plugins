@@ -118,8 +118,8 @@ workflow:
   completed_at_commit: 50996a19621855cd7dd64f631d74e3ea9ad010ad
 - id: verify
   status: in_progress
-  result: null
-  round: 2
+  result: pass
+  round: 3
   passed_ids:
   - TS-1
   - TS-2
@@ -132,12 +132,15 @@ workflow:
   - AC-3
   - AC-4
   - AC-5
+  - AC-6
   - AC-7
   - AC-8
   - AC-9
   - AC-10
+  - SC-1
   - SC-2
   - SC-3
+  - SC-4
   - SC-5
   - SC-6
   - NFR1
@@ -146,20 +149,9 @@ workflow:
   - NFR4
   - TM-1
   - TM-2
+  - TM-3
   - TM-4
-  failed_items:
-  - id: AC-6
-    category: spec
-    note: 'prepared_requirements_files ignores every OSError from os.unlink in its finally, and _audit_prepared_groups then enters the next group and calls mkstemp. When a removal fails, two prepared files exist at the next launch and one remains after the scan, while the unit completes with no reason. FR5 requires at most one prepared file at any time with no exception for a removal failure. TS-4 does not inject a removal failure, so it still passes. Review finding e94e2202fe5d8cf8.'
-  - id: SC-1
-    category: spec
-    note: 'FR5 is not fully implemented: the at-most-one prepared file rule breaks on a removal failure, as recorded under AC-6.'
-  - id: TM-3
-    category: security
-    note: 'TM-3 requires at most one prepared file at any time; a removal failure leaves the previous file while the next is created, as recorded under AC-6.'
-  - id: SC-4
-    category: security
-    note: 'SC-4 covers TM-1 to TM-4; TM-3 fails as recorded under TM-3.'
+  failed_items: []
 - id: retrospect
   status: completed
   completed_at_commit: 1d435ef5dd7873c80fa3485a299ff7579112ba67
