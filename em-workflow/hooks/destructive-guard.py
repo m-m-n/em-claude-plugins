@@ -5526,14 +5526,17 @@ class _StmtInfo:
         "word", "pipeline_sink", "pipeline_undetermined", "has_process_sub",
         "is_assignment_only", "parse_failed", "python_program",
         "plain_assignment", "downstream_safe", "substitution_argument_of_word",
+        "skipped_downgrade",
     )
 
     def __init__(
         self, word=None, pipeline_sink=False, pipeline_undetermined=False,
         has_process_sub=False, is_assignment_only=False, parse_failed=False,
         python_program=False, plain_assignment=False, downstream_safe=False,
-        substitution_argument_of_word=False,
+        substitution_argument_of_word=False, skipped_downgrade=None,
     ):
+        # SKIPPED_DOWNGRADE: _Stmt.skipped_downgrade of the statement (C5).
+        self.skipped_downgrade = skipped_downgrade
         # SUBSTITUTION_ARGUMENT_OF_WORD: a substitution sits in an argument
         # word of this statement (not a redirect target or an assignment
         # value), and every SHELL_SINK match among its tokens is inside its
@@ -6402,10 +6405,18 @@ class _Stmt:
     purposes, _mark_substitutions()'s callers) reads about ONE lex_segments()
     statement, computed once and shared by every heredoc in the chunk."""
 
+    # SKIPPED_DOWNGRADE (C5, destructive-guard-sink-override-gaps): the
+    # command word this statement had before the FR4 skipped-word substitution
+    # test downgraded it (WORD is None then), or None when that test did not
+    # downgrade it. A word the existing FR6 sink test downgraded is not
+    # recorded. Whether the word is a data command, and so whether the
+    # downgrade is what made a heredoc's destination undetermined, is read by
+    # _heredoc_destinations().
     __slots__ = (
         "toks", "lexed", "sep", "shaped_words", "redirects", "word",
         "has_process_sub", "is_assignment_only", "opens_group",
         "closes_group", "is_compound_keyword", "python_program",
+        "skipped_downgrade",
     )
 
     def __init__(self, **kw):
@@ -6542,20 +6553,72 @@ def _skipped_word_has_sink(word):
     return False
 
 
-def _skipped_words_make_undetermined(words_only, lead, shaped_words, word, args):
-    """FR6: whether the words skipped before this statement's command WORD
-    make its destination undetermined -- an `env` -S/--split-string option
-    in any spelling, or a sink in any skipped word. WORDS_ONLY[:LEAD] is
-    what statement shaping passed over; SHAPED_WORDS may still start with
-    assignments/wrappers that head() skips; and for `git`, ARGS' leading
-    global options and their values count as skipped too."""
+def _holds_command_substitution(word):
+    """C2 (destructive-guard-sink-override-gaps): whether the token WORD --
+    read after _strip_unresolved_marks() -- holds a command substitution
+    (`$(...)`, backticks): it carries `.substitution_only` or `.unresolved`,
+    or still holds a substitution marker character. A word whose only dynamic
+    part is a variable expansion (`$VAR`) holds none. Reads the token only.
+    The one definition behind the editor-setting value test and the
+    skipped-word substitution test."""
+    return bool(
+        getattr(word, "substitution_only", False)
+        or getattr(word, "unresolved", False)
+        or UNRESOLVED_MARK in word
+        or QUOTED_MARK in word
+    )
+
+
+def _skipped_word_findings(words_only, lead, shaped_words, word, args):
+    """(SINK, SUBSTITUTION) for the words skipped before this statement's
+    command WORD. WORDS_ONLY[:LEAD] is what statement shaping passed over;
+    SHAPED_WORDS may still start with assignments/wrappers (and command
+    substitutions) that head() skips; and for `git`, ARGS' leading global
+    options and their values count as skipped too.
+
+    SINK (FR6): an `env` -S/--split-string option in any spelling, or a sink
+    in any collected skipped word -- an assignment, a wrapper word with its
+    options and option values, a git global option and its value.
+
+    SUBSTITUTION (destructive-guard-sink-override-gaps FR4): a skipped word
+    that holds a command substitution (C2), whose output no static reading
+    can name. Besides the collected words it reads every word statement
+    shaping passed over (WORDS_ONLY[:LEAD]) and every word head() passes over
+    before the command word (SHAPED_WORDS up to _skip_to_command_word()'s
+    stop index): a `.substitution_only` word in front of the command word
+    (`$(printf 'bash -s') cat`) is passed over there, and the collection
+    above steps over it without keeping it."""
     skipped = _SkippedWords()
     _collect_skipped_words(words_only, lead, skipped)
     skip_index, _, _ = _skip_to_command_word(shaped_words)
     _collect_skipped_words(shaped_words, skip_index, skipped)
     if word == "git":
         skipped.words.extend(args[: _git_global_options_end(args)])
-    return skipped.env_split or any(_skipped_word_has_sink(w) for w in skipped.words)
+    sink = skipped.env_split or any(_skipped_word_has_sink(w) for w in skipped.words)
+    substitution = (
+        any(_holds_command_substitution(w) for w in skipped.words)
+        or any(_holds_command_substitution(w) for w in words_only[:lead])
+        or any(_holds_command_substitution(w) for w in shaped_words[:skip_index])
+    )
+    return sink, substitution
+
+
+def _skipped_words_make_undetermined(
+    words_only, lead, shaped_words, word, args, substitution=False
+):
+    """FR6: whether the words skipped before this statement's command WORD
+    make its destination undetermined -- an `env` -S/--split-string option
+    in any spelling, or a sink in any skipped word
+    (_skipped_word_findings()).
+
+    SUBSTITUTION (destructive-guard-sink-override-gaps FR4) adds a third
+    reason: a skipped word that holds a command substitution (C2), whose
+    output no static reading can name. Only the statement table's downgrade
+    of a non-sink command word asks for it (it reads the two findings
+    itself, to tell the two reasons apart); the Python-program decision
+    leaves it off."""
+    sink, held = _skipped_word_findings(words_only, lead, shaped_words, word, args)
+    return sink or (substitution and held)
 
 
 def _statements_in_tail(marked, starts, count):
@@ -6621,17 +6684,28 @@ def _build_statement_table(chunk, marked_chunk):
             elif _git_alias_risk(word, shaped_words, words_only[:lead]):
                 word = None
             # FR6: a sink among the skipped words (or an `env` split-string)
-            # makes a would-be data word undetermined. A word that is itself
-            # a sink stays a sink -- only a non-sink command word is
-            # downgraded here.
-            if (
-                word is not None
-                and not SINK_WORD_RE.match(word)
-                and _skipped_words_make_undetermined(
+            # makes a would-be data word undetermined, and so does a command
+            # substitution among them, one passed over in front of the command
+            # word included (destructive-guard-sink-override-gaps FR4: its
+            # output may name a shell). A word that is itself a sink stays a
+            # sink -- only a non-sink command word is downgraded here.
+            #
+            # C5: a downgrade that only the substitution test made keeps the
+            # word it replaced in SKIPPED_DOWNGRADE, so that the destination
+            # decision can mark the heredoc bodies it made undetermined and
+            # statements() can re-scan them like data bodies. A downgrade the
+            # sink test made carries no mark: its sink word stands in the
+            # statement's own chunk, which the per-chunk fallback matches.
+            skipped_downgrade = None
+            if word is not None and not SINK_WORD_RE.match(word):
+                skipped_sink, skipped_substitution = _skipped_word_findings(
                     words_only, lead, shaped_words, word, args
                 )
-            ):
-                word = None
+                if skipped_sink:
+                    word = None
+                elif skipped_substitution:
+                    skipped_downgrade = word
+                    word = None
             raw_index = _skip_assignments_and_wrappers(stripped)
             is_compound_keyword = (
                 raw_index < len(stripped)
@@ -6660,6 +6734,7 @@ def _build_statement_table(chunk, marked_chunk):
                 closes_group=_leading_group_closer(stripped, case_stack_before),
                 is_compound_keyword=is_compound_keyword,
                 python_program=python_program,
+                skipped_downgrade=skipped_downgrade,
             ))
         else:
             fallback_words, redirects = split_redirects(stripped, lexed)
@@ -6882,6 +6957,7 @@ def _stmt_destination_info(table, idx, group_closer_of, open_groups_at, memo):
         downstream_safe=(
             open_groups_at[idx] is None and _downstream_stages_safe(table, idx)
         ),
+        skipped_downgrade=stmt.skipped_downgrade,
     )
 
 
@@ -6947,7 +7023,7 @@ def _downstream_stages_safe(table, idx):
 # --- Component 4: destination decision --------------------------------------
 
 
-def _decide_destination(chain):
+def _decide_destination(chain, restore_host=False):
     """The task plan's Component 4 decision, given CHAIN[0] (the host
     statement, its own pipeline/group levels already folded in) and
     CHAIN[1:] (its enclosing statements, innermost first, each with its
@@ -6956,7 +7032,13 @@ def _decide_destination(chain):
 
     A sink at ANY level wins outright, even when another level in the same
     chain is unlexable or undeterminable (checked first, in its own pass,
-    before any parse-failure/undetermined check runs)."""
+    before any parse-failure/undetermined check runs).
+
+    RESTORE_HOST (C5, destructive-guard-sink-override-gaps) reads the host's
+    command word as it was before the FR4 skipped-word substitution test
+    downgraded it (_StmtInfo.skipped_downgrade), to ask whether that
+    downgrade alone made the destination undetermined. Only
+    _heredoc_destinations() asks, and only for a host that carries a mark."""
     for level in chain:
         if level.parse_failed:
             continue
@@ -6970,7 +7052,8 @@ def _decide_destination(chain):
             return "undetermined"
 
     host = chain[0]
-    if host.word is None or host.word not in DATA_COMMANDS:
+    host_word = host.skipped_downgrade if restore_host else host.word
+    if host_word is None or host_word not in DATA_COMMANDS:
         return "undetermined"
     for level in chain[1:]:
         if level.is_assignment_only:
@@ -7232,7 +7315,10 @@ def _is_quoted_data_heredoc_in_substitution(chunk, record, containing, parent_of
         return False
 
 
-def _heredoc_destinations(chunk, records, chunk_scan, quoted_data_in_substitution=None):
+def _heredoc_destinations(
+    chunk, records, chunk_scan, quoted_data_in_substitution=None,
+    skipped_downgraded=None,
+):
     """{index into RECORDS: 'sink'/'python'/'data'/'undetermined'} for every
     heredoc strip_heredocs() found in CHUNK ('python' is a 'sink' whose body
     is the program a Python interpreter runs and goes nowhere else,
@@ -7245,7 +7331,16 @@ def _heredoc_destinations(chunk, records, chunk_scan, quoted_data_in_substitutio
 
     QUOTED_DATA_IN_SUBSTITUTION, when given, is a set that receives the index
     of every heredoc judged 'undetermined' that is the shape of
-    _is_quoted_data_heredoc_in_substitution()."""
+    _is_quoted_data_heredoc_in_substitution().
+
+    SKIPPED_DOWNGRADED (C5, destructive-guard-sink-override-gaps), when given,
+    is a set that receives the index of every heredoc judged 'undetermined'
+    whose host statement's command word the FR4 skipped-word substitution
+    test downgraded, and that the downgrade alone made undetermined: the
+    destination would be 'data' with the host's word restored. A heredoc the
+    existing FR6 sink test downgraded, or one undetermined for any other
+    reason (a parse failure, an unmatched opener, a process substitution, a
+    pipeline stage, an enclosing statement), is not in it."""
     if not records:
         return {}
 
@@ -7277,6 +7372,13 @@ def _heredoc_destinations(chunk, records, chunk_scan, quoted_data_in_substitutio
         if destination == "sink" and _is_python_program_chain(chain):
             destination = "python"
         destinations[index] = destination
+        if (
+            skipped_downgraded is not None
+            and destination == "undetermined"
+            and chain[0].skipped_downgrade is not None
+            and _decide_destination(chain, restore_host=True) == "data"
+        ):
+            skipped_downgraded.add(index)
         if (
             quoted_data_in_substitution is not None
             and destination == "undetermined"
@@ -7883,6 +7985,58 @@ def _heredoc_body_step(chunk, ended_by, record, index):
     return (ended_by(newline), -1, index)
 
 
+def _payload_source_spans(marked_chunk, payload_toks, payload_word):
+    """C4 (destructive-guard-sink-override-gaps): the (start, end) offsets in
+    the text MARKED_CHUNK was made from (the heredoc-stripped chunk) of the
+    argument words one statement hands to a shell as a payload chunk through
+    extract_shell_payload_anchored(): the payload word PAYLOAD_WORD (a `-c`
+    script, a here-string target) and, for `eval`, every argument word, since
+    the payload is all of them joined. PAYLOAD_TOKS are the statement's shaped
+    marked words and redirects the extraction read. A word without a span in
+    the lexed text gives none, so its text stays in the chunk's contribution
+    (the side that finds more sink words)."""
+    words, _redirects = split_redirects(payload_toks, True)
+    word, args = head(_strip_unresolved_marks(words))
+    if word == "eval" and args:
+        carriers = words[len(words) - len(args):]
+    else:
+        carriers = [payload_word]
+    posmap = marked_chunk.posmap
+    spans = []
+    for tok in carriers:
+        span = getattr(tok, "span", None)
+        if span is None:
+            continue
+        start, end = span
+        low = posmap.to_old(start)[1]
+        high = low
+        if end > start:
+            last = posmap.to_old(end - 1)
+            high = last[1] + 1 if last[0] == "copy" else last[2]
+        spans.append((low, max(high, low)))
+    return spans
+
+
+def _chunk_holds_sink(chunk, payload_spans):
+    """C4 (destructive-guard-sink-override-gaps): whether SHELL_SINK matches
+    the sink contribution of CHUNK (a chunk after heredoc stripping) -- the
+    chunk without the text of the argument words PAYLOAD_SPANS name, each
+    left as a blank so the text around it does not join into a word -- as
+    written or with every `'`, `"` and backslash removed, the two forms the
+    per-chunk fallback matches."""
+    text = chunk
+    if payload_spans:
+        pieces = []
+        cursor = 0
+        for low, high in sorted(payload_spans):
+            if low > cursor:
+                pieces.append(chunk[cursor:low])
+            cursor = max(cursor, high)
+        pieces.append(chunk[cursor:])
+        text = " ".join(pieces)
+    return bool(SHELL_SINK.search(text) or SHELL_SINK.search(_strip_quote_chars(text)))
+
+
 def _register_marker_positions(marker_pos, marked, anchor, statement_index):
     """Record, for every substitution marker in MARKED (one statement's
     tokens before marks are stripped), the origin position of the place the
@@ -7934,6 +8088,83 @@ OVERRIDE_VARIABLE_NAME = "BASH_CMDS"
 # matches, so a leading one is skipped with the other assignment words.)
 PATH_ASSIGNMENT = re.compile(r"^PATH\+?=")
 
+# The builtins that take assignments as arguments and keep them in the shell
+# the heredoc's command runs in. A PATH assignment among their arguments
+# replaces what a command name resolves to, as `export PATH=...` does
+# (destructive-guard-sink-override-gaps FR1). `local` is not here: outside a
+# function bash rejects it, and inside one the function definition is already
+# an override construct.
+DECLARATION_BUILTINS = frozenset({"export", "declare", "typeset", "readonly"})
+
+
+def _builtin_chain(word, args, max_builtins=None):
+    """C1 (destructive-guard-sink-override-gaps): the effective command word
+    of one statement and the words after it, once the `builtin` and wrapper
+    words in front of it are passed over. WORD and ARGS are head()'s result.
+
+    Each `builtin` word and each WRAPPERS word is passed over together with
+    its option words (a word starting with `-` other than `-` alone; `--` is
+    passed over and ends that word's options; the value word of a
+    value-taking wrapper option is passed over too), any number of levels
+    deep, each word visited once. The result is the first other word and the
+    words after it, or (None, []) when none is left. The pass-over
+    vocabulary is the one _peel_command_word() uses; the words are compared
+    as they are written in the shaped statement, with no as-written
+    restoration. One definition for the override reading and the
+    editor-setting reading, lexed and parse-failure alike.
+
+    MAX_BUILTINS, when not None, ends the pass-over at the `builtin` word
+    that would be the MAX_BUILTINS + 1'th one passed: that word is the
+    result. Only _reaches_override_builtin() sets it, for one pinned form
+    (see there)."""
+    i = 0
+    size = len(args)
+    builtins_passed = 0
+    while word == "builtin" or word in WRAPPERS:
+        if word == "builtin":
+            if max_builtins is not None and builtins_passed >= max_builtins:
+                break
+            builtins_passed += 1
+        value_flags = WRAPPER_VALUE_FLAGS.get(word, ())
+        while i < size:
+            option = args[i]
+            if option == "--":
+                i += 1
+                break
+            if option == "-" or not option.startswith("-"):
+                break
+            i += 1
+            if option in value_flags:
+                i += 1  # the option's value word
+        if i >= size:
+            return None, []
+        word = args[i]
+        i += 1
+    return word, args[i:]
+
+
+def _reaches_override_builtin(word, args):
+    """Whether the statement head() read as WORD and ARGS has an
+    OVERRIDE_BUILTINS word as its effective command word, behind the wrapper
+    words (`command`, ...) and any number of `builtin` words (C1).
+
+    One form is left unread: `alias` behind a SECOND `builtin` word
+    (`builtin builtin alias ...`), the reading this guard has always had. The
+    existing case `destructive-guard-heredoc-literal TS-31` pins that a data
+    heredoc in a command holding `builtin builtin alias` keeps its verdict,
+    the digest tests of the case table pin that case with it, and FR7 of
+    destructive-guard-sink-override-gaps keeps every existing case. `alias`
+    is the one word chosen: a non-interactive shell expands no alias unless
+    `expand_aliases` is set, so it is the override builtin that changes least
+    by itself; `hash` and `enable` behind any chain are read. The PATH
+    assignment reading of the declaration builtins is not limited this way."""
+    chained = _builtin_chain(word, args)[0]
+    if chained not in OVERRIDE_BUILTINS:
+        return False
+    if chained != "alias":
+        return True
+    return _builtin_chain(word, args, max_builtins=1)[0] == "alias"
+
 
 def _defines_function(words, lead):
     """Whether WORDS -- a statement's non-redirect words -- define a shell
@@ -7980,14 +8211,15 @@ def _defines_function(words, lead):
 def _overrides_command_name(words, lead, shaped_words):
     """Whether one lexed statement holds a command-name override construct
     (FR7): a function definition, `alias`/`hash`/`enable` as the command
-    word (also behind `builtin`), a PATH assignment -- as a prefix of a
-    command, as a statement of its own, or as an argument of `export`. WORDS
-    is the statement's non-redirect words, LEAD where command position
-    starts in them, SHAPED_WORDS what remains from there.
+    word (also behind any chain of `builtin` and wrapper words, C1), a PATH
+    assignment -- as a prefix of a command, as a statement of its own, or as
+    an argument of `export`, `declare`, `typeset` or `readonly` (also behind
+    that chain). WORDS is the statement's non-redirect words, LEAD where
+    command position starts in them, SHAPED_WORDS what remains from there.
 
     Reads only the statement's own words, so a quoted `alias` or `f()`, a
-    comment, or an argument-position `PATH=...` is not a match, and bodies
-    of data heredocs never reach it.
+    comment, or an argument-position `PATH=...` of any other command is not a
+    match, and bodies of data heredocs never reach it.
     """
     if _defines_function(words, lead):
         return True
@@ -8002,11 +8234,10 @@ def _overrides_command_name(words, lead, shaped_words):
     if shaped_words and PATH_ASSIGNMENT.match(shaped_words[0]):
         return True
     word, args = head(shaped_words)
-    if word in OVERRIDE_BUILTINS:
+    if _reaches_override_builtin(word, args):
         return True
-    if word == "builtin" and args and args[0] in OVERRIDE_BUILTINS:
-        return True
-    if word == "export" and any(PATH_ASSIGNMENT.match(a) for a in args):
+    word, args = _builtin_chain(word, args)
+    if word in DECLARATION_BUILTINS and any(PATH_ASSIGNMENT.match(a) for a in args):
         return True
     return False
 
@@ -8014,20 +8245,111 @@ def _overrides_command_name(words, lead, shaped_words):
 def _overrides_command_name_unlexed(toks, shaped_words):
     """_overrides_command_name() for a statement of a chunk that would not
     lex (an unbalanced quote): no operator/quote provenance exists, so the
-    same constructs are read from plain words, and a PATH assignment
-    anywhere in the statement counts (the stricter reading)."""
+    same constructs are read from plain words (the builtin chain, C1,
+    included), and a PATH assignment anywhere in the statement counts (the
+    stricter reading, which also covers the declaration builtins)."""
     if any(OVERRIDE_VARIABLE_NAME in t for t in toks):
         return True
-    word, args = head(shaped_words)
-    if word in OVERRIDE_BUILTINS:
-        return True
-    if word == "builtin" and args and args[0] in OVERRIDE_BUILTINS:
+    if _reaches_override_builtin(*head(shaped_words)):
         return True
     if toks and toks[0] == "function":
         return True
     if any("()" in t for t in toks[:2]) or toks[1:3] == ["(", ")"]:
         return True
     return any(PATH_ASSIGNMENT.match(t) for t in toks)
+
+
+# --- destructive-guard-sink-override-gaps FR2: editor settings --------------
+#
+# An editor setting does not change what a command name runs, so it is not an
+# override construct (the reading above never calls this one). It matters for
+# a heredoc judged data: `git commit -e -F - <<'EOF'` hands the editor the
+# message file, and the editor a statement elsewhere in the command set to a
+# shell runs it. statements() raises the editor-setting flag (C3) from this
+# reading, and the flag has the two data-judgment effects only.
+
+# An assignment (`=` or `+=`) to one of the variables git consults for an
+# editor.
+EDITOR_ASSIGNMENT = re.compile(r"^(?:GIT_EDITOR|GIT_SEQUENCE_EDITOR|VISUAL|EDITOR)\+?=")
+
+# The git configuration keys that name an editor, compared ignoring case.
+EDITOR_CONFIG_KEYS = frozenset({"core.editor", "sequence.editor"})
+
+# The builtins whose arguments an editor assignment can be written in: the
+# declaration builtins of the override reading, and `local`.
+EDITOR_DECLARATION_BUILTINS = DECLARATION_BUILTINS | frozenset({"local"})
+
+
+def _editor_value_counts(word):
+    """Whether an editor setting written as WORD -- an assignment word for an
+    assignment, the value word for a `git config` setting -- counts: the
+    word matches the skipped-word sink test, or holds a command substitution
+    (C2). A setting to anything else (`EDITOR=vim`) counts for nothing."""
+    return _skipped_word_has_sink(word) or _holds_command_substitution(word)
+
+
+def _git_config_editor_values(args):
+    """The value words of the editor settings among the words ARGS that
+    follow a `git` command word: when the word after git's global options is
+    `config`, each word that follows a later word equal -- ignoring case --
+    to an EDITOR_CONFIG_KEYS key. Options and a `set` subcommand between
+    `config` and the key are allowed. A key with no word after it (a read,
+    `git config --get core.editor`) gives no value."""
+    start = _git_global_options_end(args)
+    if start >= len(args) or args[start] != "config":
+        return []
+    return [
+        args[k + 1]
+        for k in range(start + 1, len(args) - 1)
+        if args[k].lower() in EDITOR_CONFIG_KEYS
+    ]
+
+
+def _sets_editor(words, lead, shaped_words):
+    """Whether one lexed statement sets an editor to something that counts
+    (_editor_value_counts()): an assignment to an EDITOR_ASSIGNMENT variable
+    written as a statement of its own (no command word left after shaping) or
+    as an argument of an EDITOR_DECLARATION_BUILTINS word reached through the
+    builtin chain (C1), or `git config` writing a value to an
+    EDITOR_CONFIG_KEYS key. A prefix assignment on a command does not
+    persist to the statements after it, so it is not counted. WORDS is the
+    statement's non-redirect words, LEAD where command position starts in
+    them, SHAPED_WORDS what remains from there."""
+    pool = []
+    index, _, _ = _skip_to_command_word(shaped_words)
+    if index >= len(shaped_words):
+        pool.extend(w for w in words[:lead] if EDITOR_ASSIGNMENT.match(w))
+        pool.extend(w for w in shaped_words if EDITOR_ASSIGNMENT.match(w))
+    elif EDITOR_ASSIGNMENT.match(shaped_words[index]):
+        # `NAME+=value` is not a prefix assignment of the shaping, so it
+        # stands at command position.
+        pool.append(shaped_words[index])
+    word, args = _builtin_chain(*head(shaped_words))
+    if word in EDITOR_DECLARATION_BUILTINS:
+        pool.extend(a for a in args if EDITOR_ASSIGNMENT.match(a))
+    elif word == "git":
+        pool.extend(_git_config_editor_values(args))
+    return any(_editor_value_counts(w) for w in pool)
+
+
+def _sets_editor_unlexed(toks):
+    """_sets_editor() for a statement of a chunk that would not lex: no
+    operator/quote provenance exists, so an editor assignment word anywhere
+    in the statement counts (the stricter reading the PATH check takes
+    there), and `git config` is read from the plain words in order: `git`,
+    `config`, the key, the value."""
+    pool = [t for t in toks if EDITOR_ASSIGNMENT.match(t)]
+    size = len(toks)
+    git = next((k for k, t in enumerate(toks) if os.path.basename(t) == "git"), None)
+    if git is not None:
+        config = next((k for k in range(git + 1, size) if toks[k] == "config"), None)
+        if config is not None:
+            pool.extend(
+                toks[k + 1]
+                for k in range(config + 1, size - 1)
+                if toks[k].lower() in EDITOR_CONFIG_KEYS
+            )
+    return any(_editor_value_counts(w) for w in pool)
 
 
 # --- destructive-guard-heredoc-literal FR9: what stops literal masking ------
@@ -12580,12 +12902,30 @@ def statements(command, unsettled=None, early_stop=None):
     # override construct (_overrides_command_name()). From then on every
     # heredoc judged data is treated as undetermined. A data heredoc seen
     # BEFORE the first construct has already been passed over, so its body
-    # is parked in DEFERRED_DATA_BODIES -- only when its chunk holds a sink
-    # word, the one condition on which the fallback would scan it -- and
-    # queued the moment the flag turns on. The flag is raised at most once,
+    # is parked in DEFERRED_DATA_BODIES, with a note of whether its chunk
+    # holds a sink word (the per-chunk fallback), and released the moment a
+    # substitution construct is first seen. The flag is raised at most once,
     # so each parked body is queued at most once.
+    #
+    # destructive-guard-sink-override-gaps (C3, C4): EDITOR_SEEN is the second
+    # substitution-construct flag, raised by _sets_editor(); it has the two
+    # data-judgment effects of OVERRIDE_SEEN (data becomes undetermined, the
+    # parked data bodies are released) and no other: it never stops masking
+    # and the decision to mask Python literals never reads it. A body made
+    # undetermined by either flag is re-scanned when its own chunk holds a
+    # sink word, as before, and also once a sink word stands anywhere in the
+    # command outside heredoc bodies (COMMAND_SINK_SEEN, C4): such a body
+    # waits in AWAITING_SINK_BODIES until both conditions hold, whichever
+    # chunk is processed first. A body is parked once and queued once: a
+    # released list is emptied. A body the FR4 skipped-word substitution test
+    # made undetermined (C5) is handled the same way as a data body, with the
+    # one difference that a body its own chunk's fallback matched is queued by
+    # that fallback and not parked.
     override_seen = False
+    editor_seen = False
+    command_sink_seen = False
     deferred_data_bodies = []
+    awaiting_sink_bodies = []
     # The masking-stop flag (destructive-guard-heredoc-literal FR9): raised by
     # the statement check below -- _masking_stop_reached(), or a statement the
     # override reading flags -- for a statement whose effect on command names
@@ -12706,8 +13046,13 @@ def statements(command, unsettled=None, early_stop=None):
             # destination, not on whether a sink word appears ANYWHERE in
             # the chunk -- see _heredoc_destinations().
             quoted_data_in_substitution = set()
+            # C5: the bodies the FR4 skipped-word substitution test made
+            # undetermined; judged below like data bodies for the C3 / C4
+            # re-scan.
+            skipped_downgraded = set()
             destinations = _heredoc_destinations(
-                chunk, heredocs, chunk_scan, quoted_data_in_substitution
+                chunk, heredocs, chunk_scan, quoted_data_in_substitution,
+                skipped_downgraded,
             )
             # task0003 Change 2 (SC2): the fallback for an undeterminable
             # heredoc matches when SHELL_SINK finds a sink word in the
@@ -12776,17 +13121,51 @@ def statements(command, unsettled=None, early_stop=None):
                     # override seen later, and queued as before when one has
                     # been seen already (below).
                     destination = "data"
+                # destructive-guard-sink-override-gaps: whether this body was
+                # made undetermined by a substitution construct seen already
+                # (C3), the one reason that is also re-scanned for a sink
+                # word anywhere in the command (C4). Every other reason for
+                # an undetermined body keeps the per-chunk fallback alone.
+                construct_undetermined = False
                 if destination == "data":
-                    if override_seen:
+                    if override_seen or editor_seen:
                         destination = "undetermined"
-                    elif chunk_sink_fallback:
+                        construct_undetermined = True
+                    else:
+                        defer_data = True
+                elif (
+                    destination == "undetermined"
+                    and index in skipped_downgraded
+                    and not chunk_sink_fallback
+                ):
+                    # C5: a body the FR4 skipped-word substitution test made
+                    # undetermined, whose own chunk the per-chunk fallback did
+                    # not match, is handled as a data body is. With a
+                    # construct seen it is queued below when the command-wide
+                    # sink flag is up and parked in AWAITING_SINK_BODIES
+                    # otherwise; with none seen it is parked in
+                    # DEFERRED_DATA_BODIES, noted as not matched by its chunk
+                    # (CHUNK_SINK_FALLBACK is False here), so that its release
+                    # queues it only once the flag is up. One whose chunk the
+                    # fallback did match is queued by that fallback below, as
+                    # before, and is not parked: it is neither parked nor
+                    # queued a second time.
+                    if override_seen or editor_seen:
+                        construct_undetermined = True
+                    else:
                         defer_data = True
                 queued_whole = destination == "sink" or (
-                    destination == "undetermined" and chunk_sink_fallback
+                    destination == "undetermined"
+                    and (
+                        chunk_sink_fallback
+                        or (construct_undetermined and command_sink_seen)
+                    )
                 )
+                park_awaiting = construct_undetermined and not queued_whole
                 if (
                     queued_whole
                     or defer_data
+                    or park_awaiting
                     or masked_body is not None
                     or not record.quoted
                 ):
@@ -12799,6 +13178,13 @@ def statements(command, unsettled=None, early_stop=None):
                     )
                 if defer_data:
                     deferred_data_bodies.append(
+                        (
+                            (record.body, body_anchor, None, body_mark),
+                            chunk_sink_fallback,
+                        )
+                    )
+                if park_awaiting:
+                    awaiting_sink_bodies.append(
                         (record.body, body_anchor, None, body_mark)
                     )
                 if masked_body is not None:
@@ -12955,9 +13341,14 @@ def statements(command, unsettled=None, early_stop=None):
         quoted_segments = lex_segments(_mark_quoted_substitutions(chunk, top_spans))
         # task0001: case-pattern/body state, scoped to this one chunk only.
         case_stack = []
+        # C4: the (start, end) offsets in CHUNK of the argument words this
+        # chunk's statements hand to a shell as a payload chunk; the text of
+        # those words is left out of the chunk's sink contribution.
+        payload_spans = []
         for seg_index, (marked, lexed, sep) in enumerate(segments):
             toks = _strip_unresolved_marks(marked, all_subs)
             _register_marker_positions(marker_pos, marked, anchor, seg_index)
+            statement_editor = False
             if lexed:
                 fused = _split_fused_closer_redirects(toks)
                 words_only, redirects = split_redirects(fused, lexed)
@@ -12965,6 +13356,9 @@ def statements(command, unsettled=None, early_stop=None):
                 shaped_words = _shaped_remainder(words_only, lead)
                 stop_source, stop_consumed = marked_chunk, words_only[:lead]
                 statement_overrides = not override_seen and _overrides_command_name(
+                    words_only, lead, shaped_words
+                )
+                statement_editor = not editor_seen and _sets_editor(
                     words_only, lead, shaped_words
                 )
                 # task0004 postcondition 2: evaluated for every statement,
@@ -12985,9 +13379,20 @@ def statements(command, unsettled=None, early_stop=None):
                     not override_seen
                     and _overrides_command_name_unlexed(toks, shaped_words)
                 )
-            if statement_overrides:
-                override_seen = True
-                pending.extend(deferred_data_bodies)
+                statement_editor = not editor_seen and _sets_editor_unlexed(toks)
+            if statement_overrides or statement_editor:
+                # The first substitution construct of the command, whichever
+                # flag it raises: the data bodies parked before it are
+                # released. One whose chunk holds a sink word, or every one
+                # once a sink word is known anywhere in the command, is
+                # queued; the rest wait for a sink word (C4).
+                override_seen = override_seen or statement_overrides
+                editor_seen = editor_seen or statement_editor
+                for parked, parked_chunk_sink in deferred_data_bodies:
+                    if parked_chunk_sink or command_sink_seen:
+                        pending.append(parked)
+                    else:
+                        awaiting_sink_bodies.append(parked)
                 deferred_data_bodies = []
             # The masking-stop check (FR9): every statement the override
             # reading flags stops masking, and so does one that
@@ -13074,6 +13479,15 @@ def statements(command, unsettled=None, early_stop=None):
                                 pending.append(queued)
                             else:
                                 asks.hold_scan_budget()
+                                continue
+                            # C4: a candidate handed on contributes to the
+                            # command-wide sink flag as a chunk of its own.
+                            if not command_sink_seen:
+                                payload_spans.extend(
+                                    _payload_source_spans(
+                                        marked_chunk, payload_toks, body_word
+                                    )
+                                )
                 # The `--args-json` step of this statement: one call per
                 # statement yielded, all of its bookkeeping in the
                 # collaborator (mcp-bridge-args-json-exec-guard NFR5).
@@ -13081,6 +13495,17 @@ def statements(command, unsettled=None, early_stop=None):
                     shaped_words, marked_chunk, marked, lexed, anchor, seg_index,
                     derived_mark, pending, scan, asks,
                 )
+        # C4: the chunk's statements are walked, so the payload argument words
+        # are known. The chunk contributes its text, heredoc bodies and
+        # payload arguments left out, to the command-wide sink flag, until
+        # the flag is up (every payload contributes as a chunk of its own).
+        if not command_sink_seen:
+            command_sink_seen = _chunk_holds_sink(chunk, payload_spans)
+        # Bodies made undetermined by a substitution construct wait for that
+        # flag: with the flag up and a construct seen, they are queued.
+        if command_sink_seen and (override_seen or editor_seen) and awaiting_sink_bodies:
+            pending.extend(awaiting_sink_bodies)
+            awaiting_sink_bodies = []
         # The unclosed command forms of this chunk: every level of a nest of
         # them is scanned as a chunk of nearly the whole text, so a deep nest
         # spends the scan budget above on copies of one text, in time that

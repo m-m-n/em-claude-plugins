@@ -1,0 +1,118 @@
+task_id: task0001
+baseline_failures: []          # step 4a, untouched worktree: python3 -m unittest discover -s tests -> Ran 18568 tests in 634.682s, OK (skipped=1)
+final_failures: []             # re-executed on the final tree, record included: python3 -m unittest discover -s tests -> Ran 18569 tests in 642.416s, OK (skipped=1); python3 em-workflow/hooks/tests/run-destructive-guard.py -> 1840/1840 passed, no TIMEOUT line
+acceptance_tests:
+  AC-1:
+    tests:
+      - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+    red_confirmed: true
+    red_reason: >-
+      Observed with the 66 first TS-1 to TS-4 cases appended and the hook
+      still unchanged (the base hook): the test failed ("FAILED
+      (failures=1)", runner summary "1789/1837 passed"). The TS-1 lines read
+      for example "FAIL deny destructive-guard-sink-override-gaps TS-1:
+      declare による PATH 代入の後に cat のヒアドキュメントを置く形は本文を再走査して deny"
+      with "got=allow rule=None", the same for typeset -x, readonly, builtin
+      export, builtin declare -x, builtin builtin export, declare PATH+=,
+      builtin -- export, builtin command declare, builtin command alias, the
+      && successor, the parked body after typeset and the readonly inside
+      a substitution, and for the parse-failure form (eval 'builtin command
+      alias cat=bash "x'; cat ...). The hash and enable chain cases added
+      afterwards were observed failing on the base copy of the hook too (51
+      failures of 1840 in the final base comparison, all new TS cases).
+      The parse-failure form was confirmed to be read with lexed false: the
+      eval payload statement came out of statements() with lexed=False while
+      the data heredoc is judged in the outer chunk that lexes.
+  AC-2:
+    tests:
+      - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+    red_confirmed: true
+    red_reason: >-
+      Same run as AC-1 against the base hook: every TS-4 case 1 to 20 printed
+      "FAIL deny destructive-guard-sink-override-gaps TS-4: ..." with
+      "got=allow rule=None" (export GIT_EDITOR=bash, git config core.editor
+      sh, git config --global, GIT_SEQUENCE_EDITOR, VISUAL, EDITOR,
+      sequence.editor, declare -x, standalone GIT_EDITOR=bash, typeset,
+      readonly, local, builtin export, builtin builtin declare -x, git config
+      set, git -C config, CORE.EDITOR, substitution value, setting in an
+      eval chunk, setting after the heredoc), and so did the two parse-failure
+      cases (eval 'export GIT_EDITOR=bash "x' and eval 'git config
+      core.editor sh "x').
+  AC-3:
+    tests:
+      - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope (NFR4), but the existing
+      tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      detects a changed verdict of the base-verdict cases (git config
+      core.editor bash; python3 - heredoc, GIT_EDITOR=bash; python3 heredoc,
+      the bash -c form and the later-chunk eval form) once the editor flag
+      feeds the Python masking path; no red state occurred for this change,
+      because those cases give the base verdict before any implementation.
+      The structural parts
+      of this criterion (the editor reading is not called from
+      _overrides_command_name() or _overrides_command_name_unlexed(); the flag
+      is not read by the masking-stop condition or by the decision to mask
+      Python literals) have no executable check that can be made to fail
+      and are verified by reading the code. Case 27 of the plan
+      (git config core.editor bash; bash -c 'python3 <<"PY" ... backtick
+      ... PY') gives deny on the base hook, not the predicted allow: reported
+      as a deviation.
+  AC-4:
+    tests:
+      - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+    red_confirmed: true
+    red_reason: >-
+      Same run as AC-1 against the base hook: TS-2 cases 1 to 6 printed "FAIL
+      deny destructive-guard-sink-override-gaps TS-2: ..." with "got=allow
+      rule=None" (cat() { bash; } then eval, export PATH then eval, the two
+      processing orders, data judged before the construct with the sink in
+      the outer chunk, and data judged first / construct next / sink last).
+      The allow pins (cases 7 and 8) were green on the base hook.
+  AC-5:
+    tests:
+      - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+    red_confirmed: true
+    red_reason: >-
+      Same run as AC-1 against the base hook: TS-3 cases 1 to 6 printed "FAIL
+      deny destructive-guard-sink-override-gaps TS-3: ..." with "got=allow
+      rule=None" (GIT_EDITOR=$(command -v bash) and the backtick form, the
+      quoted substitution, git -c core.editor="$(...)", sudo -u "$(printf
+      bash)", and the && successor). The allow pins (cases 7, 8) and the
+      Python base-verdict case 9 were green on the base hook, as the plan
+      predicts.
+  AC-6:
+    tests:
+      - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+      - "tests.test_destructive_guard_home_parent_ref.TestCaseTable.test_every_earlier_case_is_present_unchanged_and_in_its_place"
+      - "tests.test_destructive_guard_mixed_rm_precedence.TestCaseTable.test_every_existing_case_is_present_unchanged_and_first"
+      - "tests.test_destructive_guard_merge_allow.TestAC6ExistingCasesAndDocs.test_ac6_every_pre_existing_case_is_present_and_unchanged"
+    red_confirmed: true
+    red_reason: >-
+      The runner check was observed failing with the new cases and the base
+      hook (test_runner_reports_every_case_passing: "FAILED (failures=1)",
+      "1789/1837 passed"). Base comparison (run-destructive-guard.py with
+      the base hook copy extracted to a directory outside the repository, the
+      final 69-case block): "1789/1840 passed", 51 FAIL lines, every one a
+      new destructive-guard-sink-override-gaps case expecting deny (the 45
+      marked [C] in the plan, the 3 parse-failure forms and the 3 hash /
+      enable chain forms added), no other case and no TIMEOUT line. The
+      three digest tests detect an edited, moved or removed leading entry and
+      stayed green throughout; no red state occurred for them.
+  AC-7:
+    tests:
+      - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope (NFR4), but the existing
+      tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      detects a timeout of any case (the runner prints a TIMEOUT FAIL line),
+      the ~60KB case included; no red state occurred for this change. Timed
+      directly, that case takes 0.14 s on the base hook and 0.14 s on the
+      changed hook (best of 3). The remaining parts are checks without a
+      test that can fail first: the full suite against the baseline
+      (python3 -m unittest discover -s tests), the changed-file list
+      (git diff --name-only), the absence of a new import, and the linear
+      steps of TM-5 (a 400-heredoc command with a construct at the end and
+      at the start, 0.09 s and 0.12 s).
