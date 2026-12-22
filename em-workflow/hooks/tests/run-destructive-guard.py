@@ -216,17 +216,17 @@ def build_merge_fixture():
     return tmp, root
 
 
-# The guard's source and its code object, as last read by guard_code().
-_guard_code = {}
+# Hook path -> (source, code object), as last read by hook_code().
+_hook_code = {}
 
 
-def guard_code():
-    """The compiled guard. Compiled again only when the file's bytes changed."""
-    with open(GUARD, "rb") as f:
+def hook_code(path):
+    """The compiled hook. Compiled again only when the file's bytes changed."""
+    with open(path, "rb") as f:
         source = f.read()
-    if _guard_code.get("source") != source:
-        _guard_code.update(source=source, code=compile(source, os.path.abspath(GUARD), "exec"))
-    return _guard_code["code"]
+    if _hook_code.get(path, (None,))[0] != source:
+        _hook_code[path] = source, compile(source, os.path.abspath(path), "exec")
+    return _hook_code[path][1]
 
 
 def guard_input(command, batch, cwd):
@@ -276,8 +276,8 @@ def launch_verdict(command, batch=False, cwd=None):
     return read_verdict(proc.returncode, proc.stdout, proc.stderr)
 
 
-def run_guard_as_main(code, env):
-    """In the forked child: run the guard as a launch would, and return the
+def run_as_main(path, code, env):
+    """In the forked child: run the hook as a launch would, and return the
     exit status."""
     os.environ.clear()
     os.environ.update(env)
@@ -285,12 +285,12 @@ def run_guard_as_main(code, env):
     sys.stdin = open(0, encoding="utf-8", closefd=False)
     sys.stdout = open(1, "w", encoding="utf-8", closefd=False)
     sys.stderr = open(2, "w", encoding="utf-8", closefd=False)
-    sys.argv = [GUARD]
-    sys.path.insert(0, os.path.dirname(os.path.realpath(GUARD)))
+    sys.argv = [path]
+    sys.path.insert(0, os.path.dirname(os.path.realpath(path)))
     main_module = types.ModuleType("__main__")
-    main_module.__file__ = os.path.join(os.getcwd(), GUARD)
+    main_module.__file__ = os.path.join(os.getcwd(), path)
     sys.modules["__main__"] = main_module
-    # The frames already on the stack do not count against the guard.
+    # The frames already on the stack do not count against the hook.
     depth, frame = 0, sys._getframe()
     while frame is not None:
         depth, frame = depth + 1, frame.f_back
@@ -316,10 +316,19 @@ def run_guard_as_main(code, env):
 
 
 def verdict(command, batch=False, cwd=None):
-    """Replay the guard over one command in a forked child and return
-    (decision, reason)."""
+    """Replay the guard over one command and return (decision, reason)."""
     payload, env = guard_input(command, batch, cwd)
-    code = guard_code()
+    try:
+        return read_verdict(*replay(GUARD, payload, env, GUARD_TIMEOUT_SECONDS))
+    except subprocess.TimeoutExpired:
+        return timed_out()
+
+
+def replay(path, payload, env, timeout):
+    """Run the hook file PATH from the top as `__main__` in a forked child, with
+    PAYLOAD on its standard input. Returns (exit status, stdout, stderr); raises
+    subprocess.TimeoutExpired when it takes longer than TIMEOUT seconds."""
+    code = hook_code(path)
     sys.stdout.flush()
     sys.stderr.flush()
     with tempfile.TemporaryFile() as stdin:
@@ -334,18 +343,18 @@ def verdict(command, batch=False, cwd=None):
                 os.dup2(stdin.fileno(), 0)
                 os.dup2(out_write, 1)
                 os.dup2(err_write, 2)
-                status = run_guard_as_main(code, env)
+                status = run_as_main(path, code, env)
             finally:
                 os._exit(status)
         os.close(out_write)
         os.close(err_write)
-        return collect(pid, out_read, err_read)
+        return collect(pid, out_read, err_read, path, timeout)
 
 
-def collect(pid, out_read, err_read):
-    """Read the child's output until it ends, reap it and return its verdict.
+def collect(pid, out_read, err_read, path, timeout):
+    """Read the child's output until it ends, reap it and return its result.
     A child past the limit is killed."""
-    deadline = time.monotonic() + GUARD_TIMEOUT_SECONDS
+    deadline = time.monotonic() + timeout
     output = {out_read: b"", err_read: b""}
     unread = set(output)
     status = None
@@ -353,7 +362,7 @@ def collect(pid, out_read, err_read):
         while unread:
             ready = select.select(list(unread), [], [], max(0, deadline - time.monotonic()))[0]
             if not ready:
-                return timed_out()
+                raise subprocess.TimeoutExpired(path, timeout)
             for fd in ready:
                 chunk = os.read(fd, 1 << 16)
                 output[fd] += chunk
@@ -365,7 +374,7 @@ def collect(pid, out_read, err_read):
                 status = os.waitstatus_to_exitcode(wait_status)
                 break
             if time.monotonic() >= deadline:
-                return timed_out()
+                raise subprocess.TimeoutExpired(path, timeout)
             time.sleep(0.0005)
     finally:
         os.close(out_read)
@@ -373,9 +382,7 @@ def collect(pid, out_read, err_read):
         if status is None:
             os.kill(pid, signal.SIGKILL)
             os.waitpid(pid, 0)
-    return read_verdict(
-        status, output[out_read].decode("utf-8"), output[err_read].decode("utf-8")
-    )
+    return status, output[out_read].decode("utf-8"), output[err_read].decode("utf-8")
 
 
 def timeout_marker(got):
