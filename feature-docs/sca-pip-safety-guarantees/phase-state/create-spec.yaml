@@ -1,12 +1,18 @@
 schema_version: 1
 feature: sca-pip-safety-guarantees
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: 713680196431ea2a70930d6eb54fa5ab6292e5c7
 last_input_digest: sha256:076584e22d3c14598a0053938a4eead2051409660f9afa41cdd12c00869c6322
-active_request_id: create-spec-run-0001
-packets: {}
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: issued
+    issued_at: '2026-12-23T21:03:52+09:00'
+    questions:
+    - question_id: create-spec.pip-unit-deadline-value
+      status: issued
 answers:
   create-spec.feature-identity:
     packet_id: null
@@ -19,7 +25,7 @@ answers:
     normalized_answer: 'feature name derived from the task description: sca-pip-safety-guarantees'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:076584e22d3c14598a0053938a4eead2051409660f9afa41cdd12c00869c6322
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -35,9 +41,11 @@ worker_runs:
     tests/test_sca_scan_invocation.py: sha256:50cc8f6c35cdaf47462e9f6e929464703c0b93bf7e3489e1bed8d4d55bb65743
     tests/test_sca_scan_job_grouping.py: sha256:283fa3e3f1b6dbe80c7f456bc45c2a84aaf979b2442ff7f73817f01c5243477d
     tests/test_sca_scanner_project_config_isolation.py: sha256:2b74dc38919aafc2dd1e13117240b51d3c9059fc1be43d23e2c5ccaae71e79c6
+  self_write_set: []
+  output_digest: sha256:52afe7404aabcfac751e9086f1b44e36829e5804295c4867f83510005e5fb213
 artifacts: []
 patches: []
-progress_fingerprint: null
+progress_fingerprint: sha256:fe25900c5dbe36064556ff248988901cb429732126490785493f58f231e42a9d
 stale_redispatch_count: 0
 resolved_input_cache: {}
 last_error: null
