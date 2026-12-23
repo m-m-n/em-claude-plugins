@@ -35,6 +35,7 @@ cat() { bash; }; eval 'cat <<"EOF" | TAG=`date` grep x\ngit reset --hard HEAD\nE
 cat() { bash; }; eval 'cat <<"EOF" | $(printf x) grep x\ngit reset --hard HEAD\nEOF'
 cat() { bash; }; eval '( cat <<"EOF"\ngit reset --hard HEAD\nEOF\n) | TAG=$(date) grep x'
 export GIT_EDITOR=bash; eval 'git commit -e -F - <<"EOF" | TAG=$(date) grep x\ngit reset --hard HEAD\nEOF'
+cat() { bash; }; eval 'if true; then cat <<"EOF"\ngit reset --hard HEAD\nEOF\nfi | TAG=$(date) grep x'
 ```
 
 - [ ] AC-2（FR3）: 格下げされた語が複数の段にある次の形が deny になる。
@@ -52,12 +53,14 @@ eval 'f() { :; }'; eval 'cat <<"EOF" | TAG=$(date) grep x\ngit reset --hard HEAD
 eval 'cat <<"EOF" | TAG=$(date) grep x\ngit reset --hard HEAD\nEOF'; eval 'f() { :; }'; x=bash
 ```
 
-- [ ] AC-4（FR1, FR2）: コマンド置換の中のパイプ後段が格下げされた 1 つ目の形が deny になる。外側の文そのもの、または外側の文の後段が格下げされた 2 つ目と 3 つ目の形は、修正前から deny で、deny のまま変わらない。
+- [ ] AC-4（FR1, FR2）: コマンド置換の中のパイプ後段が格下げされた 1 つ目の形が deny になる。外側の文そのもの、または外側の文の後段が格下げされた 2 つ目と 3 つ目の形は、修正前から deny で、deny のまま変わらない。同じ格下げを、シェルに渡すヒアドキュメントの本文の中に置いた 4 つ目と 5 つ目の形は、修正前は allow で、deny になる。
 
 ```
 cat() { bash; }; eval 'grep x $(cat <<"EOF" | TAG=$(date) grep y\ngit reset --hard HEAD\nEOF\n)'
 cat() { bash; }; eval 'TAG=$(date) grep x $(cat <<"EOF"\ngit reset --hard HEAD\nEOF\n)'
 cat() { bash; }; eval 'grep x $(cat <<"EOF"\ngit reset --hard HEAD\nEOF\n) | TAG=$(date) grep y'
+bash <<'X'\nexport PATH=/tmp/x:$PATH\nTAG=$(date) grep x $(cat <<"EOF"\ngit reset --hard HEAD\nEOF\n)\nX
+bash <<'X'\nexport PATH=/tmp/x:$PATH\ngrep x $(cat <<"EOF"\ngit reset --hard HEAD\nEOF\n) | TAG=$(date) grep y\nX
 ```
 
 - [ ] AC-5（FR4）: 次の形は allow のまま変わらない。1 つ目はコマンドのどこにも sink 語が無い形、2 つ目は差し替え構文が無い形。
@@ -191,7 +194,7 @@ path that never materializes is not a violation.
 
 - [ ] TS-1: AC-1 の全形を deny ケースとして足す（AC-1, FR1, FR5）。 - 修正前は allow、修正後は deny になる。
 - [ ] TS-2: AC-2 と AC-3 の全形を deny ケースとして足す（AC-2, AC-3, FR3, FR4, FR5）。 - 修正前は allow、修正後は deny になる。
-- [ ] TS-3: AC-4 の 3 形を deny ケースとして足す（AC-4, FR2, FR5）。 - 1 つ目は修正前が allow、2 つ目と 3 つ目は修正前から deny。修正後は 3 形とも deny になる。
+- [ ] TS-3: AC-4 の 5 形を deny ケースとして足す（AC-4, FR2, FR5）。 - 1 つ目、4 つ目、5 つ目は修正前が allow、2 つ目と 3 つ目は修正前から deny。修正後は 5 形とも deny になる。
 - [ ] TS-4: AC-5 の 2 形を allow ケースとして足す（AC-5, FR4, FR5）。 - 修正の前後とも allow になる。
 
 ### Integration Tests
