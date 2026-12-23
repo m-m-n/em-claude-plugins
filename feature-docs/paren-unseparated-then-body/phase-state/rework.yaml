@@ -1,0 +1,31 @@
+schema_version: 1
+feature: paren-unseparated-then-body
+phase: rework
+status: dispatching
+generation: 1
+base_revision: 91b543e973e30b45964728b4ceedce5f904249ee
+last_input_digest: sha256:5bb597bad14b664e9ab11d4473c90b22936edbdafe34ca3f63756796db885562
+active_request_id: rework-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: dispatched
+  input_digest: sha256:5bb597bad14b664e9ab11d4473c90b22936edbdafe34ca3f63756796db885562
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:7015b00b9cbdabd1bd1402b111c777ab7217a6779395d9ac487e56c485d3d1da
+    feature-docs/paren-unseparated-then-body/IMPLEMENTATION.md: sha256:905dd60e7893ded26309de08f9437ce27d018721b5a9487f6c0ffb3ce91a4d9a
+    feature-docs/paren-unseparated-then-body/SPEC.md: sha256:8a139e93b5d909da7129761b378e1efa0fd6e63f120ea4baad1862c0fca85580
+    feature-docs/paren-unseparated-then-body/VERIFICATION.md: sha256:e22fa012d3251505625ca12550923c7c3d1faaa8557ff08d3755f6b352346e47
+    feature-docs/paren-unseparated-then-body/tasks/task0001.md: sha256:9f2faca2f19c7aea2ccc76ffb5222c4eabcee03f50ee4af576dae055b4594fea
+    feature-docs/paren-unseparated-then-body/workflow.yaml: sha256:11ec1f7a1dc00b39d4908480e3251cecdf976035e56df08fcec73a85710064d7
+artifacts: []
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
