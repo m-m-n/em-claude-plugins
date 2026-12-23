@@ -1,7 +1,7 @@
 schema_version: 1
 feature: paren-unseparated-then-body
 phase: rework
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 91b543e973e30b45964728b4ceedce5f904249ee
 last_input_digest: sha256:5bb597bad14b664e9ab11d4473c90b22936edbdafe34ca3f63756796db885562
@@ -41,7 +41,7 @@ artifacts:
   produced_by: rework-run-0001
 patches:
 - patch_id: paren-unseparated-then-body-rework-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:5bb597bad14b664e9ab11d4473c90b22936edbdafe34ca3f63756796db885562
   base_workflow_blob: be10379b4f0d95536c0dfb7d98b3e3be10b65bf5
 stale_redispatch_count: 0

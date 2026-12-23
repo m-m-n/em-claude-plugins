@@ -121,14 +121,14 @@ workflow:
   status: completed
   completed_at_commit: c47c8488322a57844bf7c4ac95f0ef7a956023b0
 - id: implement
-  status: completed
+  status: pending
   base_commit: 60afbd02d1d2f4bb9daacda6dd279db0ff1e7b49
   completed_at_commit: 910836fdaca2a4321e5ed62d14347e5dcfce93b2
 - id: review
   status: completed
   completed_at_commit: e3e91f6acb2daf7d38cb9ebcc9fbe8d60441098c
 - id: verify
-  status: failed
+  status: pending
   result: fail
   round: 2
   passed_ids:
@@ -236,6 +236,40 @@ tasks:
     - NFR5
     status: merged
     branch: em-workflow/paren-unseparated-then-body/task0001
+  task0002:
+    title: One boundary record for the paren and ]] closers after the merge from main
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/hooks/destructive-guard.py
+    - em-workflow/hooks/tests/destructive-guard-cases.json
+    - tests/test_destructive_guard_paren_body.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR3
+    - FR4
+    - FR5
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    status: pending
+    provenance:
+      source: verify
+      source_ids:
+      - TS-46
+      - TS-49
+      - TS-50
+      - AC-4
+      - AC-5
+      - AC-6
+      - SC-1
+      - SC-2
+      review_round: null
 review:
   status: completed
   rounds_completed: 1
@@ -258,6 +292,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-1
     - TS-2
@@ -287,6 +322,7 @@ requirements:
     - TS-45
     - TS-46
     - TS-47
+    - TS-51
   FR2:
     title: 対象となる形
     status: ok
@@ -316,6 +352,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-12
     - TS-13
@@ -336,6 +373,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-1
     - TS-2
@@ -375,6 +413,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-12
     - TS-13
@@ -397,6 +436,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-50
   NFR2:
@@ -406,6 +446,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-50
   NFR3:
@@ -415,6 +456,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-11
     - TS-30
@@ -424,6 +466,7 @@ requirements:
     - TS-34
     - TS-35
     - TS-47
+    - TS-51
   NFR4:
     title: 変更前後の判定の比較
     status: ok
@@ -431,6 +474,7 @@ requirements:
     excluded_reason: null
     tasks:
     - task0001
+    - task0002
     tests:
     - TS-24
     - TS-25
