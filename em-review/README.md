@@ -39,12 +39,12 @@ em-workflow のレビューフェーズのスタンドアロン版。SDD を通�
 
 | エージェント | 役割 | 静的プリロード |
 |-------------|------|---------------|
-| reviewer | 汎用 Claude レビュアー（観点はスキル注入。毎回動く Claude(opus) のほか、`cross_validation` の Claude(fable) エントリとして model fable で起動する） | — |
+| reviewer | 汎用 Claude レビュアー（観点はスキル注入。Claude(opus) で毎回動く） | — |
 | agy-reviewer | 汎用レビュアー（Antigravity CLI 経由で Gemini と Claude Opus を呼ぶ。クロスバリデーション用） | codex-prompting |
 | codex-reviewer | 汎用 GPT/Codex レビュアー（`cross_validation` の codex エントリで使われる） | codex-prompting |
 | review-editor | auto-fix 適用専用（Read/Edit のみの最小権限） | — |
 
-`cross_validation` のエントリは 4 種類で、観点ごとに 3 エントリを並べる。agy（Antigravity CLI 経由の Gemini）、codex（Codex CLI 経由）、Claude(fable)（`em-review:reviewer` を model fable で起動する。可用性のプローブは無く、常に利用できる）、agy(claude-opus-5-5)（Antigravity CLI 経由の Claude Opus）。**観点ごとのモデル選択は em-review 側の責務**。`reviewers.yaml` が渡した `model` をレビュアーはそのまま `-m` に流す。agy エントリの `model` と `effort` も同じ経路で、ラッパーの `--model` と `--effort` に渡る。
+`cross_validation` のエントリは 3 種類で、観点ごとに 2〜3 エントリを並べる。agy（Antigravity CLI 経由の Gemini）、codex（Codex CLI 経由）、agy(claude-opus-5-5)（Antigravity CLI 経由の Claude Opus）。**観点ごとのモデル選択は em-review 側の責務**。`reviewers.yaml` が渡した `model` をレビュアーはそのまま `-m` に流す。agy エントリの `model` と `effort` も同じ経路で、ラッパーの `--model` と `--effort` に渡る。
 
 ### 観点スキル（レジストリ `references/reviewers.yaml`）
 
@@ -61,13 +61,13 @@ spec 観点は SPEC.md が見つかったときだけ実行される（不在時
 
 | 観点 | 1 段目 | 2 段目 | 3 段目 |
 |------|--------|--------|--------|
-| security | agy gemini-4-carbon/high | codex gpt-6.2-astra/xhigh | claude fable |
-| architecture | agy gemini-4-carbon/high | codex gpt-6.3-astra/high | claude fable |
-| comprehensive | agy gemini-4-carbon/high | codex gpt-6.3-astra/high | claude fable |
+| security | agy gemini-4-carbon/high | codex gpt-6.2-astra/xhigh | — |
+| architecture | agy gemini-4-carbon/high | codex gpt-6.3-astra/high | — |
+| comprehensive | agy gemini-4-carbon/high | codex gpt-6.3-astra/high | — |
 | performance | agy gemini-4-neon/xhigh | codex gpt-6.2-sol/xhigh | agy claude-opus-5-5/high |
 | spec | agy gemini-4-neon/xhigh | codex gpt-6.2-sol/xhigh | agy claude-opus-5-5/high |
 
-R2b はスキップ理由が retryable なときだけチェーンを進める。`cyber_policy_refused` は次のエントリへ、`rate_limited` / `budget_exhausted` / `harness_unavailable` は**別ハーネス**の次エントリへ飛ぶ。1 回の walk でこの 3 つのどれかを返したハーネスは、同じ walk の残りではそのハーネスのエントリを呼ばず、ホップも数えない（agy の exit 75 は割り当ての使い切りと混雑を区別できないため、`rate_limited` もハーネス単位で除外する）。チェーンは 3 エントリなので、フォールバックは 1 観点につき 2 ホップで尽きる。
+R2b はスキップ理由が retryable なときだけチェーンを進める。`cyber_policy_refused` は次のエントリへ、`rate_limited` / `budget_exhausted` / `harness_unavailable` は**別ハーネス**の次エントリへ飛ぶ。1 回の walk でこの 3 つのどれかを返したハーネスは、同じ walk の残りではそのハーネスのエントリを呼ばず、ホップも数えない（agy の exit 75 は割り当ての使い切りと混雑を区別できないため、`rate_limited` もハーネス単位で除外する）。チェーンは最長 3 エントリなので、フォールバックは 1 観点につき多くても 2 ホップで尽きる。
 
 ## 信頼度スコアリング
 

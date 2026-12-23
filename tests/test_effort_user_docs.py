@@ -54,7 +54,7 @@ SKILL_PATH = REPO_ROOT / ".claude" / "skills" / "security-review-model" / "SKILL
 # Refreshed by task0008 of retire-muse-spark (FR1, FR2, FR9): the chain table
 # of each README has one row per perspective and one column per chain entry,
 # the way SPEC.md FR1 and FR2 print it, and the cells are the new chains
-# (agy -> codex -> claude fable or agy claude-opus-5-5). The `chain` of a row
+# (agy -> codex, then agy claude-opus-5-5 or no third entry, written `—`). The `chain` of a row
 # is its three cells joined with " -> ".
 CHAIN_TABLE_HEADER = "| 観点 | 1 段目 | 2 段目 | 3 段目 |"
 CHAIN_SEPARATOR = " → "
@@ -62,13 +62,13 @@ CARBON_HIGH = "agy gemini-4-carbon/high"
 NEON_XHIGH = "agy gemini-4-neon/xhigh"
 EM_REVIEW_CHAINS = {
     "security": CHAIN_SEPARATOR.join(
-        (CARBON_HIGH, "codex gpt-6.2-astra/xhigh", "claude fable")
+        (CARBON_HIGH, "codex gpt-6.2-astra/xhigh", "—")
     ),
     "architecture": CHAIN_SEPARATOR.join(
-        (CARBON_HIGH, "codex gpt-6.3-astra/high", "claude fable")
+        (CARBON_HIGH, "codex gpt-6.3-astra/high", "—")
     ),
     "comprehensive": CHAIN_SEPARATOR.join(
-        (CARBON_HIGH, "codex gpt-6.3-astra/high", "claude fable")
+        (CARBON_HIGH, "codex gpt-6.3-astra/high", "—")
     ),
     "performance": CHAIN_SEPARATOR.join(
         (NEON_XHIGH, "codex gpt-6.2-sol/xhigh", "agy claude-opus-5-5/high")

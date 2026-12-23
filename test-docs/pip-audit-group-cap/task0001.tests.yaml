@@ -44,11 +44,11 @@ acceptance_tests:
     tests:
       - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATimeInAScan.test_an_exception_on_the_first_launch_propagates_with_one_file_present_and_none_left
       - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATimeInAScan.test_an_exception_on_the_second_launch_propagates_with_one_file_present_and_none_left
-      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATimeInAScan.test_a_failing_second_creation_finds_the_first_file_already_gone_and_propagates
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATimeInAScan.test_a_failing_second_creation_finds_the_first_file_already_gone_and_stops_the_unit
       - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_a_creation_failure_does_not_enter_the_scope_and_leaves_nothing
       - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_a_write_failure_does_not_enter_the_scope_and_removes_what_was_created
       - tests.test_sca_pip_manifest_prepared_audit.TestManifestOnePreparedFileAtATime.test_an_exception_on_the_second_launch_propagates_with_one_file_present_and_none_left
-      - tests.test_sca_pip_manifest_prepared_audit.TestManifestOnePreparedFileAtATime.test_a_failing_second_creation_finds_the_first_file_already_gone_and_propagates
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestOnePreparedFileAtATime.test_a_failing_second_creation_finds_the_first_file_already_gone_and_stops_the_unit
       - tests.test_sca_pip_manifest_prepared_audit.TestPreparedFilesAreOwnerOnlyAndRemoved.test_an_exception_in_the_execution_step_propagates_and_the_files_are_removed
     red_confirmed: true
     red_reason: "Run before the implementation: the exception tests failed with 3 != 1 (lockfile route, three groups) and 2 != 1 (manifest route, two groups) because every group's file existed when the execution step raised; the failing-second-creation tests failed with Lists differ: [['pip-lockfile-...txt']] != [[]] because the first file was still present when the second creation failed. The rewritten manifest test now expects exactly one file and failed with 2 != 1. test_a_creation_failure_does_not_enter_the_scope_and_leaves_nothing and test_a_write_failure_does_not_enter_the_scope_and_removes_what_was_created passed before the change (creation and write failure cleanup pre-existed) and guard the per-group form."

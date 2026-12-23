@@ -98,21 +98,21 @@ NEON_XHIGH = "agy gemini-4-neon/xhigh"
 SOL_XHIGH = "codex gpt-6.2-sol/xhigh"
 ASTRA_XHIGH = "codex gpt-6.2-astra/xhigh"
 ASTRA_HIGH = "codex gpt-6.3-astra/high"
-FABLE = "claude fable"
+NO_ENTRY = "—"
 OPUS_HIGH = "agy claude-opus-5-5/high"
 
 EM_WORKFLOW_CHAINS = {
-    "security": (CARBON_HIGH, ASTRA_XHIGH, FABLE),
-    "architecture": (CARBON_HIGH, ASTRA_HIGH, FABLE),
-    "comprehensive": (CARBON_HIGH, ASTRA_HIGH, FABLE),
+    "security": (CARBON_HIGH, ASTRA_XHIGH, NO_ENTRY),
+    "architecture": (CARBON_HIGH, ASTRA_HIGH, NO_ENTRY),
+    "comprehensive": (CARBON_HIGH, ASTRA_HIGH, NO_ENTRY),
     "performance": (NEON_XHIGH, SOL_XHIGH, OPUS_HIGH),
     "spec": (NEON_XHIGH, SOL_XHIGH, OPUS_HIGH),
     "license": ("agy gemini-4-neon/low", "codex gpt-6.2-sol/low", "agy claude-opus-5-5/low"),
 }
 EM_REVIEW_CHAINS = {
-    "security": (CARBON_HIGH, ASTRA_XHIGH, FABLE),
-    "architecture": (CARBON_HIGH, ASTRA_HIGH, FABLE),
-    "comprehensive": (CARBON_HIGH, ASTRA_HIGH, FABLE),
+    "security": (CARBON_HIGH, ASTRA_XHIGH, NO_ENTRY),
+    "architecture": (CARBON_HIGH, ASTRA_HIGH, NO_ENTRY),
+    "comprehensive": (CARBON_HIGH, ASTRA_HIGH, NO_ENTRY),
     "performance": (NEON_XHIGH, SOL_XHIGH, OPUS_HIGH),
     "spec": (NEON_XHIGH, SOL_XHIGH, OPUS_HIGH),
 }
@@ -564,7 +564,7 @@ class TestDescriptionPhrasesStay(unittest.TestCase):
             with self.subTest(description=label):
                 self.assertIn("Antigravity CLI", text)
                 self.assertIn("Codex CLI", text)
-                self.assertIn("Claude fable", text)
+                self.assertNotIn("fable", text.lower())
 
 
 # ---------------------------------------------------------------------------

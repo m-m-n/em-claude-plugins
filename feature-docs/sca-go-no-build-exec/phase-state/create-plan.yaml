@@ -1,0 +1,60 @@
+schema_version: 1
+feature: sca-go-no-build-exec
+phase: create-plan
+status: completed
+generation: 1
+base_revision: 612678f216a8f0687f83e4d0266b46ea42c75004
+last_input_digest: sha256:3cc4041124650fc58bd90129943d0b57453fb1a6f365fb4bce54eb505040f0f2
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: completed
+  input_digest: sha256:3cc4041124650fc58bd90129943d0b57453fb1a6f365fb4bce54eb505040f0f2
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:480f658f78736194791362bbed9b149b50ded5153c042f4dedf35fe7d51c3241
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/sca-go-no-build-exec/REQUIREMENTS.md: sha256:2cdda0326820b374799a500f077580b6501502eaaed52d51288b4e1b31015794
+    feature-docs/sca-go-no-build-exec/SPEC.md: sha256:98a9d091a8009ecd5571eba2d81a9cf83b219485c8b9013b2c9dc59f7d86163f
+    feature-docs/sca-go-no-build-exec/workflow.yaml: sha256:1a7430b1463ca84a1dc7b4f58c14992b336d99c72eddcdee7097d2e294070982
+  output_digest: sha256:a96085d01b48755b19b3b8b8ce14c6805dfb54edace335a93bc1d44116ce9f76
+  self_write_set:
+  - feature-docs/sca-go-no-build-exec/IMPLEMENTATION.md
+  - feature-docs/sca-go-no-build-exec/THREAT-MODEL.md
+  - feature-docs/sca-go-no-build-exec/VERIFICATION.md
+  - feature-docs/sca-go-no-build-exec/tasks/task0001.md
+  - feature-docs/sca-go-no-build-exec/tasks/task0002.md
+artifacts:
+- path: feature-docs/sca-go-no-build-exec/IMPLEMENTATION.md
+  sha256: sha256:ea48b43f8db99ca42396ca6fcb11d382fc14e36acfc4714d147b5dace345feed
+  produced_by: create-plan-run-0001
+- path: feature-docs/sca-go-no-build-exec/VERIFICATION.md
+  sha256: sha256:3156140a0476f23ed8ec742655abc8362f47aeb4f6ea4bfdc60c8d39f04b87ac
+  produced_by: create-plan-run-0001
+- path: feature-docs/sca-go-no-build-exec/THREAT-MODEL.md
+  sha256: sha256:60a123f20b632e53b6bd9bfec8f76b10b60da155693b86b49ee6c84c5b3030e6
+  produced_by: create-plan-run-0001
+- path: feature-docs/sca-go-no-build-exec/tasks/task0001.md
+  sha256: sha256:42d4d12857418a7720da83f2e8c20421360d2d451b64d445cb3aa38019b43cd4
+  produced_by: create-plan-run-0001
+- path: feature-docs/sca-go-no-build-exec/tasks/task0002.md
+  sha256: sha256:1c84cbac132463fc15d083a9dc1e95335bdd86ecdd6cb5736226918ab8bf02a8
+  produced_by: create-plan-run-0001
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches:
+- patch_id: create-plan-p0001
+  status: applied
+  base_input_digest: sha256:3cc4041124650fc58bd90129943d0b57453fb1a6f365fb4bce54eb505040f0f2
+  base_workflow_blob: 246abeb74e3a6f5312506476cce84b1c08019340
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

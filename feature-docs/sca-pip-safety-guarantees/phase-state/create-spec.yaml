@@ -1,0 +1,106 @@
+schema_version: 1
+feature: sca-pip-safety-guarantees
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 713680196431ea2a70930d6eb54fa5ab6292e5c7
+last_input_digest: sha256:24b614aabce0cad22dd98870d204b96a90335849d379deaf06a8b821b093946a
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-23T21:03:52+09:00'
+    questions:
+    - question_id: create-spec.pip-unit-deadline-value
+      status: answered
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-23T21:00:16+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - derive_from_task_description
+    freeform: null
+    normalized_answer: 'feature name derived from the task description: sca-pip-safety-guarantees'
+  create-spec.pip-unit-deadline-value:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-23T21:04:54+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - deadline_600
+    freeform: null
+    normalized_answer: PIP_UNIT_DEADLINE_SECONDS is 600. Each run's timeout is the smaller of SCAN_TIMEOUT_SECONDS
+      (300) and the time remaining in the unit.
+    resolution_note: 'gate: create-spec.requirement-clarification (policy action codex_consultation, record_as_assumption);
+      option chosen: deadline_600; options not chosen: deadline_300, deadline_900. Codex consultation:
+      no answer - agy exited 75 (usage limit) and codex exited 1 (usage limit). Opus escalation: ran and
+      chose deadline_600. Key points: group 1 holds every pinned name and is never smaller than a later
+      group, so it keeps its full 300 s and one timed-out run still leaves 300 s for the later groups;
+      the worst case falls from 1200 s to 600 s; 300 s would leave nothing after one timeout, 900 s removes
+      only 300 s of the worst case. Counterargument considered: four slow but healthy runs over 600 s
+      in total are cut off; no measured durations exist, so 600 is a balance. Condition adopted: each
+      run''s timeout is the smaller of 300 s and the time left. The orchestrator judged and adopted this.'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:076584e22d3c14598a0053938a4eead2051409660f9afa41cdd12c00869c6322
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/vuln-scanners.yaml: sha256:88e72874ac923183b95fb023311fb0db49a71b8cba9193cb6645f303f8eb0693
+    em-workflow/scripts/scan-dependencies.py: sha256:0c0e2dd82a72524e9f4bd4dcffdfd01a779f38e81b234fe0cc1ef8e9fd0b118e
+    feature-docs/pip-audit-group-cap/SPEC.md: sha256:e588539155b1d4ee5292b0db3363526a8002ad6d352974f0994de5e4747f854b
+    feature-docs/pip-audit-prep-unlink-failure/SPEC.md: sha256:31c6918e227a0eece2ea9813498e5da8d3876b78303ff14857632d7b35fe6566
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_sca_pip_lockfile_audit.py: sha256:a79395aea155a003f30b1c88c4c94016a63342598fde5487ad8b293ab3a9745d
+    tests/test_sca_pip_manifest_prepared_audit.py: sha256:235fa3f9a001d9f6b26e099482444aaf731ffcdae736194df95ea88a8ce528ac
+    tests/test_sca_scan_execution.py: sha256:eeab9f6c678f1624bd8ade87a6d01a04f0dd203c9d4fe71a6975a9f0e3a02a77
+    tests/test_sca_scan_invocation.py: sha256:50cc8f6c35cdaf47462e9f6e929464703c0b93bf7e3489e1bed8d4d55bb65743
+    tests/test_sca_scan_job_grouping.py: sha256:283fa3e3f1b6dbe80c7f456bc45c2a84aaf979b2442ff7f73817f01c5243477d
+    tests/test_sca_scanner_project_config_isolation.py: sha256:2b74dc38919aafc2dd1e13117240b51d3c9059fc1be43d23e2c5ccaae71e79c6
+  self_write_set: []
+  output_digest: sha256:52afe7404aabcfac751e9086f1b44e36829e5804295c4867f83510005e5fb213
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:aee3cc63f7ad605b009096f17ec58b1b85f95fa068944bbebf5ef0ec4066edc9
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/vuln-scanners.yaml: sha256:88e72874ac923183b95fb023311fb0db49a71b8cba9193cb6645f303f8eb0693
+    em-workflow/scripts/scan-dependencies.py: sha256:0c0e2dd82a72524e9f4bd4dcffdfd01a779f38e81b234fe0cc1ef8e9fd0b118e
+    feature-docs/pip-audit-group-cap/SPEC.md: sha256:e588539155b1d4ee5292b0db3363526a8002ad6d352974f0994de5e4747f854b
+    feature-docs/pip-audit-prep-unlink-failure/SPEC.md: sha256:31c6918e227a0eece2ea9813498e5da8d3876b78303ff14857632d7b35fe6566
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_sca_pip_lockfile_audit.py: sha256:a79395aea155a003f30b1c88c4c94016a63342598fde5487ad8b293ab3a9745d
+    tests/test_sca_pip_manifest_prepared_audit.py: sha256:235fa3f9a001d9f6b26e099482444aaf731ffcdae736194df95ea88a8ce528ac
+    tests/test_sca_scan_execution.py: sha256:eeab9f6c678f1624bd8ade87a6d01a04f0dd203c9d4fe71a6975a9f0e3a02a77
+    tests/test_sca_scan_invocation.py: sha256:50cc8f6c35cdaf47462e9f6e929464703c0b93bf7e3489e1bed8d4d55bb65743
+    tests/test_sca_scan_job_grouping.py: sha256:283fa3e3f1b6dbe80c7f456bc45c2a84aaf979b2442ff7f73817f01c5243477d
+    tests/test_sca_scanner_project_config_isolation.py: sha256:2b74dc38919aafc2dd1e13117240b51d3c9059fc1be43d23e2c5ccaae71e79c6
+  self_write_set: []
+  output_digest: sha256:0077261dede52bd6914ef231657a77d752f25c5aa06f57070ace02b36946e0c9
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:24b614aabce0cad22dd98870d204b96a90335849d379deaf06a8b821b093946a
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set:
+  - feature-docs/sca-pip-safety-guarantees/REQUIREMENTS.md
+  - feature-docs/sca-pip-safety-guarantees/SPEC.md
+  output_digest: sha256:7ac3d93b87d6117689288d7f3fc99fa637251d9291ea0d0c2f0299f663014467
+artifacts:
+- path: feature-docs/sca-pip-safety-guarantees/REQUIREMENTS.md
+  sha256: sha256:fac886d0c30669a21c42ce186a3f561ebb9b1990a956152de44d36af8e9b1098
+  produced_by: create-spec-run-0003
+- path: feature-docs/sca-pip-safety-guarantees/SPEC.md
+  sha256: sha256:37902ce825b6324dad1cf73ca86fc1bf18f7d1db719e6aed2723994edb5a3ffd
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: sha256:260a1b728685f55ca8a098c2f99faab610fa349c70e9ebc52c1d2cd6dfaab387
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

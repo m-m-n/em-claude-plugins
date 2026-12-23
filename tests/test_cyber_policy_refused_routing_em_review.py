@@ -67,8 +67,10 @@ BASE_REVIEW_PHASE_SHA256 = (
 # after the README described the four chain entry kinds, the SPEC.md FR2
 # chain table with a chain for comprehensive, the walk rule and the
 # requirements without vertex-review and LiteLLM.
+# Refreshed when the claude fable entry left the security, architecture and
+# comprehensive chains.
 BASE_README_SHA256 = (
-    "6d73808158e3a529704e83fb98802d5639cab85336992c22dee663ccbd88e59b"
+    "58edd92e7af8b04728bf2005e5b41de6e65a3d20e63b86ec6b9aaf52191d5b72"
 )
 
 R2B_HEADING = "## Phase R2b: Cross-model fallback (chain walk)"

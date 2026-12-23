@@ -82,7 +82,9 @@ SCAN = _load_script()
 # Literal values pinned from the behavior before the isolation change.
 # ---------------------------------------------------------------------------
 
-# ECOSYSTEM_ENV_PINS as it stood before the change, every ecosystem key.
+# ECOSYSTEM_ENV_PINS as it stood before the isolation change, every ecosystem
+# key; the go entry also carries the three pins sca-go-no-build-exec added
+# (CGO_ENABLED, GOTOOLCHAIN, GOPACKAGESDRIVER), so it holds seven.
 # `os.devnull` is the platform's null device, which is what the pin means.
 PRE_CHANGE_ENV_PINS = {
     "npm": {
@@ -99,6 +101,9 @@ PRE_CHANGE_ENV_PINS = {
         "GOWORK": "off",
         "GOFLAGS": "-mod=readonly",
         "GOPROXY": "https://proxy.golang.org,direct",
+        "CGO_ENABLED": "0",
+        "GOTOOLCHAIN": "local",
+        "GOPACKAGESDRIVER": "off",
     },
 }
 

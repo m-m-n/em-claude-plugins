@@ -1,0 +1,46 @@
+feature: sca-pip-safety-guarantees
+collected_at: '2026-12-23T22:56:16+09:00'
+session_ids:
+- 01a2a2c4-108f-761b-b882-7fc9315d37c0
+- 01a2a2cf-1714-7699-be79-da49db63e983
+- 01a2a2da-b243-7622-9f49-c5459b9c9154
+- 01a2a310-5b6f-7760-b018-71049045a18c
+- 01a2a31f-406c-77ab-911f-18714a916893
+- 01a2a32f-77ee-75e4-b5c2-269ce36503ec
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses:
+  - task: task0002
+    files:
+    - 'test-docs/pip-audit-group-cap/task0001.tests.yaml: outside expected_files; 2 test IDs updated because the tests they name were renamed (record check for AC-8: no new failure; it failed without the change)'
+    - 'test-docs/pip-audit-prep-unlink-failure/task0001.tests.yaml: outside expected_files; 2 test IDs updated for the same reason'
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: 'Codex の事前調査が使えず最終の Jev 判定も行わなかったため、fallback_matrix の jev_only_usable により full になった。'
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.62
+        confidence: 0.62
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.38
+          '2': 0.62
+          '3': 0.0
+      observed_at: '2026-12-23T20:58:53+09:00'
+    pre_survey_estimate: null
+follow_up_drafts: []
+lessons_candidates:
+- 'agy と codex が create-spec から verify まで使用量の上限で使えず、設計の相談は Opus だけ、レビューは Claude だけで行った。別系統のモデルによる照合は 1 度も行われていない。'
+- '計画の files に、既存の test-docs のテスト記録が入っていなかった。テスト名を変えるタスクでは、その ID を参照する既存の記録も変更対象になる (task0002)。'
+- '受け入れ条件 AC-4 のうち「それまでの検出結果が残る」を確かめるテストが無いまま merged になり、review で見つかった (1f6de78471a8b794)。'

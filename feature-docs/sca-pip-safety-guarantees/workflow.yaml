@@ -1,0 +1,339 @@
+schema_version: 1
+feature: sca-pip-safety-guarantees
+created: '2026-12-23'
+base_branch: main
+goal: |
+  em-workflow SCA 軸 pip 経路の安全保証（レジストリの必須フラグ検証・準備済みファイルの作成先・起動回数の上限）を固める
+
+  ## 脆弱性の概要 (必須)
+
+  em-workflow SCA 軸の pip 経路で、「レビュー対象のビルドコードを実行しない」「レビュー対象ツリーに書き込まない」という保証が、実行時の設定・環境次第で外れうる。sca-pip-no-build-exec のレビュー round 1 で medium として残った 3 件をまとめたもの。
+
+  ## 参照 (必須)
+
+  - CVE / GHSA ID: 該当なし
+  - アドバイザリ URL: 該当なし
+  - severity: medium
+  - 該当パッケージ: 該当なし
+  - 現在のバージョン: sca-pip-no-build-exec の integration ブランチ時点
+  - 修正済みバージョン: 無し
+
+  ## 攻撃シナリオ (必須)
+
+  1. レジストリ検証の不足（stable_id `5100414b170e67ce`）: `validate_ecosystem_entry` は pip の `prepared_requirements` に `-r` / `--no-deps` / `--disable-pip` が揃っているかを確かめない。`--registry` で両フラグを外した設定を渡すと検証を通り、pip-audit が一時環境に pip install して sdist のビルド処理が走りうる。既定のレジストリはプラグイン同梱なので、レビュー対象の作者が直接突ける経路ではない。
+  2. 準備済みファイルの作成先（stable_id `171ebc4e2f0e680f`）: `prepared_requirements_files` が `mkstemp` を `dir` なしで呼ぶため、`TMPDIR` がプロジェクト配下を指すとレビュー対象ツリー内に監査入力を書き込む。作成・書き込みの OSError が監査単位の失敗に変換されず、`run_scan` 全体が結果を返さず終わる。
+  3. 起動回数の上限なし（stable_id `560746012780e3e9`）: 同じ名前の異なる版の数だけ pip-audit を直列起動し、各起動に 300 秒のタイムアウトが別々にかかる。版を大量に並べた requirements で無人レビューを長時間止められる。
+
+  ## 影響範囲 (必須)
+
+  無人実行のレビュー（em-workflow review フェーズの軸 2）。1 は運用者設定経由のビルド実行、2 はレビュー対象ツリーへの書き込みと他スキャン結果の消失、3 はレビュー全体の停滞。
+
+  ## 完了の定義 (必須)
+
+  - [ ] 攻撃シナリオが成立しない
+  - [ ] 修正版に追随している（修正版が無い場合は暫定緩和策の欄に対応を記載）
+  - [ ] pip の `prepared_requirements` から必須フラグを片方ずつ外した設定、`-r` 以外の `target_flag` が `pip_target_forms_invalid` で拒否されるテストがある
+  - [ ] `tempfile.tempdir` がプロジェクト配下を指すとき何も作られず、その単位が固定トークンで未完了になるテストがある
+  - [ ] 準備段階の OSError がその単位の固定トークンになり、他の単位の結果が残るテストがある
+  - [ ] 単位あたりの起動回数の上限と単位全体の締め切りがあり、超過は固定トークンで報告される
+
+  ## 該当箇所 (任意)
+
+  - `em-workflow/scripts/scan-dependencies.py:869`（`_target_forms_are_valid` / `validate_ecosystem_entry`）
+  - `em-workflow/scripts/scan-dependencies.py:3052`（`prepared_requirements_files` の `mkstemp`）
+  - `em-workflow/scripts/scan-dependencies.py:3654`（`_group_pip_pins` / `_audit_prepared_groups`）
+  - 既存の `_isolation_temp_parent`（npm / cargo 用）が流用できる
+
+  ## 暫定緩和策 (任意)
+
+  `--registry` を使わず同梱レジストリで運用する。レビュー実行環境の `TMPDIR` をプロジェクト外に置く。sca-pip-no-build-exec の PR がマージされた後に着手する。
+parent_branch: em-workflow/sca-pip-safety-guarantees/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.38
+      '2': 0.62
+      '3': 0.0
+  at: '2026-12-23T20:59:18+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 257ddacaa1a5a26407bd59abcd30a99baa37abe7
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 'UI を持たないコマンドラインのスキャンスクリプトとそのテストだけの変更で、design-system 候補は 0 件（create-spec.design-step:
+    decide_autonomously → skip）'
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 577b0a3e9aa80b0f94948b2b06577824a51af09f
+- id: implement
+  status: completed
+  base_commit: 61ecfd048e75d7ce47c811e11043ade19f7c552f
+  completed_at_commit: 72620645d83b96e8d1e75a62f1850bce3d879b09
+- id: review
+  status: completed
+  completed_at_commit: 1d52b34c1edd66cc9283cbb3cd382258f80c5e50
+- id: verify
+  status: completed
+  completed_at_commit: 6bb82341bad6ec2d98193fc1c66010fdb3c5cbb2
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+  - AC-5
+  - AC-6
+  - AC-7
+  - AC-8
+  - AC-9
+  - AC-10
+  - AC-11
+  - NFR5
+  - NFR6
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: 77a8d471ad225951722647a557b5c76fba063295
+tasks:
+  task0001:
+    title: Require the safe pip-audit flags in the registry's pip form
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/scan-dependencies.py
+    - tests/test_sca_scan_invocation.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - NFR3
+    - NFR4
+    - NFR5
+    - NFR6
+    status: merged
+    branch: em-workflow/sca-pip-safety-guarantees/task0001
+  task0002:
+    title: Contain pip preparation failures and bound a pip unit with a deadline
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/scripts/scan-dependencies.py
+    - tests/test_sca_pip_lockfile_audit.py
+    - tests/test_sca_pip_manifest_prepared_audit.py
+    - "test-docs/pip-audit-group-cap/task0001.tests.yaml"
+    - "test-docs/pip-audit-prep-unlink-failure/task0001.tests.yaml"
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - external-io
+    - api-contract
+    complexity: high
+    requirements:
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    - NFR6
+    status: merged
+    branch: em-workflow/sca-pip-safety-guarantees/task0002
+review:
+  status: completed
+  rounds_completed: 1
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+  perspectives:
+    comprehensive: completed
+    security: completed
+    performance: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+  rework_pending_round: null
+requirements:
+  FR1:
+    title: Required flags of the pip target form
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+  FR2:
+    title: Prepared file location
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-2
+  FR3:
+    title: Fixed reason for preparation failures
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-2
+    - TS-3
+    - TS-4
+  FR4:
+    title: Propagation that stays
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-4
+  FR5:
+    title: Deadline of a pip unit
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-5
+  FR6:
+    title: Reporting an exceeded deadline
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-5
+  FR7:
+    title: Interaction with existing checks
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-6
+  NFR1:
+    title: No untrusted text in results
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-2
+    - TS-3
+    - TS-5
+  NFR2:
+    title: Bounded time
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-5
+  NFR3:
+    title: Other ecosystems unchanged
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-7
+  NFR4:
+    title: Normal pip behaviour unchanged
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-7
+  NFR5:
+    title: Test constraints
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-5
+    - TS-7
+  NFR6:
+    title: Plugin version
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests: []
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

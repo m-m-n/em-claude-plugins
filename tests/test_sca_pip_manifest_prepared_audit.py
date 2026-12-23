@@ -1516,7 +1516,7 @@ class TestManifestOnePreparedFileAtATime(VersionGroupCase):
         self.assertEqual(len(recorder.events[1]["listing"]), 1)
         self.assertEqual(os.listdir(self.systmp), [])
 
-    def test_a_failing_second_creation_finds_the_first_file_already_gone_and_propagates(self):
+    def test_a_failing_second_creation_finds_the_first_file_already_gone_and_stops_the_unit(self):
         self.write("requirements.txt", "foo==1.0\n-r inc2.txt\n")
         self.write("inc2.txt", "foo==2.0\n")
         real_mkstemp = tempfile.mkstemp
@@ -1532,8 +1532,8 @@ class TestManifestOnePreparedFileAtATime(VersionGroupCase):
 
         recorder = LaunchRecorder(self)
         with mock.patch.object(tempfile, "mkstemp", side_effect=flaky_mkstemp):
-            with self.assertRaises(OSError):
-                self.scan_with(recorder, ["requirements.txt"])
+            result = self.scan_with(recorder, ["requirements.txt"])
+        self.assertEqual(result["skip_reason"], "pip_prepared_file_creation_failed")
         self.assertEqual(listing_at_failure, [[]])
         self.assertEqual(len(recorder.events), 1)
         self.assertEqual(os.listdir(self.systmp), [])
@@ -1592,6 +1592,116 @@ class TestAFailedRemovalStopsTheUnit(ManifestScanCase):
         self.assertTrue(result["skipped"], result)
         self.assertEqual(result["skip_reason"], REMOVAL_FAILED)
         self.assertTrue(result["summary"].startswith("Scan skipped:"), result["summary"])
+
+
+# ---------------------------------------------------------------------------
+# sca-pip-safety-guarantees task0002: the manifest route's temporary parent,
+# a scan of two units and the interplay with the excluded items.
+# ---------------------------------------------------------------------------
+
+CREATION_FAILED = "pip_prepared_file_creation_failed"
+
+
+class TestManifestTemporaryParent(ManifestScanCase):
+    def setUp(self):
+        super().setUp()
+        self.write("requirements.txt", DJANGO + "\n")
+        self.install_pip_audit()
+        self.inside = self.root / "scratch-inside"
+        self.inside.mkdir()
+
+    def assert_refused(self, tempdir, environ=None):
+        env = {"PATH": str(self.bin_dir)}
+        env.update(environ or {})
+        before = tree_snapshot(self.root)
+        with mock.patch.dict(os.environ, env), \
+                mock.patch.object(tempfile, "tempdir", tempdir), \
+                mock.patch.object(tempfile, "mkstemp", wraps=tempfile.mkstemp) as mkstemp:
+            result = SCAN.run_scan(self.root, ["requirements.txt"], SCAN.DEFAULT_REGISTRY_PATH)
+        self.assertEqual(tree_snapshot(self.root), before)
+        self.assertEqual(mkstemp.call_count, 0)
+        self.assertNotLaunched()
+        self.assertTrue(result["skipped"], result)
+        self.assertEqual(result["skip_reason"], CREATION_FAILED)
+        for field in ("skip_reason", "summary"):
+            for needle in (str(self.root), str(self.base), "scratch-inside", "django", "3.2.0"):
+                with self.subTest(field=field, needle=needle):
+                    self.assertNotIn(needle, result[field])
+
+    def test_a_process_wide_override_inside_the_project_is_refused(self):
+        self.assert_refused(str(self.inside))
+
+    def test_an_environment_variable_inside_the_project_is_refused(self):
+        self.assert_refused(None, {"TMPDIR": str(self.inside)})
+
+    def test_a_symbolic_link_that_resolves_into_the_project_is_refused(self):
+        link = self.base / "link-to-inside"
+        link.symlink_to(self.inside, target_is_directory=True)
+        self.assert_refused(str(link))
+
+    def test_an_unresolvable_project_root_is_refused(self):
+        with mock.patch.object(SCAN, "_verified_real_root", return_value=None):
+            self.assert_refused(str(self.systmp))
+
+    def test_a_sibling_that_shares_the_name_prefix_is_accepted(self):
+        sibling = self.base / "project-tmp"
+        sibling.mkdir()
+        with mock.patch.dict(os.environ, {"PATH": str(self.bin_dir)}), \
+                mock.patch.object(tempfile, "tempdir", str(sibling)):
+            result = SCAN.run_scan(self.root, ["requirements.txt"], SCAN.DEFAULT_REGISTRY_PATH)
+        self.assertFalse(result["skipped"], result)
+        self.assertEqual([os.path.dirname(c["path"]) for c in self.calls()], [str(sibling)])
+
+
+class TestManifestPreparationFailures(ManifestScanCase):
+    def failing_first_creation(self):
+        real = tempfile.mkstemp
+        counter = {"n": 0}
+
+        def mkstemp(*args, **kwargs):
+            counter["n"] += 1
+            if counter["n"] == 1:
+                raise OSError("zqx-create-denied")
+            return real(*args, **kwargs)
+
+        return mock.patch.object(tempfile, "mkstemp", side_effect=mkstemp)
+
+    def test_the_other_unit_is_still_scanned_when_the_first_cannot_be_prepared(self):
+        self.write("alpha/requirements.txt", "flask==1.0\n")
+        self.write("beta/requirements.txt", DJANGO + "\n")
+        self.install_pip_audit(vulnerable=[DJANGO])
+        with self.failing_first_creation():
+            result = self.scan(["alpha/requirements.txt", "beta/requirements.txt"])
+        self.assertEqual(result["skip_reason"], CREATION_FAILED)
+        self.assertEqual([self.lines_of(c) for c in self.calls()], [[DJANGO]])
+        self.assertEqual(
+            [f["file"].partition("#")[0] for f in result["findings"]], ["beta/requirements.txt"]
+        )
+        for field in ("skip_reason", "summary"):
+            for needle in (str(self.root), str(self.base), str(self.systmp), "pip-lockfile-",
+                           "flask", "zqx-create-denied"):
+                with self.subTest(field=field, needle=needle):
+                    self.assertNotIn(needle, result[field])
+
+    def test_an_excluded_item_and_a_preparation_failure_report_both_reasons(self):
+        self.write("requirements.txt", DJANGO + "\nflask>=2\n")
+        self.install_pip_audit()
+        with self.failing_first_creation():
+            result = self.scan(["requirements.txt"])
+        self.assertEqual(result["skip_reason"], f"{ENTRIES_UNPINNABLE}+{CREATION_FAILED}")
+        self.assertNotLaunched()
+
+    def test_an_over_cap_unit_with_a_parent_inside_the_project_reports_only_the_cap(self):
+        self.write("requirements.txt", "foo==1.0\n" + "".join(f"-r inc{n}.txt\n" for n in range(2, 6)))
+        for n in range(2, 6):
+            self.write(f"inc{n}.txt", f"foo=={n}.0\n")
+        self.install_pip_audit()
+        inside = self.root / "scratch-inside"
+        inside.mkdir()
+        with mock.patch.dict(os.environ, {"PATH": str(self.bin_dir)}), \
+                mock.patch.object(tempfile, "tempdir", str(inside)):
+            result = SCAN.run_scan(self.root, ["requirements.txt"], SCAN.DEFAULT_REGISTRY_PATH)
+        self.assertEqual(result["skip_reason"], "pip_version_groups_exceeded")
 
 
 if __name__ == "__main__":

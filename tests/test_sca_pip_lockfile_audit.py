@@ -1533,13 +1533,13 @@ class TestTemporaryFiles(LockfileScanCase):
 
     def test_the_prepared_file_scope_holds_one_group_and_removes_its_file_on_normal_and_exceptional_exit(self):
         with mock.patch.object(tempfile, "tempdir", str(self.systmp)):
-            with SCAN.prepared_requirements_file(["b==2.0", "c==3.0"]) as path:
+            with SCAN.prepared_requirements_file(["b==2.0", "c==3.0"], str(self.systmp)) as path:
                 self.assertIsInstance(path, str)
                 self.assertEqual(os.listdir(self.systmp), [os.path.basename(path)])
                 self.assertEqual(Path(path).read_text(encoding="utf-8"), "b==2.0\nc==3.0\n")
             self.assertEqual(os.listdir(self.systmp), [])
             with self.assertRaises(ValueError):
-                with SCAN.prepared_requirements_file(["a==1.0"]):
+                with SCAN.prepared_requirements_file(["a==1.0"], str(self.systmp)):
                     self.assertEqual(len(os.listdir(self.systmp)), 1)
                     raise ValueError("inside the scope")
             self.assertEqual(os.listdir(self.systmp), [])
@@ -1550,8 +1550,8 @@ class TestTemporaryFiles(LockfileScanCase):
 
         with mock.patch.object(tempfile, "tempdir", str(self.systmp)), \
                 mock.patch.object(tempfile, "mkstemp", side_effect=failing_mkstemp):
-            with self.assertRaises(OSError):
-                with SCAN.prepared_requirements_file(["a==1.0"]):
+            with self.assertRaises(SCAN._PreparedFileCreationFailed):
+                with SCAN.prepared_requirements_file(["a==1.0"], str(self.systmp)):
                     self.fail("the scope must not be entered")
         self.assertEqual(os.listdir(self.systmp), [])
 
@@ -1562,15 +1562,15 @@ class TestTemporaryFiles(LockfileScanCase):
 
         with mock.patch.object(tempfile, "tempdir", str(self.systmp)), \
                 mock.patch.object(os, "fdopen", side_effect=failing_fdopen):
-            with self.assertRaises(OSError):
-                with SCAN.prepared_requirements_file(["a==1.0"]):
+            with self.assertRaises(SCAN._PreparedFileCreationFailed):
+                with SCAN.prepared_requirements_file(["a==1.0"], str(self.systmp)):
                     self.fail("the scope must not be entered")
         self.assertEqual(os.listdir(self.systmp), [])
 
-    def test_the_scope_removes_earlier_files_when_creating_a_later_one_fails(self):
+    def test_the_scope_removes_earlier_files_and_stops_the_unit_when_creating_a_later_one_fails(self):
         # The loop opens one scope per group: when the second group's file
         # cannot be created, the first group's file was already removed, the
-        # exception propagates and nothing remains.
+        # unit stops with the creation reason and nothing remains.
         real_mkstemp = tempfile.mkstemp
         counter = {"n": 0}
 
@@ -1587,10 +1587,12 @@ class TestTemporaryFiles(LockfileScanCase):
         with mock.patch.object(tempfile, "tempdir", str(self.systmp)), \
                 mock.patch.object(tempfile, "mkstemp", side_effect=flaky_mkstemp), \
                 mock.patch.object(SCAN, "run_ecosystem_command", step):
-            with self.assertRaises(OSError):
-                SCAN._audit_prepared_groups(
-                    pip_entry, "poetry.lock", [["a==1.0"], ["b==2.0"]], self.root, "/stub/pip-audit", audit
-                )
+            launched = SCAN._audit_prepared_groups(
+                pip_entry, "poetry.lock", [["a==1.0"], ["b==2.0"]], self.root, "/stub/pip-audit", audit
+            )
+        self.assertIs(launched, True)
+        self.assertEqual(audit["reasons"], ["pip_prepared_file_creation_failed"])
+        self.assertFalse(audit["completed"])
         self.assertEqual(step.file_counts, [1])
         self.assertEqual(os.listdir(self.systmp), [])
 
@@ -1599,7 +1601,7 @@ class TestTemporaryFiles(LockfileScanCase):
         with mock.patch.object(tempfile, "tempdir", str(self.systmp)), \
                 RemovalFault(self.systmp, fail_on={1}, error=error) as fault:
             with self.assertRaises(ValueError) as caught:
-                with SCAN.prepared_requirements_file(["a==1.0"]):
+                with SCAN.prepared_requirements_file(["a==1.0"], str(self.systmp)):
                     raise ValueError("inside the scope")
         self.assertNotIsInstance(caught.exception, OSError)
         self.assertEqual(len(fault.attempts), 1)
@@ -1922,7 +1924,7 @@ class TestOnePreparedFileAtATimeInAScan(VersionGroupCase):
         self.assertNotEqual(recorder.events[0]["path"], recorder.events[1]["path"])
         self.assertEqual(os.listdir(self.systmp), [])
 
-    def test_a_failing_second_creation_finds_the_first_file_already_gone_and_propagates(self):
+    def test_a_failing_second_creation_finds_the_first_file_already_gone_and_stops_the_unit(self):
         self.foo_project(3)
         real_mkstemp = tempfile.mkstemp
         counter = {"n": 0}
@@ -1937,8 +1939,8 @@ class TestOnePreparedFileAtATimeInAScan(VersionGroupCase):
 
         recorder = LaunchRecorder(self)
         with mock.patch.object(tempfile, "mkstemp", side_effect=flaky_mkstemp):
-            with self.assertRaises(OSError):
-                self.scan_with(recorder, ["poetry.lock"])
+            result = self.scan_with(recorder, ["poetry.lock"])
+        self.assertSkipped(result, "pip_prepared_file_creation_failed")
         self.assertEqual(listing_at_failure, [[]])
         self.assertEqual(len(recorder.events), 1)
         self.assertEqual(os.listdir(self.systmp), [])
@@ -2240,11 +2242,12 @@ class TestOnePreparedFileAtATime(LockfileScanCase):
         self.assertEqual(step.file_counts, [1, 1])
         self.assertEqual(os.listdir(self.systmp), [])
 
-    def test_a_creation_failure_on_the_first_group_propagates_and_launches_nothing(self):
+    def test_a_creation_failure_on_the_first_group_stops_the_unit_and_launches_nothing(self):
         step = CountingStep(self.systmp)
         with mock.patch.object(tempfile, "mkstemp", side_effect=OSError("no space left")):
-            with self.assertRaises(OSError):
-                self.loop([["a==1.0"], ["a==2.0"]], step)
+            audit = self.loop([["a==1.0"], ["a==2.0"]], step)
+        self.assertEqual(audit["reasons"], ["pip_prepared_file_creation_failed"])
+        self.assertFalse(audit["completed"])
         self.assertEqual(step.file_counts, [])
         self.assertEqual(os.listdir(self.systmp), [])
 
@@ -2287,6 +2290,414 @@ class TestOnePreparedFileAtATime(LockfileScanCase):
         self.assertEqual(step.file_counts, [1])
         self.assertEqual(audit["reasons"], [])
         self.assertFalse(audit["completed"])
+
+
+# ---------------------------------------------------------------------------
+# sca-pip-safety-guarantees task0002: the temporary parent, preparation
+# failures and the unit deadline.
+# ---------------------------------------------------------------------------
+
+CREATION_FAILED = "pip_prepared_file_creation_failed"
+DEADLINE_EXCEEDED = "pip_unit_deadline_exceeded"
+
+
+def _typed_snapshot(root):
+    """Names, types and contents of the tree under `root`."""
+    state = {}
+    for current, dirs, files in os.walk(root, followlinks=False):
+        for name in dirs + files:
+            path = os.path.join(current, name)
+            rel = os.path.relpath(path, root)
+            if os.path.islink(path):
+                state[rel] = ("link", os.readlink(path))
+            elif os.path.isdir(path):
+                state[rel] = ("dir",)
+            else:
+                state[rel] = ("file", Path(path).read_bytes())
+    return state
+
+
+class ControlledClock:
+    """A monotonic clock that only a test moves; reading never advances it."""
+
+    def __init__(self):
+        self.now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+
+class TimedStep:
+    """A stand-in execution step: records the timeout the job carries, then
+    advances the clock by the scripted seconds. `script[k]` is
+    `(seconds, completed)`; calls past the end take 0 seconds and complete."""
+
+    def __init__(self, clock, script=(), vulnerable=()):
+        self.clock = clock
+        self.script = list(script)
+        self.vulnerable = list(vulnerable)
+        self.timeouts = []
+
+    def __call__(self, job):
+        index = len(self.timeouts)
+        self.timeouts.append(job.get("timeout"))
+        seconds, completed = self.script[index] if index < len(self.script) else (0, True)
+        self.clock.now += seconds
+        if not completed:
+            return SCAN.OUTCOME_NOT_COMPLETED, "pip_execution_failed"
+        dependencies = []
+        if index < len(self.vulnerable):
+            name, version = self.vulnerable[index]
+            dependencies.append(
+                {
+                    "name": name,
+                    "version": version,
+                    "vulns": [
+                        {
+                            "id": "PYSEC-" + name + "-" + version,
+                            "fix_versions": [],
+                            "aliases": [],
+                            "description": CRITICAL_VECTOR,
+                        }
+                    ],
+                }
+            )
+        return SCAN.OUTCOME_COMPLETED, {"dependencies": dependencies}
+
+
+class SafetyCase(VersionGroupCase):
+    @classmethod
+    def setUpClass(cls):
+        registry = SCAN.load_registry(SCAN.DEFAULT_REGISTRY_PATH)
+        cls.pip_entry = {e["ecosystem"]: e for e in registry["ecosystems"]}["pip"]
+
+    def loop(self, groups, step, audit=None, parent=None):
+        """`_audit_prepared_groups` with the redirected temporary directory
+        (or `parent`); returns (launched, audit)."""
+        audit = SCAN._new_pip_audit() if audit is None else audit
+        with mock.patch.object(tempfile, "tempdir", str(parent or self.systmp)), \
+                mock.patch.object(SCAN, "run_ecosystem_command", step):
+            launched = SCAN._audit_prepared_groups(
+                self.pip_entry, "poetry.lock", groups, self.root, "/stub/pip-audit", audit
+            )
+        return launched, audit
+
+    def assertNoLeak(self, result, *extra):
+        needles = (
+            str(self.root),
+            str(self.base),
+            str(self.systmp),
+            self.systmp.name,
+            "pip-lockfile-",
+            "foo",
+            "1.0",
+        ) + extra
+        for field in ("skip_reason", "summary"):
+            for needle in needles:
+                with self.subTest(field=field, needle=needle):
+                    self.assertNotIn(needle, result[field])
+
+
+class TestTheTemporaryParent(SafetyCase):
+    def setUp(self):
+        super().setUp()
+        self.foo_project(1)
+        self.install_pip_audit()
+        self.inside = self.root / "scratch-inside"
+        self.inside.mkdir()
+
+    def scan_with_parent(self, tempdir, environ=None):
+        env = {"PATH": str(self.bin_dir)}
+        env.update(environ or {})
+        before = _typed_snapshot(self.root)
+        with mock.patch.dict(os.environ, env), \
+                mock.patch.object(tempfile, "tempdir", tempdir), \
+                mock.patch.object(tempfile, "mkstemp", wraps=tempfile.mkstemp) as mkstemp:
+            result = SCAN.run_scan(self.root, ["poetry.lock"], SCAN.DEFAULT_REGISTRY_PATH)
+        self.assertEqual(_typed_snapshot(self.root), before)
+        return result, mkstemp.call_count
+
+    def assertRefused(self, result, creations):
+        self.assertEqual(creations, 0)
+        self.assertNotLaunched()
+        self.assertSkipped(result, CREATION_FAILED)
+        self.assertNoLeak(result, "scratch-inside")
+
+    def test_a_process_wide_override_inside_the_project_is_refused(self):
+        self.assertRefused(*self.scan_with_parent(str(self.inside)))
+
+    def test_an_environment_variable_inside_the_project_is_refused(self):
+        self.assertRefused(*self.scan_with_parent(None, {"TMPDIR": str(self.inside)}))
+
+    def test_a_symbolic_link_that_resolves_into_the_project_is_refused(self):
+        link = self.base / "link-to-inside"
+        link.symlink_to(self.inside, target_is_directory=True)
+        self.assertRefused(*self.scan_with_parent(str(link)))
+
+    def test_an_unresolvable_project_root_is_refused_without_the_containment_rule(self):
+        with mock.patch.object(SCAN, "_verified_real_root", return_value=None), \
+                mock.patch.object(SCAN, "_isolation_temp_parent") as rule:
+            self.assertRefused(*self.scan_with_parent(str(self.systmp)))
+        rule.assert_not_called()
+
+    def test_an_operating_system_error_while_deciding_is_a_preparation_failure(self):
+        with mock.patch.object(SCAN, "_isolation_temp_parent", side_effect=OSError("zqx-decide")):
+            result, creations = self.scan_with_parent(str(self.systmp))
+        self.assertRefused(result, creations)
+        self.assertNoLeak(result, "zqx-decide")
+
+    def test_another_error_while_deciding_propagates(self):
+        boom = RuntimeError("boom")
+        with mock.patch.object(SCAN, "_isolation_temp_parent", side_effect=boom):
+            with self.assertRaises(RuntimeError) as caught:
+                self.scan_with_parent(str(self.systmp))
+        self.assertIs(caught.exception, boom)
+
+    def test_a_sibling_that_shares_the_name_prefix_is_accepted(self):
+        sibling = self.base / "project-tmp"
+        sibling.mkdir()
+        recorder = CountingStep(sibling)
+        _launched, audit = self.loop([["a==1.0"]], recorder, parent=sibling)
+        self.assertEqual(audit["reasons"], [])
+        self.assertEqual([os.path.dirname(p) for p in recorder.paths], [str(sibling)])
+
+    def test_the_parent_is_decided_once_per_unit(self):
+        with mock.patch.object(
+            SCAN, "_isolation_temp_parent", wraps=SCAN._isolation_temp_parent
+        ) as rule:
+            self.loop([["a==1.0"], ["a==2.0"]], CountingStep(self.systmp))
+        self.assertEqual(rule.call_count, 1)
+
+
+class TestPreparationFailures(SafetyCase):
+    def failing_creation(self, fail_on):
+        real = tempfile.mkstemp
+        counter = {"n": 0}
+
+        def mkstemp(*args, **kwargs):
+            counter["n"] += 1
+            if counter["n"] == fail_on:
+                raise OSError("zqx-create")
+            return real(*args, **kwargs)
+
+        return mock.patch.object(tempfile, "mkstemp", side_effect=mkstemp)
+
+    def failing_write(self, fail_on):
+        real = os.fdopen
+        counter = {"n": 0}
+
+        def fdopen(fd, *args, **kwargs):
+            counter["n"] += 1
+            if counter["n"] == fail_on:
+                os.close(fd)
+                raise OSError("zqx-write")
+            return real(fd, *args, **kwargs)
+
+        return mock.patch.object(os, "fdopen", side_effect=fdopen)
+
+    def check(self, fault, launches):
+        step = CountingStep(self.systmp)
+        with fault:
+            launched, audit = self.loop([["a==1.0"], ["a==2.0"], ["a==3.0"]], step)
+        self.assertIs(launched, launches > 0)
+        self.assertEqual(len(step.file_counts), launches)
+        self.assertEqual(audit["reasons"], [CREATION_FAILED])
+        self.assertFalse(audit["completed"])
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_a_creation_failure_of_the_first_group_launches_nothing(self):
+        self.check(self.failing_creation(1), 0)
+
+    def test_a_creation_failure_of_the_second_group_stops_after_one_launch(self):
+        self.check(self.failing_creation(2), 1)
+
+    def test_a_write_failure_of_the_first_group_launches_nothing(self):
+        self.check(self.failing_write(1), 0)
+
+    def test_a_write_failure_of_the_second_group_stops_after_one_launch(self):
+        self.check(self.failing_write(2), 1)
+
+    def test_a_cleanup_that_fails_as_well_adds_no_further_reason(self):
+        with RemovalFault(self.systmp, fail_on={1}, error=PermissionError("zqx-remove")) as fault, \
+                self.failing_write(1):
+            _launched, audit = self.loop([["a==1.0"]], CountingStep(self.systmp))
+        self.assertEqual(len(fault.attempts), 1)
+        self.assertEqual(audit["reasons"], [CREATION_FAILED])
+
+    def test_the_signal_carries_no_path_text_or_cause(self):
+        with mock.patch.object(tempfile, "mkstemp", side_effect=OSError("zqx-create")):
+            with self.assertRaises(SCAN._PreparedFileCreationFailed) as caught:
+                with SCAN.prepared_requirements_file(["a==1.0"], str(self.systmp)):
+                    self.fail("the scope must not be entered")
+        self.assertEqual(caught.exception.args, ())
+        self.assertIsNone(caught.exception.__cause__)
+        self.assertIsNone(caught.exception.__context__)
+
+    def test_an_operating_system_error_of_the_body_is_not_the_preparation_signal(self):
+        boom = OSError("inside")
+        with self.assertRaises(OSError) as caught:
+            with SCAN.prepared_requirements_file(["a==1.0"], str(self.systmp)):
+                raise boom
+        self.assertIs(caught.exception, boom)
+        self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_errors_of_the_execution_step_propagate_and_add_no_reason(self):
+        for boom in (OSError("zqx-step"), RuntimeError("zqx-step")):
+            with self.subTest(kind=type(boom).__name__):
+                audit = SCAN._new_pip_audit()
+                with self.assertRaises(type(boom)) as caught:
+                    self.loop([["a==1.0"]], CountingStep(self.systmp, raises={0: boom}), audit)
+                self.assertIs(caught.exception, boom)
+                self.assertEqual(audit["reasons"], [])
+                self.assertEqual(os.listdir(self.systmp), [])
+
+    def test_a_lockfile_whose_first_group_cannot_be_prepared_has_no_excluded_note(self):
+        self.foo_project(1, extra=[{"name": "bar", "version": "3.0", "source": "git"}])
+        self.install_pip_audit()
+        with self.failing_creation(1):
+            result = self.scan(["poetry.lock"])
+        self.assertSkipped(result, CREATION_FAILED)
+        self.assertNotIn("pip_lockfile_entries_unpinnable", result["summary"])
+        self.assertNoLeak(result, "zqx-create", "bar", "3.0")
+
+    def test_an_over_cap_unit_with_a_parent_inside_the_project_reports_only_the_cap(self):
+        self.foo_project(5)
+        self.install_pip_audit()
+        inside = self.root / "scratch-inside"
+        inside.mkdir()
+        with mock.patch.dict(os.environ, {"PATH": str(self.bin_dir)}), \
+                mock.patch.object(tempfile, "tempdir", str(inside)):
+            result = SCAN.run_scan(self.root, ["poetry.lock"], SCAN.DEFAULT_REGISTRY_PATH)
+        self.assertSkipped(result, CAP_TOKEN)
+
+
+class TestTheUnitDeadline(SafetyCase):
+    GROUPS = [["a==1.0"], ["a==2.0"], ["a==3.0"], ["a==4.0"]]
+
+    def setUp(self):
+        super().setUp()
+        self.clock = ControlledClock()
+
+    def timed(self, count, script, audit=None, vulnerable=()):
+        step = TimedStep(self.clock, script, vulnerable)
+        with mock.patch.object(SCAN, "_pip_deadline_clock", self.clock):
+            launched, audit = self.loop(self.GROUPS[:count], step, audit)
+        self.assertEqual(os.listdir(self.systmp), [])
+        return step, launched, audit
+
+    def test_the_deadline_and_the_new_reasons_are_module_constants(self):
+        self.assertEqual(SCAN.PIP_UNIT_DEADLINE_SECONDS, 600)
+        self.assertEqual(SCAN.PIP_UNIT_DEADLINE_EXCEEDED, DEADLINE_EXCEEDED)
+        self.assertEqual(SCAN.PIP_PREPARED_FILE_CREATION_FAILED, CREATION_FAILED)
+
+    def test_a_run_gets_the_smaller_of_the_scan_timeout_and_the_time_left(self):
+        step, _launched, audit = self.timed(3, [(300, True), (100, True)])
+        self.assertEqual(step.timeouts, [300, 300, 200])
+        self.assertEqual(audit["reasons"], [])
+
+    def test_the_scan_timeout_is_read_at_the_time_of_the_run(self):
+        with mock.patch.object(SCAN, "SCAN_TIMEOUT_SECONDS", 7):
+            step, _launched, _audit = self.timed(1, [])
+        self.assertEqual(step.timeouts, [7])
+
+    def test_no_further_group_starts_at_exactly_600_seconds(self):
+        self.foo_project(1)  # makes `foo` a declared direct dependency
+        step, launched, audit = self.timed(3, [(600, True)], vulnerable=[("foo", "1.0")])
+        self.assertEqual(step.timeouts, [300])
+        self.assertIs(launched, True)
+        self.assertEqual(audit["reasons"], [DEADLINE_EXCEEDED])
+        self.assertFalse(audit["completed"])
+        self.assertEqual(len(audit["findings"]), 1)
+
+    def test_a_group_still_starts_one_second_before_the_deadline(self):
+        step, _launched, audit = self.timed(2, [(599, True)])
+        self.assertEqual(step.timeouts, [300, 1])
+        self.assertEqual(audit["reasons"], [])
+
+    def test_a_timed_out_run_with_time_left_is_followed_by_the_next_group(self):
+        step, _launched, audit = self.timed(2, [(300, False)])
+        self.assertEqual(len(step.timeouts), 2)
+        self.assertEqual(audit["reasons"], ["pip_execution_failed"])
+        self.assertTrue(audit["completed"])
+
+    def test_two_timed_out_runs_use_up_the_deadline(self):
+        step, _launched, audit = self.timed(4, [(300, False), (300, False)])
+        self.assertEqual(len(step.timeouts), 2)
+        self.assertEqual(audit["reasons"], ["pip_execution_failed", DEADLINE_EXCEEDED])
+        self.assertFalse(audit["completed"])
+
+    def test_a_last_run_cut_off_by_the_deadline_reports_both_reasons(self):
+        step, _launched, audit = self.timed(2, [(400, True), (200, False)])
+        self.assertEqual(step.timeouts, [300, 200])
+        self.assertEqual(audit["reasons"], ["pip_execution_failed", DEADLINE_EXCEEDED])
+        self.assertFalse(audit["completed"])
+
+    def test_a_last_run_that_completes_past_the_deadline_completes_the_unit(self):
+        step, _launched, audit = self.timed(2, [(100, True), (700, True)])
+        self.assertEqual(len(step.timeouts), 2)
+        self.assertEqual(audit["reasons"], [])
+        self.assertTrue(audit["completed"])
+
+    def test_a_failed_removal_after_a_run_past_the_deadline_reports_both_reasons(self):
+        with RemovalFault(self.systmp, fail_on={1}, error=PermissionError("denied")):
+            step = TimedStep(self.clock, [(600, False)])
+            with mock.patch.object(SCAN, "_pip_deadline_clock", self.clock):
+                _launched, audit = self.loop(self.GROUPS[:2], step)
+        self.assertEqual(audit["reasons"], ["pip_execution_failed", DEADLINE_EXCEEDED, REMOVAL_FAILED])
+        self.assertEqual(len(step.timeouts), 1)
+
+    def test_a_failed_removal_stops_the_unit_without_a_further_deadline_check(self):
+        with RemovalFault(self.systmp, fail_on={1}, error=PermissionError("denied")):
+            step = TimedStep(self.clock, [(600, True)])
+            with mock.patch.object(SCAN, "_pip_deadline_clock", self.clock):
+                _launched, audit = self.loop(self.GROUPS[:2], step)
+        self.assertEqual(audit["reasons"], [REMOVAL_FAILED])
+
+    def test_two_units_of_one_scan_each_get_their_own_deadline(self):
+        for directory in ("one", "two"):
+            self.write(
+                f"{directory}/poetry.lock",
+                poetry_lock_text([{"name": "foo", "version": v} for v in ("1.0", "2.0", "3.0")]),
+            )
+            self.write(f"{directory}/pyproject.toml", self.PYPROJECT_FOO_BAR)
+        step = TimedStep(self.clock, [(400, True), (200, True), (400, True), (200, True)])
+        with mock.patch.object(SCAN, "_pip_deadline_clock", self.clock):
+            result = self.scan_with(step, ["one/poetry.lock", "two/poetry.lock"])
+        self.assertEqual(step.timeouts, [300, 200, 300, 200])
+        self.assertSkipped(result, DEADLINE_EXCEEDED)
+        self.assertNoLeak(result)
+
+    def test_the_skip_of_a_cut_off_scan_is_exact_and_carries_no_untrusted_text(self):
+        self.foo_project(2)
+        step = TimedStep(self.clock, [(400, False), (200, False)])
+        with mock.patch.object(SCAN, "_pip_deadline_clock", self.clock):
+            result = self.scan_with(step, ["poetry.lock"])
+        self.assertSkipped(result, "pip_execution_failed+" + DEADLINE_EXCEEDED)
+        self.assertNoLeak(result)
+
+
+class TestTheExecutionStepTimeout(unittest.TestCase):
+    def limit_given(self, extra):
+        job = {"ecosystem": "pip", "argv": ["x"], "cwd": ".", "env": {}}
+        job.update(extra)
+        with mock.patch.object(SCAN.subprocess, "run", side_effect=OSError("no launch")) as run:
+            SCAN.run_ecosystem_command(job)
+        return run.call_args.kwargs["timeout"]
+
+    def test_a_job_with_its_own_timeout_is_limited_to_it(self):
+        self.assertEqual(self.limit_given({"timeout": 42}), 42)
+
+    def test_a_job_without_one_gets_the_scan_timeout_of_the_time_of_the_call(self):
+        with mock.patch.object(SCAN, "SCAN_TIMEOUT_SECONDS", 7):
+            self.assertEqual(self.limit_given({}), 7)
+
+
+class TestTheNewReasonsAreDocumented(unittest.TestCase):
+    def test_the_docstrings_name_both_new_reasons(self):
+        for name in ("_audit_prepared_groups", "_scan_pip_lockfile", "_scan_pip_manifest", "run_scan"):
+            for token in (CREATION_FAILED, DEADLINE_EXCEEDED):
+                with self.subTest(function=name, token=token):
+                    self.assertIn(token, getattr(SCAN, name).__doc__)
 
 
 # ---------------------------------------------------------------------------

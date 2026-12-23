@@ -74,14 +74,14 @@ SKILL_PATH = REPO_ROOT / "em-workflow" / "skills" / "review" / "SKILL.md"
 EXPECTED_EM_REVIEW_NAME = "em-review"
 # Refreshed by task0008 of retire-muse-spark (FR2, FR9): the description no
 # longer names the vertex-review plugin, Vertex AI, Meta Muse or the LiteLLM
-# harness and names the new cross-model chain (agy, codex, Claude fable).
+# harness and names the cross-model chain (agy, codex).
 EXPECTED_EM_REVIEW_DESCRIPTION = (
     "Standalone version of the em-workflow review phase. "
     "/em-review:multi-review reviews the current git diff (whole "
     "codebase when no diff) with two-layer dynamic perspective "
     "selection, skill-injected generic reviewers (Claude + "
     "conditional cross-model validation via the Antigravity CLI "
-    "(Gemini, Claude Opus), the Codex CLI and Claude fable), "
+    "(Gemini, Claude Opus) and the Codex CLI), "
     "cross-model agreement scoring, and bounded auto-fix (≤ 3 loops, skip "
     "with --report-only). Never commits; records default to /tmp "
     "(--records <dir> to override). Also reviews GitHub PRs by "
@@ -110,13 +110,13 @@ EXPECTED_EM_REVIEW_ENTRY_KEYS = {
 # (FR9): performance, spec and architecture read the same chain as every
 # other perspective in em-workflow's chain table.
 # Refreshed by task0008 of retire-muse-spark (FR1, FR9): the chains are the
-# three entries of SPEC.md FR1 (agy, codex, then Claude fable or agy
-# claude-opus-5-5), one cell per entry, in the table's own row for each
+# entries of the registry (agy, codex, then agy claude-opus-5-5 or no third
+# entry, written `—`), one cell per entry, in the table's own row for each
 # perspective.
 PINNED_CHAINS = {
-    "security": ("agy gemini-4-carbon/high", "codex gpt-6.2-astra/xhigh", "claude fable"),
-    "architecture": ("agy gemini-4-carbon/high", "codex gpt-6.3-astra/high", "claude fable"),
-    "comprehensive": ("agy gemini-4-carbon/high", "codex gpt-6.3-astra/high", "claude fable"),
+    "security": ("agy gemini-4-carbon/high", "codex gpt-6.2-astra/xhigh", "—"),
+    "architecture": ("agy gemini-4-carbon/high", "codex gpt-6.3-astra/high", "—"),
+    "comprehensive": ("agy gemini-4-carbon/high", "codex gpt-6.3-astra/high", "—"),
     "performance": ("agy gemini-4-neon/xhigh", "codex gpt-6.2-sol/xhigh", "agy claude-opus-5-5/high"),
     "spec": ("agy gemini-4-neon/xhigh", "codex gpt-6.2-sol/xhigh", "agy claude-opus-5-5/high"),
     "license": ("agy gemini-4-neon/low", "codex gpt-6.2-sol/low", "agy claude-opus-5-5/low"),
