@@ -1,7 +1,7 @@
 schema_version: 1
 feature: sca-pip-safety-guarantees
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 713680196431ea2a70930d6eb54fa5ab6292e5c7
 last_input_digest: sha256:24b614aabce0cad22dd98870d204b96a90335849d379deaf06a8b821b093946a
