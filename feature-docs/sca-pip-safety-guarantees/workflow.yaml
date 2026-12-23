@@ -132,6 +132,8 @@ tasks:
     - em-workflow/scripts/scan-dependencies.py
     - tests/test_sca_pip_lockfile_audit.py
     - tests/test_sca_pip_manifest_prepared_audit.py
+    - "test-docs/pip-audit-group-cap/task0001.tests.yaml"
+    - "test-docs/pip-audit-prep-unlink-failure/task0001.tests.yaml"
     skills:
     - backend-impl
     domains:
@@ -152,7 +154,7 @@ tasks:
     - NFR4
     - NFR5
     - NFR6
-    status: failed
+    status: merged
     branch: em-workflow/sca-pip-safety-guarantees/task0002
 review:
   status: pending
