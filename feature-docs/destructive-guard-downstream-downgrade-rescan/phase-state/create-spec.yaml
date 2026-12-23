@@ -1,11 +1,11 @@
 schema_version: 1
 feature: destructive-guard-downstream-downgrade-rescan
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 22d5e39cf56dc37c4aae289bbf690aeb752721a2
 last_input_digest: sha256:e5d3a22ee973be88029ed0310d292f0d0f392f891bc41fe1d950f0cf27b21e88
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
