@@ -12,12 +12,19 @@
 - Command (main component): `python3 -m unittest discover -s tests`
 - Expected: the case runner reports no failing case; the unit suite shows no new failure compared with the implement base commit.
 - Coverage target: not measured (no coverage tooling is configured for the project).
+- Comparison base after the merge from main: main at commit d8e35bec1 is part
+  of the integration branch. For TS-49, TS-50, AC-4, AC-5 and AC-6 the base
+  hook, the existing rows of the case table and the existing results of the
+  unit suite are those of that commit (IMPLEMENTATION.md D5). This replaces
+  the implement base commit named above and in TS-50 as the point of
+  comparison.
 
 ### Test Scenarios from SPEC.md
 
-TS-1 to TS-17 are the SPEC.md scenarios. TS-18 to TS-50 are added by this
+TS-1 to TS-17 are the SPEC.md scenarios. TS-18 to TS-51 are added by this
 plan: the remaining FR2 forms, every FR3 form, the reading paths NFR4 asks to
-enumerate, and the unit, comparison and suite checks. In a command, `\n`
+enumerate, and the unit, comparison and suite checks. TS-51 is added by
+task0002, for the join with the `]]` closer support of main. In a command, `\n`
 stands for a newline. "Semicolon form" is the same command with `;` written
 directly before each reserved word that follows a closer.
 
@@ -73,6 +80,7 @@ directly before each reserved word that follows a closer.
 | TS-48 | Linear lexer work and one boundary per unit for 200 and 400 repetitions of the closer-and-reserved-word forms, newline-joined and fused on one line | as stated | Unit |
 | TS-49 | Base-vs-new comparison over the case table, the staged agreement test's commands and the semicolon forms of the added rows | every changed input holds a body boundary; the list is in the completion report | Comparison (one-off) |
 | TS-50 | Case runner and unit suite | no failing case; no new unit failure compared with the implement base commit; pre-existing rows unchanged | Integration |
+| TS-51 | One boundary record for the paren closers and `]]`: forms that hold both kinds (`if [[ x ]] then if ( true ) then git branch -D foo; fi; fi`, `if ( true ) then if [[ x ]] then git branch -D foo; fi; fi`, `if [[ x ]] then (( 0 )) else git branch -D foo; fi`, `if ((1))then [[ x ]] else git branch -D foo; fi`), also after a restarted and a resumed pass | exact offsets and closer kinds, each entry once, the record in the map's tuple form; statements of the semicolon form; deny, rule `git-branch-force-delete` | Unit |
 
 ## Code Quality Verification
 - Format: none configured. / Static analysis: none configured.
@@ -89,20 +97,20 @@ directly before each reserved word that follows a closer.
 | AC-5 | Both suites pass | TS-50 |
 | AC-6 | Only inputs with an unseparated body change verdict | TS-49 |
 | SC-1 | All functional requirements are implemented and tested | Functional Requirements Coverage below |
-| SC-2 | All test scenarios pass | TS-1 to TS-50 |
+| SC-2 | All test scenarios pass | TS-1 to TS-51 |
 
 ### Functional Requirements Coverage
 | Requirement | Tasks | Verification |
 |-------------|-------|--------------|
-| FR1 | task0001 | TS-1 to TS-11, TS-17, TS-24 to TS-36, TS-45, TS-46, TS-47 |
+| FR1 | task0001, task0002 | TS-1 to TS-11, TS-17, TS-24 to TS-36, TS-45, TS-46, TS-47, TS-51 |
 | FR2 | task0001 | TS-3 to TS-10, TS-18 to TS-23 |
-| FR3 | task0001 | TS-12 to TS-15, TS-38 to TS-44, TS-46 |
-| FR4 | task0001 | TS-1 to TS-11, TS-18 to TS-37 (deny rows with `rule`) |
-| FR5 | task0001 | TS-12 to TS-17, TS-38 to TS-45 |
-| NFR1 | task0001 | TS-50 |
-| NFR2 | task0001 | TS-50 |
-| NFR3 | task0001 | TS-11, TS-30 to TS-35, TS-47 |
-| NFR4 | task0001 | TS-24 to TS-37 (reading-path enumeration), TS-49 (comparison) |
+| FR3 | task0001, task0002 | TS-12 to TS-15, TS-38 to TS-44, TS-46 |
+| FR4 | task0001, task0002 | TS-1 to TS-11, TS-18 to TS-37 (deny rows with `rule`) |
+| FR5 | task0001, task0002 | TS-12 to TS-17, TS-38 to TS-45 |
+| NFR1 | task0001, task0002 | TS-50 |
+| NFR2 | task0001, task0002 | TS-50 |
+| NFR3 | task0001, task0002 | TS-11, TS-30 to TS-35, TS-47, TS-51 |
+| NFR4 | task0001, task0002 | TS-24 to TS-37 (reading-path enumeration), TS-49 (comparison) |
 | NFR5 | task0001 | TS-48 |
 
 ## Manual Testing (E2E Not Possible)
@@ -119,7 +127,7 @@ directly before each reserved word that follows a closer.
 | Category | Items | Automated | E2E | Manual |
 |----------|-------|-----------|-----|--------|
 | Case table rows | 45 (TS-1 to TS-45) | 45 | 0 | 1 (TS-23 record) |
-| Unit | 3 (TS-46 to TS-48) | 3 | 0 | 0 |
+| Unit | 4 (TS-46 to TS-48, TS-51) | 4 | 0 | 0 |
 | Comparison | 1 (TS-49) | 1 | 0 | 1 (review of the list) |
 | Suites | 1 (TS-50) | 1 | 0 | 0 |
 | Security (TM-1 to TM-3) | 3 | 3 | 0 | 0 |
