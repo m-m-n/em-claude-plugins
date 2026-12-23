@@ -5515,10 +5515,12 @@ class _StmtInfo:
     """One statement's contribution to a heredoc destination decision: its
     own command WORD (None when it has none of its own, or lexing failed --
     see PARSE_FAILED), whether a LATER statement in its own pipeline has a
-    sink command word (PIPELINE_SINK), whether it contains a process
-    substitution (HAS_PROCESS_SUB), and whether every one of its own words
-    is a VAR=value assignment (IS_ASSIGNMENT_ONLY -- the exemption
-    Component 2 gives an enclosing statement that only stores a
+    sink command word (PIPELINE_SINK), whether such a stage leaves the
+    destination undetermined, as judged (PIPELINE_UNDETERMINED) and with the
+    FR4-downgraded words restored (RESTORED_PIPELINE_UNDETERMINED), whether
+    it contains a process substitution (HAS_PROCESS_SUB), and whether every
+    one of its own words is a VAR=value assignment (IS_ASSIGNMENT_ONLY --
+    the exemption Component 2 gives an enclosing statement that only stores a
     substitution's output).
     """
 
@@ -5526,7 +5528,7 @@ class _StmtInfo:
         "word", "pipeline_sink", "pipeline_undetermined", "has_process_sub",
         "is_assignment_only", "parse_failed", "python_program",
         "plain_assignment", "downstream_safe", "substitution_argument_of_word",
-        "skipped_downgrade",
+        "skipped_downgrade", "restored_pipeline_undetermined",
     )
 
     def __init__(
@@ -5534,9 +5536,15 @@ class _StmtInfo:
         has_process_sub=False, is_assignment_only=False, parse_failed=False,
         python_program=False, plain_assignment=False, downstream_safe=False,
         substitution_argument_of_word=False, skipped_downgrade=None,
+        restored_pipeline_undetermined=False,
     ):
-        # SKIPPED_DOWNGRADE: _Stmt.skipped_downgrade of the statement (C5).
+        # SKIPPED_DOWNGRADE: _Stmt.skipped_downgrade of the statement (C5),
+        # read by the restored reading whether the statement is the host or an
+        # enclosing one.
         self.skipped_downgrade = skipped_downgrade
+        # RESTORED_PIPELINE_UNDETERMINED: PIPELINE_UNDETERMINED in the
+        # restored reading of C5 (_pipeline_downstream()'s third finding).
+        self.restored_pipeline_undetermined = restored_pipeline_undetermined
         # SUBSTITUTION_ARGUMENT_OF_WORD: a substitution sits in an argument
         # word of this statement (not a redirect target or an assignment
         # value), and every SHELL_SINK match among its tokens is inside its
@@ -6409,9 +6417,11 @@ class _Stmt:
     # command word this statement had before the FR4 skipped-word substitution
     # test downgraded it (WORD is None then), or None when that test did not
     # downgrade it. A word the existing FR6 sink test downgraded is not
-    # recorded. Whether the word is a data command, and so whether the
-    # downgrade is what made a heredoc's destination undetermined, is read by
-    # _heredoc_destinations().
+    # recorded. The restored reading of C5 reads this word in place of WORD
+    # wherever the statement stands: as the host, as a downstream pipeline
+    # stage (_pipeline_downstream()) or as an enclosing statement
+    # (_decide_destination()), so that _heredoc_destinations() can tell whether
+    # the downgrades alone made a heredoc's destination undetermined.
     __slots__ = (
         "toks", "lexed", "sep", "shaped_words", "redirects", "word",
         "has_process_sub", "is_assignment_only", "opens_group",
@@ -6692,10 +6702,12 @@ def _build_statement_table(chunk, marked_chunk):
             #
             # C5: a downgrade that only the substitution test made keeps the
             # word it replaced in SKIPPED_DOWNGRADE, so that the destination
-            # decision can mark the heredoc bodies it made undetermined and
-            # statements() can re-scan them like data bodies. A downgrade the
-            # sink test made carries no mark: its sink word stands in the
-            # statement's own chunk, which the per-chunk fallback matches.
+            # decision can mark the heredoc bodies it made undetermined --
+            # whether the statement is their host, a downstream stage or an
+            # enclosing statement -- and statements() can re-scan them like
+            # data bodies. A downgrade the sink test made carries no mark:
+            # its sink word stands in the statement's own chunk, which the
+            # per-chunk fallback matches.
             skipped_downgrade = None
             if word is not None and not SINK_WORD_RE.match(word):
                 skipped_sink, skipped_substitution = _skipped_word_findings(
@@ -6799,8 +6811,8 @@ _PIPELINE_MEMO_KEY = "_pipeline_memo"
 
 
 def _pipeline_downstream(table, index, memo):
-    """(has_sink, has_other) for the run of statements later than
-    TABLE[INDEX], joined to it by an unbroken run of Pipeline separators --
+    """(has_sink, has_other, has_restored_other) for the run of statements
+    later than TABLE[INDEX], joined to it by an unbroken run of Pipeline separators --
     same semantics the first pass's _pipeline_has_sink() had, but reading
     each lookahead statement's WORD/flags from the shared, case-aware
     TABLE instead of re-lexing it with a fresh case_stack, and memoized so
@@ -6814,41 +6826,54 @@ def _pipeline_downstream(table, index, memo):
     an empty statement whose own SEP is a plain `\n`, not `|`, since nothing
     else shares its line; without this skip, that empty statement's
     non-pipe SEP would end the walk right there, one stage short of the
-    statement the pipe actually feeds."""
+    statement the pipe actually feeds.
+
+    HAS_RESTORED_OTHER (C5) is HAS_OTHER in the restored reading: the same
+    conditions, applied to the word a stage had before the FR4 skipped-word
+    substitution test downgraded it (_Stmt.skipped_downgrade). Without a
+    downgraded stage in the run the two are equal. A downgraded word is never
+    a sink, so HAS_SINK is the same in both readings."""
     if index in memo:
         return memo[index]
     n = len(table)
     if index >= n or not _is_pipe_sep(table[index].sep):
-        memo[index] = (False, False)
+        memo[index] = (False, False, False)
         return memo[index]
     has_other = False
+    has_restored_other = False
     i = index + 1
     while True:
         while i < n and table[i].lexed and not table[i].toks:
             i += 1
         if i >= n:
-            result = (False, has_other)
+            result = (False, has_other, has_restored_other)
             break
         stmt = table[i]
         if not stmt.lexed:
-            result = (True, has_other)
+            result = (True, has_other, has_restored_other)
             break
         if stmt.is_compound_keyword:
             has_other = True
+            has_restored_other = True
         else:
             word = stmt.word
             if word is not None and SINK_WORD_RE.match(word):
-                result = (True, has_other)
+                result = (True, has_other, has_restored_other)
                 break
-            if (
-                word is None
-                or word not in DATA_COMMANDS
-                or stmt.has_process_sub
-                or stmt.opens_group is not None
-            ):
+            restored_word = (
+                word if stmt.skipped_downgrade is None else stmt.skipped_downgrade
+            )
+            unsafe_shape = stmt.has_process_sub or stmt.opens_group is not None
+            if word is None or word not in DATA_COMMANDS or unsafe_shape:
                 has_other = True
+            if (
+                restored_word is None
+                or restored_word not in DATA_COMMANDS
+                or unsafe_shape
+            ):
+                has_restored_other = True
         if not _is_pipe_sep(stmt.sep):
-            result = (False, has_other)
+            result = (False, has_other, has_restored_other)
             break
         i += 1
     memo[index] = result
@@ -6856,7 +6881,8 @@ def _pipeline_downstream(table, index, memo):
 
 
 def _group_chain_pipeline(table, node, group_closer_of, memo):
-    """(has_sink, has_other) aggregated over NODE's own group's downstream
+    """(has_sink, has_other, has_restored_other), as
+    _pipeline_downstream() defines them, aggregated over NODE's own group's downstream
     pipeline OR'd with its parent node's own aggregate, memoized per node
     (keyed by identity, since nodes are shared linked-stack cells) so a
     node reachable from more than one heredoc's OPEN_GROUPS_AT costs one
@@ -6866,17 +6892,20 @@ def _group_chain_pipeline(table, node, group_closer_of, memo):
     while cur is not None and ("group", id(cur)) not in memo:
         pending.append(cur)
         cur = cur[2]
-    sink, other = memo[("group", id(cur))] if cur is not None else (False, False)
+    sink, other, restored_other = (
+        memo[("group", id(cur))] if cur is not None else (False, False, False)
+    )
     for nd in reversed(pending):
         close_idx = group_closer_of.get(nd[1])
         if close_idx is None:
-            s2, o2 = False, True
+            s2, o2, r2 = False, True, True
         else:
-            s2, o2 = _pipeline_downstream(table, close_idx, memo)
+            s2, o2, r2 = _pipeline_downstream(table, close_idx, memo)
         sink = sink or s2
         other = other or o2
-        memo[("group", id(nd))] = (sink, other)
-    return sink, other
+        restored_other = restored_other or r2
+        memo[("group", id(nd))] = (sink, other, restored_other)
+    return sink, other, restored_other
 
 
 def _statement_pipeline_info(table, idx, group_closer_of, open_groups_at, memo):
@@ -6884,14 +6913,16 @@ def _statement_pipeline_info(table, idx, group_closer_of, open_groups_at, memo):
     pipeline, OR the downstream pipeline after the closer of any compound
     group open at it. A group whose closer cannot be found anywhere in the
     chunk makes this undeterminable (Component 4 rule 2), not silently
-    'no sink here'."""
-    sink, other = _pipeline_downstream(table, idx, memo)
+    'no sink here'. Returns the three findings of _pipeline_downstream(),
+    the third one being C5's restored reading of the second."""
+    sink, other, restored_other = _pipeline_downstream(table, idx, memo)
     node = open_groups_at[idx]
     if node is not None:
-        s2, o2 = _group_chain_pipeline(table, node, group_closer_of, memo)
+        s2, o2, r2 = _group_chain_pipeline(table, node, group_closer_of, memo)
         sink = sink or s2
         other = other or o2
-    return sink, other
+        restored_other = restored_other or r2
+    return sink, other, restored_other
 
 
 def _substitution_argument_of_word(stmt):
@@ -6942,8 +6973,10 @@ def _stmt_destination_info(table, idx, group_closer_of, open_groups_at, memo):
     stmt = table[idx]
     if not stmt.lexed:
         return _StmtInfo(parse_failed=True)
-    pipeline_sink, pipeline_undetermined = _statement_pipeline_info(
-        table, idx, group_closer_of, open_groups_at, memo
+    pipeline_sink, pipeline_undetermined, restored_undetermined = (
+        _statement_pipeline_info(
+            table, idx, group_closer_of, open_groups_at, memo
+        )
     )
     return _StmtInfo(
         word=stmt.word,
@@ -6958,6 +6991,7 @@ def _stmt_destination_info(table, idx, group_closer_of, open_groups_at, memo):
             open_groups_at[idx] is None and _downstream_stages_safe(table, idx)
         ),
         skipped_downgrade=stmt.skipped_downgrade,
+        restored_pipeline_undetermined=restored_undetermined,
     )
 
 
@@ -7023,7 +7057,7 @@ def _downstream_stages_safe(table, idx):
 # --- Component 4: destination decision --------------------------------------
 
 
-def _decide_destination(chain, restore_host=False):
+def _decide_destination(chain, restored=False):
     """The task plan's Component 4 decision, given CHAIN[0] (the host
     statement, its own pipeline/group levels already folded in) and
     CHAIN[1:] (its enclosing statements, innermost first, each with its
@@ -7034,11 +7068,13 @@ def _decide_destination(chain, restore_host=False):
     chain is unlexable or undeterminable (checked first, in its own pass,
     before any parse-failure/undetermined check runs).
 
-    RESTORE_HOST (C5, destructive-guard-sink-override-gaps) reads the host's
+    RESTORED (C5) reads, at the host and at every enclosing statement, the
     command word as it was before the FR4 skipped-word substitution test
-    downgraded it (_StmtInfo.skipped_downgrade), to ask whether that
-    downgrade alone made the destination undetermined. Only
-    _heredoc_destinations() asks, and only for a host that carries a mark."""
+    downgraded it (_StmtInfo.skipped_downgrade), and the downstream pipeline
+    with the downgraded words of its stages restored
+    (_StmtInfo.restored_pipeline_undetermined), to ask whether the downgrades
+    alone made the destination undetermined. Everything else is read as
+    without it. Only _heredoc_destinations() asks."""
     for level in chain:
         if level.parse_failed:
             continue
@@ -7048,17 +7084,23 @@ def _decide_destination(chain, restore_host=False):
             return "sink"
 
     for level in chain:
-        if level.parse_failed or level.pipeline_undetermined or level.has_process_sub:
+        pipeline_undetermined = (
+            level.restored_pipeline_undetermined
+            if restored
+            else level.pipeline_undetermined
+        )
+        if level.parse_failed or pipeline_undetermined or level.has_process_sub:
             return "undetermined"
 
-    host = chain[0]
-    host_word = host.skipped_downgrade if restore_host else host.word
-    if host_word is None or host_word not in DATA_COMMANDS:
-        return "undetermined"
-    for level in chain[1:]:
-        if level.is_assignment_only:
+    for depth, level in enumerate(chain):
+        # An enclosing statement that only assigns is passed over; the host
+        # is judged whatever it holds.
+        if depth and level.is_assignment_only:
             continue
-        if level.word is None or level.word not in DATA_COMMANDS:
+        word = level.word
+        if restored and level.skipped_downgrade is not None:
+            word = level.skipped_downgrade
+        if word is None or word not in DATA_COMMANDS:
             return "undetermined"
 
     return "data"
@@ -7335,12 +7377,14 @@ def _heredoc_destinations(
 
     SKIPPED_DOWNGRADED (C5, destructive-guard-sink-override-gaps), when given,
     is a set that receives the index of every heredoc judged 'undetermined'
-    whose host statement's command word the FR4 skipped-word substitution
-    test downgraded, and that the downgrade alone made undetermined: the
-    destination would be 'data' with the host's word restored. A heredoc the
-    existing FR6 sink test downgraded, or one undetermined for any other
-    reason (a parse failure, an unmatched opener, a process substitution, a
-    pipeline stage, an enclosing statement), is not in it."""
+    that only the FR4 skipped-word substitution test made so: the destination
+    would be 'data' with every word that test downgraded restored, in the host
+    statement, in the downstream pipeline stages and in the enclosing
+    statements (_decide_destination()'s RESTORED). A heredoc that stays
+    undetermined for another reason (the existing FR6 sink test, a parse
+    failure, an unmatched opener, a process substitution, a stage or an
+    enclosing statement outside DATA_COMMANDS, a group without a closer) is
+    not in it. The recorded destination is the unrestored one."""
     if not records:
         return {}
 
@@ -7375,8 +7419,7 @@ def _heredoc_destinations(
         if (
             skipped_downgraded is not None
             and destination == "undetermined"
-            and chain[0].skipped_downgrade is not None
-            and _decide_destination(chain, restore_host=True) == "data"
+            and _decide_destination(chain, restored=True) == "data"
         ):
             skipped_downgraded.add(index)
         if (

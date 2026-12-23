@@ -1,0 +1,89 @@
+schema_version: 1
+feature: destructive-guard-downstream-downgrade-rescan
+phase: create-plan
+status: completed
+generation: 1
+base_revision: 4249505a99c767ce8fce65afad583b2d13f547bb
+last_input_digest: sha256:d3fe20dfeaf796871b581b59cb8e4b49adecd3dd5ad887f414552a20878168f8
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: completed
+  input_digest: sha256:f8423c24441c6fe744e73f1cc65d9c9fc033dc474f039135f82039bcd4175782
+  output_digest: sha256:cd0ed6c0af8bb766ccca4768b335af0dca541059145219b1b6ac93c8e3bad9ae
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:8451e3052cf1aadb14b4797bc3db1a57fa9260e45774d3ac1734e0eef70fb895
+    em-workflow/references/workflow-schema.md: sha256:973a30b30ae09499ae7931ff0ec0b35bd10a456800bcd993dfebc58079431263
+    em-workflow/skills/plan-writing/SKILL.md: sha256:7015b00b9cbdabd1bd1402b111c777ab7217a6779395d9ac487e56c485d3d1da
+    feature-docs/destructive-guard-downstream-downgrade-rescan/SPEC.md: sha256:dfd94e1da3a7a7e00e6e21d3d92149109db68e4a0e0437d72aa738bf695489c9
+    feature-docs/destructive-guard-downstream-downgrade-rescan/workflow.yaml: sha256:a64e2a8974c3148f8ab380d5a558cbd9d9f61ed12626e90b956f3f3215c648ce
+  self_write_set:
+  - feature-docs/destructive-guard-downstream-downgrade-rescan/THREAT-MODEL.md
+  - feature-docs/destructive-guard-downstream-downgrade-rescan/VERIFICATION.md
+  - feature-docs/destructive-guard-downstream-downgrade-rescan/tasks/task0001.md
+- request_id: create-plan-run-0002
+  status: completed
+  input_digest: sha256:d3fe20dfeaf796871b581b59cb8e4b49adecd3dd5ad887f414552a20878168f8
+  output_digest: sha256:aef62f3031216b784341e54f6d8d788da02c062c2a507ef7d27392bff588b81c
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:8451e3052cf1aadb14b4797bc3db1a57fa9260e45774d3ac1734e0eef70fb895
+    em-workflow/references/workflow-schema.md: sha256:973a30b30ae09499ae7931ff0ec0b35bd10a456800bcd993dfebc58079431263
+    em-workflow/skills/plan-writing/SKILL.md: sha256:7015b00b9cbdabd1bd1402b111c777ab7217a6779395d9ac487e56c485d3d1da
+    feature-docs/destructive-guard-downstream-downgrade-rescan/SPEC.md: sha256:b879c52425de7002dc54492c7179a674ac3eebb3bba929a26d7b45300bacf6b0
+    feature-docs/destructive-guard-downstream-downgrade-rescan/THREAT-MODEL.md: sha256:66380135a0a29be009ff6c4df871df78287b63ad131cec77b3e7c9ac073b430b
+    feature-docs/destructive-guard-downstream-downgrade-rescan/VERIFICATION.md: sha256:aae12da4ce889317701477c3a0d58bb11199ca4da94d51d71ce8cbc08025f099
+    feature-docs/destructive-guard-downstream-downgrade-rescan/tasks/task0001.md: sha256:48e81498c7f564ceebfd11a3a26fe73a3ce3b3be7bade61bbf50224cfbb0ac13
+    feature-docs/destructive-guard-downstream-downgrade-rescan/workflow.yaml: sha256:a64e2a8974c3148f8ab380d5a558cbd9d9f61ed12626e90b956f3f3215c648ce
+  self_write_set:
+  - feature-docs/destructive-guard-downstream-downgrade-rescan/THREAT-MODEL.md
+  - feature-docs/destructive-guard-downstream-downgrade-rescan/VERIFICATION.md
+  - feature-docs/destructive-guard-downstream-downgrade-rescan/tasks/task0001.md
+artifacts:
+- path: feature-docs/destructive-guard-downstream-downgrade-rescan/VERIFICATION.md
+  sha256: sha256:aae12da4ce889317701477c3a0d58bb11199ca4da94d51d71ce8cbc08025f099
+  produced_by: create-plan-run-0001
+- path: feature-docs/destructive-guard-downstream-downgrade-rescan/THREAT-MODEL.md
+  sha256: sha256:66380135a0a29be009ff6c4df871df78287b63ad131cec77b3e7c9ac073b430b
+  produced_by: create-plan-run-0001
+- path: feature-docs/destructive-guard-downstream-downgrade-rescan/tasks/task0001.md
+  sha256: sha256:48e81498c7f564ceebfd11a3a26fe73a3ce3b3be7bade61bbf50224cfbb0ac13
+  produced_by: create-plan-run-0001
+- path: feature-docs/destructive-guard-downstream-downgrade-rescan/tasks/task0001.md
+  sha256: sha256:ee19c8cc7b365b82f37654f40f2c13f03352a186e278a8858a5a4690049e2121
+  produced_by: create-plan-run-0002
+- path: feature-docs/destructive-guard-downstream-downgrade-rescan/VERIFICATION.md
+  sha256: sha256:c88427727b18d34af7a7c1dbf69f55d7a855a2f639537bbca592d06273e253c8
+  produced_by: create-plan-run-0002
+- path: feature-docs/destructive-guard-downstream-downgrade-rescan/THREAT-MODEL.md
+  sha256: sha256:826a43da57629cd5eeb04036bc1702a97133c45fc81176ce522f16545ebb07de
+  produced_by: create-plan-run-0002
+other_feature_doc_fixes: []
+orchestrator_doc_edits:
+- path: feature-docs/destructive-guard-downstream-downgrade-rescan/SPEC.md
+  sha256: sha256:b879c52425de7002dc54492c7179a674ac3eebb3bba929a26d7b45300bacf6b0
+  reason: FR2 の実装漏れを恒久的なケースで検出できるように、修正前に allow になる外側の文の 2 形を AC-4 に、予約語の閉じの後段の 1 形を AC-1 に再現形として足した。FR / NFR は変えていない
+patches:
+- patch_id: create-plan-p0001
+  status: rejected
+  base_input_digest: sha256:f8423c24441c6fe744e73f1cc65d9c9fc033dc474f039135f82039bcd4175782
+  base_workflow_blob: 0080b8761faf386787eb7566d39b1d553c62fb32
+- patch_id: create-plan-p0002
+  status: applied
+  base_input_digest: sha256:d3fe20dfeaf796871b581b59cb8e4b49adecd3dd5ad887f414552a20878168f8
+  base_workflow_blob: 0080b8761faf386787eb7566d39b1d553c62fb32
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

@@ -1,0 +1,44 @@
+schema_version: 1
+feature: destructive-guard-downstream-downgrade-rescan
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 22d5e39cf56dc37c4aae289bbf690aeb752721a2
+last_input_digest: sha256:e5d3a22ee973be88029ed0310d292f0d0f392f891bc41fe1d950f0cf27b21e88
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:653917be72ab76f45c8d633643c25dd6e7d11a5c12f0be6d5dc7577f1c2b21a8
+  output_digest: sha256:6e089895b11a3a9483e3b96d082fe9daea6b4126c7ad7da31ce720eafb043530
+  dispatch_digest_inputs:
+    .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/hooks/destructive-guard.py: sha256:3fd18e3d418c812c727fff11be06444c748f475111057e3b7f233ca80d0564d0
+    em-workflow/hooks/tests/destructive-guard-cases.json: sha256:e8cf9a5ffe44e41cf15981fcdb68b2fafb5c8a8c512974c3108f0ba7a13d9cd0
+    em-workflow/hooks/tests/run-destructive-guard.py: sha256:549787b206ffc786d8ece452d392129f3056442bdd12e1c949158f61f4894769
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    feature-docs/destructive-guard-sink-override-gaps/SPEC.md: sha256:cc955f55e05c8777fff801aa13046d8bab7ed2cfec8e9a924fcec839ec91cde6
+    feature-docs/destructive-guard-sink-override-gaps/reviews/round2.yaml: sha256:4c4373d81e44029248aaac17952dfc8e3c9005549b12fc3727ff413fe6299c2b
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:e5d3a22ee973be88029ed0310d292f0d0f392f891bc41fe1d950f0cf27b21e88
+  output_digest: sha256:ad2650d42eb2e4db9f56486c0e27d3d4e84a7460d0c3557e85d613d6fa7a8f81
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set:
+  - feature-docs/destructive-guard-downstream-downgrade-rescan/SPEC.md
+artifacts:
+- path: feature-docs/destructive-guard-downstream-downgrade-rescan/SPEC.md
+  sha256: sha256:dfd94e1da3a7a7e00e6e21d3d92149109db68e4a0e0437d72aa738bf695489c9
+  produced_by: create-spec-run-0002
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
