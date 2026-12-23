@@ -97,7 +97,7 @@ workflow:
   base_commit: 61ecfd048e75d7ce47c811e11043ade19f7c552f
   completed_at_commit: 72620645d83b96e8d1e75a62f1850bce3d879b09
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
@@ -158,8 +158,17 @@ tasks:
     status: merged
     branch: em-workflow/sca-pip-safety-guarantees/task0002
 review:
-  status: pending
+  status: in_progress
   rounds_completed: 0
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
 requirements:
   FR1:
     title: Required flags of the pip target form
