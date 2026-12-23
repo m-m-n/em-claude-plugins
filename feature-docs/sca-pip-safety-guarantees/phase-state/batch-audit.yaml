@@ -53,3 +53,21 @@ records:
     requires the deadline token as soon as an uncompleted run ends past the deadline, and FR4 keeps the
     failed-removal reason, with no exception between them; removal_only would hide the deadline overrun.
     The run''s own reason stays as well. The orchestrator judged and adopted this.'
+- question_id: verify.scenario-outcome-with-test-gap
+  packet_id: null
+  answered_at: '2026-12-23T22:55:04+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - record_pass_with_disclosure
+  freeform: null
+  normalized_answer: record_pass_with_disclosure
+  resolution_note: 'gate: verify.scenario-outcome-with-test-gap (no policy entry); option chosen: record_pass_with_disclosure;
+    options not chosen: record_fail_and_rework. Codex consultation: no answer - agy exited 75 (usage limit)
+    and codex exited 1 (usage limit). Opus escalation: ran and chose record_pass_with_disclosure. Key points:
+    for a preparation failure of the second group, the committed tests cover the launch count, the token,
+    completed false and no leftover file; that earlier findings stay was confirmed by reading _audit_prepared_groups
+    and by an uncommitted probe (creation and write failure, 1 finding kept in both), not by the suite.
+    Counterargument considered: TS-4 names the committed test files, so a regression that drops the findings
+    would go unnoticed. Remaining item: add that assertion for both failures (review finding 1f6de78471a8b794).
+    The orchestrator judged and adopted this.'
