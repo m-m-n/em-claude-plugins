@@ -1,11 +1,11 @@
 schema_version: 1
 feature: sca-pip-safety-guarantees
 phase: create-spec
-status: awaiting_answers
+status: dispatching
 generation: 1
 base_revision: 713680196431ea2a70930d6eb54fa5ab6292e5c7
-last_input_digest: sha256:076584e22d3c14598a0053938a4eead2051409660f9afa41cdd12c00869c6322
-active_request_id: null
+last_input_digest: sha256:aee3cc63f7ad605b009096f17ec58b1b85f95fa068944bbebf5ef0ec4066edc9
+active_request_id: create-spec-run-0002
 packets:
   create-spec-q0001:
     status: answered
@@ -62,6 +62,23 @@ worker_runs:
     tests/test_sca_scanner_project_config_isolation.py: sha256:2b74dc38919aafc2dd1e13117240b51d3c9059fc1be43d23e2c5ccaae71e79c6
   self_write_set: []
   output_digest: sha256:52afe7404aabcfac751e9086f1b44e36829e5804295c4867f83510005e5fb213
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:aee3cc63f7ad605b009096f17ec58b1b85f95fa068944bbebf5ef0ec4066edc9
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/vuln-scanners.yaml: sha256:88e72874ac923183b95fb023311fb0db49a71b8cba9193cb6645f303f8eb0693
+    em-workflow/scripts/scan-dependencies.py: sha256:0c0e2dd82a72524e9f4bd4dcffdfd01a779f38e81b234fe0cc1ef8e9fd0b118e
+    feature-docs/pip-audit-group-cap/SPEC.md: sha256:e588539155b1d4ee5292b0db3363526a8002ad6d352974f0994de5e4747f854b
+    feature-docs/pip-audit-prep-unlink-failure/SPEC.md: sha256:31c6918e227a0eece2ea9813498e5da8d3876b78303ff14857632d7b35fe6566
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_sca_pip_lockfile_audit.py: sha256:a79395aea155a003f30b1c88c4c94016a63342598fde5487ad8b293ab3a9745d
+    tests/test_sca_pip_manifest_prepared_audit.py: sha256:235fa3f9a001d9f6b26e099482444aaf731ffcdae736194df95ea88a8ce528ac
+    tests/test_sca_scan_execution.py: sha256:eeab9f6c678f1624bd8ade87a6d01a04f0dd203c9d4fe71a6975a9f0e3a02a77
+    tests/test_sca_scan_invocation.py: sha256:50cc8f6c35cdaf47462e9f6e929464703c0b93bf7e3489e1bed8d4d55bb65743
+    tests/test_sca_scan_job_grouping.py: sha256:283fa3e3f1b6dbe80c7f456bc45c2a84aaf979b2442ff7f73817f01c5243477d
+    tests/test_sca_scanner_project_config_isolation.py: sha256:2b74dc38919aafc2dd1e13117240b51d3c9059fc1be43d23e2c5ccaae71e79c6
 artifacts: []
 patches: []
 progress_fingerprint: sha256:fe25900c5dbe36064556ff248988901cb429732126490785493f58f231e42a9d
