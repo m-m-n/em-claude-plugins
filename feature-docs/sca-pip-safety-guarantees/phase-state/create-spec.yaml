@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 713680196431ea2a70930d6eb54fa5ab6292e5c7
 last_input_digest: sha256:aee3cc63f7ad605b009096f17ec58b1b85f95fa068944bbebf5ef0ec4066edc9
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -63,7 +63,7 @@ worker_runs:
   self_write_set: []
   output_digest: sha256:52afe7404aabcfac751e9086f1b44e36829e5804295c4867f83510005e5fb213
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:aee3cc63f7ad605b009096f17ec58b1b85f95fa068944bbebf5ef0ec4066edc9
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -79,9 +79,11 @@ worker_runs:
     tests/test_sca_scan_invocation.py: sha256:50cc8f6c35cdaf47462e9f6e929464703c0b93bf7e3489e1bed8d4d55bb65743
     tests/test_sca_scan_job_grouping.py: sha256:283fa3e3f1b6dbe80c7f456bc45c2a84aaf979b2442ff7f73817f01c5243477d
     tests/test_sca_scanner_project_config_isolation.py: sha256:2b74dc38919aafc2dd1e13117240b51d3c9059fc1be43d23e2c5ccaae71e79c6
+  self_write_set: []
+  output_digest: sha256:0077261dede52bd6914ef231657a77d752f25c5aa06f57070ace02b36946e0c9
 artifacts: []
 patches: []
-progress_fingerprint: sha256:fe25900c5dbe36064556ff248988901cb429732126490785493f58f231e42a9d
+progress_fingerprint: sha256:260a1b728685f55ca8a098c2f99faab610fa349c70e9ebc52c1d2cd6dfaab387
 stale_redispatch_count: 0
 resolved_input_cache: {}
 last_error: null
