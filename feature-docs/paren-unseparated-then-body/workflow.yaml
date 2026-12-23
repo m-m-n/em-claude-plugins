@@ -252,7 +252,7 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
     provenance:
       source: verify
       source_ids:
@@ -265,6 +265,7 @@ tasks:
       - SC-1
       - SC-2
       review_round: null
+    branch: em-workflow/paren-unseparated-then-body/task0002
 review:
   status: completed
   rounds_completed: 1
