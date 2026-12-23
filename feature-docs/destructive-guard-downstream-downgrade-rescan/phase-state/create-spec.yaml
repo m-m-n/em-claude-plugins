@@ -10,9 +10,9 @@ packets: {}
 answers: {}
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:653917be72ab76f45c8d633643c25dd6e7d11a5c12f0be6d5dc7577f1c2b21a8
-  output_digest: null
+  output_digest: sha256:6e089895b11a3a9483e3b96d082fe9daea6b4126c7ad7da31ce720eafb043530
   dispatch_digest_inputs:
     .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -23,6 +23,7 @@ worker_runs:
     feature-docs/destructive-guard-sink-override-gaps/SPEC.md: sha256:cc955f55e05c8777fff801aa13046d8bab7ed2cfec8e9a924fcec839ec91cde6
     feature-docs/destructive-guard-sink-override-gaps/reviews/round2.yaml: sha256:4c4373d81e44029248aaac17952dfc8e3c9005549b12fc3727ff413fe6299c2b
     test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+  self_write_set: []
 artifacts: []
 patches: []
 progress_fingerprint: null

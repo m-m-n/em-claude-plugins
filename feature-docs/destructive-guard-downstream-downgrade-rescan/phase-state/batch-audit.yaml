@@ -1,0 +1,12 @@
+schema_version: 1
+feature: destructive-guard-downstream-downgrade-rescan
+records:
+- question_id: create-spec.requirement-clarification
+  packet_id: null
+  answered_at: '2026-12-23T09:06:52+09:00'
+  source: batch-codex-consultation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: Q1 A (restore every level only FR4 downgraded); Q2 keep enclosing statements in the uniform restore; Q3 the double-quoted enclosing-substitution miss is a separate cause and out of scope
+  normalized_answer: design A; enclosing statements in scope; double-quoted enclosing-substitution form and nested-group form out of scope, recorded as unaddressed misses
+  resolution_note: 'gate: create-spec.requirement-clarification (orchestrator-opened after requirements-analyst completed without questions). Options: Q1 A (chosen, Codex) vs B judge the receiver independently of the stages (not chosen: widens the predecessor FR3 limit and can newly deny ordinary non-data tails); Q2 keep (chosen, Codex) vs drop (not chosen: the task names enclosing statements); Q3 separate (chosen, Codex) vs include (not chosen: reproduces with no FR4 downgrade). Codex also proposed pinning the sort tail as allow: not adopted, pinning a known miss as allow would obstruct its later fix. Its extra repro forms were run on the current hook and on a scratch prototype of A and added to the acceptance criteria; the nested-group form stays allow even without a tail or substitution, so it is a separate cause. Codex consulted: yes (codex entry; agy exited 75). Opus escalation: not run.'
