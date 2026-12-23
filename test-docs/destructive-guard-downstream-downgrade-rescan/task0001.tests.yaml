@@ -1,0 +1,65 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+    red_confirmed: true
+    red_reason: >-
+      With the 25 new cases appended and the hook unchanged,
+      em-workflow/hooks/tests/run-destructive-guard.py failed exactly the 19
+      cases marked [C] (2467/2486 passed, each got=allow where deny is
+      expected). This test, run on an extract of base_commit with the new
+      case table, reported FAILED (failures=1) with the same summary.
+  AC-2:
+    tests:
+      - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+    red_confirmed: true
+    red_reason: >-
+      Same red as AC-1: the [C] cases of paths 1 to 6 printed "FAIL deny
+      destructive-guard-downstream-downgrade-rescan TS-n" with got=allow.
+  AC-3:
+    tests:
+      - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+    red_confirmed: true
+    red_reason: >-
+      Same run: path 7 cases 3 and 4 (outer statement's own word and outer
+      statement's downstream, inside a body handed to a shell) printed FAIL
+      deny with got=allow.
+  AC-4:
+    tests:
+      - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      detects a changed verdict of the path 8 cases, the path 1 allow cases
+      and the two pin cases; no red state occurred for this change for the
+      allow and pin cases, whose verdicts are the same before and after.
+  AC-5:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The probes N-1 to N-6 must not be in the case table, so no test covers
+      them (no existing test under tests/ holds them). They were judged by
+      hand on the base copy and on the changed hook with a probe table in a
+      temporary directory: every one is allow on both.
+  AC-6:
+    tests:
+      - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+    red_confirmed: true
+    red_reason: >-
+      The test failed on base_commit with the new table (see AC-1). After the
+      change the runner passes 2486/2486 with no timeout line. The third
+      pipeline finding is computed in the existing walk and memo entry of
+      _pipeline_downstream(), which is checked by reading the diff.
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The criterion is about the set of changed files, the absence of new
+      imports or file access, comment wording and no new suite failure. No
+      existing test covers it and no check could be made to fail first; it
+      was checked with git diff against base_commit, by reading the diff and
+      by python3 test/run-tests.py.
