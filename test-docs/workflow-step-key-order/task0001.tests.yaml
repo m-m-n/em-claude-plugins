@@ -1,0 +1,47 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 test/run-tests.py before any change -> run-tests: unit 4/4 passed (no failing test)
+final_failures: []             # re-executed after implementation and after this record: python3 test/run-tests.py -> every unit passed (no failing test)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_workflow_transition_ops.TestSortedKeyStepsStart.test_ac1_start_changes_two_lines_of_the_reported_form
+    red_confirmed: true
+    red_reason: "Run against the base workflow-transition.py: AssertionError: False is not true : {'committed': False, 'commit': None, 'retried': False, 'stop_reason': 'write_failed'} (the step locator stopped at the first step that starts with `- artifacts:`)."
+  AC-2:
+    tests:
+      - tests.test_workflow_transition_ops.TestSortedKeyStepsStart.test_ac2_start_runs_queue_state_on_the_reported_form_with_registered_tasks
+      - tests.test_workflow_transition_ops.TestSortedKeyStepsStart.test_a_comment_between_keys_and_a_nested_id_do_not_change_the_reading
+    red_confirmed: true
+    red_reason: "Run against the base workflow-transition.py: both failed with AssertionError: False is not true : {'committed': False, 'commit': None, 'retried': False, 'stop_reason': 'write_failed'}; the first one runs the real queue-state.py on the reported form with three registered pending tasks."
+  AC-3:
+    tests:
+      - tests.test_workflow_transition_ops.TestSortedKeyStepsRouteback.test_the_create_plan_status_line_is_rewritten_in_place
+    red_confirmed: true
+    red_reason: "Run against the base workflow-transition.py: AssertionError: False is not true : {'committed': False, 'commit': None, 'retried': False, 'stop_reason': 'write_failed'} (the route-back fixture whose create-plan step starts with `- artifacts:`)."
+  AC-4:
+    tests:
+      - tests.test_workflow_transition_ops.TestKeysOnTheListItemLine.test_ac4a_an_existing_base_commit_on_the_list_item_line_is_kept
+      - tests.test_workflow_transition_ops.TestKeysOnTheListItemLine.test_ac4b_the_status_on_the_list_item_line_is_rewritten_keeping_the_dash
+      - tests.test_workflow_transition_ops.TestKeysOnTheListItemLine.test_ac4c_the_prior_status_on_the_list_item_line_decides_failed_kind
+      - tests.test_workflow_transition_ops.TestKeysOnTheListItemLine.test_a_null_base_commit_on_the_list_item_line_is_replaced_in_place
+      - tests.test_workflow_transition_ops.TestKeysOnTheListItemLine.test_a_status_on_the_list_item_line_that_was_not_failed_leaves_failed_kind_alone
+    red_confirmed: true
+    red_reason: "Run against the base workflow-transition.py: all five failed (both subtests of the AC-4b test) with AssertionError: False is not true : {'committed': False, 'commit': None, 'retried': False, 'stop_reason': 'write_failed'}."
+  AC-5:
+    tests:
+      - tests.test_workflow_transition_ops.TestUnreadableStepForms.test_ac5_each_form_stops_with_write_failed_and_writes_nothing
+    red_confirmed: true
+    red_reason: "Run against the base workflow-transition.py, the subtest form='two direct id keys, id first' failed with AssertionError: {'committed': True, 'commit': '...', 'retried': False, 'stop_reason': None} != {'committed': False, 'commit': None, 'retried': False, 'stop_reason': 'write_failed'} (D2: the base read only the first line of an id-first entry and committed). The other subtests passed against the base: those forms were already refused; they pin the new reader, and they failed against mutants of the new reader (id read inside a multi-line quoted body, id read at a deeper indent, the first of two ids taken, the block-scalar item read as a mapping)."
+  AC-6:
+    tests:
+      - tests.test_workflow_transition_ops.TestUnreadableStepForms.test_ac6_stdout_is_one_document_and_no_unreadable_text_is_echoed
+    red_confirmed: false
+    red_reason: "the new test passed against the base script: the base already printed one four-key document and echoed no text of workflow.yaml, so no red state occurred for this change; the test guards that the widened reader keeps this, and it failed against a mutant of the new reader that wrote the unreadable entry to stderr."
+  AC-7:
+    tests:
+      - tests.test_workflow_transition
+      - tests.test_workflow_transition_ops
+      - tests.test_workflow_transition.TestOutputDiscipline.test_script_imports_standard_library_only
+      - tests.test_workflow_transition_ops.TestBytePreservation.test_a_step_item_of_another_form_stops_with_write_failed
+    red_confirmed: false
+    red_reason: "a dedicated new module is out of scope, but the existing tests.test_workflow_transition and tests.test_workflow_transition_ops (TestBytePreservation included) detect a changed byte sequence or a failing existing test, test_script_imports_standard_library_only detects a non-standard-library import, and test_a_step_item_of_another_form_stops_with_write_failed detects the quoted and flow id forms; no red state occurred for this change. The comparison with base_commit is the full-suite run recorded in baseline_failures and final_failures, and the diff against base_commit touches only em-workflow/scripts/workflow-transition.py and tests/test_workflow_transition_ops.py besides this record."

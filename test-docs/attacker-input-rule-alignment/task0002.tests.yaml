@@ -1,0 +1,97 @@
+task_id: task0002
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 21458 tests, OK
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 21500 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_shipped_item_and_protocol_paragraph_carry_the_scope
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_p_depends_is_the_protocol_scope_description
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_shipped_contract_holds_no_old_scope
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_item_numbers_and_the_input_supplier_label_are_unchanged
+      - tests.test_attacker_input_evaluation.TestAC1ItemSeven.test_shipped_contract_has_item_seven_after_item_six
+      - tests.test_attacker_input_evaluation.TestAC1ItemSeven.test_item_seven_opens_with_its_bold_label
+    red_confirmed: true
+    red_reason: "Run against the unedited contract (new checks added, item 7 not yet reworded): test_shipped_item_and_protocol_paragraph_carry_the_scope failed with AssertionError: Lists differ: [\"item 7 lacks 'a finding whose result dep...\"] != []; test_shipped_contract_holds_no_old_scope failed with AssertionError: 'input an attacker supplies' unexpectedly found in the case-folded contract text; TestAC1ItemSeven.test_shipped_contract_has_item_seven_after_item_six failed with the same Lists differ assertion once P_DEPENDS took the new scope description. test_p_depends_is_the_protocol_scope_description, test_item_numbers_and_the_input_supplier_label_are_unchanged and test_item_seven_opens_with_its_bold_label passed before the edit, because the protocol already carries the scope description and the item numbers and the label did not change."
+  AC-2:
+    tests:
+      - tests.test_attacker_input_evaluation.TestAlignAC2Parenthetical.test_shipped_item_closes_with_the_attacker_input_parenthetical
+      - tests.test_attacker_input_evaluation.TestAlignAC2Parenthetical.test_shipped_item_no_longer_presumes_an_attacker_supplier
+      - tests.test_attacker_input_evaluation.TestAlignAC2Parenthetical.test_forged_item_with_the_old_parenthetical_words_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC2Parenthetical.test_forged_item_with_the_old_words_elsewhere_in_item_seven_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC2Parenthetical.test_forged_item_without_the_parenthetical_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC2Parenthetical.test_forged_item_whose_parenthetical_says_less_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC2Parenthetical.test_forged_item_that_says_reproduced_shows_the_condition_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC2Parenthetical.test_a_parenthetical_stated_after_the_section_does_not_satisfy_the_check
+    red_confirmed: true
+    red_reason: "Run against the unedited contract: test_shipped_item_closes_with_the_attacker_input_parenthetical failed with AssertionError: Lists differ: [\"item 7 does not end with '(`reproduced` ...\"] != []; test_shipped_item_no_longer_presumes_an_attacker_supplier failed with AssertionError: 'the supplier of the input is an attacker' unexpectedly found in item 7; the forged-copy tests that target the new parenthetical (without the parenthetical, says less, old words in the parenthetical) failed with AssertionError: cannot forge: ... not found in the document."
+  AC-3:
+    tests:
+      - tests.test_attacker_input_evaluation.TestAlignAC3ReproducedRule.test_shipped_item_states_the_three_reproduced_statements
+      - tests.test_attacker_input_evaluation.TestAlignAC3ReproducedRule.test_forged_item_without_the_applied_statement_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC3ReproducedRule.test_forged_item_that_exempts_a_reproduced_finding_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC3ReproducedRule.test_forged_item_that_keeps_a_finding_that_fails_the_condition_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC3ReproducedRule.test_forged_item_that_routes_to_another_reason_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC3ReproducedRule.test_forged_item_that_does_not_record_the_dismissal_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC3ReproducedRule.test_forged_item_that_records_elsewhere_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC3ReproducedRule.test_forged_item_without_the_reproduced_shows_only_statement_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC3ReproducedRule.test_forged_item_that_lets_reproduced_show_more_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC3ReproducedRule.test_a_rule_stated_after_the_section_does_not_satisfy_the_check
+    red_confirmed: false
+    red_reason: "The three reproduced-finding statements (applied also to a reproduced finding; dismissed with no realistic occurrence and recorded in dismissed_sites; reproduced shows only that the steps hold) were already in item 7 of the contract before this task, so the new check passed on the unedited contract and no red state occurred for this change; the task keeps them and pins them. Only test_forged_item_without_the_reproduced_shows_only_statement_fails failed before the edit, with AssertionError: cannot forge: the closing parenthetical it targets (with the new wording) was not yet in the document; that failure comes from the parenthetical wording of AC-2, not from the reproduced rule. Each forged-copy test fails loudly when its target is absent (cannot forge) and passed on the edited contract only because the check returned problems for the forged copy."
+  AC-4:
+    tests:
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_shipped_item_and_protocol_paragraph_carry_the_scope
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_shipped_contract_holds_no_old_scope
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_shipped_protocol_paragraph_holds_no_old_scope
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_forged_item_with_the_old_scope_restored_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_forged_item_with_a_narrowed_scope_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_forged_item_whose_scope_is_stated_after_the_section_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_forged_item_whose_scope_is_stated_in_another_item_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_item_stated_after_the_section_does_not_satisfy_the_check
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_contract_without_item_seven_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_old_scope_in_another_part_of_the_contract_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_protocol_copy_without_the_scope_description_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_protocol_copy_with_a_narrowed_scope_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_protocol_copy_with_the_old_scope_restored_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_protocol_copy_with_the_scope_outside_the_paragraph_fails
+      - tests.test_attacker_input_evaluation.TestAlignAC1AC4ScopeDescription.test_the_old_scope_elsewhere_in_the_protocol_does_not_count
+      - tests.test_attacker_input_evaluation.TestHelpersSelfCheck.test_a_contract_without_the_content_fails_the_scope_alignment
+      - tests.test_attacker_input_evaluation.TestHelpersSelfCheck.test_protocol_reader_refuses_a_protocol_without_the_section
+      - tests.test_attacker_input_evaluation.TestHelpersSelfCheck.test_protocol_reader_refuses_a_section_without_the_paragraph
+      - tests.test_attacker_input_evaluation.TestHelpersSelfCheck.test_protocol_reader_refuses_the_paragraph_outside_the_section
+      - tests.test_attacker_input_evaluation.TestHelpersSelfCheck.test_protocol_reader_stops_at_the_next_blank_line
+      - tests.test_attacker_input_evaluation.TestHelpersSelfCheck.test_protocol_reader_reads_the_real_paragraph_up_to_its_end
+    red_confirmed: true
+    red_reason: "Run against the unedited contract: test_shipped_item_and_protocol_paragraph_carry_the_scope failed with AssertionError: Lists differ: [\"item 7 lacks 'a finding whose result dep...\"] != []; test_shipped_contract_holds_no_old_scope failed with AssertionError: 'input an attacker supplies' unexpectedly found in the case-folded contract text; test_the_old_scope_elsewhere_in_the_protocol_does_not_count failed on the same old scope in the contract; the forged-item tests that target the new scope (old scope restored, narrowed scope, scope stated after the section, scope stated in another item) failed with AssertionError: cannot forge: ... not found in the document. The protocol-copy forgeries and the protocol reader self-checks passed before the edit, because the protocol was already aligned and is not edited by this task."
+  AC-5:
+    tests:
+      - tests.test_attacker_input_evaluation.TestAC1ItemSeven.test_shipped_contract_has_item_seven_after_item_six
+      - tests.test_attacker_input_evaluation.TestAC1ItemSeven.test_forged_contract_not_limited_to_attacker_input_fails
+      - tests.test_attacker_input_evaluation.TestAC2SupplierSource.test_shipped_item_names_both_sources_and_no_further_input
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_shipped_item_states_the_claim_rule_and_both_routes
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_shipped_contract_has_no_c2_phrase
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_shipped_contract_has_no_c5_phrase
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_item_four_sentence_is_unchanged
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_the_reason_list_is_unchanged
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_reproduction_verification_equals_its_pin
+    red_confirmed: true
+    red_reason: "With P_DEPENDS switched to the new scope description and run against the unedited contract, TestAC1ItemSeven.test_shipped_contract_has_item_seven_after_item_six failed with AssertionError: Lists differ: [\"item 7 lacks 'a finding whose result dep...\"] != [] and TestAC1ItemSeven.test_forged_contract_not_limited_to_attacker_input_fails failed with AssertionError: cannot forge: 'a finding whose result depends on input that was deliberately crafted to attack, no matter who supplies it' not found in the document. The other listed pre-existing checks (item 2 sources, claim and routes, C2 and C5 phrase absence, item 4 sentence, reason list, Reproduction Verification digest) passed before the edit and must keep passing: no red state occurred for them."
+  AC-6:
+    tests:
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_shipped_item_states_the_claim_rule_and_both_routes
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_forged_item_without_the_claim_rule_fails
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_forged_item_that_lets_a_claim_dismiss_a_finding_fails
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_forged_item_limited_to_a_claim_in_the_reproduction_fails
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_forged_item_limited_to_a_claim_in_the_reviewed_content_fails
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_forged_item_without_the_undecided_route_fails
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_forged_item_that_sends_an_undecided_finding_elsewhere_fails
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_forged_item_that_dismisses_an_undecided_finding_fails
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_a_route_stated_after_the_section_does_not_satisfy_the_check
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute detects the supplier-claim statement and the route of an undecided finding to item 4 in item 7; no red state occurred for this change, because the wording of those statements is kept as it was."
+  AC-7:
+    tests:
+      - tests.test_attacker_input_protocol
+      - tests.test_attacker_input_evaluation.TestAC5OwnModuleStdlibOnly.test_only_standard_library_imports
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests.test_attacker_input_protocol detects the pinned content of the protocol's Attacker-supplied input paragraph (the protocol is not edited by this task), and tests.test_attacker_input_evaluation.TestAC5OwnModuleStdlibOnly.test_only_standard_library_imports detects any non-standard-library import in this module; no red state occurred for this change. That the suite shows no new failure compared with base_commit is the baseline and final run recorded above."

@@ -26,7 +26,7 @@ Covers task0001 Acceptance Criteria
   paragraph constant, and a non-vacuity guard proves the constant is that
   paragraph and does not yet name the Control-character check.
 - AC-4 (NFR1, NFR3, TS-4): the live paragraph has no blank line and the
-  `## Stop point coverage` table has exactly fourteen rows, none for the
+  `## Stop point coverage` table has exactly fifteen rows, none for the
   control-character stop. Each guard rejects a forged sample and accepts the
   unforged pre-change text.
 
@@ -132,7 +132,8 @@ PRE_CHANGE_PRECEDENCE_PARAGRAPH = (
 
 # The `## Stop point coverage` table, captured verbatim from the same base
 # revision. The edit does not touch it; the coverage-table guard's invariant
-# (fourteen rows, none for the control-character stop) predates the edit.
+# (none for the control-character stop) predates the edit; the row count was
+# raised from fourteen to fifteen by git-binding-change-stop/task0003.
 PRE_CHANGE_COVERAGE_TABLE = (
     "| Stop point | Reason code | Source |\n"
     "|---|---|---|\n"
@@ -149,10 +150,11 @@ PRE_CHANGE_COVERAGE_TABLE = (
     "| `step-a-abort` | `feature_resolution_aborted` | `skills/develop/SKILL.md` |\n"
     "| `docs-commit-conflict` | `docs_commit_conflict_aborted` | `references/phase-state.md` |\n"
     "| `no-work-required` | `no_work_required` | `skills/develop/SKILL.md` |\n"
+    "| `git-binding-changed` | `git_binding_changed` | `references/phases/create-spec-phase.md` |\n"
     "| `unmapped-terminating-stop` | `unmapped_stop` | `references/batch-terminal-line.md` |\n"
 )
 
-EXPECTED_COVERAGE_ROW_COUNT = 14
+EXPECTED_COVERAGE_ROW_COUNT = 15
 
 # Words that would make a coverage row's stop-point key name the
 # Control-character check (the check's name is "Control-character check").
@@ -269,7 +271,7 @@ def _assert_no_blank_line(test, paragraph):
 
 
 def _assert_coverage_table_unchanged(test, section_text):
-    """AC-4 / NFR3: the coverage table has exactly fourteen data rows, and
+    """AC-4 / NFR3: the coverage table has exactly fifteen data rows, and
     no row's stop-point key names the control-character check."""
     rows = _coverage_data_rows(section_text)
     test.assertEqual(

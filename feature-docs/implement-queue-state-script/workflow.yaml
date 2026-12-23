@@ -1,0 +1,461 @@
+schema_version: 1
+feature: implement-queue-state-script
+created: '2026-12-12'
+base_branch: main
+goal: |
+  # em-workflow develop: implement のタスク状態の判定をスクリプトに移す
+  
+  ## やりたいこと (必須)
+  
+  implement フェーズのタスク状態の判定（journal の最後の event・workflow.yaml の status・`routeback_failed_journal_line` の照合）を 1 本のスクリプトに移し、`references/implement-phase.md` の該当する散文を「スクリプトの出力だけを根拠にする」の 1 行に置き換える。
+  
+  ## 背景・なぜ (必須)
+  
+  develop の指示文は約 1.5 万行あり、その多くは決まった手順で処理できる状態管理を散文で書いたもの。モデルは毎ターン、例外の積み重なった規則を手で突き合わせている。implement-phase.md の recycled task id の判定（`:344-453`）は 1 段落で約 60 行ある。
+  
+  同じ判定は `hooks/queue_stop_guard.py`（`:585-673` の YAML・journal パーサー）に既に実装されている。
+  
+  ## 受け入れ条件 / 完了の定義 (必須)
+  
+  - [ ] `scripts/queue-state.py --feature F --project-root P` が JSON を返す
+    - タスクごとの `state`（unlaunched / in_flight / merged / failed / unrecorded_merged）
+    - `selectable[]`（最大 6 件、ID の昇順）
+    - `routeback: {admissible, blockers[], reset_set[], journal_lines{}}`
+    - `resume_route`（Resume の 5 分岐）
+    - `failure_policy`（タスクごとの `retry_allowed`・`retry_mode: same_worktree|clean`・`failed_kind`）
+  - [ ] パーサーを `queue_stop_guard.py` と共通のモジュールにし、hook とスクリプトの判定が同じコードを通る
+  - [ ] 今の散文が定めるケース（recycled task id の 3 条件、launched は常に in_flight、route-back の可否、Resume の 5 分岐、failed_kind の判定と marker の優先）をテストのケース表に落とし、先に失敗を確かめてから実装する
+  - [ ] implement-phase.md の次の区間を、スクリプトの呼び出しと出力の読み方に置き換える: `:344-453`、`:925-938`、`:1419-1476`、`:1623-1738`、`:1917-2014`
+  - [ ] `queue_stop_guard.py` 変更後も既存の hook テストが通る
+  
+  ## スコープ外 (任意)
+  
+  状態の書き込みと commit（別タスク）。orphan の回復（別タスク）。
+  
+  ## 制約・前提 (任意)
+  
+  - 判定の結果は変えない。散文の判定をそのままコードへ移す
+  - interactive で retry / route back / abort を AskUserQuestion で聞くこと、skip が無いことは散文に残す
+  
+  ## 追加指示（起動時）
+  
+  - 不明点は Codex に相談し、比較的よいと判断した案を採用する
+parent_branch: em-workflow/implement-queue-state-script/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.27
+      '3': 0.72
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.05
+      '3': 0.95
+  at: '2026-12-12T22:10:45+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: a3f5d033200b99f83dd2178c3acd9bf9fd7e5653
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI が無い（Python スクリプト・hook・Markdown の参照文書の変更だけ）
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: be8d4db165b267f6843dd0dea144e7854bbee683
+- id: implement
+  status: completed
+  completed_at_commit: 78276bc7f54054a76a087178d00c0ebd87a878da
+  base_commit: ee70da791326e2cb40688715173442761974b872
+- id: review
+  status: completed
+  completed_at_commit: bee3279f522903de1b20396bef1386069b00609d
+- id: verify
+  status: completed
+  completed_at_commit: f4918c36b091473e384400b3fc2804eaf3925f16
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - TS-13
+  - TS-14
+  - TS-15
+  - TS-16
+  - TS-17
+  - AC1
+  - AC2
+  - AC3
+  - AC4
+  - AC5
+  - TM-1
+  - TM-2
+  - TM-3
+  - TM-4
+  - TM-5
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: af0f85ee119ba5c0c1759b7a10807c06dc8c43f0
+tasks:
+  task0001:
+    title: queue-state script on a judgment module shared with the Stop hook
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/hooks/queue_state_core.py
+    - em-workflow/scripts/queue-state.py
+    - em-workflow/hooks/queue_stop_guard.py
+    - tests/test_queue_state_script.py
+    - tests/test_queue_state_shared_module.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - api-contract
+    - config-infra
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/implement-queue-state-script/task0001
+    notes: null
+  task0002:
+    title: implement-phase.md reads the queue-state script
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/references/implement-phase.md
+    - em-workflow/references/workflow-schema.md
+    - em-workflow/skills/develop/SKILL.md
+    - tests/test_queue_state_script_docs.py
+    - tests/test_recycled_task_id_consistency.py
+    - tests/test_routeback_record_carve_out.py
+    - tests/test_implement_routeback_gate.py
+    - tests/test_routeback_reset_scope_consistency.py
+    - tests/test_task_id_allocation_ssot_i2c.py
+    - tests/test_prelaunch_inprogress_pending_launched.py
+    - tests/test_prelaunch_failed_launch_state.py
+    - tests/test_resume_launched_reconcile.py
+    - tests/test_resume_merged_routing.py
+    - tests/test_merge_unverified_exit_doc_contract.py
+    - tests/test_failed_kind_write_paths.py
+    - tests/test_failed_kind_resume_reentry.py
+    - tests/test_orphaned_infra_resume_abort_classification.py
+    - tests/test_orphaned_infra_resume_batch_docs.py
+    - tests/test_orphaned_infra_resume_retry_round.py
+    - tests/test_orphaned_infra_resume_skill_block.py
+    - tests/test_implement_phase_task_set_aside_docs.py
+    - tests/test_write_rejection_parent_docs.py
+    - tests/test_stale_launched_doc_contract.py
+    - tests/test_stale_launched_missing_artifacts_doc_contract.py
+    - tests/test_routeback_ssot_drift_agent_index.py
+    - tests/test_final_path_correction_docs.py
+    - tests/test_routeback_record_schema_patch.py
+    - tests/test_rework_synthesis_contract.py
+    - tests/test_batch_quiet_output_phase_wiring.py
+    skills: []
+    domains:
+    - api-contract
+    - config-infra
+    complexity: high
+    requirements:
+    - FR8
+    - NFR5
+    status: merged
+    branch: em-workflow/implement-queue-state-script/task0002
+    notes: null
+  task0003:
+    title: queue-state script refuses workflow.yaml it cannot read correctly and reports the selection-time extent
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/hooks/queue_state_core.py
+    - em-workflow/scripts/queue-state.py
+    - em-workflow/hooks/queue_stop_guard.py
+    - tests/test_queue_state_script.py
+    - tests/test_queue_state_shared_module.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR5
+    - FR7
+    - NFR5
+    status: merged
+    branch: em-workflow/implement-queue-state-script/task0003
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - 8bfce1f33aa504ac
+      - 8527c6ac26a356ee
+      - 7d2e301dcc6d9a6d
+      - 999a4551aefe6dc5
+      - cbc69b3d1b1f8ef3
+      - ffa2996f1f69a5d6
+      - 6b12d2995c689264
+      - ae4ee4bb94896028
+      - 3aa9f1b89e3c9fe8
+      - 29c828232ed21ee0
+      - b699e4f0f31aae7a
+      review_round: 1
+  task0004:
+    title: implement-phase.md takes the abort value, the selection-time extent and the Resume route from the script
+    plan: tasks/task0004.md
+    files:
+    - em-workflow/references/implement-phase.md
+    - tests/test_queue_state_script_docs.py
+    - tests/test_failed_kind_write_paths.py
+    - tests/test_orphaned_infra_resume_abort_classification.py
+    - tests/test_stale_launched_doc_contract.py
+    - tests/test_orphaned_infra_resume_batch_docs.py
+    - tests/test_abort_terminal_write_resume.py
+    - tests/test_tip_capture_idiom_uniformity.py
+    - tests/test_prelaunch_failed_launch_state.py
+    - tests/test_implement_phase_task_set_aside_docs.py
+    - tests/test_prelaunch_inprogress_launch_order.py
+    - tests/test_assignment_payload_untrusted_section.py
+    - tests/test_recycled_task_id_consistency.py
+    - tests/test_exit4_tip_argument_consistency.py
+    - tests/test_resume_merged_routing.py
+    - tests/test_resume_launched_reconcile.py
+    skills: []
+    domains:
+    - api-contract
+    - config-infra
+    complexity: high
+    requirements:
+    - FR8
+    - NFR5
+    status: merged
+    branch: em-workflow/implement-queue-state-script/task0004
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - d66b163c7423cfa3
+      - bbcfb663712b2c56
+      - 29c828232ed21ee0
+      - b699e4f0f31aae7a
+      - dac93589403acd7f
+      review_round: 1
+review:
+  status: completed
+  rounds_completed: 2
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+  perspectives:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: queue-state スクリプト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0003
+    tests:
+    - TS-11
+    - TS-15
+    - TS-16
+  FR2:
+    title: タスクごとの state
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0003
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-10
+  FR3:
+    title: selectable
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+    - TS-5
+  FR4:
+    title: routeback
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+    - TS-10
+  FR5:
+    title: resume_route
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0003
+    tests:
+    - TS-7
+  FR6:
+    title: failure_policy
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+    - TS-9
+  FR7:
+    title: 共通モジュール
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0003
+    tests:
+    - TS-12
+  FR8:
+    title: 散文の置き換え
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    - task0004
+    tests:
+    - TS-13
+    - TS-17
+  NFR1:
+    title: stdlib のみ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-12
+  NFR2:
+    title: __pycache__ を作らない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-12
+  NFR3:
+    title: hook の fail-open
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-12
+  NFR4:
+    title: 読み取り専用
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-14
+  NFR5:
+    title: 判定結果の維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-12
+    - TS-15
+    - TS-17
+batch:
+  review_rework_count: 1
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

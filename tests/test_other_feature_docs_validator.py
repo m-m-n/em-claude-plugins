@@ -37,7 +37,12 @@ GATE_VOCAB_TEST_PATH = REPO_ROOT / "tests" / "test_gate_option_vocabulary.py"
 def _load_module():
     spec = importlib.util.spec_from_file_location("validate_worker_output", SCRIPT_PATH)
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
     return module
 
 
@@ -166,6 +171,7 @@ class TestScopePredicate(unittest.TestCase):
         for path in (
             "feature-docs/call-end-history/THREAT-MODEL.md",
             "feature-docs/other/sub/NOTE.md",
+            "feature-docs/other/tasks/task0001.md",
         ):
             with self.subTest(path=path):
                 self.assertTrue(self.in_scope(path))
@@ -176,7 +182,8 @@ class TestScopePredicate(unittest.TestCase):
             "feature-docs/LESSONS.md",
             "feature-docs/other/workflow.yaml",
             "feature-docs/other/phase-state/x.md",
-            "feature-docs/other/tasks/task0001.md",
+            "feature-docs/other/tasks/sub/task0001.md",
+            "feature-docs/other/tasks/task0001.txt",
             "feature-docs/other/design/mockups/a.md",
             "feature-docs/other/notes.txt",
             "/feature-docs/other/A.md",
@@ -213,7 +220,7 @@ class TestScopePredicate(unittest.TestCase):
         self.assertFalse(self.in_scope("./feature-docs/self/A.md"))
         self.assertFalse(self.in_scope("feature-docs\\self\\A.md"))
         self.assertFalse(self.in_scope("feature-docs\\other\\phase-state\\x.md"))
-        self.assertFalse(self.in_scope("./feature-docs/other/tasks/t.md"))
+        self.assertTrue(self.in_scope("./feature-docs/other/tasks/t.md"))
 
     def test_the_excluded_directories_are_compared_by_segments(self):
         self.assertTrue(self.in_scope("feature-docs/other/tasks-notes/A.md"))
@@ -232,7 +239,7 @@ class TestScopePredicate(unittest.TestCase):
             with self.subTest(own=own):
                 self.assertTrue(self.in_scope("feature-docs/self/SPEC.md", own))
                 self.assertFalse(self.in_scope("feature-docs/LESSONS.md", own))
-                self.assertFalse(self.in_scope("feature-docs/other/tasks/t.md", own))
+                self.assertTrue(self.in_scope("feature-docs/other/tasks/t.md", own))
 
     def test_a_request_a_fix_and_a_target_each_yield_one_scope_error_naming_the_path(self):
         bad = "feature-docs/self/SPEC.md"

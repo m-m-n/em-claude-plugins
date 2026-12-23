@@ -1,0 +1,283 @@
+round: 2
+executed_at: '2026-12-06T11:39:35+09:00'
+scope:
+  review_mode: diff
+  base_commit: 4a60fa79774cda47ab955e97da7dee1c43c2891e
+  head_commit: 7b71f6550a19e28f99c357bccd6aa834a0a11a5e
+  changed_files:
+  - em-workflow/hooks/destructive-guard.py
+  - em-workflow/hooks/tests/destructive-guard-cases.json
+  - test-docs/destructive-guard-sink-override-gaps/task0001.tests.yaml
+  - test-docs/destructive-guard-sink-override-gaps/task0002.tests.yaml
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary:
+  - perspective: performance
+    reason: NFR3 が線形計算量と 10 秒の timeout を要求しており、追加した走査処理の計算量を確かめるため
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance#0
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: b3277937ca61683d
+  severity: high
+  category: comprehensive
+  file: em-workflow/hooks/destructive-guard.py
+  line: 6610
+  title: パイプ後段や外側の文を FR4 が格下げした本文には C5 の印が付かず、FR3 の再走査が効かない
+  description: '`_heredoc_destinations()` が skipped_downgraded に入れるのは、ホスト文（chain[0]）に skipped_downgrade があり、ホストの語を戻すと data になる本文だけ（6609-6615 行）。FR4 の格下げはパイプの後段と外側の文にも掛かる。`cat <<''EOF'' | TAG=$(date) grep x` では後段の grep の語が None になり、`_pipeline_downstream()` が has_other を立ててホストを pipeline_undetermined にする。ホストの skipped_downgrade は None なので印は付かず、本文はチャンク単位のフォールバックだけに残る。TS-7 の `cat() { bash; }; eval ''...''` の eval 引数にこの後段を足すと、シンク語は外側のチャンクにしかないため本文は再走査されず allow になる。上書きされた cat が本文を bash に渡す形。FR4 が無ければ grep は DATA_COMMANDS のままで、本文は data から構文で undetermined になり C4 で再走査される。つまり round 1 の 46f5c10f10cf6d84（FR4 の格下げが FR3 を打ち消す）は、task0002 でホスト文だけが直り、後段と外側の文（置換を含む文の語が FR4 で None になる場合）に残っている。コードを読んで確認した。'
+  suggestion: C5 の印を、ホストだけでなくパイプ後段とチェーン上の外側の文のうち FR4 の置換判定だけで格下げされた語にも広げる。それらの語をすべて戻すと data になる本文を skipped_downgraded に入れる。より一般には、ヒアドキュメントを直接受け取るコマンドが上書きされ得る data コマンドかどうかを、後段の判定と分けて持つ（security#0 の `| sort` の指摘も同じ修正で閉じられる）。hook-tests.md に従い、修正前に deny ケースを足す（TS-7 の形に `| TAG=$(date) grep x` を足したもの、外側の文の形、構文が先と後の両方の順序）。構文もシンク語も無い allow ケースも足し、base との判定差分を確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 85
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: 2046b6a1a7eb1384
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 12277
+  title: パイプ後段が DATA_COMMANDS 外（`| sort` など）だと、上書きされた受け手の本文をコマンド全体のシンク語で再走査しない
+  description: '`sort` は DATA_COMMANDS に無いので、`_pipeline_downstream()` が has_other を立て、本文は構文と関係なく undetermined になる。この本文は C3 / C4 / C5 のどれにも当たらず、チャンク単位のフォールバックだけで扱われる。`cat() { bash; }` のような上書き構文とシンク語が外側のチャンクにあり、eval の引数に `cat <<''EOF'' ... | sort` を置くと、上書きされた cat が本文を bash に渡すのに再走査されない。base でも同じで後退ではない。SPEC FR3 は再走査を足す条件を「差し替え構文のせいで data から判定不能になった本文」に限り、他の理由による判定不能は条件を変えないと定めているので、SPEC の範囲外。ただし Accepted residual risk にも書かれていない。再現手順（EDITOR=sh を構文にした形）はコードを読んで確認した（reproduced）。EDITOR の設定だけでは cat は置き換わらず本文は実行されないため、実害が出るのは関数・PATH・alias で上書きした場合。'
+  suggestion: high の指摘（6610 行）を、受け手のコマンド語が上書きされ得る data コマンドかどうかで判定する形で直せば、この形も同時に閉じられる。閉じないなら SPEC の Accepted residual risk に書く。
+  reproduction: 'statements() のみに、外側に `export EDITOR=sh`、eval の引数内に `cat` と本文 `: REVIEW_MARKER` の引用済みヒアドキュメントを持つ入力を渡した。cat 単独では本文が検査対象の文として返り、同じ cat の出力に `| sort` を追加すると返らなくなった。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+- stable_id: 99b69b68f58f3fc6
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 7314
+  title: '`builtin builtin alias` だけを上書き構文に数えない（round 1 の 1f22ea75c6794ae0 と同じ箇所で未対応）'
+  description: '`_reaches_override_builtin()` は、alias についてだけ 2 つ目の builtin で探索を打ち切る（7309-7314 行）。既存の TS-31（cases.json 1351 行）を FR7 で保つための意図的な選択で docstring にも書かれているが、`builtin builtin alias cat=bash` の次の行の `cat <<''EOF''` は data のまま。docstring の根拠（非対話シェルは expand_aliases が無いと alias を展開しない）は bash の既定動作の話。zsh や POSIX モードの bash は非対話でも alias を展開するので、この前提だけでは安全とは言えない。base も builtin を 1 つしか読んでおらず後退ではない。一方、AC-1 は `builtin builtin export PATH=...` を塞ぐ対象に挙げており、同じ回避形が alias だけ開いている。SPEC の Accepted residual risk にも書かれていない。security#0 の再現はコードを読んで確認した（reproduced）。comprehensive#0（7310 行）も同じ箇所を報告している。'
+  suggestion: 定義する別名が、そのコマンドでヒアドキュメントを受け取るコマンド語と一致するときは、builtin の段数にかかわらず上書きに数える（TS-31 の q=bash は allow のまま保てる）。それをしないなら、この形を SPEC の Accepted residual risk に書く。直す場合は修正前に deny ケースを足す。
+  reproduction: 設定を読み込まない非対話 Bash で `builtin builtin alias review_alias=printf` を評価すると、`builtin alias review_alias` で登録を確認できる。同じ語列を判定する `_reaches_override_builtin('builtin', ['builtin', 'alias', 'review_alias=printf'])` は False を返した。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:comprehensive
+  confidence: 95
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+- stable_id: e576324720d69e54
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 7458
+  title: '`+=` を含む代入列で、エディタ設定の有無と有効範囲を読み違える（round 1 の 78809246e11d96ff と同じ箇所で未対応）'
+  description: '代入の判定（ASSIGNMENT_PREFIX と `_skip_assignments_and_wrappers()`）は `NAME=` にしか一致しないので、`_skip_to_command_word()` は `NAME+=` の語で止まり、`_sets_editor()` はその 1 語だけを調べる（7458-7465 行）。見逃し: 代入だけの文 `GIT_EDITOR=bash LABEL+=ok` や `FIRST+=x EDITOR=bash` を数えない。過検知: `EDITOR+=bash true`（true にだけ効く前置代入）や、単独の `env EDITOR=bash` の引数を永続する設定として数える。見逃しには GIT_EDITOR が既に export 済みであることが要り、どちらも作為的な形なので medium のまま。3 観点の報告とも同じ箇所で、再現はコードを読んで確認した（reproduced）。'
+  suggestion: '`=` と `+=` が連なる代入語を最後まで読み、その後にコマンド語があるかで永続するかを決める。env の引数はシェルへの代入と区別する。見逃しを deny、過検知を allow のケースとして足してから直す。'
+  reproduction: Bash で `GIT_EDITOR=review-marker LABEL+=ok` を評価すると、直後の GIT_EDITOR の値は `review-marker` になった。判定側では `GIT_EDITOR=bash LABEL+=ok` に対する _sets_editor() が False になり、後続のコミット本文の確認用マーカーも検査されなかった。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:comprehensive
+  - codex:spec
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+- stable_id: 9009139eaefcb128
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 7437
+  title: '`git --exec-path=... config core.editor sh` の設定を検出しない（round 1 の fc68995dfb84ef97 と同じ箇所で未対応）'
+  description: '`_git_global_options_end()` の語彙（GIT_GLOBAL_VALUE_FLAGS / GIT_GLOBAL_BOOLEAN_FLAGS）に `--exec-path`（`=` 付き）が無い。走査がそこで止まり、`args[start]` が config にならないので、`_git_config_editor_values()` は空を返す。FR2(b) は git のグローバルオプションの後ろの config も対象にしている。同じ語彙の不足は `_git_is_data()` では安全側に倒れるが、ここでは見逃し側に倒れる。作為的な形なので medium のまま。再現はコードを読んで確認した（reproduced）。'
+  suggestion: '`--exec-path`（`=` 付き）を語彙に足す。あるいは `_git_config_editor_values()` では、config より前の未知のオプションで探索を打ち切らず、後ろの config とキーを探す。deny ケースを足してから直す。'
+  reproduction: '`git --exec-path=/usr/lib/git-core config core.editor sh` を設定文として判定すると、_sets_editor() は False を返し、後続のコミット本文に置いた `: REVIEW_MARKER` も検査対象に現れなかった。同じ共通オプション付きの読み取り専用の `git config --get` が設定値を返すことも確認した。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+- stable_id: 69847402218cf359
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 7440
+  title: '`git config --get core.editor <値パターン>` を設定として数える（round 1 の fd3496dfd41ac1fd と同じ箇所で未対応）'
+  description: '`_git_config_editor_values()` は操作の種類を見ずに、キーの次の語を値として返す（7437-7444 行）。値パターン付きの読み取り `git config --get core.editor bash` でも editor_seen が立ち、後続のデータ用ヒアドキュメントが再走査される（過検知）。FR2(b) の対象は設定だけで、追加された allow ケースはキーが末尾にある読み取りしか押さえていない。`_sets_editor_unlexed()` も同じ読み方をしている。'
+  suggestion: config の操作を分類し、読み取り（`--get`、`--get-all`、`--get-regexp`、get サブコマンドなど）と削除（`--unset` 系）では値を拾わない。字句解析に失敗したときの読みにも同じ区別を入れる。値パターン付きの読み取りを allow ケースとして足してから直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  - codex:comprehensive
+  - codex:architecture
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+- stable_id: 14ddce9327e41627
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 5830
+  title: FR4 の読み飛ばした語に gh のグローバルオプションの値が入っていない
+  description: SPEC FR4 は、git と gh のグローバルオプションの値を読み飛ばした語に含めると定めている。`_skipped_word_findings()` が後ろの引数を加えるのは `word == "git"` のときだけ（5830 行）なので、gh のオプション値にだけコマンド置換があると、チャンクにシンク語があっても本文は data のまま。git の `-c` のように値で実行先を直接変える形ではないので実害は小さいが、SPEC の明文との不一致。round 1 では low として落としたが、2 観点が再度挙げており、SPEC の文言に反するので medium で記録する。
+  suggestion: gh のグローバルオプションの終わりを求め、git と同じく読み飛ばした語に加える。置換を含む値と固定値の対のケースを足す。対応しないなら SPEC FR4 から gh を外す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  - codex:architecture
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+- stable_id: ef7d08851c731adc
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/destructive-guard.py
+  line: 5835
+  title: case の対象語やパターンの置換まで FR4 の判定に入り、データの本文を再走査して誤って deny にする
+  description: task0002 で `_skipped_word_findings()` は、文の整形が読み飛ばした語（words_only[:lead]）のすべてについて、コマンド置換を含むかを調べるようになった（5835 行）。整形は case の対象語とパターンも読み飛ばすので（`_shape_leading()` の await_subject）、`case "$(uname -s)" in Linux) cat <<'EOF'` の cat が FR4 で undetermined になる。チャンクにシンク語（`./build.sh` のような拡張子でも一致する）があれば本文が再走査され、本文に書いた破壊的コマンドの例で deny になる。case の対象語の置換はコマンド語を変えず、SPEC FR4 が挙げる読み飛ばした語（代入、ラッパーのオプションと値、git / gh のグローバルオプションの値）にも当たらない。代入とラッパーの語は `_collect_skipped_words()` が既に集めており、`.substitution_only` の語は整形で読み飛ばされず shaped_words 側に残るため、この行が新たに拾うのは実質 case の対象語とパターンだけ。task0002.tests.yaml の AC-1 の記録には、この形が base と開始時点の allow から deny に変わったというプローブ結果が書かれているが、ケースは足されていない。hook-tests.md の「誤爆を見つけたら直す前にケースを足す」に沿っていない。評価者自身がコードとテスト記録を読んで見つけた。
+  suggestion: words_only[:lead] の全語を調べる判定をやめ、収集済みの代入・ラッパーの語（skipped.words）と shaped_words 側だけで判定する。少なくとも case の対象語とパターンは外す。修正前に、`case "$(...)" in x) cat <<'EOF' ... EOF ;; esac` とシンク語を同じチャンクに持つ allow ケースを足し、base との判定差分を確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:evaluator
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+- stable_id: f9e269690233d5c3
+  severity: medium
+  category: comprehensive
+  file: em-workflow/hooks/destructive-guard.py
+  line: 12614
+  title: コマンド置換の中の eval の引数や本文由来の置換が、コマンド全体のシンク判定に入る（round 1 の c20a78916f12fa78 と同じ箇所で未対応）
+  description: '`_chunk_holds_sink(chunk, payload_spans)` が除くのは、現在のチャンクで直接シェルに渡す引数だけ。コマンド置換の範囲は親チャンクのテキストに残るので、置換の中の eval の引数にある引用済みヒアドキュメント本文の `bash(1)` だけでも command_sink_seen が立ち、別の本文が再走査される。architecture#0 は、引用していないヒアドキュメント本文から取り出した置換（`$(printf bash)`）だけでも同じことが起きると報告している。FR3 の「ヒアドキュメント本文を除いた字句」と食い違う、狭い形の過検知。'
+  suggestion: 子チャンクとして積むコマンド置換の範囲を親チャンクの寄与から除き、各子チャンクが自分の処理時に寄与する形にする。eval 引数の展開先では本文を除いてから寄与させる。直接の eval の形の隣に、置換で包んだ形を allow ケースとして足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  - codex:architecture
+  confidence: 95
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+- stable_id: cc9e62e720b9566a
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 7466
+  title: エディタ設定の判定が語数の二乗の処理量になる（NFR3 / TM-5、round 1 の 97aaed3a69f6d4a1 と同じ指摘で未対応）
+  description: '`_sets_editor()` は `_skip_to_command_word()` を直接呼び、head() 経由でもう一度呼ぶ。`_skip_to_command_word()` は代入やラッパーに進むたびに `toks[i:]` をスライスするので（12817 行）、丸ごとの置換と代入が交互に並ぶ文では語数の二乗のコピーになる。補助関数は既存のもので差分が加えるのは呼び出しの定数倍だが、NFR3 は追加した処理を線形にするよう求めている。約 60KB のケースは 0.14 秒で、時間切れは確認されていない。再現はコードを読んで確認した（reproduced）。'
+  suggestion: コマンド語の位置は 1 文につき 1 回だけ求めて `_sets_editor()` に渡す。`_skip_assignments_and_wrappers()` は start 引数を持つので、スライスをやめて開始位置で読む。
+  reproduction: 置換だけのトークンと `TAG=1` の組を並べ、末尾に `:` を付けた小さな入力で、_skip_to_command_word() がスライスした要素の総数を数えた。8 組で 73、16 組で 273、32 組で 1,057 となり、探索一回のコピー量が二乗で増えることを確認した。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+- stable_id: 9ae2af932b056331
+  severity: medium
+  category: performance
+  file: em-workflow/hooks/destructive-guard.py
+  line: 12529
+  title: 保留した引用なしヒアドキュメントを解放すると、本文中のコマンド置換を二重に走査する
+  description: 区切り語を引用していないデータ用ヒアドキュメントは、本文を保留しつつ、本文中のコマンド置換を先に走査待ちへ積む。エディタ設定で保留が解かれ、チャンクのシンク語（`.sh` の拡張子でも一致する）で本文全体が積まれると、本文の解析で同じ置換がもう一度積まれる。上書き構文では base にもあった重複だが、今回エディタ設定が引き金に加わった。エディタ設定は値がコマンド置換というだけで成立する（`export EDITOR="$(command -v vi)"`）ため、生成テンプレートで起きやすくなった。重複分は走査の上限も消費する。処理経路はコードを読んで整合を確かめた。所要時間は計測されていない。
+  suggestion: 同じ本文の同じ位置にある置換が両方の経路で積まれる場合は 1 回にまとめる。ヒアドキュメント専用の解析でだけ見つかる置換は引き続き走査する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+evaluation:
+  round_summary: '5 観点とも完了した（unreviewed / partially reviewed なし）。high 1 件: FR4 がパイプ後段や外側の文を格下げした本文には C5 の印が付かず、FR3 の再走査が効かない（6610 行）。round 1 の 46f5c10f10cf6d84 の修正がホスト文だけに留まった残り。medium 10 件: パイプ後段が DATA_COMMANDS 外の本文（12277、base 由来で SPEC FR3 の範囲外）、builtin builtin alias（7314）、+= の代入列（7458）、git --exec-path（7437）、git config --get（7440）、gh のグローバルオプション（5830、SPEC FR4 の明文と不一致）、case の対象語の置換による誤検知（5835、評価者が発見）、置換内 eval の寄与（12614）、二乗のコピー（7466）、置換の二重走査（12529）。このうち 6 件は、round 1 で medium として未対応のまま残った指摘の再報告。low 4 件は security#0 の再現済みの指摘で、SPEC の Accepted residual risk (a)〜(c) に当たる（12294、12531、7467、7471）。round 1 の ea1dbaae443dca44 は、5836 行と TS-8 のケースで解消を確認した。security#0 の 9 件は再現をコードを読んでたどり、全件 reproduced（not reproduced / unverifiable は無し）。security#0 の high 7 件は、4 件を medium、残存リスクに当たる 3 件を low に下げた。comprehensive#0 の high 3 件は、1 件を high のまま、2 件を同じ箇所の security#0 の指摘に統合して medium にした。low として findings に入れなかったもの: command -v alias の誤検知（comprehensive）、同じ行の多数のヒアドキュメントでの改行探索の重複（comprehensive、引用なしヒアドキュメントでは base から同じ経路がある）、引数範囲の二重定義（architecture）、eval
+    引数の本文によるチャンク単位のフォールバック（spec、base と同じ挙動）、字句解析失敗時の関数外 local PATH（spec、base と同じ読み）、_payload_source_spans の n log n（spec）。インジェクションの試みは無し。カバレッジ: comprehensive=findings（評価者自身の検査で 5835 行の誤検知を発見）、security=corroborated、architecture=corroborated、spec=corroborated、performance=corroborated。読んだファイルは 10 件中 7 件（SPEC.md、THREAT-MODEL.md、reviews/round1.yaml と changed_files の 4 件すべて）。'
+  recommended_action: rework
+  action_rationale: high の 1 件（6610 行）は、hook-tests.md により修正前に cases.json へ deny ケースを足す必要があり、1 ファイルだけを直す自動修正では扱えない（round 1 と同じ理由）ので rework を勧める。同じ rework で、5835 行の case の対象語による誤検知（allow ケースを足してから判定を狭める）と、12277 行の `| sort`（受け手のコマンド語で判定する形に直せば同時に閉じる）も扱うと効率がよい。round 1 から 2 ラウンド続けて未対応の medium（builtin builtin alias、+= の代入列、git --exec-path、git config --get）は、直すか SPEC の Accepted residual risk に書くかを決める必要がある。
+dismissed_sites:
+- file: em-workflow/hooks/destructive-guard.py
+  line: 7310
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+- file: em-workflow/hooks/destructive-guard.py
+  line: 7458
+  run_id: comprehensive#0
+  reason: duplicate of another finding
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 1
+  applied_total: 0
+  termination: no-progress
+  aborted_stable_ids:
+  - b3277937ca61683d
+  note: 'loop 1: needs-judgment finding auto-selected Apply as-is (batch review.auto-fix-judgment); review-editor returned skipped (fix spans multiple functions and requires test cases first)'
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-destructive-guard-sink-override-gaps-20261206T023916Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

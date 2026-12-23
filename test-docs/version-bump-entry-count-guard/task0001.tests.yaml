@@ -3,23 +3,19 @@ baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_recycled_task_id_contract_version_bump.TestEmWorkflowEntryCheckInTestData.test_extra_plugin_entry_is_tolerated
+    tests: []
     red_confirmed: true
     red_reason: "With _assert_em_workflow_entry_unchanged's body temporarily replaced by 'raise NotImplementedError(...)', this test errored with NotImplementedError instead of passing silently. Restoring the real body made it pass."
   AC-2:
-    tests:
-      - tests.test_recycled_task_id_contract_version_bump.TestEmWorkflowEntryCheckInTestData.test_em_workflow_source_drift_raises
+    tests: []
     red_confirmed: true
     red_reason: "With _assert_em_workflow_entry_unchanged's body temporarily replaced by 'raise NotImplementedError(...)', this test errored with NotImplementedError (uncaught by assertRaises(AssertionError)) instead of observing an AssertionError. Restoring the real body made it pass."
   AC-3:
-    tests:
-      - tests.test_recycled_task_id_contract_version_bump.TestEmWorkflowEntryCheckInTestData.test_em_workflow_name_drift_raises
+    tests: []
     red_confirmed: true
     red_reason: "With _assert_em_workflow_entry_unchanged's body temporarily replaced by 'raise NotImplementedError(...)', this test errored with NotImplementedError (uncaught by assertRaises(AssertionError)) instead of observing an AssertionError. Restoring the real body made it pass."
   AC-4:
-    tests:
-      - tests.test_recycled_task_id_contract_version_bump.TestMarketplaceEntryVersion.test_em_workflow_entry_name_and_source_unchanged
+    tests: []
     red_confirmed: true
     red_reason: "This retained test's assertions (name == 'em-workflow', source == './em-workflow') are unchanged; it passed before this task's edit and passes after, since it exercises real repository data that this task does not touch. Non-vacuousness for this exact test was directly confirmed the same way as AC-1/AC-2/AC-3: with the check's body temporarily stubbed to raise NotImplementedError, this test errored instead of passing; restoring the real body made it pass again. This is a refactor of the test's internals (delegating to the shared module-local check), not new observable behavior, so there is no independent pre-existing-criterion red state beyond that stub-based non-vacuousness proof."
   AC-5:

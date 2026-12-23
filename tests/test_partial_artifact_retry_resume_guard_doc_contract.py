@@ -51,6 +51,17 @@ never mixed in one assertion.
 The forced-form samples and the pre-change introduction live only in this
 module as data; nothing in the module runs git.
 
+Later change (set-aside-launch-prompt-scripts/task0003): the observation and
+the partial-task explanation are carried by the observe mode of
+`em-workflow/scripts/set-aside-task.py`, so the introduction states the call of
+that mode and the two routes of its result instead of the two definitions and
+the three partial states, and the Clean re-attempt bullet runs the set-aside
+mode and re-creates only when its result is not `failed`. The constants below
+pin that text; the first sentence, the three retry routes, the decision rule,
+the Retry bullet and the Step A.6 paragraph are unchanged. The verbatim
+introduction of the base revision of that change is kept as
+`TASK3_BASE_INTRODUCTION`, the negative proof of the re-pinned constants.
+
 The module reads only `em-workflow/references/implement-phase.md` (and its own
 source), writes no files, and does not import from, and is not imported by,
 any other test module.
@@ -71,7 +82,9 @@ RETRY_BULLET_OPENING = "- Retry on the same worktree"
 CLEAN_BULLET_OPENING = (
     "- Clean re-attempt (fresh implementer, no prior branch state to keep):"
 )
-CANONICAL_PATH_LABEL = "**Canonical worktree path**"
+# IMPLEMENTATION.md Decision D2: the Canonical worktree path paragraph is gone,
+# so this end anchor is the approval-gate opening.
+CANONICAL_PATH_LABEL = "Before launching, verify every `project_commands`"
 
 # The existing worktree creation command: the only git command span the
 # introduction may hold (FR6).
@@ -96,26 +109,26 @@ FORCED_FORMS = (
 # whitespace-normalized text; each states a full clause of the rule.
 
 OBSERVATION_CONSTANTS = {
-    "observe-both-sides-before-creation": (
-        "before the worktree creation command runs, observe both sides with "
-        "the definitions of the set-aside paragraph below"
+    "observe-mode-before-creation": (
+        "before the worktree creation command runs, the orchestrator runs the "
+        "observe mode of the set-aside script"
     ),
-    "worktree-side-definition": (
-        "the worktree side is present when an entry exists at `$WT_ROOT/{T}`"
-    ),
-    "branch-side-definition": (
-        "the branch side is present when "
-        "`refs/heads/em-workflow/{feature}/{T}` resolves"
+    "reads-the-json-not-only-the-exit-status": (
+        "The orchestrator reads the JSON the script prints, not only its "
+        "exit status"
     ),
 }
 
 STATE_CONSTANTS = {
-    "partial-when-either-side-absent": (
-        "The task is partial when either side is absent"
+    "both-present-true-selects-the-retry-bullet": (
+        '`{"both_present": true}` selects the Retry on the same worktree '
+        "bullet below"
     ),
-    "state-only-the-branch-remains": "only the branch remains",
-    "state-only-the-worktree-remains": "only the worktree remains",
-    "state-both-are-missing": "or both are missing",
+    "anything-else-selects-the-clean-bullet": (
+        'anything else \u2014 `{"both_present": false}`, a non-zero exit, '
+        "output that is not that object, or a script that cannot be resolved "
+        "\u2014 selects the Clean re-attempt bullet below"
+    ),
     "decision-reads-observed-state-not-journal-reason": (
         "The decision reads the observed state at retry time, not the "
         "journal's failure reason"
@@ -123,24 +136,6 @@ STATE_CONSTANTS = {
 }
 
 ROUTING_CONSTANTS = {
-    "partial-retry-is-clean-reattempt-not-reuse": (
-        "A partial task is retried by the Clean re-attempt bullet below and "
-        "never by reusing the same worktree"
-    ),
-    "set-aside-only-the-remaining-side": (
-        "the set-aside paragraph below sets aside only the side that remains "
-        "(nothing, when neither side remains)"
-    ),
-    "recreate-only-after-set-aside-without-failure": (
-        "only when that set-aside had no failure are the worktree and branch "
-        "re-created from the current integration branch with the "
-        "`git worktree add -b` above, after which a fresh implementer is "
-        "launched"
-    ),
-    "set-aside-failure-cites-the-set-aside-paragraph": (
-        "A set-aside failure follows the set-aside paragraph below as "
-        "written there"
-    ),
     "both-present-retried-as-before": (
         "A failed task with both sides present is retried as before, by the "
         "Retry on the same worktree bullet below"
@@ -151,6 +146,20 @@ ROUTING_CONSTANTS = {
         "re-attempt bullet"
     ),
 }
+
+# What the observation and the partial-task explanation said in the prose
+# before the observe mode took them over: none of it stays in the introduction.
+HAND_MADE_OBSERVATION_FRAGMENTS = (
+    "observe both sides with the definitions of the set-aside paragraph below",
+    "the worktree side is present when an entry exists at `$WT_ROOT/{T}`",
+    "the branch side is present when `refs/heads/em-workflow/{feature}/{T}` resolves",
+    "The task is partial when either side is absent",
+    "only the branch remains",
+    "only the worktree remains",
+    "or both are missing",
+    "A partial task is retried by the Clean re-attempt bullet below",
+    "sets aside only the side that remains",
+)
 
 SCOPE_CONSTANTS = {
     "scope-lead": (
@@ -189,13 +198,57 @@ PRE_CHANGE_INTRODUCTION = (
     '`git worktree add -b` blindly in that case:\n'
 )
 
-# The base revision's two bullets and the Step A.6 paragraph, which stay
-# byte-identical (NFR1).
+# The introduction as it stood at the base revision of
+# set-aside-launch-prompt-scripts/task0003 (commit
+# d93b70a1f26094e85ede4b9f850d614fb744da0d), verbatim, before the observe mode
+# replaced its hand-made observation; the negative proof of the re-pinned
+# constants.
+TASK3_BASE_INTRODUCTION = (
+    '**Resume guard**: before running `git worktree add -b` for task T, check\n'
+    'whether `em-workflow/{feature}/{T}` and/or `$WT_ROOT/{T}` already exist (this\n'
+    'happens on re-entry after a prior failed/interrupted run whose worktree was\n'
+    'kept for diagnosis per I.2.c, or an in-flight retry). This guard also routes\n'
+    'a failed task selected for retry, by any of the three retry routes: the\n'
+    'interactive retry of Step I.2.c, the single automatic retry of batch mode\n'
+    '(`implement.failed-task`) and the retry after an infra auto-resume; each\n'
+    'route\'s "kept worktree" wording is read through this rule. For such a task,\n'
+    'before the worktree creation command runs, observe both sides with the\n'
+    'definitions of the set-aside paragraph below: the worktree side is present\n'
+    'when an entry exists at `$WT_ROOT/{T}`, and the branch side is present when\n'
+    '`refs/heads/em-workflow/{feature}/{T}` resolves. The task is partial when\n'
+    'either side is absent; a partial task is in one of three states: only the\n'
+    'branch remains, only the worktree remains, or both are missing. The decision\n'
+    'reads the observed state at retry time, not the journal\'s failure reason. A\n'
+    'partial task is retried by the Clean re-attempt bullet below and never by\n'
+    'reusing the same worktree: the set-aside paragraph below sets aside only the\n'
+    'side that remains (nothing, when neither side remains), and only when that\n'
+    'set-aside had no failure are the worktree and branch re-created from the\n'
+    'current integration branch with the `git worktree add -b` above, after which a\n'
+    'fresh implementer is launched. A set-aside failure follows the set-aside\n'
+    'paragraph below as written there. A failed task with both sides present is\n'
+    'retried as before, by the Retry on the same worktree bullet below; this does\n'
+    'not override the paragraph of Step I.2.c on the retry of a set-aside failure,\n'
+    'which sends its own task to the Clean re-attempt bullet. Do NOT run\n'
+    '`git worktree add -b` blindly when either side already exists:\n'
+)
+
+# The base revision's two bullets and the Step A.6 paragraph. The Retry bullet
+# and the Step A.6 paragraph stay byte-identical (NFR1); the Clean bullet is
+# the shortened one of set-aside-launch-prompt-scripts/task0003.
 RETRY_BULLET_RAW = (
     '- Retry on the same worktree (user chose "retry" in I.2.c): reuse the\n'
     '  existing worktree as-is and re-launch the implementer against it.\n'
 )
 CLEAN_BULLET_RAW = (
+    '- Clean re-attempt (fresh implementer, no prior branch state to keep): run the\n'
+    '  set-aside mode by the set-aside paragraph below, then, only when its result\n'
+    '  is not `failed`, re-create the worktree and branch from the current\n'
+    '  integration branch with the `git worktree add -b` above. A `failed` result\n'
+    '  follows the set-aside paragraph below.\n'
+)
+# The Clean bullet of the base revision of set-aside-launch-prompt-scripts/
+# task0003 (the pre-change text the re-pinned bullet is proved against).
+TASK3_BASE_CLEAN_BULLET_RAW = (
     '- Clean re-attempt (fresh implementer, no prior branch state to keep): first\n'
     '  set T aside by the set-aside paragraph below, then, only when that set-aside\n'
     '  had no failure, recreate the worktree and branch from the current\n'
@@ -457,18 +510,46 @@ class TestAC1Determination(LiveDocumentCase):
 
     def test_observation_is_before_the_worktree_creation_command_runs(self):
         self.assertIn(
-            OBSERVATION_CONSTANTS["observe-both-sides-before-creation"],
+            OBSERVATION_CONSTANTS["observe-mode-before-creation"],
             self.normalized_introduction,
         )
 
     def test_the_three_partial_states_are_named(self):
+        """Name kept for the records that cite it: the three partial states are the observe mode's now; the Resume guard names its two results and routes each."""
         for name in (
-            "state-only-the-branch-remains",
-            "state-only-the-worktree-remains",
-            "state-both-are-missing",
+            "both-present-true-selects-the-retry-bullet",
+            "anything-else-selects-the-clean-bullet",
         ):
             with self.subTest(state=name):
                 self.assertIn(STATE_CONSTANTS[name], self.normalized_introduction)
+
+    def test_the_hand_made_observation_and_the_partial_states_left_the_introduction(
+        self,
+    ):
+        for fragment in HAND_MADE_OBSERVATION_FRAGMENTS:
+            with self.subTest(fragment=fragment):
+                self.assertNotIn(fragment, self.normalized_introduction)
+
+    def test_negative_proof_the_base_introduction_holds_the_hand_made_observation(
+        self,
+    ):
+        base = _normalize_ws(TASK3_BASE_INTRODUCTION)
+        for fragment in HAND_MADE_OBSERVATION_FRAGMENTS:
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, base)
+
+    def test_negative_proof_the_base_introduction_fails_the_re_pinned_constants(self):
+        # Only the decision rule was there before; every other constant of the
+        # observation and the routing is new.
+        problems = match_determination(TASK3_BASE_INTRODUCTION)
+        self.assertEqual(
+            sorted(problems),
+            sorted(
+                "missing " + name
+                for name in {**OBSERVATION_CONSTANTS, **STATE_CONSTANTS}
+                if name != "decision-reads-observed-state-not-journal-reason"
+            ),
+        )
 
     def test_decision_reads_observed_state_not_journal_reason(self):
         self.assertIn(
@@ -551,8 +632,9 @@ class TestAC2Routing(LiveDocumentCase):
         self.assertEqual(match_routing(self.introduction), [])
 
     def test_partial_retry_is_the_clean_bullet_and_never_the_reuse(self):
+        """Name kept for the records that cite it: every observe result but both_present true selects the Clean re-attempt bullet, never the reuse."""
         self.assertIn(
-            ROUTING_CONSTANTS["partial-retry-is-clean-reattempt-not-reuse"],
+            STATE_CONSTANTS["anything-else-selects-the-clean-bullet"],
             self.normalized_introduction,
         )
 
@@ -613,10 +695,22 @@ class TestAC4Safety(LiveDocumentCase):
                 self.assertNotIn(form, self.normalized_introduction)
 
     def test_a_set_aside_failure_cites_the_set_aside_paragraph(self):
-        self.assertIn(
-            ROUTING_CONSTANTS["set-aside-failure-cites-the-set-aside-paragraph"],
-            self.normalized_introduction,
-        )
+        """Name kept for the records that cite it: a failed set-aside result follows the set-aside paragraph the Clean re-attempt bullet cites."""
+        # The statement moved from the introduction to the Clean bullet: the
+        # bullet runs the set-aside mode, creates only when the result is not
+        # `failed`, and sends a `failed` result to the set-aside paragraph.
+        clean = _normalize_ws(CLEAN_BULLET_RAW)
+        self.assertIn("run the set-aside mode by the set-aside paragraph below", clean)
+        self.assertIn("only when its result is not `failed`", clean)
+        self.assertIn("A `failed` result follows the set-aside paragraph below.", clean)
+        self.assertIn(_normalize_ws(CLEAN_BULLET_RAW), _normalize_ws(self.section))
+
+    def test_negative_proof_the_base_clean_bullet_states_none_of_it(self):
+        base = _normalize_ws(TASK3_BASE_CLEAN_BULLET_RAW)
+        self.assertNotIn("set-aside mode", base)
+        self.assertNotIn("`failed`", base)
+        self.assertNotEqual(CLEAN_BULLET_RAW, TASK3_BASE_CLEAN_BULLET_RAW)
+        self.assertNotIn(TASK3_BASE_CLEAN_BULLET_RAW, self.raw)
 
     def test_the_introduction_adds_no_deletion_or_registration_removal(self):
         lowered = self.normalized_introduction.lower()

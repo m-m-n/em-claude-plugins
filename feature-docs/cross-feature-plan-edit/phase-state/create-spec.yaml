@@ -1,0 +1,207 @@
+schema_version: 1
+feature: cross-feature-plan-edit
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 37de61ad8761e4bcd156970827ad5147580dfecc
+last_input_digest: sha256:9426fdb965523d131a0bdc2d24f59a5ed0628af7a6b6ff5d92f94e574533d206
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-20T20:23:00+09:00'
+    questions:
+    - question_id: requirement.route-choice
+      status: answered
+    - question_id: requirement.phase-state-mockups-scope
+      status: answered
+    - question_id: requirement.docs-only-feature
+      status: answered
+    - question_id: design-step.decision
+      status: answered
+answers:
+  requirement.route-choice:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T20:30:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - extend_planner_route
+    freeform: null
+    normalized_answer: Extend the planner's Other-feature documents route to admit
+      other features' tasks/*.md.
+    resolution_note: 'gate: create-spec.requirement-clarification; chosen: extend_planner_route;
+      not chosen: allow_task_files, new_dedicated_route; Codex was not consulted (agy
+      and codex both exited non-zero on usage limits); the Opus escalation ran; reasoning:
+      the existing route already has per-path request/grant, expect_digest, layer-4
+      verification, the other_feature_doc_fixes record and review coverage; only scope
+      condition 4 and its validator copy exclude tasks/. allow_task_files contradicts
+      plan-writing''s ''never through a task'' rule and loosens guards; a new route
+      duplicates machinery. Caveat: amendments to a plan''s Files section can drift
+      from that feature''s workflow.yaml tasks.*.files, which stays out of scope;
+      the spec must state how that is handled.'
+  requirement.phase-state-mockups-scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T20:30:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - keep_excluded
+    freeform: null
+    normalized_answer: Only tasks/ is added; phase-state/ and design/mockups/ stay
+      excluded.
+    resolution_note: 'gate: create-spec.requirement-clarification; chosen: keep_excluded;
+      not chosen: include_mockups, include_both; Codex was not consulted (agy and
+      codex both exited non-zero on usage limits); the Opus escalation ran; reasoning:
+      the ticket defers this decision; both incidents concern tasks/ only; keeping
+      them excluded does not block a later decision. The validator tuple check must
+      be split, not deleted.'
+  requirement.docs-only-feature:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T20:30:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - must_support
+    freeform: null
+    normalized_answer: A feature whose only change is amending another feature's task
+      plan must complete with zero implementation tasks and no hand edits.
+    resolution_note: 'gate: create-spec.requirement-clarification; chosen: must_support;
+      not chosen: out_of_scope; Codex was not consulted (agy and codex both exited
+      non-zero on usage limits); the Opus escalation ran; reasoning: the motivating
+      incident is exactly such a feature; acceptance criterion 3 forbids the hand
+      edit and a made-up task contradicts the ''never through a task'' rule. Zero-task
+      handling in implement-entry.py and verify was not confirmed, so the spec states
+      it as a requirement with an end-to-end test.'
+  design-step.decision:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T20:30:00+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: 'Accept the recommendation: skip the design step.'
+    resolution_note: 'gate: create-spec.design-step; batch-policies.yaml decide_autonomously'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:5c486cbcc177dea53ed458fac56fa165a492f85d72693b763f420cd4d9e7f3ea
+  output_digest: sha256:af5f66259a20a7f57bb7f3dd6a0a0d3833d20b517fef66ad1c58eba6912c2cc9
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/agents/implementation-planner.md: sha256:7e0dfc9073e6351863a55e0fda3a6b1b40f6aa96aa1ab4a49165e63231d80093
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/contracts/worker-envelope.md: sha256:a0b64d8202d4354544e607e7f76042575388f17d091e56da7226268959c4db91
+    em-workflow/references/phase-state.md: sha256:eab4468a245869c3709e61ebbc998e48c500bb1168c47714a199925d58c122f3
+    em-workflow/references/phases/create-plan-phase.md: sha256:b1c50e87ec830ef45f3d9db1ef1cc8de87877fbbc0fe42bfcae683e1535a8896
+    em-workflow/references/review-phase.md: sha256:a91891ebc41997d1488946b5924d62ffece4505c653deea81f379b14c662b107
+    em-workflow/references/rework-task-synthesis.md: sha256:aa8106a5521f747c8dc9239f743cddf8f497431d111080fdd330d5623694deca
+    em-workflow/references/workflow-patch.md: sha256:767434ab50a41457f682d1388dcf7168ed41e7ee3121e477108c8645bfbf0ac3
+    em-workflow/scripts/feature-docs-entry.py: sha256:db18167f1f8091e4daef77caf7d6f2ae11396d50b8deea55bf2fecc7792032a7
+    em-workflow/scripts/phase-state.py: sha256:2bbe2b7152520da6140a988ef66dd0becadb8c9134e4f4f11626105ab9b46250
+    em-workflow/scripts/scope-verify.py: sha256:b51bda4233a382c6a4703f0ecf1e930db618efd5a26560dfd508dc77ecce81d7
+    em-workflow/scripts/self-write-digest.py: sha256:ca3de5387806f6830a88a3feec167d1cb81050588d458477aef5d56a12af8fe4
+    em-workflow/scripts/validate-worker-output.py: sha256:9e62f79d57a317949adc9a86ff8f66129834a047d3e132e89c75e18d8a2e02df
+    em-workflow/scripts/worker-return.py: sha256:5b15fcba18ac6cf38ca46866641c6d9b4078c3c690e438806e3a5b3d5b65084c
+    em-workflow/skills/plan-writing/SKILL.md: sha256:d872d773d293a961327bc0a21b0e54f0cb0de06959f2ecda8e1e7745e55be24d
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_amend_other_feature_action.py: sha256:569f408679a29713e9b018bb4b697b959c650c0039f038c9175d5eb9d88f51cb
+    tests/test_feature_docs_correction_patch_docs.py: sha256:abe20e1db5d080f457e33d52a9a7e319999f6fe80402a2b233e7cf76f3b05135
+    tests/test_other_feature_docs_create_plan_docs.py: sha256:617fc1afc4c80d238dae66c2a921bab8932a2c616f0d658fbe9f8949fd507ccd
+    tests/test_other_feature_docs_planner_contract.py: sha256:d0ea4a8959a5c6f181d94b0f3c3bbfeb9751eae46ca02ebff7577c9af0417a6b
+    tests/test_other_feature_docs_validator.py: sha256:955c86336373cb7d5aa573e2ad9e4797cd79d84b44abe7003315ee4722b21a22
+    tests/test_plan_task_feature_docs_validator.py: sha256:08cb62be6b6179bb1aac212b940d114f752c7baff71aef1202189999fac55a0e
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: failed
+  input_digest: sha256:9412e2271b40daa4360b5785c74ccb6943ac6a674a4b93bbfe02490e95be4fa7
+  output_digest: null
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/agents/implementation-planner.md: sha256:7e0dfc9073e6351863a55e0fda3a6b1b40f6aa96aa1ab4a49165e63231d80093
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/contracts/worker-envelope.md: sha256:a0b64d8202d4354544e607e7f76042575388f17d091e56da7226268959c4db91
+    em-workflow/references/phase-state.md: sha256:eab4468a245869c3709e61ebbc998e48c500bb1168c47714a199925d58c122f3
+    em-workflow/references/phases/create-plan-phase.md: sha256:b1c50e87ec830ef45f3d9db1ef1cc8de87877fbbc0fe42bfcae683e1535a8896
+    em-workflow/references/review-phase.md: sha256:a91891ebc41997d1488946b5924d62ffece4505c653deea81f379b14c662b107
+    em-workflow/references/rework-task-synthesis.md: sha256:aa8106a5521f747c8dc9239f743cddf8f497431d111080fdd330d5623694deca
+    em-workflow/references/workflow-patch.md: sha256:767434ab50a41457f682d1388dcf7168ed41e7ee3121e477108c8645bfbf0ac3
+    em-workflow/scripts/feature-docs-entry.py: sha256:db18167f1f8091e4daef77caf7d6f2ae11396d50b8deea55bf2fecc7792032a7
+    em-workflow/scripts/phase-state.py: sha256:2bbe2b7152520da6140a988ef66dd0becadb8c9134e4f4f11626105ab9b46250
+    em-workflow/scripts/scope-verify.py: sha256:b51bda4233a382c6a4703f0ecf1e930db618efd5a26560dfd508dc77ecce81d7
+    em-workflow/scripts/self-write-digest.py: sha256:ca3de5387806f6830a88a3feec167d1cb81050588d458477aef5d56a12af8fe4
+    em-workflow/scripts/validate-worker-output.py: sha256:9e62f79d57a317949adc9a86ff8f66129834a047d3e132e89c75e18d8a2e02df
+    em-workflow/scripts/worker-return.py: sha256:5b15fcba18ac6cf38ca46866641c6d9b4078c3c690e438806e3a5b3d5b65084c
+    em-workflow/skills/plan-writing/SKILL.md: sha256:d872d773d293a961327bc0a21b0e54f0cb0de06959f2ecda8e1e7745e55be24d
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_amend_other_feature_action.py: sha256:569f408679a29713e9b018bb4b697b959c650c0039f038c9175d5eb9d88f51cb
+    tests/test_feature_docs_correction_patch_docs.py: sha256:abe20e1db5d080f457e33d52a9a7e319999f6fe80402a2b233e7cf76f3b05135
+    tests/test_other_feature_docs_create_plan_docs.py: sha256:617fc1afc4c80d238dae66c2a921bab8932a2c616f0d658fbe9f8949fd507ccd
+    tests/test_other_feature_docs_planner_contract.py: sha256:d0ea4a8959a5c6f181d94b0f3c3bbfeb9751eae46ca02ebff7577c9af0417a6b
+    tests/test_other_feature_docs_validator.py: sha256:955c86336373cb7d5aa573e2ad9e4797cd79d84b44abe7003315ee4722b21a22
+    tests/test_plan_task_feature_docs_validator.py: sha256:08cb62be6b6179bb1aac212b940d114f752c7baff71aef1202189999fac55a0e
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:eb5db76d977d31cf642a441b8a622f11bb66ef4df9afe9a5a360f4d180c30325
+  output_digest: sha256:8d4fdc7d734b213192242f66105ab13db2f3582299eb3029fcb1bfe1758b2999
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/agents/implementation-planner.md: sha256:7e0dfc9073e6351863a55e0fda3a6b1b40f6aa96aa1ab4a49165e63231d80093
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/contracts/worker-envelope.md: sha256:a0b64d8202d4354544e607e7f76042575388f17d091e56da7226268959c4db91
+    em-workflow/references/implement-phase.md: sha256:3fb30900aec015ae32fd1152a166e732ddb73493335a449061b95d483eb0d419
+    em-workflow/references/phase-state.md: sha256:eab4468a245869c3709e61ebbc998e48c500bb1168c47714a199925d58c122f3
+    em-workflow/references/phases/create-plan-phase.md: sha256:b1c50e87ec830ef45f3d9db1ef1cc8de87877fbbc0fe42bfcae683e1535a8896
+    em-workflow/references/review-phase.md: sha256:a91891ebc41997d1488946b5924d62ffece4505c653deea81f379b14c662b107
+    em-workflow/references/rework-task-synthesis.md: sha256:aa8106a5521f747c8dc9239f743cddf8f497431d111080fdd330d5623694deca
+    em-workflow/references/workflow-patch.md: sha256:767434ab50a41457f682d1388dcf7168ed41e7ee3121e477108c8645bfbf0ac3
+    em-workflow/scripts/feature-docs-entry.py: sha256:db18167f1f8091e4daef77caf7d6f2ae11396d50b8deea55bf2fecc7792032a7
+    em-workflow/scripts/implement-entry.py: sha256:a328abd3d051d4b28d74b524d44b8129814ed4bfb77f617a0d0b468bc92ac0b2
+    em-workflow/scripts/next-action.py: sha256:cca77de8350412fa5fa9c894dcf4e2a013aaae0f7559a61339331a51eae3cd50
+    em-workflow/scripts/phase-state.py: sha256:2bbe2b7152520da6140a988ef66dd0becadb8c9134e4f4f11626105ab9b46250
+    em-workflow/scripts/scope-verify.py: sha256:b51bda4233a382c6a4703f0ecf1e930db618efd5a26560dfd508dc77ecce81d7
+    em-workflow/scripts/self-write-digest.py: sha256:ca3de5387806f6830a88a3feec167d1cb81050588d458477aef5d56a12af8fe4
+    em-workflow/scripts/validate-worker-output.py: sha256:9e62f79d57a317949adc9a86ff8f66129834a047d3e132e89c75e18d8a2e02df
+    em-workflow/scripts/worker-return.py: sha256:5b15fcba18ac6cf38ca46866641c6d9b4078c3c690e438806e3a5b3d5b65084c
+    em-workflow/skills/plan-writing/SKILL.md: sha256:d872d773d293a961327bc0a21b0e54f0cb0de06959f2ecda8e1e7745e55be24d
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_amend_other_feature_action.py: sha256:569f408679a29713e9b018bb4b697b959c650c0039f038c9175d5eb9d88f51cb
+    tests/test_feature_docs_correction_patch_docs.py: sha256:abe20e1db5d080f457e33d52a9a7e319999f6fe80402a2b233e7cf76f3b05135
+    tests/test_other_feature_docs_create_plan_docs.py: sha256:617fc1afc4c80d238dae66c2a921bab8932a2c616f0d658fbe9f8949fd507ccd
+    tests/test_other_feature_docs_planner_contract.py: sha256:d0ea4a8959a5c6f181d94b0f3c3bbfeb9751eae46ca02ebff7577c9af0417a6b
+    tests/test_other_feature_docs_validator.py: sha256:955c86336373cb7d5aa573e2ad9e4797cd79d84b44abe7003315ee4722b21a22
+    tests/test_plan_task_feature_docs_validator.py: sha256:08cb62be6b6179bb1aac212b940d114f752c7baff71aef1202189999fac55a0e
+  self_write_set: []
+- request_id: create-spec-run-0004
+  status: completed
+  input_digest: sha256:9426fdb965523d131a0bdc2d24f59a5ed0628af7a6b6ff5d92f94e574533d206
+  output_digest: sha256:ef48319ff3de8d2a300492ae26c5de4546482a6b8824fc5a1fbfd77ab56f8e55
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set:
+  - feature-docs/cross-feature-plan-edit/REQUIREMENTS.md
+  - feature-docs/cross-feature-plan-edit/SPEC.md
+artifacts:
+- path: feature-docs/cross-feature-plan-edit/REQUIREMENTS.md
+  sha256: sha256:a14bf672a8c687386c035d939268e49c723904993c9d7b3d90b1267ed9b9744f
+  produced_by: create-spec-run-0004
+- path: feature-docs/cross-feature-plan-edit/SPEC.md
+  sha256: sha256:b09603b69b4e8ededf351f6e4f8ef2b4a62b7cc28750f7a62693751d406916c9
+  produced_by: create-spec-run-0004
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

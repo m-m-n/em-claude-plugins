@@ -11,8 +11,9 @@ Covers task0004 Acceptance Criteria
   Step I.2.c as the rule's owner.
 - AC-2 (FR10): the failure-stops bullet no longer asserts unconditionally
   that every failure stops the run; it names the bounded, counted
-  auto-resume as the exception and cites `skills/develop/SKILL.md` for the
-  branch and the cap.
+  auto-resume as the exception and cites `scripts/next-action.py` for the
+  branch and the cap (develop-next-action-script/task0003 refreshed this
+  pin from `skills/develop/SKILL.md`; FR13).
 - AC-3 (FR10): the `step_needs_intervention` Meaning cell states that an
   `implement` `failed` counts only when `failed_kind` reads the
   decision-required value, and cites `references/workflow-schema.md` for
@@ -41,6 +42,19 @@ vocabulary's meanings or the missing-value read rule -- both live in
 `em-workflow/references/workflow-schema.md` (task0001), cited here by path
 only.
 
+emit-batch-result-script/task0002 addendum: `## Stop reason codes` and
+`## Consumer constraints` are removed from `batch-terminal-line.md`. The
+reason-code set is the Reason code column of the coverage table, so AC-5's
+code check reads that column (`_reason_code_state_pairs` pairs each distinct
+code with the state the script gives the stop point of its row; the document
+no longer states that state). The `step_needs_intervention` Meaning cell is gone with the
+table; AC-3's `failed_kind` restriction (the `implement` step's `failed`
+counts only when `failed_kind` reads `decision`, with the missing-value case
+cited to `references/workflow-schema.md`) now lives in the Precedence rule
+paragraph, where `TestStepNeedsInterventionMeaningNarrowed` reads it. The
+"Precedence rule:" slice of AC-4 now ends at `## Result on a non-terminal
+turn`, after the rest of `## Stop point coverage`.
+
 batch-nonterminal-turn-result/task0001 addendum: the "Precedence rule:"
 slice of AC-4 ends at the heading that follows `## Consumer constraints`.
 That task renames this heading from `## No result on a wait turn` to
@@ -51,9 +65,12 @@ old heading is not sliced silently.
 """
 
 import ast
+import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -88,6 +105,119 @@ MISSING_VALUE_RESTATEMENT_RE = re.compile(
     r"(absent|missing|unset)[^.]{0,80}reads as `decision`"
     r"|reads as `decision`[^.]{0,80}(absent|missing|unset)",
 )
+
+
+# --- The script's outcome for a stop point --------------------------------
+# `## Result format` names the `stop_point` vocabulary and the scene each
+# value is chosen for. `scripts/emit-batch-result.py` derives the `state` and
+# the `reason` of each value, so a test takes the pair from the script's
+# standard output. The probe writes one valid seven-key input document into a
+# private temporary directory, runs the script as a subprocess, and reads the
+# pair from the eight lines it prints. No pair is read from the document or
+# from a literal stop-point-to-outcome mapping.
+
+_EMIT_SCRIPT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "em-workflow",
+    "scripts",
+    "emit-batch-result.py",
+)
+
+# Input side only (`## Field values`, `step`): the stop points whose `step`
+# the input rules fix. Every other stop point takes `implement`.
+_PROBE_FIXED_STEP = {
+    "completed": "retrospect",
+    "verify-rework-cap": "verify",
+    "stop-condition-6": "no-step",
+    "step-a-abort": "no-step",
+    "step-c-abort": "no-step",
+}
+_PROBE_OUTPUT_KEYS = [
+    "state",
+    "step",
+    "reason",
+    "detail",
+    "feature",
+    "branch",
+    "pr_url",
+    "resume_conditions",
+]
+_PROBE_RESUME_RULE = re.compile(r"^emit-batch-result: rule \(j\) resume_conditions: ")
+_PROBE_LINE = re.compile(r'^([a-z_]+): "(.*)"$')
+_probe_cache = {}
+
+
+def _probe_run(stop_point, resume_conditions):
+    document = {
+        "stop_point": stop_point,
+        "step": _PROBE_FIXED_STEP.get(stop_point, "implement"),
+        "detail": "probe of the script outcome",
+        "resume_conditions": resume_conditions,
+        "feature": "sample-feature",
+        "branch": "",
+        "pr_url": "",
+    }
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "em-workflow-batch-result-probe.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(document, handle)
+        return subprocess.run(
+            [sys.executable, _EMIT_SCRIPT, path],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
+            check=False,
+        )
+
+
+def script_outcome(stop_point):
+    """The (state, reason) pair the script prints for `stop_point`, cached per
+    test run. A stop point that is not stopped is rejected with rule (j) while
+    `resume_conditions` is non-empty, so the probe runs once more with it
+    empty; any other rejection fails with the script's standard error."""
+    if stop_point not in _probe_cache:
+        done = _probe_run(stop_point, "Resolve it.")
+        if done.returncode == 1 and _PROBE_RESUME_RULE.match(done.stderr):
+            done = _probe_run(stop_point, "")
+        if done.returncode != 0:
+            raise AssertionError(
+                "emit-batch-result.py rejected the probe of %r (exit %d): %s"
+                % (stop_point, done.returncode, done.stderr)
+            )
+        values = {}
+        for line in done.stdout.splitlines():
+            match = _PROBE_LINE.match(line)
+            if match is None:
+                raise AssertionError("unparsed result line: %r" % line)
+            values[match.group(1)] = match.group(2)
+        if list(values) != _PROBE_OUTPUT_KEYS:
+            raise AssertionError("unexpected result keys: %r" % list(values))
+        _probe_cache[stop_point] = (values["state"], values["reason"])
+    return _probe_cache[stop_point]
+
+
+_STOP_POINT_LIST = re.compile(
+    r"`stop_point` is one of these (\d+) values:\n(.*?)\n\nWhen the script exits 1",
+    re.DOTALL,
+)
+
+
+def _documented_stop_points(text):
+    """(declared count, names) of the `stop_point` list of `## Result format`,
+    in document order. Only the names that open each bullet are read: a state
+    or a reason code is never taken from the list."""
+    match = _STOP_POINT_LIST.search(text)
+    if match is None:
+        raise AssertionError("no `stop_point` list in `## Result format`")
+    names = []
+    for item in re.split(r"^- ", match.group(2), flags=re.MULTILINE):
+        item = re.sub(r"\s+", " ", item).strip()
+        if not item:
+            continue
+        head = item.split(" \u2014 ", 1)[0] if " \u2014 " in item else item.split(":", 1)[1]
+        names += re.findall(r"`([a-z0-9-]+)`", head.split(". ", 1)[0])
+    return int(match.group(1)), names
 
 
 def _read(path):
@@ -127,11 +257,45 @@ def _parse_pipe_rows(section_text):
     return rows
 
 
-def _reason_code_state_pairs(text):
-    section = _section(text, "## Stop reason codes", "## Stop point coverage")
-    rows = _parse_pipe_rows(section)
-    data_rows = [r for r in rows if re.match(r"^`[a-z_]+`$", r[0])]
-    return [(r[0].strip("`"), r[-1].strip("`")) for r in data_rows]
+def _coverage_table_section(text):
+    return _section(text, "## Stop point coverage", "Precedence rule:")
+
+
+def _coverage_rows(text):
+    """(stop point, reason code) of each row of the coverage table, in table
+    order."""
+    rows = _parse_pipe_rows(_coverage_table_section(text))
+    return [
+        (row[0].strip("`"), row[1].strip("`"))
+        for row in rows
+        if re.match(r"^`[a-z0-9_-]+`$", row[0])
+    ]
+
+
+def _probed_outcomes():
+    """The script's (state, reason) for each stop point of the live coverage
+    table."""
+    live = _read(TERMINAL_LINE_PATH)
+    return {stop_point: script_outcome(stop_point) for stop_point, _ in _coverage_rows(live)}
+
+
+def _reason_code_state_pairs(text, outcomes=None):
+    """The distinct codes of the coverage table's Reason code column, in table
+    order, each paired with the state the script gives the stop point of its
+    row (`outcomes` maps a stop point to the script's (state, reason); the
+    live table's probed outcomes when omitted). The state is empty when a row's
+    stop point has no outcome, when the script gives it a reason other than the
+    row's code, or when the rows of one code disagree."""
+    if outcomes is None:
+        outcomes = _probed_outcomes()
+    states = {}
+    for stop_point, code in _coverage_rows(text):
+        state, reason = outcomes.get(stop_point, ("", None))
+        states.setdefault(code, []).append(state if reason == code else "")
+    return [
+        (code, found[0] if len(set(found)) == 1 else "")
+        for code, found in states.items()
+    ]
 
 
 def backtick_quoted_vocab_terms_present(text):
@@ -177,6 +341,9 @@ EXPECTED_REASON_CODE_STATE_PAIRS = [
     ("docs_commit_conflict_aborted", "stopped"),
     # Added by task-tier-reduction/task0004: the pre-run no-work stop.
     ("no_work_required", "stopped"),
+    # Added by git-binding-change-stop/task0003: the stop after a dispatch
+    # that changed the content of a git configuration file.
+    ("git_binding_changed", "stopped"),
     # Added by stop-reason-coverage/task0001: the catch-all code.
     ("unmapped_stop", "stopped"),
 ]
@@ -253,8 +420,21 @@ class TestFailureStopsBulletNarrowed(BatchModeDocTestCase):
         self.assertIn("counted", bullet)
 
     def test_cites_develop_skill_for_branch_and_cap(self):
+        # develop-next-action-script/task0003 (FR13): the branch and the cap
+        # are decided by `scripts/next-action.py`; the bullet no longer cites
+        # SKILL.md for them.
         bullet = self._bullet()
-        self.assertIn("skills/develop/SKILL.md", bullet)
+        self.assertIn("scripts/next-action.py", bullet)
+        self.assertNotIn("skills/develop/SKILL.md", bullet)
+
+    def test_negative_proof_a_bullet_citing_the_retired_place_is_detected(self):
+        bullet = self._bullet()
+        forged = bullet.replace(
+            "scripts/next-action.py", "skills/develop/SKILL.md", 1
+        )
+        self.assertNotEqual(forged, bullet)
+        self.assertIn("skills/develop/SKILL.md", forged)
+        self.assertNotIn("scripts/next-action.py", forged)
 
     def test_unconditional_phrasing_is_gone(self):
         bullet = self._bullet()
@@ -276,15 +456,23 @@ class TestFailureStopsBulletNarrowed(BatchModeDocTestCase):
 
 
 class TestStepNeedsInterventionMeaningNarrowed(TerminalLineDocTestCase):
+    """Retargeted by emit-batch-result-script/task0002 (D2): the Meaning cell
+    of the `step_needs_intervention` row is removed with the reason-code
+    table. The `failed_kind` restriction is stated by the Precedence rule
+    paragraph's `stop-condition-3` restriction sentence, which this class
+    reads in place of the row. The class and method names are kept because
+    records cite them."""
+
     def _row(self):
-        return _table_row(self.text, "| `step_needs_intervention` |")
+        return _norm(_section(
+            self.text, "Precedence rule:", PRECEDENCE_SLICE_END_ANCHOR))
 
     def test_doc_exists(self):
         self.assertTrue(os.path.isfile(TERMINAL_LINE_PATH))
 
     def test_row_restricts_implement_failed_to_decision(self):
         row = self._row()
-        self.assertIn("for the `implement` step", row)
+        self.assertIn("for the `implement` step's `failed`", row)
         self.assertIn("`failed_kind` reads `decision`", row)
 
     def test_row_cites_schema_for_missing_value_case_without_restating(self):
@@ -296,9 +484,12 @@ class TestStepNeedsInterventionMeaningNarrowed(TerminalLineDocTestCase):
         self.assertNotRegex(row, MISSING_VALUE_RESTATEMENT_RE)
 
     def test_row_code_and_state_columns_unchanged(self):
-        row = self._row()
-        self.assertTrue(row.startswith("| `step_needs_intervention` |"))
-        self.assertTrue(row.rstrip().endswith("| `stopped` |"))
+        # The code column keeps its coverage row; the state is the `stopped`
+        # that `## Result format` gives every stop point of the table.
+        self.assertIn(EXPECTED_COVERAGE_ROW, self.text)
+        self.assertNotIn("Stop reason codes", self.text)
+        self.assertIn(("step_needs_intervention", "stopped"),
+                      _reason_code_state_pairs(self.text))
 
     def test_row_does_not_name_the_infra_value(self):
         row = self._row()
@@ -308,7 +499,8 @@ class TestStepNeedsInterventionMeaningNarrowed(TerminalLineDocTestCase):
 # --- AC-4: precedence paragraph states both restrictions coherently -------
 
 # The heading that ends the "Precedence rule:" slice (the section after
-# `## Consumer constraints`).
+# `## Stop point coverage`; it was the one after `## Consumer constraints`
+# before emit-batch-result-script/task0002).
 PRECEDENCE_SLICE_END_ANCHOR = "\n\n## Result on a non-terminal turn"
 PRE_CHANGE_PRECEDENCE_SLICE_END_ANCHOR = "\n\n## No result on a wait turn"
 
@@ -382,7 +574,8 @@ class TestPrecedenceSliceEndAnchor(TerminalLineDocTestCase):
     def test_slice_is_non_empty_and_stops_before_the_new_heading(self):
         paragraph = _section(self.text, "Precedence rule:", PRECEDENCE_SLICE_END_ANCHOR)
         self.assertTrue(paragraph.startswith("Precedence rule:"))
-        self.assertIn("## Consumer constraints", paragraph)
+        self.assertNotIn("## Consumer constraints", self.text)
+        self.assertIn("`context_budget_reached`", paragraph)
         self.assertNotIn("## Result on a non-terminal turn", paragraph)
 
     def test_document_with_the_old_heading_is_not_sliced_silently(self):
@@ -408,24 +601,67 @@ class TestStopReasonCodeTableUnchangedExceptMeaning(TerminalLineDocTestCase):
         )
 
     def test_negative_proof_added_code_is_detected(self):
-        section = _section(self.text, "## Stop reason codes", "## Stop point coverage")
+        section = _coverage_table_section(self.text)
         synthetic = self.text.replace(
-            section, section + "| `extra_code` | Something new | `stopped` |\n"
+            section,
+            section.rstrip("\n")
+            + "\n| `extra-stop` | `extra_code` | `references/x.md` |\n\n",
         )
+        self.assertNotEqual(synthetic, self.text)
         self.assertNotEqual(
             _reason_code_state_pairs(synthetic), EXPECTED_REASON_CODE_STATE_PAIRS
         )
 
     def test_negative_proof_removed_code_is_detected(self):
         removed_row = (
-            "| `docs_commit_conflict_aborted` | A phase aborted after a "
-            "second consecutive `commit-docs.sh` exit 4 | `stopped` |\n"
+            "| `docs-commit-conflict` | `docs_commit_conflict_aborted` | "
+            "`references/phase-state.md` |\n"
         )
         self.assertIn(removed_row, self.text)
         synthetic = self.text.replace(removed_row, "")
         self.assertNotEqual(
             _reason_code_state_pairs(synthetic), EXPECTED_REASON_CODE_STATE_PAIRS
         )
+
+    def test_each_row_takes_its_state_and_code_from_the_script(self):
+        outcomes = _probed_outcomes()
+        rows = _coverage_rows(self.text)
+        self.assertEqual(len(rows), 15)
+        for stop_point, code in rows:
+            with self.subTest(stop_point=stop_point):
+                self.assertEqual(outcomes[stop_point], ("stopped", code))
+
+    def test_negative_proof_a_forged_outcome_is_detected(self):
+        probed = _probed_outcomes()
+        forged_outcomes = {
+            # a state other than `stopped`
+            "stop-condition-2": ("phase_done", "step_stuck"),
+            # a reason other than the row's code
+            "stop-condition-3": ("stopped", "step_stuck"),
+            # one of the two rows of a shared code
+            "command-refusal": ("completed", "gate_fail_closed"),
+        }
+        for stop_point, forged_outcome in forged_outcomes.items():
+            with self.subTest(stop_point=stop_point):
+                forged = dict(probed)
+                forged[stop_point] = forged_outcome
+                # Non-vacuity: the forged table differs from the probed one in
+                # that stop point only, and still yields fourteen pairs.
+                self.assertEqual(
+                    [k for k in forged if forged[k] != probed[k]], [stop_point]
+                )
+                pairs = _reason_code_state_pairs(self.text, forged)
+                self.assertEqual(len(pairs), 14)
+                self.assertNotEqual(pairs, EXPECTED_REASON_CODE_STATE_PAIRS)
+
+    def test_a_row_without_a_probed_outcome_pairs_with_an_empty_state(self):
+        probed = _probed_outcomes()
+        without = {k: v for k, v in probed.items() if k != "docs-commit-conflict"}
+        self.assertEqual(len(without), len(probed) - 1)
+        pairs = _reason_code_state_pairs(self.text, without)
+        self.assertEqual(len(pairs), 14)
+        self.assertIn(("docs_commit_conflict_aborted", ""), pairs)
+        self.assertNotEqual(pairs, EXPECTED_REASON_CODE_STATE_PAIRS)
 
 
 class TestCoverageTableMappingUnchanged(TerminalLineDocTestCase):
@@ -654,10 +890,16 @@ class TestCapOwnershipCitationNamesEachOwner(unittest.TestCase):
         )
 
     def test_cites_develop_skill_for_the_branch_and_consuming_judgment(self):
+        # develop-next-action-script/task0003 (FR13): the owner is now
+        # `scripts/next-action.py`.
         sentence = _norm(self._cap_sentence())
         self.assertIn(
             "The branch and the cap's consuming judgment are "
-            "`skills/develop/SKILL.md`'s to define",
+            "`scripts/next-action.py`'s to define",
+            sentence,
+        )
+        self.assertNotIn(
+            "consuming judgment are `skills/develop/SKILL.md`'s to define",
             sentence,
         )
 
@@ -676,6 +918,21 @@ class TestCapOwnershipCitationNamesEachOwner(unittest.TestCase):
         text = _norm(_read(BATCH_MODE_PATH))
         self.assertNotIn(
             "the cap are `skills/develop/SKILL.md`'s to define", text
+        )
+
+    def test_negative_proof_the_retired_owner_wording_is_detected(self):
+        # Found-input guard for the assertNotIn in the owner test above: the
+        # live sentence with its owner put back to SKILL.md matches the
+        # forbidden pattern, so its absence now is meaningful.
+        sentence = _norm(self._cap_sentence())
+        forged = sentence.replace(
+            "`scripts/next-action.py`'s to define",
+            "`skills/develop/SKILL.md`'s to define",
+            1,
+        )
+        self.assertNotEqual(forged, sentence)
+        self.assertIn(
+            "consuming judgment are `skills/develop/SKILL.md`'s to define", forged
         )
 
     def test_negative_proof_pre_task_wording_would_have_matched_the_forbidden_pattern(

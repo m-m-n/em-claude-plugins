@@ -13,13 +13,16 @@ of VERIFICATION.md):
   `references/rework-task-synthesis.md`.
 - AC-2 (FR8, NFR1): the batch segment states the same for the automatic
   rework path, and the lineage cap / hard cap paragraph with its counting
-  rule is byte-identical to the base revision (a docs-only round is counted
-  like any other round, with no new counting text).
+  statement is byte-identical to the pinned copy below (a docs-only round is
+  counted like any other round, with no docs-only counting text; the
+  counting statement itself is the script statement of
+  tier-verify-retrospect-scripts task0006).
 - AC-3 (NFR1): the existing line-broken text 「新しい\\n   rework task が 1
   件以上 workflow.yaml へ登録されるまで戻さない」 and the strings
   `tests/test_develop_skill_rewiring.py` pins for this section remain.
-- AC-4 (FR8): the `--once` phase-boundary table keeps exactly its four rows
-  and labels; a note directly below it (not a row) states that a docs-only
+- AC-4 (FR8): the `--once` phase-boundary table keeps its four rows and
+  labels (a fifth row follows them since
+  review-cap-same-feature-rework/task0004); a note directly below it (not a row) states that a docs-only
   verify rework round ends the turn once its patch is applied and committed
   and that the next invocation resumes at `verify`.
 - AC-5 (FR9): in `references/review-phase.md`'s Phase R5 section, both the
@@ -33,6 +36,21 @@ Documentation task: structural assertions over the markdown's raw text,
 following tests/test_develop_skill_rewiring.py and
 tests/test_develop_once_option.py (same target files, self-contained
 helpers, no cross-module import).
+
+Refreshed by review-cap-same-feature-rework/task0004 (FR3): the `--once`
+phase-boundary table gains a fifth row, the consumption of the pending review
+rework (kind `review-rework`), and the intro sentence counts five kinds. The
+table checks below (`TestOnceNoteBelowBoundaryTable`, the `_GOOD_ONCE_SECTION`
+sample and the negative proofs) are updated in place to five rows; the docs-only
+note stays directly below the table. Test names are unchanged.
+
+Extended by emit-batch-result-script/task0003 (FR6, AC-4): the 非境界 note
+that closes the section this module pins, and the batch モードの終了行 note,
+now say that the turn's final assistant message is the output of
+`emit-batch-result.py`. `TestOnceNotesCiteTheScriptOutput` checks both notes
+and the three markers (非境界, `--pr` との関係, batch モードの終了行), with a
+negative proof over the section's forged shape and over the notes as they
+stood at the base commit. The docs-only note below the table is unchanged.
 """
 
 import ast
@@ -57,10 +75,12 @@ BOUNDARY_KIND_LABELS = (
     "`retrospect`",
     "verify 失敗時の rework",
     "自動再エントリ",
+    # review-cap-same-feature-rework/task0004: the fifth row.
+    "review の rework 待ちの消費",
 )
 NON_BOUNDARY_MARKER = "**非境界**"
 ONCE_INTRO_SENTENCE = (
-    "`--once` 指定時にターンを終える 1 フェーズの境界は次の 4 種。いずれも、"
+    "`--once` 指定時にターンを終える 1 フェーズの境界は次の 5 種。いずれも、"
 )
 
 R5_START = "## Phase R5: Persist the round record"
@@ -137,9 +157,12 @@ INVARIANT_LINE_BREAK = (
     "新しい\n   rework task が 1 件以上 workflow.yaml へ登録されるまで戻さない"
 )
 
-# The lineage cap / hard cap paragraph and counting rule of the base
-# revision, byte for byte. A docs-only round is counted like any other
-# round, so this block gains no text.
+# The lineage cap / hard cap paragraph and its counting statement, byte for
+# byte. The counting statement is the one tier-verify-retrospect-scripts
+# task0006 wrote (`verify-record.py` counts in the same write as the
+# record); the label, the intro and both bullets are the base revision's. A
+# docs-only round is counted like any other round, so this block gains no
+# docs-only text.
 CAP_BLOCK_START = "**batch 自動 rework の系譜 cap**"
 CAP_BLOCK_END = "「検証の偽装」になるため）。"
 BASE_CAP_BLOCK = """**batch 自動 rework の系譜 cap**: batch モードの verify 失敗時、自動
@@ -155,10 +178,10 @@ rework を回すかどうかは次の 2 つの独立した判定で決める。�
   ラウンド数）が 3 に達した時点で到達する。新しい問題が湧き続けることを
   検出する
 
-カウントの更新規則: verify ラウンドが `failed_items` を確定させたら、
-そのラウンドに現れた**全 ID** について `failed_id_counts` の累積出現
-回数を 1 増やす（1 回目のラウンドも含む）。続けて `rounds` を 1 増やす。
-この更新は rework を回すかどうかの判定より先に行う。
+カウントの更新: `verify-record.py` が、4. の記録と同じ書き込みの中で
+`failed_id_counts` と `rounds` を更新する。更新は batch モードの verify
+失敗のときだけ行われ、rework を回すかどうかの判定より先に済む。判定は、
+このスクリプトが返す `cap_reached` で行う。
 
 cap 到達時は走行を停止しない。`verify.status` は `failed` のまま次の
 フェーズ（retrospect）へ進む。残った `failed_items` に `deferred` を
@@ -261,6 +284,45 @@ def _once_note_problems(text):
     return _missing_fragments(_strip_ws(note), ONCE_NOTE_FRAGMENTS)
 
 
+RESULT_SCRIPT_NAME = "emit-batch-result.py"
+ONCE_NOTE_MARKERS = (
+    NON_BOUNDARY_MARKER,
+    "**`--pr` との関係**",
+    "**batch モードの終了行**",
+)
+SCRIPT_NOTE_MARKERS = (NON_BOUNDARY_MARKER, "**batch モードの終了行**")
+
+
+def _paragraph_from(section, marker):
+    start = section.index(marker)
+    end = section.find("\n\n", start)
+    return section[start:] if end < 0 else section[start:end]
+
+
+def _once_script_note_problems(section):
+    """AC-4 (emit-batch-result-script/task0003): the three markers each occur
+    once, in order, and the 非境界 note and the batch モードの終了行 note each
+    cite the output of `emit-batch-result.py`. [] when they do."""
+    problems = []
+    last = -1
+    for marker in ONCE_NOTE_MARKERS:
+        count = section.count(marker)
+        if count != 1:
+            problems.append(f"{marker} occurs {count} times")
+            continue
+        index = section.index(marker)
+        if index < last:
+            problems.append(f"{marker} is out of order")
+        last = index
+    for marker in SCRIPT_NOTE_MARKERS:
+        if section.count(marker) != 1:
+            continue
+        note = _paragraph_from(section, marker)
+        if _strip_ws(RESULT_SCRIPT_NAME) not in _strip_ws(note):
+            problems.append(f"the {marker} note does not cite {RESULT_SCRIPT_NAME}")
+    return problems
+
+
 def _r5_problems(branch):
     clause = _clause(branch, R5_CLAUSE_START, R5_CLAUSE_END)
     return _missing_fragments(clause, R5_CLAUSE_FRAGMENTS)
@@ -337,18 +399,18 @@ class TestVerifyBatchSegmentDocsOnly(unittest.TestCase):
         )
 
     def test_clause_is_inside_the_automatic_rework_text(self):
-        # The clause precedes the cap-reached branch's "どちらか一方でも到達
-        # していれば" sentence, i.e. it belongs to the path that runs rework.
+        # The clause precedes the cap-reached branch's "`cap_reached` が true
+        # なら" sentence, i.e. it belongs to the path that runs rework.
         stripped = _strip_ws(self.batch)
         self.assertLess(
             stripped.index(_strip_ws(VERIFY_CLAUSE_START)),
-            stripped.index(_strip_ws("どちらか一方でも到達していれば rework を回さず")),
+            stripped.index(_strip_ws("`cap_reached` が true なら rework を回さず")),
         )
 
 
 class TestVerifyCapParagraphUnchanged(unittest.TestCase):
     """AC-2 (second half): the lineage cap / hard cap paragraph and its
-    counting rule are byte-identical to the base revision."""
+    counting statement are byte-identical to the pinned copy."""
 
     @classmethod
     def setUpClass(cls):
@@ -361,6 +423,9 @@ class TestVerifyCapParagraphUnchanged(unittest.TestCase):
         return section[start:end]
 
     def test_cap_block_is_byte_identical_to_the_base_revision(self):
+        # The pinned copy is the base revision's block except for the counting
+        # statement (see BASE_CAP_BLOCK); the name stays because other
+        # features' test records cite it.
         self.assertEqual(self._block(self.section), BASE_CAP_BLOCK)
 
     def test_cap_block_has_no_docs_only_counting_text(self):
@@ -393,8 +458,9 @@ class TestVerifyExistingTextRetained(unittest.TestCase):
 
 
 class TestOnceNoteBelowBoundaryTable(unittest.TestCase):
-    """AC-4: the table keeps its four rows and labels; a note directly below
-    it states the docs-only round's turn end and the resume position."""
+    """AC-4: the table keeps its four rows and labels, followed by the fifth
+    row of review-cap-same-feature-rework/task0004; a note directly below it
+    states the docs-only round's turn end and the resume position."""
 
     @classmethod
     def setUpClass(cls):
@@ -402,7 +468,9 @@ class TestOnceNoteBelowBoundaryTable(unittest.TestCase):
         cls.section = _section(cls.text, ONCE_SECTION_HEADING, ONCE_SECTION_END)
 
     def test_table_has_exactly_four_rows(self):
-        self.assertEqual(len(_boundary_rows(self.section)), 4)
+        # review-cap-same-feature-rework/task0004: five rows now (the name is
+        # kept: the four rows of this feature stay, the fifth follows them).
+        self.assertEqual(len(_boundary_rows(self.section)), 5)
 
     def test_table_rows_keep_their_labels_in_order(self):
         for label, row in zip(BOUNDARY_KIND_LABELS, _boundary_rows(self.section)):
@@ -418,6 +486,102 @@ class TestOnceNoteBelowBoundaryTable(unittest.TestCase):
     def test_note_names_the_resume_position_verify(self):
         below = _strip_ws(_text_below_boundary_table(self.section))
         self.assertIn(_strip_ws("次の起動は `verify` から再開する"), below)
+
+
+class TestOnceNotesCiteTheScriptOutput(unittest.TestCase):
+    """AC-4 (emit-batch-result-script/task0003): the 非境界 note and the batch
+    モードの終了行 note cite the script's output, and the section keeps its
+    three markers in order. The matcher rejects the section's forged shape
+    (whose 非境界 note is a stub) and each note as it stood at the base
+    commit."""
+
+    BASE_COMMIT_NON_BOUNDARY_NOTE = (
+        "**非境界**: `--once` は implement フェーズの途中ではターンを終えない\n"
+        "（in-flight の実装者がプロセス終了で失われるため）。停止条件 5 の待機ターン、\n"
+        "および implement の launch / wake ターンは非終端（batch: これらのターンは\n"
+        "最後の assistant メッセージとして\n"
+        "`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の\n"
+        "`## Result on a non-terminal turn` が定める結果のみを出す）。\n"
+    )
+    BASE_COMMIT_ENDING_NOTE = (
+        "**batch モードの終了行**: batch モードで `--once` 指定のターンが上記いずれ\n"
+        "かの境界で終わるとき、`${CLAUDE_PLUGIN_ROOT}/references/batch-mode.md` の\n"
+        "出力抑制規律に従い、下記「バッチ構造化結果」が定める構造化結果以外の\n"
+        "ナラティブは一切出さない。\n"
+    )
+    PR_NOTE = "**`--pr` との関係**: `--pr` は Step C を実行する起動でのみ効く。\n"
+
+    @classmethod
+    def setUpClass(cls):
+        text = _read(SKILL_PATH)
+        cls.section = _section(text, ONCE_SECTION_HEADING, ONCE_SECTION_END)
+
+    def _forged(self, non_boundary, ending):
+        return (
+            _GOOD_ONCE_SECTION[: _GOOD_ONCE_SECTION.index(NON_BOUNDARY_MARKER)]
+            + non_boundary
+            + "\n"
+            + self.PR_NOTE
+            + "\n"
+            + ending
+        )
+
+    def test_live_notes_cite_the_script_output_and_the_markers_stay(self):
+        self.assertEqual(_once_script_note_problems(self.section), [])
+
+    def test_matcher_rejects_the_forged_section_with_a_stub_note(self):
+        problems = _once_script_note_problems(_GOOD_ONCE_SECTION)
+        self.assertIn("**`--pr` との関係** occurs 0 times", problems)
+        self.assertIn("**batch モードの終了行** occurs 0 times", problems)
+        self.assertIn(
+            f"the {NON_BOUNDARY_MARKER} note does not cite {RESULT_SCRIPT_NAME}", problems
+        )
+
+    def test_matcher_rejects_the_notes_as_they_stood_at_the_base_commit(self):
+        forged = self._forged(self.BASE_COMMIT_NON_BOUNDARY_NOTE, self.BASE_COMMIT_ENDING_NOTE)
+        # Non-vacuity: the three markers are present once each, so only the
+        # missing script is reported.
+        for marker in ONCE_NOTE_MARKERS:
+            self.assertEqual(forged.count(marker), 1)
+        problems = _once_script_note_problems(forged)
+        self.assertEqual(
+            sorted(problems),
+            sorted(
+                f"the {marker} note does not cite {RESULT_SCRIPT_NAME}"
+                for marker in SCRIPT_NOTE_MARKERS
+            ),
+        )
+
+    def _script_notes(self):
+        non_boundary = self.BASE_COMMIT_NON_BOUNDARY_NOTE.replace(
+            "`${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` の\n"
+            "`## Result on a non-terminal turn` が定める結果のみを出す）。",
+            "`emit-batch-result.py` の出力のみを出す）。",
+        )
+        ending = self.BASE_COMMIT_ENDING_NOTE.replace(
+            "が定める構造化結果以外の", "が定める `emit-batch-result.py` の出力以外の"
+        )
+        self.assertNotEqual(non_boundary, self.BASE_COMMIT_NON_BOUNDARY_NOTE)
+        self.assertNotEqual(ending, self.BASE_COMMIT_ENDING_NOTE)
+        return non_boundary, ending
+
+    def test_matcher_accepts_notes_that_cite_the_script_output(self):
+        non_boundary, ending = self._script_notes()
+        self.assertEqual(_once_script_note_problems(self._forged(non_boundary, ending)), [])
+
+    def test_matcher_rejects_markers_out_of_order(self):
+        non_boundary, ending = self._script_notes()
+        head = _GOOD_ONCE_SECTION[: _GOOD_ONCE_SECTION.index(NON_BOUNDARY_MARKER)]
+        out_of_order = head + ending + "\n" + self.PR_NOTE + "\n" + non_boundary
+        for marker in ONCE_NOTE_MARKERS:
+            self.assertEqual(out_of_order.count(marker), 1)
+        self.assertEqual(
+            _once_script_note_problems(out_of_order),
+            [
+                "**`--pr` との関係** is out of order",
+                "**batch モードの終了行** is out of order",
+            ],
+        )
 
 
 class TestReviewPhaseR5DocsOnlyPointer(unittest.TestCase):
@@ -469,7 +633,7 @@ _GOOD_VERIFY_SEGMENT = (
     "   タスク合成の中身は同 SSOT が定義する。\n"
 )
 _GOOD_ONCE_SECTION = (
-    "`--once` 指定時にターンを終える 1 フェーズの境界は次の 4 種。いずれも、\n"
+    "`--once` 指定時にターンを終える 1 フェーズの境界は次の 5 種。いずれも、\n"
     "\n"
     "| 境界 | ターンが終わる条件 | 次の起動が再開する位置 |\n"
     "|---|---|---|\n"
@@ -477,6 +641,7 @@ _GOOD_ONCE_SECTION = (
     "| `retrospect` | 条件 コミット済み | Step C |\n"
     "| verify 失敗時の rework | 条件 コミット済み | `implement` |\n"
     "| 自動再エントリ | 条件 コミット済み | 再エントリした step |\n"
+    "| review の rework 待ちの消費 | 条件 コミット済み | `implement` |\n"
     "\n"
     "文書のみの回（`${CLAUDE_PLUGIN_ROOT}/references/rework-task-synthesis.md` の\n"
     "`### Docs-only correction route`）の verify rework は、同じ境界でターンを終える。\n"
@@ -550,8 +715,8 @@ class TestDocsOnlyReworkAssertionsCanFail(unittest.TestCase):
 
     def test_cap_block_comparison_detects_an_added_counting_sentence(self):
         mutated = BASE_CAP_BLOCK.replace(
-            "この更新は rework を回すかどうかの判定より先に行う。",
-            "この更新は rework を回すかどうかの判定より先に行う。"
+            "このスクリプトが返す `cap_reached` で行う。",
+            "このスクリプトが返す `cap_reached` で行う。"
             "文書のみの回は数えない。",
         )
         self.assertNotEqual(mutated, BASE_CAP_BLOCK)
@@ -567,7 +732,7 @@ class TestDocsOnlyReworkAssertionsCanFail(unittest.TestCase):
         self.assertNotIn(INVARIANT_LINE_BREAK, reindented)
 
     def test_once_matcher_accepts_the_well_formed_sample(self):
-        self.assertEqual(len(_boundary_rows(_GOOD_ONCE_SECTION)), 4)
+        self.assertEqual(len(_boundary_rows(_GOOD_ONCE_SECTION)), 5)
         self.assertEqual(_once_note_problems(_GOOD_ONCE_SECTION), [])
 
     def test_once_matcher_rejects_a_missing_note(self):
@@ -584,13 +749,15 @@ class TestDocsOnlyReworkAssertionsCanFail(unittest.TestCase):
         self.assertIn("`verify` から再開する", _once_note_problems(sample))
 
     def test_once_matcher_rejects_a_note_that_is_a_fifth_table_row(self):
+        # review-cap-same-feature-rework/task0004: the table has five rows now,
+        # so the forged note-as-a-row is the sixth row.
         sample = _GOOD_ONCE_SECTION.replace(
-            "| 自動再エントリ | 条件 コミット済み | 再エントリした step |\n\n文書のみの回",
-            "| 自動再エントリ | 条件 コミット済み | 再エントリした step |\n"
+            "| review の rework 待ちの消費 | 条件 コミット済み | `implement` |\n\n文書のみの回",
+            "| review の rework 待ちの消費 | 条件 コミット済み | `implement` |\n"
             "| 文書のみの回 | 条件 コミット済み | `verify` |\n\n文書のみの回",
         )
         self.assertNotEqual(sample, _GOOD_ONCE_SECTION)
-        self.assertEqual(len(_boundary_rows(sample)), 5)
+        self.assertEqual(len(_boundary_rows(sample)), 6)
 
     def test_once_matcher_rejects_a_note_that_is_not_directly_below_the_table(self):
         sample = _GOOD_ONCE_SECTION.replace(

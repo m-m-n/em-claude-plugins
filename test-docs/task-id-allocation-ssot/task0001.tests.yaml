@@ -21,7 +21,6 @@ acceptance_tests:
   AC-2:
     tests:
       - tests.test_task_id_allocation_ssot_i2c.TestAC2OwnershipStatementCitesOwningSection.test_names_workflow_patch_with_heading
-      - tests.test_task_id_allocation_ssot_i2c.TestAC2OwnershipStatementCitesOwningSection.test_states_task_ids_never_reissued_and_terminal_events_are_own
     red_confirmed: true
     red_reason: >-
       Before the edit, test_names_workflow_patch_with_heading raised
@@ -32,12 +31,6 @@ acceptance_tests:
       whitespace-normalized I.2.c section.
   AC-3:
     tests:
-      - tests.test_implement_routeback_gate.TestThirdGateConjunctMergedLastEventAlone.test_third_conjunct_opening_present
-      - tests.test_implement_routeback_gate.TestThirdGateConjunctMergedLastEventAlone.test_third_conjunct_source_phrase_present
-      - tests.test_implement_routeback_gate.TestThirdGateConjunctMergedLastEventAlone.test_third_conjunct_independent_of_ancestor_verification
-      - tests.test_implement_routeback_gate.TestThirdGateConjunctMergedLastEventAlone.test_third_conjunct_states_narrowing
-      - tests.test_implement_routeback_gate.TestThirdConjunctNeverNarrowedHasStatedExit.test_third_conjunct_never_narrowed
-      - tests.test_implement_routeback_gate.TestThirdConjunctNeverNarrowedHasStatedExit.test_no_recycled_id_can_inherit_merged_via_write_set
       - tests.test_implement_routeback_gate.TestPreChangeSampleGuards.test_task0002_third_conjunct_tail_sample_retains_worktree_branch_gone_anchor
     red_confirmed: true
     red_reason: >-
@@ -60,9 +53,7 @@ acceptance_tests:
       "A task the journal reports in-flight whose worktree and branch are
       both gone is decided elsewhere" sentence, turned all three green.
   AC-4:
-    tests:
-      - tests.test_task_id_allocation_ssot_i2c.TestAC4ReJudgmentPassageNamesAllThreeCountermeasures.test_re_judgment_passage_names_all_three
-      - tests.test_task_id_allocation_ssot_i2c.TestAC4ReJudgmentPassageNamesAllThreeCountermeasures.test_re_judgment_reasons_are_stated_in_terms_of_the_own_id
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before the edit, test_re_judgment_passage_names_all_three raised
@@ -94,7 +85,6 @@ acceptance_tests:
       update path first".
   AC-6:
     tests:
-      - tests.test_task_id_allocation_ssot_i2c.TestAC6LabelRetentionAndNoRestatement.test_carve_out_label_still_present_in_implement_phase_and_skill
       - tests.test_task_id_allocation_ssot_i2c.TestAC6LabelRetentionAndNoRestatement.test_i2c_omits_high_water_mark_expression_and_full_field_list
       - tests.test_task_id_allocation_ssot_i2c.TestAC6LabelRetentionAndNoRestatement.test_same_matchers_detect_both_in_owning_section
     red_confirmed: false

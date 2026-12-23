@@ -1,0 +1,155 @@
+task_id: task0002
+baseline_failures: []         # the baseline run overlapped my own edits (the document and this record were changed while it ran), so its 51 failures and 1 error are not attributed to the inherited state; the run after implementation is fully green
+final_failures: []            # full suite re-run after implementation: 22941 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_batch_stop_contract.TestResultFormatDerivationSentencesAbsent.test_the_live_section_states_none_of_the_four_sentences
+      - tests.test_batch_stop_contract.TestResultFormatDerivationSentencesAbsent.test_the_live_section_keeps_the_count_line_and_the_scenes
+      - tests.test_batch_stop_contract.TestResultFormatDerivationSentencesAbsent.test_the_opening_paragraph_names_the_script_as_the_owner_of_the_derivation
+      - tests.test_batch_stop_contract.TestContractDocumentStructure.test_field_values_reason_bullet_reserved_for_non_stop_states
+      - tests.test_batch_stop_contract.TestStopReasonCodes.test_none_documented_as_reserved_for_non_stop_states
+      - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+    red_confirmed: true
+    red_reason: >-
+      The ten modules were changed first and run against the unedited
+      document. test_the_live_section_states_none_of_the_four_sentences
+      failed with a list diff naming all four derivation sentences ("Each
+      gives `state` `stopped` and the reason code of its row in that
+      table", "It gives `state` `completed` and `reason` `none`", "It gives
+      `state` `phase_done` and `reason` `none`", "Each gives `state`
+      `phase_done` and `reason` `none`") as found.
+      test_field_values_reason_bullet_reserved_for_non_stop_states failed
+      with the same list, and test_none_documented_as_reserved_for_non_stop_states
+      failed with "3 != 0" (the count of "`reason` `none`" in Result format).
+      test_the_live_section_keeps_the_count_line_and_the_scenes failed for
+      the `completed` and `once-boundary` bullets ("0 != 1": the scene
+      followed by its closing semicolon was absent). The other sections of
+      the document are byte-identical to the base commit (the whole diff of
+      the document is the four sentences) and the Purpose, Responsibility
+      boundary, coverage rows and bullet pins of
+      test_every_pinned_region_is_unchanged hold after the edit.
+  AC-2:
+    tests:
+      - tests.test_batch_stop_contract.TestResultFormatDerivationSentencesAbsent.test_each_forged_section_is_rejected
+      - tests.test_batch_stop_contract.TestResultFormatDerivationSentencesAbsent.test_each_forged_section_differs_from_the_live_section_only_by_that_sentence
+      - tests.test_batch_stop_contract.TestResultFormatDerivationSentencesAbsent.test_the_pre_change_list_is_rejected_with_all_four_sentences
+      - tests.test_batch_stop_contract.TestResultFormatDerivationSentencesAbsent.test_the_pre_change_list_differs_from_the_live_list_only_by_the_sentences
+      - tests.test_batch_stop_contract.TestResultFormatDerivationSentencesAbsent.test_the_vocabulary_reader_ignores_the_derivation_sentences
+      - tests.test_batch_stop_contract.TestContractDocumentStructure.test_result_format_gives_the_nineteen_stop_point_values
+    red_confirmed: true
+    red_reason: >-
+      Against the unedited document,
+      test_result_format_gives_the_nineteen_stop_point_values failed because
+      the slice that now ends at the `completed` bullet still held the first
+      bullet's derivation sentence: the listed names ended with
+      'unmapped-terminating-stop', 'state', 'stopped' instead of the 14
+      coverage stop points. test_each_forged_section_is_rejected and
+      test_each_forged_section_differs_from_the_live_section_only_by_that_sentence
+      failed for each of the four restored sentences ("AssertionError: 0 != 1
+      : `unmapped-terminating-stop`;" and the three like it: the anchor
+      where the sentence is restored did not exist, and for the last
+      sentence the forged section held it twice, "2 != 1").
+      test_the_pre_change_list_differs_from_the_live_list_only_by_the_sentences
+      failed because the live list still held the sentences.
+  AC-3:
+    tests:
+      - tests.test_batch_stop_contract.TestScriptOutcomesOfTheVocabulary.test_the_coverage_stop_points_give_stopped_with_the_code_of_their_row
+      - tests.test_batch_stop_contract.TestScriptOutcomesOfTheVocabulary.test_the_other_five_values_give_their_state_and_none
+      - tests.test_batch_stop_contract.TestScriptOutcomesOfTheVocabulary.test_the_outcomes_follow_the_rule
+      - tests.test_batch_stop_contract.TestConsumerConstraints.test_phase_done_requires_none_and_empty_resume_conditions
+      - tests.test_failed_kind_batch_docs.TestStopReasonCodeTableUnchangedExceptMeaning.test_each_row_takes_its_state_and_code_from_the_script
+      - tests.test_no_work_required_stop.TestReasonCodeTableRow.test_each_row_takes_its_state_and_code_from_the_script
+      - tests.test_no_work_required_stop.TestNoWorkRequiredResultSatisfiesTheContract.test_the_domains_come_from_the_script
+      - tests.test_orphaned_infra_resume_batch_docs.TestStopContractStaysClosed.test_each_code_takes_its_state_from_the_script
+      - tests.test_stop_reason_catch_all.TestReasonCodeSetMatcher.test_each_row_takes_its_state_and_code_from_the_script
+      - tests.test_nonterminal_result_contract.TestCheckerNegativeProofs.test_the_state_domain_is_the_states_the_script_gives
+      - tests.test_structured_result_conformance.TestRepresentativeSamplesConformToSSOTDomains.test_state_domain_is_the_set_of_states_the_script_gives
+      - tests.test_structured_result_consumer_constraints.TestBaselineConformsToSSOTDomains.test_state_domain_is_the_set_of_states_the_script_gives
+      - tests.test_review_cap_rework_terminal_line.TestNoNewCodeNoNewStopPoint.test_the_stop_point_list_has_the_nineteen_values
+      - tests.test_review_cap_rework_terminal_line.TestReworkPendingResult.test_the_spec_is_read_from_the_document
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_emit_batch_result.TestGoldenResults and
+      tests.test_emit_batch_result.TestStopPointCoverageBinding detect the
+      state and reason the script derives for the stop points; no red state
+      occurred for this change. The probe-based checks read the script, which
+      this task does not change, so they passed against the unedited
+      document. Sensitivity was checked on a scratch copy of the nine
+      modules and the repository's script, with the copy of the script
+      altered (the reason of `stop-condition-2` and the state of
+      `once-boundary`): 21 of these checks failed there, and none failed on
+      the unaltered copy.
+  AC-4:
+    tests:
+      - tests.test_batch_stop_contract.TestScriptOutcomesOfTheVocabulary.test_a_forged_outcome_table_is_rejected
+      - tests.test_failed_kind_batch_docs.TestStopReasonCodeTableUnchangedExceptMeaning.test_negative_proof_a_forged_outcome_is_detected
+      - tests.test_failed_kind_batch_docs.TestStopReasonCodeTableUnchangedExceptMeaning.test_a_row_without_a_probed_outcome_pairs_with_an_empty_state
+      - tests.test_no_work_required_stop.TestReasonCodeTableRow.test_negative_proof_a_forged_outcome_is_detected
+      - tests.test_no_work_required_stop.TestReasonCodeTableRow.test_a_row_without_a_probed_outcome_pairs_with_an_empty_state
+      - tests.test_no_work_required_stop.TestNoWorkRequiredResultSatisfiesTheContract.test_negative_proof_an_out_of_domain_state_is_rejected
+      - tests.test_orphaned_infra_resume_batch_docs.TestStopContractStaysClosed.test_negative_a_forged_outcome_is_flagged
+      - tests.test_orphaned_infra_resume_batch_docs.TestStopContractStaysClosed.test_a_row_without_a_probed_outcome_pairs_with_an_empty_state
+      - tests.test_stop_reason_catch_all.TestReasonCodeSetMatcher.test_negative_proof_a_forged_outcome_for_the_catch_all_is_rejected
+      - tests.test_stop_reason_catch_all.TestReasonCodeSetMatcher.test_a_row_without_a_probed_outcome_pairs_with_no_state
+      - tests.test_structured_result_conformance.TestRepresentativeSamplesConformToSSOTDomains.test_forged_sample_with_out_of_domain_state_is_rejected
+      - tests.test_structured_result_consumer_constraints.TestBaselineConformsToSSOTDomains.test_forged_baseline_with_out_of_domain_state_is_rejected
+      - tests.test_nonterminal_result_contract.TestCheckerNegativeProofs.test_values_outside_a_domain_are_rejected
+      - tests.test_review_cap_rework_terminal_line.TestReworkPendingResult.test_the_phase_done_rule_is_the_documents_own
+      - tests.test_review_cap_rework_terminal_line.TestNoNewCodeNoNewStopPoint.test_a_forged_added_stop_point_value_is_detected
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_batch_stop_contract.TestCoverageMatcherNegativeProofs detects
+      forged coverage tables; no red state occurred for this change. The
+      proofs run a checker over a forged outcome table, sample or vocabulary
+      list built in memory, so they passed against the unedited document. The
+      re-pointed proof of the review module (once-boundary mapped to
+      step_stuck in an outcome table) replaces the forged "It gives ...
+      `step_stuck`" document proof, which no longer has a sentence to forge;
+      a comparison of test class and method names before and after the change
+      lists none removed or renamed.
+  AC-5:
+    tests:
+      - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+      - tests.test_nonterminal_result_contract.TestPreservedText.test_a_one_character_change_to_each_region_is_rejected
+      - tests.test_redaction_url_credential.TestUnchangedSections.test_ac3_the_real_ssot_matches_the_pinned_digests
+      - tests.test_redaction_url_credential.TestUnchangedSections.test_the_digest_is_sensitive_to_a_one_character_change
+    red_confirmed: true
+    red_reason: >-
+      Against the unedited document,
+      test_every_pinned_region_is_unchanged failed with "'sha256:577abf05...'
+      != 'sha256:74baff9f...' : section:Result format changed" and
+      test_ac3_the_real_ssot_matches_the_pinned_digests failed with the same
+      pair and "Result format changed" (the pinned value is the digest of the
+      new section, the section on disk was the old one). The Purpose,
+      Responsibility boundary and non-terminal section digests did not
+      fail.
+  AC-6:
+    tests:
+      - tests.test_resume_steps_actor_labels
+      - tests.test_emit_batch_result
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_resume_steps_actor_labels detects a change to the kept
+      Result format and Escaping constants of the stop-contract module, and
+      tests.test_emit_batch_result detects a change to the script's output;
+      no red state occurred for this change. Both modules are unedited and
+      pass. The order of work (the ten modules changed first and failing
+      against the unedited document) is the observation recorded under AC-1,
+      AC-2 and AC-5, and the script is not in the diff.
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      No executable check selects this criterion: it is the whole-suite
+      regression floor (the project's test command, compared with the
+      baseline above) and a content rule on the changed files. No existing
+      test scans the changed files for a Notion URL or a home-directory
+      path: a search of the test directory by the repository-relative path
+      em-workflow/references/batch-terminal-line.md and by the file name
+      batch-terminal-line.md found 53 modules, and the ones that scan for
+      those strings do so over other documents' new text. A grep of the added
+      lines of the diff for those strings found none.

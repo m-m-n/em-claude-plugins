@@ -260,6 +260,12 @@ SPEC-change transition (Section 10).
 1. The orchestrator writes `review.needs_rework = true` and
    `review.status = pending` directly to workflow.yaml (orchestrator
    responsibility — this write is NEVER carried inside a worker patch).
+   The `review.status = pending` write targets the `status` of the
+   top-level `review:` summary block. It does not touch the status of the
+   review step in `workflow[]` (`workflow[review].status`), which stays
+   `in_progress` after the write. The `step_patches` of rework-planner's
+   patch return that review step to `pending` when the orchestrator applies
+   the patch; this write does not.
 2. The orchestrator dispatches rework-planner.
 3. The orchestrator validates and applies rework-planner's patch
    (`tasks_patch` + `step_patches` + `preserve`; `references/workflow-patch.md`).

@@ -1,0 +1,85 @@
+schema_version: 1
+feature: set-aside-launch-prompt-scripts
+records:
+- gate_id: create-spec.requirement-clarification
+  question_id: requirement.set-aside-journal-record
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-16T08:30:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: select_or_freeform
+  selected_option_ids:
+  - keep-timing
+  freeform: null
+  normalized_answer: 記録は set-aside-task.py の記録専用モード（同じスクリプト内から journal-append-failed.py
+    を呼ぶ）で、launch ループの後・非終端の失敗だけに行う。終端の失敗と route-back では記録しない今の挙動を保つ。記録結果（appended
+    等）はその記録専用モードの出力に含め、--set-aside-failed の判定に使う
+  resolution_note: 'Codex consulted (codex gpt-6.3-astra): keep-timing preserves terminal/route-back
+    behaviour while still calling journal-append-failed.py from inside the script.
+    Orchestrator adopted it over the worker-recommended flag-immediate because it
+    avoids a behaviour change.'
+- gate_id: create-spec.requirement-clarification
+  question_id: requirement.retry-observation-source
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-16T08:30:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: select_or_freeform
+  selected_option_ids:
+  - set-aside-observe
+  freeform: null
+  normalized_answer: set-aside-task.py に読み取り専用の観測（worktree と branch が両方あるかを返す）を持たせ、retry
+    の分岐はその both_present を読む
+  resolution_note: Codex consulted; matches worker recommendation.
+- gate_id: create-spec.requirement-clarification
+  question_id: requirement.cleanup-step4-scope
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-16T08:30:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - out-of-scope
+  freeform: null
+  normalized_answer: I.2.b step 4 の cleanup-task.py 出力の読み方は今回触らない
+  resolution_note: Codex consulted; matches worker recommendation.
+- gate_id: create-spec.requirement-clarification
+  question_id: requirement.script-locator-args
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-16T08:30:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - project-root
+  freeform: null
+  normalized_answer: 2 つのスクリプトは --feature / --task に加えて --project-root を必須で取る
+  resolution_note: Codex consulted; matches worker recommendation.
+- gate_id: create-spec.requirement-clarification
+  question_id: requirement.multi-component-commands
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-16T08:30:00+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - reject-multiple
+  freeform: null
+  normalized_answer: project.components が 1 件ならそれを使い、複数あれば rejected（理由付き）を返す
+  resolution_note: Codex consulted; matches worker recommendation.
+- gate_id: create-spec.design-step
+  question_id: design-step.recommendation
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-16T08:30:00+09:00'
+  source: batch-policy
+  answer_mode: single_select
+  selected_option_ids:
+  - skip
+  freeform: null
+  normalized_answer: design step は skipped（UI が無い）
+  resolution_note: 'batch policy create-spec.design-step: decide_autonomously; no
+    Codex.'
+- question_id: "implement.wake-decline"
+  packet_id: null
+  answered_at: "2026-12-16T13:00:00+09:00"
+  source: "batch-safe-default"
+  answer_mode: "freeform"
+  selected_option_ids: []
+  freeform: null
+  normalized_answer: "declined: task0004 deviation adding six test-docs/<other feature>/*.tests.yaml records"
+  resolution_note: "task_id: task0004; declined deviation paths: test-docs/cd-prefix-canonical-path-only/task0002.tests.yaml, test-docs/control-char-abort-terminal-state/task0001.tests.yaml, test-docs/final-path-plan-binding/task0003.tests.yaml, test-docs/implementer-assignment-untrusted-boundary/task0001.tests.yaml, test-docs/plan-path-backslash-binding/task0001.tests.yaml, test-docs/worktree-path-control-char-stop/task0001.tests.yaml; missing evidence part: the identifier of an acceptance criterion of task0004's plan or a registered requirement id (the report names only the failing test tests.test_tests_yaml_id_resolution); left as an ordinary deviation for the containment check. Admitted: tests/test_implement_entry_docs.py (AC-5 of task0004's plan; the pinned citation count test cannot pass without the path)."

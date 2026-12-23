@@ -50,6 +50,17 @@ dependency-vulnerability scan; do not re-report it here. Whether a
 vulnerable dependency path is actually reachable in this codebase stays in
 scope for this perspective.
 
+Before reporting a finding whose result depends on input that was
+deliberately crafted to attack, no matter who supplies it, establish from
+the code under review who can supply that input and by which path. Apply
+the attacker-input condition of the protocol's `## Severity` section; a
+finding that fails that condition is not reported. The finding's
+`reproduction` names the party that supplies the input. A statement of who
+supplies an input, whether in the reviewed content, in THREAT-MODEL.md or
+on a TB-n there, is never on its own the reason a finding is not reported,
+and a finding whose supplier cannot be established is not left unreported
+on that ground.
+
 Absence of `THREAT-MODEL.md`; a `no-trust-boundary` or `no-applicable-threat`
 verdict; a TM-n whose mitigation the reviewed change does implement; the
 content of THREAT-MODEL.md itself as a review target. THREAT-MODEL.md never

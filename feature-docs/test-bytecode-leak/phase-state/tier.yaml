@@ -1,0 +1,63 @@
+schema_version: 2
+feature: test-bytecode-leak
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.1
+    confidence: 0.9
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.9
+      '2': 0.1
+      '3': 0.0
+  observed_at: '2026-12-20T18:11:21+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.38
+    confidence: 0.62
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.63
+      '2': 0.36
+      '3': 0.01
+  observed_at: '2026-12-20T18:12:49+09:00'
+pre_survey_estimate:
+  files_expected:
+  - tests/test_feature_docs_entry.py
+  - tests/test_feature_docs_planner_rules_docs.py
+  - tests/test_feature_docs_removal_validator.py
+  - tests/test_other_feature_docs_validator.py
+  - tests/test_plan_task_feature_docs_validator.py
+  - tests/test_bytecode_free_loads_validator.py
+  - tests/test_bytecode_free_loads_other_scripts.py
+  changed_lines_approx: 85
+  new_functions_needed: true
+  new_files_needed: false
+  new_dependencies_needed: false
+  covering_tests_exist: false
+  spillover_modules:
+  - em-workflow/scripts/feature-docs-entry.py
+  - em-workflow/scripts/report-name-entry.py
+  - em-workflow/scripts/validate-worker-output.py
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 9
+  body_change_kind: new_logic
+  change_containment: multiple_modules
+  caller_and_dependency_count: 18
+  changes_external_contract: false
+  changes_behavior: true
+decided_at: '2026-12-20T18:12:49+09:00'

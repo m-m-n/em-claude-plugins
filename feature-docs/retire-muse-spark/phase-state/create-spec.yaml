@@ -1,0 +1,294 @@
+schema_version: 1
+feature: retire-muse-spark
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 3846645e2e53000a499a8d37a57db515cae2bddd
+last_input_digest: sha256:c9abc942293c14d77d510373c5f54f81efec8345dc2a0ff0f605c93fba16da71
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-13T22:27:36+09:00'
+    questions:
+    - question_id: review.agy-rate-limited-third-entry
+      status: answered
+    - question_id: review.fable-source-identity
+      status: answered
+    - question_id: review.em-review-comprehensive-chain
+      status: answered
+    - question_id: review.review-data-too-large
+      status: answered
+    - question_id: review.classify-results-operation
+      status: answered
+    - question_id: release.version-bump
+      status: answered
+    - question_id: design.step
+      status: answered
+answers:
+  review.agy-rate-limited-third-entry:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-13T22:27:36+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - skip-third-agy
+    freeform: null
+    normalized_answer: agy の exit 75 は割り当て超過も含み、モデル単位の混雑と区別できないため 3 段目の agy も飛ばす
+    resolution_note: codex gpt-6.3-astra/high で 1 ターン相談（agy は exit 75 で利用不可）
+  review.fable-source-identity:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-13T22:27:36+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - model-qualified
+    freeform: null
+    normalized_answer: Fable の実行は claude:fable:<perspective>、opus は claude:<perspective>
+    resolution_note: codex gpt-6.3-astra/high で 1 ターン相談（agy は exit 75 で利用不可）
+  review.em-review-comprehensive-chain:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-13T22:27:36+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - add-chain
+    freeform: null
+    normalized_answer: em-review の comprehensive にも agy carbon/high → codex gpt-6.3-astra/high
+      → claude fable を足す
+    resolution_note: codex gpt-6.3-astra/high で 1 ターン相談（agy は exit 75 で利用不可）
+  review.review-data-too-large:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-13T22:27:36+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - remove
+    freeform: null
+    normalized_answer: review_data_too_large を語彙・retryable 集合・文書・テストから消す
+    resolution_note: codex gpt-6.3-astra/high で 1 ターン相談（agy は exit 75 で利用不可）
+  review.classify-results-operation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-13T22:27:36+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - remove-operation
+    freeform: null
+    normalized_answer: classify_results 操作ごと消す
+    resolution_note: codex gpt-6.3-astra/high で 1 ターン相談（agy は exit 75 で利用不可）
+  release.version-bump:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-13T22:27:36+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - major-manual
+    freeform: null
+    normalized_answer: 両プラグインの major を手で上げる
+    resolution_note: codex gpt-6.3-astra/high で 1 ターン相談（agy は exit 75 で利用不可）
+  design.step:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-13T22:27:36+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - skip
+    freeform: null
+    normalized_answer: 'design step はスキップ（decide_autonomously: analyst の推奨を採用）'
+    resolution_note: 'batch-policies.yaml create-spec.design-step: decide_autonomously
+      → analyst の推奨 skip'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:a64d06cc22a4fa78e9406401114c1b3e496a30dc20ab43dab564383559214977
+  output_digest: null
+  dispatch_digest_inputs:
+    .claude-plugin/marketplace.json: sha256:725993bd98c36741b361e0a6f8581fd036005ef672902a1483a75f5137d21da1
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-review/.claude-plugin/plugin.json: sha256:e760db7526846b589f86e744093fcecb05cdc7761c8c3f1277fd900a15693ee0
+    em-review/README.md: sha256:f89bd2877709d7f84675015c651b572b893371a2e9201741b214801fa9e67047
+    em-review/hooks/hooks.json: sha256:fba856a34a2e60f1f3b35429395fbb8568a4382c921e3ba410d2fe98d31057c8
+    em-review/hooks/muse_guard.py: sha256:966f011de47b62c76d987255dd10c65e1a7ccdc958ccd169d897078b23826cc2
+    em-review/references/review-output-schema.json: sha256:81093de56f2517fd6e51691a1dcac91df3eb6ff664314f67739244156be7777e
+    em-review/references/review-phase.md: sha256:4daa8a6a8b5c2e13531c753a6b27e1245b5e305d4e37b1925ea6d126c0116f5c
+    em-review/references/review-protocol.md: sha256:76620e73fbed5b33b2a9842eb9af77859d05b4f923c2ac8c9715f52e533d3bb3
+    em-review/references/reviewers.yaml: sha256:df56b0838fe37af9e3ec4693f6f955cdb7affb0df22fb9bd0bac23d652d5ebc3
+    em-review/skills/contributor-consent/SKILL.md: sha256:766eadc7bcbb76866fe4996cdf6bf129df0f12dc17d6e067b6be95232a8eaae2
+    em-review/skills/multi-review/SKILL.md: sha256:51182189d54124e7ec1e3fc572fe1633d71b15ea96297d46df4f7549b45c4cfa
+    em-workflow/.claude-plugin/plugin.json: sha256:e74d967d705f3d6c96ed316bd278ca6175a3a262fcf9899617a0d3bf3efb0d73
+    em-workflow/README.md: sha256:9d182c3ee106d17c37ae362a53fd77a82b7f4873d0e8cbdfcecbd55200829586
+    em-workflow/agents/reviewer.md: sha256:3dfb945423600012e090451d2950d2278b7f21f2f08393c310e4eaa8aedd4aa6
+    em-workflow/hooks/hooks.json: sha256:f9cb781c13f4ea79bb8dcbc44da225f2fada57c8824ea211c6711d1d05e6c0dc
+    em-workflow/hooks/muse_guard.py: sha256:cf43716c1c3d00986faa30dfb69af3ac069962de76ed29bfbc235a6b21ccb620
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/question-resolution.md: sha256:b473e9491b8b2c378a8f9b551ed51b5188f6c275187284268d8c168f42e5506e
+    em-workflow/references/review-evaluation-contract.md: sha256:ea6a321c7dcce8604a5e902387480c931638210d75007f30000414862bbdd20e
+    em-workflow/references/review-output-schema.json: sha256:3f38fb7645808b54affeaa20f665358f72ef5844f58ba1b128808ecbc2a7a3c1
+    em-workflow/references/review-phase.md: sha256:7fbce5771105bc9f59387ea8b7f4c86640ca3d37205f769c19ad1b83f8394955
+    em-workflow/references/review-protocol.md: sha256:16fdfb23549ccaa9fd0df678f0fbdfa87ddf662bf851fcbc9ad98e8ec68acd21
+    em-workflow/references/reviewers.yaml: sha256:1c069b6db529cf80a508acb07876d9ef81bc677a0504353aaf1cbd78102e4703
+    em-workflow/references/tier-rules.yaml: sha256:351061692b7a63e0bda4117afdbeaba115b4fa54b8981c058ac5b4d7dfff65b6
+    em-workflow/scripts/review-coverage.py: sha256:2d819e7062d21d315de8e7c0cd179695ce95cb72a5ab49cee38bf119b0ed6def
+    em-workflow/scripts/run_codex_exec.sh: sha256:9a28fd39d03503ae1d21f08e8f3fce4cea967df025411ac4f2ac1d41697aaa6a
+    em-workflow/skills/contributor-consent/SKILL.md: sha256:b1491e85641ab99ad80b4e26ee786434a7a6b3ab082cb2dd8521664807b7c6ef
+    em-workflow/skills/develop/SKILL.md: sha256:840ea1d9134a8db6375f3e6b05d394602fc6d31d9a94eaf4186acc110872df36
+    em-workflow/skills/review/SKILL.md: sha256:18d712abcb73b3656fe3432c2c875ee4f65e3f5f52a73d414639c797f78be09a
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_agy_reviewer_docs.py: sha256:f57d7ba6560829dab6386323128de43eb78572f40fcb7037e652dd6ad70320a4
+    tests/test_codex_hook_wrapper_args.py: sha256:cf7749f65516bc2f17d3cc3d169dc88e831c9739d05d12981d8bed98f6b6d499
+    tests/test_codex_litellm_launch_home_location.py: sha256:5725b61cdb6b292962fd47d85b307006a1f0a5cbfef91a902dc8c44acec3fecd
+    tests/test_codex_repo_hook_trust.py: sha256:befccaa868b95514b056c063306f8d2da7cb150147441573d8a89d8a68e906d3
+    tests/test_codex_reviewer_effort_docs.py: sha256:54273283c396b4da67d577fa5aa47cfce1ea4bcbc060d7cb8fccfb496c286c2d
+    tests/test_codex_reviewer_skip_handling.py: sha256:1bc1280d80bedb711ee2759c6e9109168cc2ee49a0da98cda697d5a0174bdc2e
+    tests/test_codex_wrapper_model_flag.py: sha256:c8bf8caa9e40297b660196bf8985a190811c987697455b4a0b1dd323883c2eee
+    tests/test_codex_wrapper_single_invocation.py: sha256:46583c34d389b41f8b3ceedf326f23f7ad387d20be71b92ba7ce28d8ebc435b0
+    tests/test_codex_wrapper_timeout_alignment.py: sha256:74bda06e770cf0bbe7b9ce6e76bab503ea75a85ea3830ac79b07ce5908229311
+    tests/test_consultation_harness_chain.py: sha256:c8af6f4ed6c6093862ae729ac03cc9cb9c639f90b989728592d4448bfcf460fd
+    tests/test_contributor_consent_skill.py: sha256:cc9c2ff6bb431fc721505d830637cff1b6997f4c4b1d1b5ba19e18fe2038d24a
+    tests/test_contributor_tier_criteria.py: sha256:01669f175bb508595162eb8b0aab2714d0dc143e503f09add9a4c481f1d28505
+    tests/test_cyber_policy_refused_routing_em_review.py: sha256:84ec81c6426b6da0db9567912e0a7ef2ffd03ce65689bc000488ae0814b38959
+    tests/test_cyber_policy_refused_routing_em_workflow.py: sha256:44d1025930f5acf3395d5b6934f02a5fafe768cdac8e98f982ea9c23ee9f2f0b
+    tests/test_decide_tier_nonfinite_rule_guard.py: sha256:ed16f504109541e3c0ec4d29e66ded31e58979e0e2b8d12cd4cd9aeb88350df4
+    tests/test_effort_user_docs.py: sha256:7c6977c54bd36851b78166b16cd69464b0659370f81ab5b972aee7624adbb4eb
+    tests/test_em_review_r2b_contributor_consent.py: sha256:4b4b8fea07a635f161d50de90233149eaa0c7fbc5b9592b9dfe25cd0390cd3ed
+    tests/test_guardrail_hooks_migration.py: sha256:876b051e72b68c4847ba5b10c4d01757359c590a8c63ce9f9605ca70fc7051b8
+    tests/test_hooks_registration.py: sha256:f75ae57426b63c489a43c5cee4968a428921ba4357768d22084dd084951627ed
+    tests/test_llm_led_review_user_docs.py: sha256:ad940e20e09083e5240db93661a9072690d454432e5dd9c74bacf66ad0da09cf
+    tests/test_muse_consent_no_new_questions.py: sha256:9850f3f8b7862f09d7d1115ecff5fbf54184a7b1dc9a355d5a904fda418c8d0c
+    tests/test_muse_consent_version_bump.py: sha256:ada31c12963c4e568b3d61be9ec9208cecd939f8be90e439347536e82fe252a0
+    tests/test_muse_guard.py: sha256:9c7dec73ff07090d61f5f0e7a0dd8c9e6498ca25268b332a04c97eda2395bc71
+    tests/test_muse_guard_registration.py: sha256:6be3f719fc32de71745b02e96a970c0f78c967f80ef04eac72aba101f3684845
+    tests/test_question_resolution_doc.py: sha256:cc96e1606caacc1cb803a8117dd99caaeedeed1d7ee22753255ffc20e5972dc4
+    tests/test_reproduction_output_contract.py: sha256:766b4783e2f8d4c00b22949c709d9987be6aaafbded00eeb18007eccaaf1bdbc
+    tests/test_reproduction_review_phase_em_review.py: sha256:9515510fda75d61684fdee72e634f67581abb37725c099cf6ef9a1a4cc792c40
+    tests/test_reproduction_review_phase_workflow.py: sha256:381225bbaf877c5c03ecd967602896dc46cf4ff7c000d27e060ab8f4b63f6f88
+    tests/test_review_coverage.py: sha256:2b55252866354d6ec27e455e87410a02153a9212b1a9dc8206d0fd8eaa10bc26
+    tests/test_review_dismissal_report_match.py: sha256:1bb2c6f4abfea8717e0178821a640cccb086d79baa79eb7c46b7e9c98074e515
+    tests/test_review_phase_effort_docs.py: sha256:73f6db477ddf42f4773af1e7b80d1c34c135bb0876ed5f40f8f2b87eb83969a8
+    tests/test_review_phase_llm_led.py: sha256:92ac9c070b878fb477b4ce5a2b04cdf4069fb3eb1b53b4f9d2ac02e8b22e9d54
+    tests/test_review_phase_shard_dispatch.py: sha256:2c19dc1204093737cfa1f3911946b433f7d80db19f9d0f0c457b8614d8ec0835
+    tests/test_reviewer_roles_protocol.py: sha256:bba5760c4ffeb8af39eca1295b1e3bbe9c63120a735499af74ec94a8bccff21e
+    tests/test_reviewers_primary_chains.py: sha256:402aed302bea51a904a80e47634e22c5f596c3967633252cd7d7c05fa429710e
+    tests/test_sca_axis_review_phase_r0_r3.py: sha256:3996e476b10f7b6781276f9807824c718a77450b073ac4e8a85265ea98a15c63
+    tests/test_sca_axis_schema_enums.py: sha256:c070f1625c90ab36c967033420825b07761811afaa4176cbcb3a23fb835acea2
+    tests/test_threat_model_planner_agent.py: sha256:a98beb0b8cd6a5bd210e7e073b538674a9790f4aa9d7b25edb437d609d7c34b2
+    tests/test_threat_model_review_phase.py: sha256:d9e112e0ae16158bbb73536c3756b4368ff8debeab201050923bd2b6814a7fd4
+    tests/test_tier_record_schema_v2.py: sha256:481d1907b0f5a565667eed7c37dbdf400756fcf64c8422bd07e10ca2c4886fad
+    tests/test_tier_rules.py: sha256:26274c96ffd24bb40f46e06738547ee3d163fb68e2d707c8f1be978592e1211a
+    tests/test_tier_spec_perspective.py: sha256:9ffd5bdc25901df3257ab12a2c6870bc7225735f287bd56176bd2a00988e5981
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:9c62abe3e9b7273f039ad19d20e1f7256576536b8dab2c07d6eead872cfa78bf
+  output_digest: sha256:562768c985c2dd6764eddd78d6e28ac164d070556cd5136dd1df9c681e6592fa
+  dispatch_digest_inputs:
+    .claude-plugin/marketplace.json: sha256:725993bd98c36741b361e0a6f8581fd036005ef672902a1483a75f5137d21da1
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-review/.claude-plugin/plugin.json: sha256:e760db7526846b589f86e744093fcecb05cdc7761c8c3f1277fd900a15693ee0
+    em-review/README.md: sha256:f89bd2877709d7f84675015c651b572b893371a2e9201741b214801fa9e67047
+    em-review/agents/agy-reviewer.md: sha256:da6c5175777494c79771eecf08d50701e67c225cd6dae3263ac08f3104c79893
+    em-review/agents/codex-reviewer.md: sha256:ff8fd27a51c8499c69dcf734582f99f46e22d87a6af8d370c1e573eb110bf850
+    em-review/agents/review-editor.md: sha256:c25331cc7ec4eff426c0bd3fee8e15348764399f254f8e85d61aabfca9bdf78a
+    em-review/agents/reviewer.md: sha256:20cf533af5ee63a7530a290ae482a13b9433abe35f8283c6dfa35189ce059921
+    em-review/hooks/hooks.json: sha256:fba856a34a2e60f1f3b35429395fbb8568a4382c921e3ba410d2fe98d31057c8
+    em-review/hooks/muse_guard.py: sha256:966f011de47b62c76d987255dd10c65e1a7ccdc958ccd169d897078b23826cc2
+    em-review/references/review-output-schema.json: sha256:81093de56f2517fd6e51691a1dcac91df3eb6ff664314f67739244156be7777e
+    em-review/references/review-phase.md: sha256:4daa8a6a8b5c2e13531c753a6b27e1245b5e305d4e37b1925ea6d126c0116f5c
+    em-review/references/review-protocol.md: sha256:76620e73fbed5b33b2a9842eb9af77859d05b4f923c2ac8c9715f52e533d3bb3
+    em-review/references/reviewers.yaml: sha256:df56b0838fe37af9e3ec4693f6f955cdb7affb0df22fb9bd0bac23d652d5ebc3
+    em-review/scripts/run_codex_exec.sh: sha256:3206a36aaae67dc301932e82f13fbdde7b03a71f1fd0b7bc5f526d68e998ff4d
+    em-review/skills/contributor-consent/SKILL.md: sha256:766eadc7bcbb76866fe4996cdf6bf129df0f12dc17d6e067b6be95232a8eaae2
+    em-review/skills/multi-review/SKILL.md: sha256:51182189d54124e7ec1e3fc572fe1633d71b15ea96297d46df4f7549b45c4cfa
+    em-workflow/.claude-plugin/plugin.json: sha256:e74d967d705f3d6c96ed316bd278ca6175a3a262fcf9899617a0d3bf3efb0d73
+    em-workflow/README.md: sha256:9d182c3ee106d17c37ae362a53fd77a82b7f4873d0e8cbdfcecbd55200829586
+    em-workflow/agents/agy-reviewer.md: sha256:cd2a8cea28dfc29b5c508835f6b61e8b263ad2b0d4053786aeba8dfc060150e3
+    em-workflow/agents/codex-reviewer.md: sha256:5858b525f429bfcf493c16979a5ec6a42b76ad6c7e89a9f70f24303e073a2eb8
+    em-workflow/agents/reviewer.md: sha256:3dfb945423600012e090451d2950d2278b7f21f2f08393c310e4eaa8aedd4aa6
+    em-workflow/hooks/hooks.json: sha256:f9cb781c13f4ea79bb8dcbc44da225f2fada57c8824ea211c6711d1d05e6c0dc
+    em-workflow/hooks/muse_guard.py: sha256:cf43716c1c3d00986faa30dfb69af3ac069962de76ed29bfbc235a6b21ccb620
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/implement-phase.md: sha256:d264fd0d0a0ef803889915a081365ee38f5a3f9a6c567bdc75d7f36febbc280a
+    em-workflow/references/question-resolution.md: sha256:b473e9491b8b2c378a8f9b551ed51b5188f6c275187284268d8c168f42e5506e
+    em-workflow/references/review-evaluation-contract.md: sha256:ea6a321c7dcce8604a5e902387480c931638210d75007f30000414862bbdd20e
+    em-workflow/references/review-output-schema.json: sha256:3f38fb7645808b54affeaa20f665358f72ef5844f58ba1b128808ecbc2a7a3c1
+    em-workflow/references/review-phase.md: sha256:7fbce5771105bc9f59387ea8b7f4c86640ca3d37205f769c19ad1b83f8394955
+    em-workflow/references/review-protocol.md: sha256:16fdfb23549ccaa9fd0df678f0fbdfa87ddf662bf851fcbc9ad98e8ec68acd21
+    em-workflow/references/reviewers.yaml: sha256:1c069b6db529cf80a508acb07876d9ef81bc677a0504353aaf1cbd78102e4703
+    em-workflow/references/tier-rules.yaml: sha256:351061692b7a63e0bda4117afdbeaba115b4fa54b8981c058ac5b4d7dfff65b6
+    em-workflow/scripts/review-coverage.py: sha256:2d819e7062d21d315de8e7c0cd179695ce95cb72a5ab49cee38bf119b0ed6def
+    em-workflow/scripts/run_codex_exec.sh: sha256:9a28fd39d03503ae1d21f08e8f3fce4cea967df025411ac4f2ac1d41697aaa6a
+    em-workflow/skills/contributor-consent/SKILL.md: sha256:b1491e85641ab99ad80b4e26ee786434a7a6b3ab082cb2dd8521664807b7c6ef
+    em-workflow/skills/develop/SKILL.md: sha256:840ea1d9134a8db6375f3e6b05d394602fc6d31d9a94eaf4186acc110872df36
+    em-workflow/skills/review/SKILL.md: sha256:18d712abcb73b3656fe3432c2c875ee4f65e3f5f52a73d414639c797f78be09a
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_agy_reviewer_docs.py: sha256:f57d7ba6560829dab6386323128de43eb78572f40fcb7037e652dd6ad70320a4
+    tests/test_codex_hook_wrapper_args.py: sha256:cf7749f65516bc2f17d3cc3d169dc88e831c9739d05d12981d8bed98f6b6d499
+    tests/test_codex_litellm_launch_home_location.py: sha256:5725b61cdb6b292962fd47d85b307006a1f0a5cbfef91a902dc8c44acec3fecd
+    tests/test_codex_repo_hook_trust.py: sha256:befccaa868b95514b056c063306f8d2da7cb150147441573d8a89d8a68e906d3
+    tests/test_codex_reviewer_effort_docs.py: sha256:54273283c396b4da67d577fa5aa47cfce1ea4bcbc060d7cb8fccfb496c286c2d
+    tests/test_codex_reviewer_skip_handling.py: sha256:1bc1280d80bedb711ee2759c6e9109168cc2ee49a0da98cda697d5a0174bdc2e
+    tests/test_codex_wrapper_model_flag.py: sha256:c8bf8caa9e40297b660196bf8985a190811c987697455b4a0b1dd323883c2eee
+    tests/test_codex_wrapper_single_invocation.py: sha256:46583c34d389b41f8b3ceedf326f23f7ad387d20be71b92ba7ce28d8ebc435b0
+    tests/test_codex_wrapper_timeout_alignment.py: sha256:74bda06e770cf0bbe7b9ce6e76bab503ea75a85ea3830ac79b07ce5908229311
+    tests/test_consultation_harness_chain.py: sha256:c8af6f4ed6c6093862ae729ac03cc9cb9c639f90b989728592d4448bfcf460fd
+    tests/test_contributor_consent_skill.py: sha256:cc9c2ff6bb431fc721505d830637cff1b6997f4c4b1d1b5ba19e18fe2038d24a
+    tests/test_contributor_tier_criteria.py: sha256:01669f175bb508595162eb8b0aab2714d0dc143e503f09add9a4c481f1d28505
+    tests/test_cyber_policy_refused_routing_em_review.py: sha256:84ec81c6426b6da0db9567912e0a7ef2ffd03ce65689bc000488ae0814b38959
+    tests/test_cyber_policy_refused_routing_em_workflow.py: sha256:44d1025930f5acf3395d5b6934f02a5fafe768cdac8e98f982ea9c23ee9f2f0b
+    tests/test_cyber_policy_refused_skip_semantics.py: sha256:c0884d24f356cdde13e41cba88a257be59d981e743e25e8253a850fffa60c0e7
+    tests/test_decide_tier_nonfinite_rule_guard.py: sha256:ed16f504109541e3c0ec4d29e66ded31e58979e0e2b8d12cd4cd9aeb88350df4
+    tests/test_effort_user_docs.py: sha256:7c6977c54bd36851b78166b16cd69464b0659370f81ab5b972aee7624adbb4eb
+    tests/test_em_review_r2b_contributor_consent.py: sha256:4b4b8fea07a635f161d50de90233149eaa0c7fbc5b9592b9dfe25cd0390cd3ed
+    tests/test_guardrail_hooks_migration.py: sha256:876b051e72b68c4847ba5b10c4d01757359c590a8c63ce9f9605ca70fc7051b8
+    tests/test_hooks_registration.py: sha256:f75ae57426b63c489a43c5cee4968a428921ba4357768d22084dd084951627ed
+    tests/test_llm_led_review_user_docs.py: sha256:ad940e20e09083e5240db93661a9072690d454432e5dd9c74bacf66ad0da09cf
+    tests/test_merge_ci_wait.py: sha256:f9d634aed1f0506864b9eccf7e0b1bff376cb3092ab8c31b138d9dd41b736005
+    tests/test_muse_consent_no_new_questions.py: sha256:9850f3f8b7862f09d7d1115ecff5fbf54184a7b1dc9a355d5a904fda418c8d0c
+    tests/test_muse_consent_version_bump.py: sha256:ada31c12963c4e568b3d61be9ec9208cecd939f8be90e439347536e82fe252a0
+    tests/test_muse_guard.py: sha256:9c7dec73ff07090d61f5f0e7a0dd8c9e6498ca25268b332a04c97eda2395bc71
+    tests/test_muse_guard_registration.py: sha256:6be3f719fc32de71745b02e96a970c0f78c967f80ef04eac72aba101f3684845
+    tests/test_question_resolution_doc.py: sha256:cc96e1606caacc1cb803a8117dd99caaeedeed1d7ee22753255ffc20e5972dc4
+    tests/test_reproduction_output_contract.py: sha256:766b4783e2f8d4c00b22949c709d9987be6aaafbded00eeb18007eccaaf1bdbc
+    tests/test_reproduction_review_phase_em_review.py: sha256:9515510fda75d61684fdee72e634f67581abb37725c099cf6ef9a1a4cc792c40
+    tests/test_reproduction_review_phase_workflow.py: sha256:381225bbaf877c5c03ecd967602896dc46cf4ff7c000d27e060ab8f4b63f6f88
+    tests/test_review_coverage.py: sha256:2b55252866354d6ec27e455e87410a02153a9212b1a9dc8206d0fd8eaa10bc26
+    tests/test_review_coverage_disclosure.py: sha256:b4ee1c8ecab5231109b9158e452a4fcd2af03a979751b398bac07def6be81c86
+    tests/test_review_dismissal_report_match.py: sha256:1bb2c6f4abfea8717e0178821a640cccb086d79baa79eb7c46b7e9c98074e515
+    tests/test_review_evaluation_contract.py: sha256:4019cfdef863e7c02ded2b06f9241f04a2e1af6b07f734a3220f6c8a28d084b8
+    tests/test_review_phase_effort_docs.py: sha256:73f6db477ddf42f4773af1e7b80d1c34c135bb0876ed5f40f8f2b87eb83969a8
+    tests/test_review_phase_llm_led.py: sha256:92ac9c070b878fb477b4ce5a2b04cdf4069fb3eb1b53b4f9d2ac02e8b22e9d54
+    tests/test_review_phase_shard_dispatch.py: sha256:2c19dc1204093737cfa1f3911946b433f7d80db19f9d0f0c457b8614d8ec0835
+    tests/test_reviewer_roles_protocol.py: sha256:bba5760c4ffeb8af39eca1295b1e3bbe9c63120a735499af74ec94a8bccff21e
+    tests/test_reviewers_primary_chains.py: sha256:402aed302bea51a904a80e47634e22c5f596c3967633252cd7d7c05fa429710e
+    tests/test_sca_axis_review_phase_r0_r3.py: sha256:3996e476b10f7b6781276f9807824c718a77450b073ac4e8a85265ea98a15c63
+    tests/test_sca_axis_schema_enums.py: sha256:c070f1625c90ab36c967033420825b07761811afaa4176cbcb3a23fb835acea2
+    tests/test_threat_model_planner_agent.py: sha256:a98beb0b8cd6a5bd210e7e073b538674a9790f4aa9d7b25edb437d609d7c34b2
+    tests/test_threat_model_review_phase.py: sha256:d9e112e0ae16158bbb73536c3756b4368ff8debeab201050923bd2b6814a7fd4
+    tests/test_tier_record_schema_v2.py: sha256:481d1907b0f5a565667eed7c37dbdf400756fcf64c8422bd07e10ca2c4886fad
+    tests/test_tier_rules.py: sha256:26274c96ffd24bb40f46e06738547ee3d163fb68e2d707c8f1be978592e1211a
+    tests/test_tier_spec_perspective.py: sha256:9ffd5bdc25901df3257ab12a2c6870bc7225735f287bd56176bd2a00988e5981
+    tests/test_wrapper_fallback_doc_realignment.py: sha256:dd5f1df0fdcbcc76a43283cfcb1c77e452d3dd6eeadbbc07ff6b2c4bc884b925
+  self_write_set: []
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:c9abc942293c14d77d510373c5f54f81efec8345dc2a0ff0f605c93fba16da71
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set:
+  - feature-docs/retire-muse-spark/REQUIREMENTS.md
+  - feature-docs/retire-muse-spark/SPEC.md
+artifacts:
+- path: feature-docs/retire-muse-spark/REQUIREMENTS.md
+  sha256: sha256:da7c76c343c9eb817126cc7824c652f226b2c31702fc5ce364aee446dd6b969d
+  produced_by: create-spec-run-0003
+- path: feature-docs/retire-muse-spark/SPEC.md
+  sha256: sha256:0bdf81a844ba9d30b6eccc65eb40cfad5153daf91ffcbbaaf6e7f7b1810452ef
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

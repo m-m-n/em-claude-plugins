@@ -1,0 +1,170 @@
+task_id: task0002
+# 4a, before any edit: python3 em-workflow/hooks/tests/run-destructive-guard.py -> 1806/1806 passed;
+# python3 -m unittest discover -s tests -> Ran 17765 tests, OK (skipped=1). Nothing was edited while it
+# ran, so the baseline is empty.
+baseline_failures: []
+# Re-executed after the implementation: the case runner passed every case (1824/1824, the 18 new
+# rows included) and python3 -m unittest discover -s tests ran 17795 tests. That full run started before
+# this record file existed, so its only two failures were the record-enumeration tests of
+# tests/test_tests_yaml_id_resolution.py (695 != 696 records: the record was created while the run
+# went on); they pass in a re-run of that module with the record in place (870 tests, OK), and
+# every other test of the full run passed.
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryIsReadFromTheLexer.test_each_form_has_the_verdict_and_reason_of_its_separated_form
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryIsReadFromTheLexer.test_the_separated_form_of_each_is_denied_with_the_force_delete_rule
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryIsReadFromTheLexer.test_the_body_after_the_boundary_is_a_statement_of_its_own
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryIsReadFromTheLexer.test_the_boundary_is_one_the_lexer_names
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryIsReadFromTheLexer.test_each_form_has_a_case_table_row_with_the_reason_of_its_separated_form
+      - tests.test_destructive_guard_unseparated_then_body.TestRegexRightHandSide.test_the_state_waiting_for_the_right_hand_side_is_not_the_state_waiting_for_the_closer
+      - tests.test_destructive_guard_unseparated_then_body.TestRegexRightHandSide.test_a_closer_touching_a_parenthesis_of_the_pattern_is_part_of_the_pattern
+      - tests.test_destructive_guard_unseparated_then_body.TestRegexRightHandSide.test_a_pattern_ending_at_a_closing_parenthesis_leaves_the_closer_a_closer
+    red_confirmed: true
+    red_reason: >-
+      Run against a copy of the hook as it stood before this task (the new tests copied beside
+      it), test_each_form_has_the_verdict_and_reason_of_its_separated_form failed for the
+      regex-right-hand-side forms (a bar at depth 0 and a closer with a reserved word inside
+      parentheses were denied at the base and pass; a semicolon and an and-list inside
+      parentheses, a closer as the first characters of the right-hand side, a bar next to a
+      newline inside parentheses and the reproduction of finding 197f93ad8d7d5944 fail) with "AssertionError: Tuples differ: ('deny',
+      'git-branch-force-delete') != ('allow', None)"; test_the_body_after_the_boundary_is_a_statement_of_its_own
+      failed for the same forms with "AssertionError: ['then', 'git', 'branch', '-D', 'foo'] not
+      found in [['if', '[[', 'x', '=~', ']]'], ['x', ']]', 'then', 'git', 'branch', '-D', 'foo'],
+      ['fi']]" (and the matching splits for the other forms); the tests that read the lexer's map
+      errored with "AttributeError: '_MarkedText' object has no attribute 'body_starts'". The
+      oracle test (the separated forms are denied) and the case-table row test passed on that
+      copy, as they should: the rows are in the table from the start and the separated forms
+      were denied at the base. The case runner (python3
+      em-workflow/hooks/tests/run-destructive-guard.py, not a test ID) run against the same
+      copy failed the new deny rows ("FAIL deny dbracket-unseparated-then-body: ...", 15 rows).
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestRegexRightHandSide.test_a_closer_and_a_reserved_word_inside_the_pattern_make_no_boundary
+    red_confirmed: false
+    red_reason: >-
+      The behavior this criterion pins pre-existed: on the hook as it stood before this task,
+      `if [[ x =~ (]] then git branch -D foo) ]]; then :; fi` already made no boundary and
+      was allowed (the same verdict as at the base commit), so no verdict assertion can be
+      made to fail first. Against that copy the test errors only on the missing map attribute
+      ("AttributeError: '_MarkedText' object has no attribute 'body_starts'"), which is not
+      a red of the criterion. The case-table row (allow) guards that a boundary made inside
+      the pattern would turn the verdict to deny.
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryIsReadFromTheLexer.test_each_form_has_the_verdict_and_reason_of_its_separated_form
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryIsReadFromTheLexer.test_the_separated_form_of_each_is_denied_with_the_force_delete_rule
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryIsReadFromTheLexer.test_the_body_after_the_boundary_is_a_statement_of_its_own
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryIsReadFromTheLexer.test_the_boundary_is_one_the_lexer_names
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryIsReadFromTheLexer.test_each_form_has_a_case_table_row_with_the_reason_of_its_separated_form
+      - tests.test_destructive_guard_unseparated_then_body.TestCommandPositionRecovery.test_esac_read_at_any_stage_of_a_case_construct_returns_to_command_position
+      - tests.test_destructive_guard_unseparated_then_body.TestCommandPositionRecovery.test_a_function_name_with_an_equals_sign_starts_a_function_body_at_command_position
+    red_confirmed: true
+    red_reason: >-
+      Run against the copy of the hook as it stood before this task, the parity test failed for
+      the case construct with an empty branch, the case construct with a command, the
+      reproduction of finding 8a54ddf3395c8dfc, the subshell, the arithmetic command and the
+      function a=b() with "AssertionError: Tuples differ: ('deny', 'git-branch-force-delete') !=
+      ('allow', None)"; the statement test failed with "AssertionError: ['then', 'git', 'branch',
+      '-D', 'foo'] not found in [['if', 'case', 'x', 'in', 'a', ')'], ['esac', 'then', 'if', '[[',
+      'y', ']]', 'then', 'git', 'branch', '-D', 'foo'], ['fi'], ['fi']]" (the inner `[[ y ]] then`
+      is not split) and the matching lists for the subshell ("['if', '(', 'true', 'arg', ')',
+      'then', 'if', '[[', 'y', ']]', 'then', 'git', 'branch', '-D', 'foo']"), the arithmetic
+      command and the function; the lexer-map tests errored with "AttributeError:
+      '_MarkedText' object has no attribute 'body_starts'". The case runner run against the
+      same copy failed the five deny rows of this criterion.
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryIsReadFromTheLexer.test_each_form_has_the_verdict_and_reason_of_its_separated_form
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryIsReadFromTheLexer.test_the_body_after_the_boundary_is_a_statement_of_its_own
+      - tests.test_destructive_guard_unseparated_then_body.TestUnsettledCloser.test_the_scan_reports_the_candidate_as_unsettled
+      - tests.test_destructive_guard_unseparated_then_body.TestUnsettledCloser.test_the_verdict_is_the_stricter_of_the_reading_with_and_without_a_boundary
+      - tests.test_destructive_guard_unseparated_then_body.TestUnsettledCloser.test_the_independent_conditional_after_the_candidate_is_still_read
+      - tests.test_destructive_guard_unseparated_then_body.TestUnsettledCloser.test_each_form_has_a_case_table_row_with_the_reason_of_its_separated_form
+    red_confirmed: true
+    red_reason: >-
+      Run against the copy of the hook as it stood before this task,
+      test_the_independent_conditional_after_the_candidate_is_still_read failed for the
+      `]]` touching the `)` of a pattern, the `]]` touching a `|` and the reproduction of finding
+      bda102669acba0d2 with "AssertionError: Tuples differ: ('deny', 'git-branch-force-delete')
+      != ('allow', None) : if [[ x =~ (x)]] ]] && [[ y ]] then git branch -D foo; fi"; the parity
+      test and the statement test failed for `( [[ x =~ x ]]) && if [[ y ]] then git branch -D foo;
+      fi` ("['(', '[[', 'x', '=~', 'x', ']]', ')'], ['if', '[[', 'y', ']]', 'then', 'git', 'branch',
+      '-D', 'foo'], ['fi']" holds no statement that starts at `then`); the stricter-of-two test
+      errored on the missing map attribute used to read the no-boundary reading. The test that
+      the scan reports the candidate as unsettled passed on that copy: the scan is unchanged in
+      that respect and the test is the precondition of the others.
+  AC-5:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryKeepsNoStateOfItsOwn.test_the_boundary_reader_class_is_gone
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryKeepsNoStateOfItsOwn.test_the_head_word_table_of_the_boundary_reader_is_gone
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryKeepsNoStateOfItsOwn.test_the_layout_does_not_read_tokens_through_the_closing_scan
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryKeepsNoStateOfItsOwn.test_the_lexer_map_carries_the_reserved_word_offsets
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryKeepsNoStateOfItsOwn.test_a_reserved_word_after_a_redirection_is_named_by_no_map
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryKeepsNoStateOfItsOwn.test_a_closer_and_a_reserved_word_spelled_with_line_continuations_are_named
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryKeepsNoStateOfItsOwn.test_a_boundary_inside_a_substitution_is_read_in_the_chunk_of_the_substitution
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryKeepsNoStateOfItsOwn.test_a_boundary_inside_a_group_is_named
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryWork.test_the_layout_reads_no_token_through_the_closing_scan
+      - tests.test_destructive_guard_lexer_agreement.TestStageAgreement.test_a_scan_structure_follows_the_lexer
+      - tests.test_destructive_guard_lexer_agreement.TestResumeSnapshot.test_every_pass_state_field_is_in_exactly_one_list
+      - tests.test_destructive_guard_lexer_agreement.TestResumeSnapshot.test_restore_cuts_the_collections_in_place
+    red_confirmed: true
+    red_reason: >-
+      Run against the copy of the hook as it stood before this task, test_the_boundary_reader_class_is_gone
+      and test_the_head_word_table_of_the_boundary_reader_is_gone failed with "AssertionError:
+      True is not false" (_DbracketBoundary and _DBRACKET_HEAD_WORDS were still defined),
+      TestBoundaryWork.test_the_layout_reads_no_token_through_the_closing_scan failed with
+      "AssertionError: 0 != 1100", "0 != 812", "0 != 309" and "0 != 598" for five of the six
+      forms (the layout called the closer scan and the word-source reader that many times
+      for 100 repeats), and the map tests errored with "AttributeError: 'LexMap' object has
+      no attribute 'bodies'" and "AttributeError: '_MarkedText' object has no attribute
+      'body_starts'". The lexer agreement tests (every case-table command, the new rows
+      included, and the pass-state classification) are guards that pass before and after, as
+      they must: they are the second half of the criterion (the lexer agreement properties
+      hold), and passed once `bodies` was classified as a collection the resume snapshot cuts.
+  AC-6:
+    tests:
+      - tests.test_destructive_guard_args_json.TestDbracketUnseparatedThenBody.test_a_nested_pattern_in_an_unseparated_body_keeps_its_base_verdict
+      - tests.test_destructive_guard_args_json.TestDbracketUnseparatedThenBody.test_a_closer_spelled_across_a_line_continuation_keeps_its_base_verdict
+      - tests.test_destructive_guard_args_json.TestDbracketUnseparatedThenBody.test_the_closing_scan_reports_the_closer_and_the_continuation_apart
+      - tests.test_destructive_guard_args_json.TestDbracketUnseparatedThenBody.test_a_word_after_the_closer_resets_the_continuation_fact
+      - tests.test_destructive_guard_args_json.TestDbracketUnseparatedThenBody.test_the_closing_scan_keeps_no_boundary_state
+      - tests.test_destructive_guard_args_json.TestDbracketWasOpenCloseScan.test_a_regex_in_a_new_conditional_after_the_closer_keeps_the_reading_of_before_the_layout_split
+    red_confirmed: true
+    red_reason: >-
+      Run against the copy of the hook as it stood before this task (the base verdicts
+      are the ones of the base commit, observed by running the hook of that commit): (a)
+      test_a_nested_pattern_in_an_unseparated_body_keeps_its_base_verdict failed for the four
+      forms whose body is a nested pattern conditional after a closer closing a conditional
+      opened earlier with "AssertionError: Tuples differ: (['inspected'], ('deny',
+      'git-branch-force-delete')) != (['nothing'], ('allow', None))" (the two forms whose conditional
+      opens and closes in one statement are allow at the base and pass, as guards); (b)
+      test_a_closer_spelled_across_a_line_continuation_keeps_its_base_verdict failed for the
+      six forms whose closer is spelled `]`, a backslash and newline, `]` with the same
+      message (the forms with a continuation between the `]]` and the next word are allow at
+      the base and pass); (c) the two closing-scan tests errored with "AttributeError:
+      '_ClosingScan' object has no attribute 'continued'"; (d)
+      test_a_regex_in_a_new_conditional_after_the_closer_keeps_the_reading_of_before_the_layout_split
+      failed with "AssertionError: False is not true" (the scan read the chunk certain; the base
+      reads it uncertain); the no-boundary-state test failed with "AssertionError: True is
+      not false" (the scan still held bar_close and group_close).
+  AC-7:
+    tests:
+      - tests.test_destructive_guard_unseparated_then_body.TestCaseTableLabels.test_each_command_of_this_feature_appears_once_in_the_whole_table
+      - tests.test_destructive_guard_unseparated_then_body.TestCaseTableLabels.test_every_form_the_tests_above_pin_is_under_the_label
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryWork.test_the_calls_per_token_stay_bounded_as_the_command_grows
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryWork.test_doubling_the_command_at_most_doubles_the_calls
+      - tests.test_destructive_guard_unseparated_then_body.TestBoundaryWork.test_the_lexer_work_grows_with_the_length_of_the_command
+      - tests.test_destructive_guard_unseparated_then_body.TestStandardLibraryOnly.test_the_hook_and_this_module_import_only_the_standard_library
+    red_confirmed: false
+    red_reason: >-
+      The criterion is a set of invariants that hold before and after the change, so no check
+      of it can be made to fail first: no case-table row that existed at the base commit is
+      removed or changed (checked by diffing the case table against the base commit: the change
+      only appends 18 rows and adds the comma after the last old row), the scan caps are not
+      touched, the standard-library-only test and the linearity tests pass on the hook as it
+      stood before this task as well as after it, and the two commands named in the criterion
+      (the case runner and python3 -m unittest discover -s tests) are not test IDs. The
+      new lexer-work test (test_the_lexer_work_grows_with_the_length_of_the_command) is a new
+      guard for the right-hand-side reading and passed from its first run.

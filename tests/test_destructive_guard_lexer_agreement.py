@@ -102,6 +102,10 @@ CASES_JSON = os.path.join(
     ROOT, "em-workflow", "hooks", "tests", "destructive-guard-cases.json"
 )
 
+RUNNER_PATH = os.path.join(
+    ROOT, "em-workflow", "hooks", "tests", "run-destructive-guard.py"
+)
+
 # Bound for one evaluation of the hook, the same as hooks.json's timeout.
 GUARD_TIMEOUT_SECONDS = 10
 
@@ -122,7 +126,22 @@ def _load_hook():
     return module
 
 
+def _load_runner():
+    """The case runner as a module, judging HOOK (it takes the guard's path
+    from sys.argv). No bytecode is written next to it."""
+    spec = importlib.util.spec_from_file_location(
+        "run_destructive_guard_lexer_agreement", RUNNER_PATH
+    )
+    module = importlib.util.module_from_spec(spec)
+    with mock.patch.object(sys, "argv", [RUNNER_PATH, HOOK]), mock.patch.object(
+        sys, "dont_write_bytecode", True
+    ):
+        spec.loader.exec_module(module)
+    return module
+
+
 H = _load_hook()
+RUNNER = _load_runner()
 
 TAIL = "\nrm -rf /home/user/valuable\n2"
 
@@ -564,36 +583,42 @@ _verdict_cache = {}
 
 def hook_verdict(command, batch=False, timeout=GUARD_TIMEOUT_SECONDS):
     """The decision the hook gives COMMAND, run through its stdin JSON /
-    stdout contract. Returns (decision, reason). TIMEOUT is how long the run
-    may take (the hook bound unless a test names another)."""
+    stdout contract by the case runner's replay. Returns (decision, reason);
+    the reason is empty when the hook gave no verdict. TIMEOUT is how long the
+    run may take (the hook bound unless a test names another)."""
     key = (command, batch) if timeout == GUARD_TIMEOUT_SECONDS else (command, batch, timeout)
     if key in _verdict_cache:
         return _verdict_cache[key]
-    env = dict(os.environ)
-    env.pop("CLAUDE_BATCH", None)
-    if batch:
-        env["CLAUDE_BATCH"] = "1"
-    try:
-        proc = subprocess.run(
-            [sys.executable, HOOK],
-            input=json.dumps({"tool_name": "Bash", "tool_input": {"command": command}}),
-            capture_output=True,
-            text=True,
-            env=env,
-            timeout=timeout,
-        )
-    except subprocess.TimeoutExpired:
-        result = ("(timeout)", "")
-    else:
-        if proc.returncode != 0:
-            result = ("(exit %d)" % proc.returncode, proc.stderr.strip())
-        elif not proc.stdout.strip():
-            result = ("(silent)", "")
-        else:
-            out = json.loads(proc.stdout)["hookSpecificOutput"]
-            result = (out["permissionDecision"], out["permissionDecisionReason"])
+    with mock.patch.object(RUNNER, "GUARD_TIMEOUT_SECONDS", timeout):
+        result = RUNNER.verdict(command, batch=batch)
+    if result[0] in (RUNNER.TIMED_OUT, "(silent)"):
+        result = (result[0], "")
     _verdict_cache[key] = result
     return result
+
+
+class TestHookVerdictReplaysTheHook(unittest.TestCase):
+    """hook_verdict() replays the hook through the case runner instead of
+    launching an interpreter per command, and gives what a launch gives."""
+
+    def test_no_interpreter_is_launched(self):
+        with mock.patch.dict(_verdict_cache, clear=True), mock.patch.object(
+            subprocess, "run", side_effect=AssertionError("launched")
+        ):
+            self.assertEqual(hook_verdict("echo" + TAIL)[0], "deny")
+
+    def test_the_verdict_equals_that_of_a_launch(self):
+        for command in ("ls -la", "git commit --amend", "echo" + TAIL, "echo $(ls" + TAIL):
+            for batch in (False, True):
+                with self.subTest(command=command, batch=batch):
+                    self.assertEqual(
+                        hook_verdict(command, batch=batch),
+                        RUNNER.launch_verdict(command, batch=batch),
+                    )
+
+    def test_a_named_bound_is_the_one_applied(self):
+        with mock.patch.dict(_verdict_cache, clear=True):
+            self.assertEqual(hook_verdict("ls", timeout=0), ("(timeout)", ""))
 
 
 def case_commands():

@@ -3,7 +3,7 @@
 task0002).
 
 Structural checks (AC-1, AC-4, AC-5) read the parsed YAML via
-importlib-loaded decide-tier.py's `_load_rules` helper -- the same
+importlib-loaded tier.py's `_load_rules` helper -- the same
 technique tests/test_tier_rules.py already uses -- rather than importing
 PyYAML directly in this test module (NFR7: test code imports no
 third-party package). Raw-text checks (AC-2, AC-3) operate on the
@@ -42,7 +42,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TIER_RULES_PATH = REPO_ROOT / "em-workflow" / "references" / "tier-rules.yaml"
-DECIDE_TIER_SCRIPT = REPO_ROOT / "em-workflow" / "scripts" / "decide-tier.py"
+DECIDE_TIER_SCRIPT = REPO_ROOT / "em-workflow" / "scripts" / "tier.py"
 THIS_TEST_FILE = Path(__file__).resolve()
 
 JEV_SKILL_DOC = Path.home() / ".claude" / "skills" / "jev" / "SKILL.md"

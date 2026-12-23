@@ -116,6 +116,23 @@ the absence of the unconditional pre-change sentence as a substring, while the
 Step C report first / result last ordering sentence is kept. The new matcher
 `_states_one_terminal_result_per_run` carries a negative proof and a
 non-vacuity guard (inventory above).
+
+Refreshed by develop-next-action-script/task0002 (FR12, SPEC A3, A4): the
+pointer sentence after the stop list cites the verify-cap exception block by
+its label text without the bold markers (the bold label occurs once, as the
+block's own heading), and item 7 is pinned to its new wording.
+
+Extended again by emit-batch-result-script/task0003 (FR1, FR7).
+`TestTerminalLineCapReachedState.test_existing_section_content_is_retained`
+(name kept) no longer expects the Read-before-emit instruction or the
+sentence 「対象は Step C の完了処理（通常完了）と」: the section tells the model
+to run `emit-batch-result.py` and names its terminal occasions by citing the
+SSOT's `## Stop point coverage` table. The light companion assertion for the
+general message-boundary rule asks for 「上記のすべてのターン」 as its subject.
+The cap-reached paragraph itself is unchanged: it is pinned verbatim at the
+base commit by `BASE_COMMIT_CAP_PARAGRAPH`, the guard
+`test_cap_paragraph_is_byte_identical_to_the_base_commit` holds it, and its
+negative proof shows that a one-character edit is detected.
 """
 
 import ast
@@ -234,6 +251,38 @@ STEP_C_REPORT_FIRST_SENTENCE = (
 )
 NONTERMINAL_RESULT_REFERENCE = "${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md"
 NONTERMINAL_RESULT_HEADING = "## Result on a non-terminal turn"
+
+# emit-batch-result-script/task0003: the script the section tells the model to
+# run, the invocation it states, and the SSOT table it cites for the terminal
+# occasions. Declared locally; this module reads SKILL.md as text.
+SCRIPT_NAME = "emit-batch-result.py"
+SCRIPT_COMMAND = (
+    "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH"
+)
+STOP_POINT_COVERAGE_HEADING = "## Stop point coverage"
+CAP_PARAGRAPH_ANCHOR = "cap 到達走行（stop point"
+
+# The cap-reached paragraph of 「## バッチ構造化結果」 at the base commit,
+# verbatim (emit-batch-result-script/task0003 leaves it byte-identical).
+BASE_COMMIT_CAP_PARAGRAPH = (
+    "cap 到達走行（stop point `verify-rework-cap`。値そのものは\n"
+    "`references/batch-terminal-line.md` の Stop point coverage 表が対応する\n"
+    "reason code に既に束ねているためここでは書かない）は、Step C の完了処理\n"
+    "まで到達し worktree 掃除と終了報告を完了させたうえで、通常完了ではなく\n"
+    "停止として構造化結果を出す — 外部サービスが cap 到達走行を成功と誤判定\n"
+    "しないため。cap 到達走行の実行した step は verify である。`detail` には\n"
+    "「Step C まで到達し、worktree 掃除と終了報告は完了した」旨を含める。\n"
+    "終端の構造化結果は 1 走行につき 1 件だけ出力し、cap 到達走行では Step C の\n"
+    "完了報告を先に出力してから、その直後の最後の assistant メッセージとして\n"
+    "構造化結果を出す。\n"
+)
+
+
+def _cap_paragraph_of(section):
+    """The cap-reached paragraph of a 「## バッチ構造化結果」 section, with the
+    blank line that follows it (the section's last paragraph)."""
+    start = section.index(CAP_PARAGRAPH_ANCHOR)
+    return section[start:]
 
 
 def _states_one_terminal_result_per_run(text):
@@ -370,14 +419,21 @@ class TestTurnEndConditionsReferenceTheNewClause(unittest.TestCase):
         cls.text = _read(SKILL_PATH)
         cls.turn_end_section = _section(cls.text, TURN_END_HEADING, TURN_END_ANCHOR)
 
+    # develop-next-action-script/task0002 (SPEC A4): the bold label occurs
+    # only as the Step B block's own heading, so this pointer cites the block
+    # by the label text without the bold markers; item 7 now names the
+    # next-action result that ends the turn.
+    CAP_EXCEPTION_LABEL_TEXT = BATCH_CAP_EXCEPTION_LABEL.strip("*")
+
     def test_pointer_sentence_names_conditions_1_and_3(self):
         self.assertIn("条件 1", self.turn_end_section)
         self.assertIn("条件 3", self.turn_end_section)
-        self.assertIn(BATCH_CAP_EXCEPTION_LABEL, self.turn_end_section)
+        self.assertIn(self.CAP_EXCEPTION_LABEL_TEXT, self.turn_end_section)
+        self.assertNotIn(BATCH_CAP_EXCEPTION_LABEL, self.turn_end_section)
 
     def test_pointer_sentence_follows_item_7_without_disturbing_it(self):
         item_7_idx = self.turn_end_section.index("7. `--once`")
-        pointer_idx = self.turn_end_section.index(BATCH_CAP_EXCEPTION_LABEL)
+        pointer_idx = self.turn_end_section.index(self.CAP_EXCEPTION_LABEL_TEXT)
         self.assertGreater(pointer_idx, item_7_idx)
 
     def test_item_7_text_is_still_present_verbatim(self):
@@ -385,7 +441,7 @@ class TestTurnEndConditionsReferenceTheNewClause(unittest.TestCase):
         # wording must still be intact for "follows item 7" to mean
         # anything.
         self.assertIn(
-            "7. `--once` 指定時、1 フェーズが完了したとき（フェーズ境界の定義は下記",
+            "7. `--once` 指定時、1 フェーズが完了したとき（= next-action が境界の `stop`",
             self.turn_end_section,
         )
 
@@ -455,13 +511,21 @@ class TestTerminalLineCapReachedState(unittest.TestCase):
         # no longer says a turn without a terminal state emits no structured
         # result (「構造化結果を出力しない」); it says those turns emit the
         # SSOT's non-terminal result, citing the section.
-        self.assertIn("対象は Step C の完了処理（通常完了）と", self.section)
-        self.assertNotIn(_strip_ws("構造化結果を出力しない"), _strip_ws(self.section))
-        self.assertIn(_strip_ws(NONTERMINAL_RESULT_HEADING), _strip_ws(self.section))
-        self.assertIn(
+        # Retargeted again by emit-batch-result-script/task0003 (AC-1, AC-3):
+        # the section runs the script instead of telling the model to Read the
+        # SSOT before output, and names its terminal occasions by citing the
+        # SSOT's Stop point coverage table.
+        stripped = _strip_ws(self.section)
+        self.assertIn(_strip_ws("Step C の完了処理（通常完了）"), stripped)
+        self.assertNotIn(_strip_ws("構造化結果を出力しない"), stripped)
+        self.assertIn(_strip_ws(NONTERMINAL_RESULT_HEADING), stripped)
+        self.assertIn(_strip_ws(SCRIPT_COMMAND), stripped)
+        self.assertIn(_strip_ws(STOP_POINT_COVERAGE_HEADING), stripped)
+        self.assertNotIn(
             "${CLAUDE_PLUGIN_ROOT}/references/batch-terminal-line.md` を Read し、",
             self.section,
         )
+        self.assertNotIn(_strip_ws("出力の直前に"), stripped)
 
     def test_stop_point_identifier_is_named(self):
         self.assertIn(f"`{CAP_REACHED_STOP_POINT}`", self.section)
@@ -516,12 +580,54 @@ class TestTerminalLineCapReachedState(unittest.TestCase):
         # tests/test_batch_stop_contract_skill_wiring.py (D5: SKILL.md is
         # that task's own file); this is the lighter companion assertion
         # Design item "Guard moves" places here.
+        # Retargeted by emit-batch-result-script/task0003: the subject of the
+        # general rule is 「上記のすべてのターン」 (every turn the section
+        # lists), terminal and non-terminal.
         self.assertIn(
-            _strip_ws("終端状態に達したすべてのターン"), _strip_ws(self.section)
+            _strip_ws("上記のすべてのターン"), _strip_ws(self.section)
         )
         self.assertIn(
             _strip_ws("それ以外の内容を一切含まない"), _strip_ws(self.section)
         )
+
+    def test_cap_paragraph_is_byte_identical_to_the_base_commit(self):
+        # emit-batch-result-script/task0003 (AC-3): the cap-reached paragraph
+        # is the last paragraph of the section and is unchanged, byte for byte.
+        # A pure regression guard: it holds on the base commit too, so no red
+        # state exists for it (a one-character edit is rejected below).
+        self.assertTrue(
+            _cap_paragraph_of(self.section).startswith(BASE_COMMIT_CAP_PARAGRAPH)
+        )
+        self.assertEqual(_cap_paragraph_of(self.section), BASE_COMMIT_CAP_PARAGRAPH + "\n")
+
+
+class TestCapParagraphByteGuardCanFail(unittest.TestCase):
+    """emit-batch-result-script/task0003 (AC-3): the byte-identity guard
+    detects a one-character edit of the cap-reached paragraph, and it is not
+    vacuous (the live paragraph equals the pinned one)."""
+
+    @classmethod
+    def setUpClass(cls):
+        text = _read(SKILL_PATH)
+        cls.section = _section(text, TERMINAL_LINE_HEADING, FILE_END_MARKER)
+
+    def test_live_paragraph_equals_the_pinned_paragraph(self):
+        self.assertEqual(
+            _cap_paragraph_of(self.section), BASE_COMMIT_CAP_PARAGRAPH + "\n"
+        )
+
+    def test_a_one_character_edit_is_detected(self):
+        for old, new in (
+            ("verify である", "implement である"),
+            ("1 件だけ出力し", "1 件出力し"),
+            ("構造化結果を出す。", "構造化結果を出す"),
+        ):
+            with self.subTest(edit=old):
+                edited = self.section.replace(old, new)
+                self.assertNotEqual(edited, self.section)
+                self.assertNotEqual(
+                    _cap_paragraph_of(edited), BASE_COMMIT_CAP_PARAGRAPH + "\n"
+                )
 
 
 class TestMatchersRejectOldWording(unittest.TestCase):

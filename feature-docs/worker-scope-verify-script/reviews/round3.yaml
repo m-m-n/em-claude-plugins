@@ -1,0 +1,824 @@
+round: 3
+executed_at: '2026-12-20T03:37:37+09:00'
+scope:
+  review_mode: diff
+  base_commit: 5aa73db327d4691f8d73419743a8509c9cec55f7
+  head_commit: 13b6a7b24de4d0694a5a77c18bf4de3768ddc9c4
+  changed_files:
+  - em-workflow/references/contracts/worker-envelope.md
+  - em-workflow/references/phase-state.md
+  - em-workflow/references/phases/create-plan-phase.md
+  - em-workflow/references/phases/create-spec-phase.md
+  - em-workflow/scripts/phase-state.py
+  - em-workflow/scripts/scope-verify.py
+  - em-workflow/scripts/worker-return.py
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/worker-scope-verify-script/task0001.tests.yaml
+  - test-docs/worker-scope-verify-script/task0002.tests.yaml
+  - test-docs/worker-scope-verify-script/task0003.tests.yaml
+  - test-docs/worker-scope-verify-script/task0004.tests.yaml
+  - test-docs/worker-scope-verify-script/task0005.tests.yaml
+  - test-docs/worker-scope-verify-script/task0006.tests.yaml
+  - test-docs/worker-scope-verify-script/task0007.tests.yaml
+  - test-docs/worker-scope-verify-script/task0008.tests.yaml
+  - test-docs/worker-scope-verify-script/task0009.tests.yaml
+  - test-docs/worker-scope-verify-script/task0010.tests.yaml
+  - test-docs/worker-scope-verify-script/task0011.tests.yaml
+  - test-docs/worker-scope-verify-script/task0012.tests.yaml
+  - test-docs/worker-scope-verify-script/task0013.tests.yaml
+  - test-docs/worker-scope-verify-script/task0014.tests.yaml
+  - test-docs/worker-scope-verify-script/task0015.tests.yaml
+  - test-docs/worker-scope-verify-script/task0016.tests.yaml
+  - test-docs/worker-scope-verify-script/task0017.tests.yaml
+  - test-docs/worker-scope-verify-script/task0018.tests.yaml
+  - test-docs/worker-scope-verify-script/task0019.tests.yaml
+  - test-docs/worker-scope-verify-script/task0020.tests.yaml
+  - tests/test_artifact_digest_docs.py
+  - tests/test_implement_phase_guard_compatible_wording.py
+  - tests/test_other_feature_doc_fix_record.py
+  - tests/test_other_feature_docs_create_plan_docs.py
+  - tests/test_phase_protocols.py
+  - tests/test_phase_state_transition_script_docs.py
+  - tests/test_phase_state_upsert_many.py
+  - tests/test_protocol_git_ops_pass_destructive_guard.py
+  - tests/test_recheck_dispatch_sites_docs.py
+  - tests/test_recording_write_sites_docs.py
+  - tests/test_scope_verify.py
+  - tests/test_scope_verify_create_spec_docs.py
+  - tests/test_scope_verify_dispatch_order_docs.py
+  - tests/test_scope_verify_flagged_baseline.py
+  - tests/test_scope_verify_git_state.py
+  - tests/test_scope_verify_hash_batching.py
+  - tests/test_scope_verify_ignore_rules.py
+  - tests/test_scope_verify_index_kind.py
+  - tests/test_scope_verify_precheck_order_docs.py
+  - tests/test_scope_verify_return_sites_docs.py
+  - tests/test_scope_verify_rollback.py
+  - tests/test_scope_verify_rollback_docs.py
+  - tests/test_scope_verify_snapshot_case.py
+  - tests/test_scope_verify_snapshot_size.py
+  - tests/test_scope_verify_yaml_keys.py
+  - tests/test_self_write_digest_wiring.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_worker_contract_docs.py
+  - tests/test_worker_return.py
+  - tests/test_worker_return_artifact_paths.py
+  - tests/test_worker_return_rollback.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s3#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s4#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security@s3#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: harness_unavailable
+- run_id: security@s3#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s4#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: performance@s1#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: performance@s4#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: architecture@s3#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: architecture@s4#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+findings:
+- stable_id: 53d91ba0e6a44083
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1133
+  title: design step 5 の validator/artifact 失敗分岐に、除去が中止したときの停止が無く、stale 分岐とも条件が重なる
+  description: SKILL.md 1133-1137 の失敗フィールド分岐では、violations と rollback を除去したあと run を failed にし、commit-docs.sh でコミットする。直前の stale 分岐（1129-1131）には「共通の除去手順が中止を指示したら中止する」という但し書きがあるが、この分岐には無い。共通の除去手順は、引用符などを含む path、gio が無い、親ディレクトリ検査の失敗、retain/unstage のどれかで中止を指示する（create-spec-phase.md 836-894）。例として designer が `'` を含む名前の mockup を書いた場合を考える。worker-return.py は verdict ok と artifact_validation_failure（unsafe_path）を返し、同じ path が rollback に入るため除去は中止される。このとき分岐を字義どおりに進めると、commit-docs.sh が feature-docs/ と design-system/ をまとめてステージし、除去されなかった成果物をコミットしてしまう。さらに worker-return.py の Outcome.stop は失敗フィールドを消さない（worker-return.py:533-536, 976-978）。そのため step 7 で stale になった結果も validator_failure を持ったままで、stale 分岐とこの分岐の両方に当てはまる。create-spec-phase.md 906-907 は、この扱いを「scope_violation でも stale でもないとき」に限っている。もう 1 点、コミット後の扱いは create-plan section 8 に委ねているが、section 8 には「失敗した planner の結果と同じに扱う」としか書かれておらず、design step で何をするかが決まっていない。
+  suggestion: 分岐の条件を「verdict が ok で、validator_failure か artifact_validation_failure が null でないとき」に絞る。stale 分岐と同じ但し書き（共通の除去手順が中止を指示したら、phase-state を変えず commit-docs.sh も実行せずに中止する）を入れる。コミット後の design step としての扱い（design step を中止して検証エラーを報告するなど）を明記する。
+  sources:
+  - agy:comprehensive
+  confidence: 75
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 989180ac13bb96c5
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/worker-return.py
+  line: 39
+  title: worker-return.py の docstring（SSOT）が、design step では validator_args を null にすると書いたままになっている
+  description: worker-return.py は module docstring を入力文書の SSOT と宣言している（14-16 行）。しかし 47-48 行は「null runs no validator (the design step).」のままで、design step では validator_args を null にしないとする SKILL.md 1113-1115 と食い違う。docstring に従って null を渡すと、validate-worker-output.py の layer 1・2・3・6 が走らないまま verdict ok と phase_state_write が返る（worker-return.py:964-983）。
+  suggestion: 48 行の「(the design step)」を削り、design step を null の例として挙げないようにする。
+  sources:
+  - agy:comprehensive
+  confidence: 100
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 081f62d20c592dac
+  severity: medium
+  category: architecture
+  file: em-workflow/scripts/worker-return.py
+  line: 39
+  title: SSOT の docstring と利用側の SKILL.md で、design step の validator_args の扱いが食い違う
+  description: worker-return.py の docstring は入力文書の SSOT（14-16 行）で、利用側は内容を書き写さず参照する。その docstring の 47-48 行が「null runs no validator (the design step)」と書いている一方、利用側の SKILL.md 1113-1115 は null を禁じている。_check_validator_args と _evaluate は null を受け付け、validator を飛ばす（964 行）。そのため SSOT に従ったオーケストレーターは、design の出力を検証しないまま記録まで進む。
+  suggestion: docstring から「(the design step)」を削る。呼び出し側の 2 地点がどちらも validator を必須にしたので、null を入力エラーにすることも検討する。
+  sources:
+  - agy:architecture
+  confidence: 100
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: fa69e77baa35d0b5
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/worker-return.py
+  line: 964
+  title: validator_args が null だと、FR4.4 で定めた validator を飛ばして記録を返す
+  description: SPEC FR4.4（SPEC.md 75 行）は、worker-return.py が置換後の digest_source を渡して validate-worker-output.py を実行すると定めている。_evaluate は validator_args が null のとき検証を飛ばし、残りの手順が通れば phase_state_write を返す（964-983 行）。呼び出し側の 2 地点はどちらも null を渡さない定めになっているが、同じファイルの docstring（47-48 行）が design step を null の例に挙げているので、検証を省く経路が実際に使われうる。
+  suggestion: validator_args を必須のオブジェクトにして null を入力エラーにし、null のケースを固定しているテストも合わせて直す。少なくとも docstring の design step の記述は消す。
+  sources:
+  - codex:spec
+  confidence: 60
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: bde85144d946c1d3
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/worker-return.py
+  line: 637
+  title: stale-input-digest と同時に出た他の validator エラーを捨てている
+  description: SPEC FR4（SPEC.md 80 行）は、validator の stale 以外の失敗を stale に含めず、別のフィールドで返すと定めている。_validate は errors に stale-input-digest が 1 件でもあると (True, None) を返し、同時に出た他のエラーを捨てる（637-638 行）。その結果は stale として再 dispatch に回り、必須項目の欠落のような本当の原因が validator_failure にも報告にも残らない。
+  suggestion: stale の判定に使うエラーと、それ以外のエラーを分ける。それ以外のエラーは validator_failure に残したうえで verdict を決める。
+  sources:
+  - codex:spec
+  confidence: 55
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 07faa74fb0f9108d
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 2785
+  title: snapshot が拒否（終了コード 1）したとき、理由が標準エラーに出ない
+  description: SPEC の snapshot の Error Response（SPEC.md 186-188 行）は「該当パスを報告して 0 以外で終わる。理由は標準エラーに出す」と定め、NFR3 も失敗時は標準エラーに理由を出すとしている。main は終了コード 1 でも refusals を標準出力の JSON に書くだけで、標準エラーには何も出さない（2773-2788 行）。_fail が呼ばれるのは InputError と予期しない例外（終了コード 2）のときだけ。
+  suggestion: 終了コード 1 のときは標準出力の JSON はそのままにして、各 refusal の path と reason を標準エラーにも出す。
+  sources:
+  - codex:spec
+  confidence: 65
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: a7d671d599cb7894
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2616
+  title: 入れ子のリポジトリとして列挙された既存ディレクトリを、丸ごと untracked として除去させてしまう
+  description: snapshot の時点で除外対象のファイルだけを含んでいた既存ディレクトリ D は、git status に出ず、untracked にも記録されない。dispatch 中に D/.git が作られると、`git ls-files --others --exclude-standard` は D/ を 1 件として返し（711-721 行）、_compute_changes は D を候補に入れる。_inspect は D を absent と判定し、_nonregular_present が真なので、classify は pinned の無い kind created を返す（2359-2361 行）。_removal は indexed でも exposed でもない created に untracked を返す（2620-2623 行）。その結果、除去手順は D を丸ごと gio trash に移し、dispatch 前からあった除外ファイルも作業場所から消える。dispatch 前からあった可能性を表す種別 retain は、この経路では付かない。この経路は worker が既存ディレクトリに .git を作らないと起きず、移動先はごみ箱で復元できるので、深刻度は medium とした。
+  suggestion: kind が created で、実体がディレクトリ（_nonregular_present が真）の変更には removal に retain を返す。そうすれば、dispatch 前の中身を含みうるディレクトリを丸ごと動かさなくなる。
+  sources:
+  - codex:security
+  confidence: 65
+  reproduction: 除外ファイルだけを含む既存ディレクトリが、ワーカーの変更により入れ子のリポジトリとして列挙される場合を追う。`classify` はそのディレクトリを `created` とし、`_removal` は `untracked` を返す。create-spec の復旧手順は同じパスを `gio trash` に渡すため、既存ファイルも作業場所から失われる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 79928151d32823bf
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2327
+  title: 作業ツリー側の候補選びを、worker が書き換えられる index の stat 情報に頼っている
+  description: _compute_changes の作業ツリー側の候補は、--cached なしの `git diff-index` から来る（2327-2328 行、846-873 行）。この比較で git は、index の stat 情報が一致するエントリを再ハッシュしない。そのため内容が変わった追跡ファイルでも、index の stat 情報が新しいファイルに合っていれば候補に出ず、violations に入らない。ただし stat 情報だけを合わせる git のコマンドは無い。core.trustctime や core.checkStat などの設定を変えれば、git_binding の設定ファイルの照合で検出される。残る手段は index ファイルそのものの偽造で、linked worktree ではそのファイルは作業ツリーの外の git ディレクトリにある。全追跡ファイルのハッシュは NFR2 が禁じているため、直すには設計上の判断が要る。
+  suggestion: THREAT-MODEL.md の既存の制約（作業ツリーの外への書き込み）に明記して declined とするか、NFR2 と両立する検出方法を検討する。
+  sources:
+  - codex:security
+  confidence: 45
+  reproduction: 静的に確認できる。未申告の追跡ファイルで内容が変わり、インデックスの記録上は作業ツリーが最新に見える場合、どちらの差分にもフラグ一覧にもパスが現れない。`observe` と `judge_change` は呼ばれず、その変更は `violations` に入らない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: b9f9653a278d772a
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2389
+  title: dispatch 前からある除外対象ファイルへの書き込みを検出しない
+  description: 除外規則とその元になるファイルが変わらないとき、untracked は除外されていない未追跡パスだけになる（2389-2397 行）。そのため、dispatch 前からある .gitignore 対象のファイルを worker が書き換えたり消したりしても、変更集合にも違反にも現れない。ただし THREAT-MODEL.md 25-30 行は、.gitignore されたパスへの書き込みが clean 検査と変更集合から見えないことを、置き換え前の手順から引き継ぐ既存の制約（NFR1）として明記している。この変更で生まれた退行ではない。
+  suggestion: 既存の制約として受け入れるなら declined にする。対応するなら、write_policy の外にある除外対象への書き込みを worker 側で制限するといった方法を、THREAT-MODEL の改訂として扱う。
+  sources:
+  - codex:security
+  confidence: 35
+  reproduction: 入力として、実行前から除外されている未追跡ファイルへのワーカーの変更を考える。既存の除外規則とインデックスに変更がなければ `untracked = plain` の分岐を通る。未申告なら変更一覧にも違反一覧にも現れず、他に違反がなければ `ok` は真になる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: b9fa65eaaf24a6e4
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 1967
+  title: 許可された target が作業ツリーの外のファイルとハードリンクでつながっていても検出しない
+  description: snapshot の包含検査（SPEC FR1.2）も _inspect（1955-1976 行）も symlink だけを見ており、リンク数（st_nlink）は見ない。許可された target が作業ツリーの外のファイルとハードリンクを共有していると、許可パスへの書き込みで外のファイルも変わる。それでも compare には許可パスの変更しか現れない。このハードリンクを用意できるのは利用者本人か、以前の dispatch で `ln` を使えた worker に限られる。この経路は FR1.2 の検査項目にも TM-2 にも無く、作業ツリーの外への書き込みが後から検出できないという THREAT-MODEL.md 27-29 行の既存の制約に近い。
+  suggestion: snapshot で、既存の通常ファイルである targets のうち st_nlink が 1 より大きいものを拒否する。範囲外とするなら THREAT-MODEL に明記する。
+  sources:
+  - codex:security
+  confidence: 40
+  reproduction: 静的には、許可対象と作業ツリー外のファイルがハードリンクになっている状態を追える。事前検査ではシンボリックリンクに該当せず、ワーカーの書き込み後も `_inspect` は通常ファイルを返す。許可パスを申告すれば、そのパスの照合は通る一方、外側のファイルにも変更が反映される。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 45e916e9e9a4a733
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 1693
+  title: 共有 git ディレクトリにある他ブランチの ref の変更を検出しない
+  description: compare が照合する git の状態は、HEAD の指す ref と SHA、index、作業ファイル、git_binding（設定、フック、refs/replace）に限られる（1688-1698 行、2652-2668 行）。そのため worker が他のローカルブランチの ref を動かしたり消したりしても、ok になりうる。これは TB-1 が扱う範囲（作業ツリーに残したファイル、symlink、mode、index エントリ）の外にあり、置き換え前の手順にも無かった検査なので、追加するなら脅威モデルの改訂として扱うことになる。
+  suggestion: 対応するなら snapshot で refs/heads と refs/tags の一覧（または digest）を記録し、compare で照合する。範囲外とするなら declined にして THREAT-MODEL に明記する。
+  sources:
+  - codex:security
+  confidence: 35
+  reproduction: 現在チェックアウトしていないブランチへのワーカーの参照変更を入力として追う。現在の HEAD、インデックス、作業ファイル、`refs/replace` が同じなら、`_verify_git_binding` と変更パスの照合はどちらもその変更を報告しない。別ブランチの先端だけが変わった状態で `ok` を返し得る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: f36c9d297f55ad0b
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 1973
+  title: 範囲外の追跡ファイルの読み取り権限を広げても検出しない
+  description: _inspect は通常ファイルの mode を、所有者の実行ビットだけで 100644 か 100755 に分ける（1973-1975 行）。git も実行ビット以外の権限を追跡しない。そのため worker が範囲外の追跡ファイルのグループ・その他の読み取り権限を広げても、内容と実行ビットが同じなら変更として現れない。挙動は置き換え前の git ベースの手順と同じ（NFR1）で、利用者が手で権限を絞った追跡ファイルがあるときに限って問題になる。
+  suggestion: 範囲外とするなら THREAT-MODEL に明記して declined にする。対応するなら、全追跡ファイルの権限を記録することになり NFR2 と衝突しうるので、対象を targets の近くに絞るといった設計判断が要る。
+  sources:
+  - codex:security
+  confidence: 30
+  reproduction: 所有者だけが読める追跡ファイルについて、ワーカーが内容と所有者実行ビットを維持したまま閲覧権限を広げた場合を追う。直接観測しても変更前後の `mode` と `blob_id` は一致する。インデックスも同じなら `classify` は変更を返さず、広がった閲覧権限が残る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 41e354433a677cf5
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 1211
+  title: TM-3：tokens.yaml の型付きのキー比較と、safe_load の辞書とで、同じキーかどうかの判定が違う
+  description: '_collect_key_paths はキーを (型, 値) の組で区別する（1182-1226 行）。そのため (''integer'', 1) と (''boolean'', True)、(''integer'', 1) と (''float'', ''1.0'') は別のキーとして記録される。一方 yaml.safe_load が返す Python の辞書では 1 == True == 1.0 なので、これらは同じキーになり、後から書いた値が残る。数値キーを持つ既存の map（例: spacing の 1: 4px）に worker が `true: 8px` や `1.0: 8px` を追記したとする。型付きの比較では既存値が保たれたまま追加されたと判定されるが、読み込んだ利用側では既存キーの値が変わっている。TM-3（既存キーの値を変えない）が破られる。'
+  suggestion: 各 map で、読み込み後の辞書で等しくなる（Python の == で等しい）キーが 2 つ以上あれば、比較できない内容として違反にする。
+  sources:
+  - codex:security
+  confidence: 80
+  reproduction: 静的に確認できる。設計ワーカーが更新した `design-system/tokens.yaml` は `yaml_key_paths` に渡る。既存キーと読み込み後に等しくなる別の型のキーが後にある場合、`_collect_key_paths` は二つのキーを別々に記録するため、既存値の照合は通る。一方、`safe_load` でそのキーを参照すると後の値が返る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 36fb240762010771
+  severity: medium
+  category: comprehensive
+  file: tests/test_phase_state_upsert_many.py
+  line: 557
+  title: symlink を拒否するテストが、パスの形の誤りで合格している
+  description: test_ac3_a_symbolic_link_in_the_phase_state_path_exits_1（555-565 行）は `{tmp}/linked-feature-docs/example/phase-state/create-plan.yaml` を渡している。phase-state.py の split_shape は、3 つ上のディレクトリ名が feature-docs であることを要求する（phase-state.py:269-290）。そのためこのパスは、symlink を調べる前に形の誤りとして終了コード 1 になる。直前の形式違反テストと同じ理由で合格しているので、symlink の拒否が失われても検出できない。テスト内のコメントの説明も、実際の経路と合っていない。
+  suggestion: 正しい形を保ったまま途中に symlink があるパスを渡す（別の一時ルートに feature-docs という名前のリンクを作る、または example や phase-state を symlink にする）。そのうえで終了コード 1 になることと、リンク先のファイルが変わらないことを確かめる。通常のディレクトリで成功するケースを対照として置く。
+  sources:
+  - codex:comprehensive
+  confidence: 100
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 36fb240762010771
+  severity: medium
+  category: security
+  file: tests/test_phase_state_upsert_many.py
+  line: 555
+  title: symlink 拒否のテストが、パスの形の不一致だけで合格し、セキュリティ検査の退行を検出できない
+  description: upsert-many が受け付けるパスの形は feature-docs/{feature}/phase-state/{name}.yaml だが、テストは linked-feature-docs/example/phase-state/create-plan.yaml を渡している（555-565 行）。split_shape（phase-state.py:269-290）は、checked_directory が symlink を調べる前にこれを形の誤りとして終了コード 1 にする。形の誤りとリンクの拒否は同じ終了コード 1 なので、リンクの検査が失われてもこのテストは合格する。
+  suggestion: 規定どおりの形のパスを用意し、途中の 1 つのディレクトリだけを symlink にする。通常のディレクトリでは書き込みが成功し、リンクでは拒否されてリンク先が変わらないことを確かめる。
+  sources:
+  - codex:security
+  confidence: 100
+  reproduction: テスト自身が `--file` の入力を作っている。561行目の引数を直前の形式違反テストと照合すると、どちらも必須の `feature-docs` 要素を欠き、どちらも終了コード 1 を期待している。このため、テスト結果からリンク拒否が働いたかを判別できない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 6ec76d5b4392298e
+  severity: medium
+  category: comprehensive
+  file: tests/test_recording_write_sites_docs.py
+  line: 49
+  title: per-record の upsert を見つける正規表現が、同じファイルにある正規の呼び出し形に一致しない
+  description: PER_RECORD_UPSERT_RE は `phase-state\.py\s+upsert(?![-\w])`（55 行）で、`phase-state.py` という文字列を必須にしている。同じファイルの UPSERT_INVOCATION（49-51 行、`python3 {phase_state_script} upsert --file ...`）は `phase-state.py` を含まないので一致しない。AC-5 の「どちらの地点も per-record の upsert を持たない」を確かめるテスト群は、per-record の upsert がプレースホルダの形、引用符付きの形、コードスパンに分かれた形で戻っても合格してしまう。
+  suggestion: '`{phase_state_script}` または `phase-state.py`（閉じ引用符やバッククォートを挟む形を含む）のあとに、単独の `upsert` が続く形に一致させる。UPSERT_INVOCATION を、検出が働くことを確かめる probe のテストに加える。'
+  sources:
+  - agy:comprehensive
+  confidence: 65
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: adcd45e74913e578
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify.py
+  line: 66
+  title: git_env が利用者の XDG の global ignore と attributes を遮断していない
+  description: git_env は GIT_CONFIG_GLOBAL を /dev/null に、GIT_CONFIG_NOSYSTEM を 1 にするが、HOME と XDG_CONFIG_HOME はそのまま引き継ぐ（66-76 行）。core.excludesFile と core.attributesFile が未設定だと、git も scope-verify.py の _control_files（1646-1655 行）も `$XDG_CONFIG_HOME/git/ignore`（無ければ `~/.config/git/ignore`）と attributes を読む。そのため開発者の global ignore が一時リポジトリに効いてしまう。テストは scratch/new.txt、scratch.txt、trace.log などを未追跡として扱う（390、424、447 行ほか）ので、global ignore に当てはまる規則があると、結果が環境によって変わる。module docstring の「user's git configuration switched off」とも合わない。
+  suggestion: git_env で XDG_CONFIG_HOME と HOME を空の一時ディレクトリに向ける。tests/test_scope_verify_dispatch_order_docs.py の同じ作りの箇所も合わせて直す。
+  sources:
+  - agy:comprehensive
+  confidence: 55
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 1220086beb07b0ab
+  severity: medium
+  category: comprehensive
+  file: tests/test_other_feature_doc_fix_record.py
+  line: 334
+  title: AC-4 の成功ケースが、実際の compare と validator では通らない入力で組まれている
+  description: accepted_sandbox は compare を IMPL と NEW の change_set に差し替える。一方で、宣言する修正 FIX_ONE / FIX_TWO は変更一覧にも written_artifacts にも入っていない。実際の validate-worker-output.py は、宣言された修正パスと、書き込まれた amend_other_feature 対象が一致することを要求する。つまり成功ケースは、本来なら拒否される入力で保存と再実行時の noop を確かめていることになる。実際の修正対象が成果物と修正記録の両方に保存される経路は検証されていない。
+  suggestion: AC-4 の成功ケースでは他機能の文書を実際に変更し、許可対象、変更一覧、written_artifacts、修正宣言のすべてに同じパスを入れる。そのうえで成果物と修正記録の保存、再実行時の noop を確かめる。
+  sources:
+  - codex:comprehensive
+  confidence: 50
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: af7c8f85b8d911ba
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify_create_spec_docs.py
+  line: 100
+  title: BANNED_STRINGS が `git -C {integration worktree} <subcommand>` の形を検出しない
+  description: reviewer の記述によると、BANNED_STRINGS は 'git status' のように `git ` の直後にサブコマンドが来る文字列で、空白を正規化していない section に部分一致で当てている。一方、create-spec-phase.md の Scope verification 節は git を `git -C {integration worktree} update-index ...`（872 行）の形で書いている。そのため同じ形で status / rev-parse / hash-object / ls-files が戻っても、不在を確かめる検査をすり抜ける。evaluator は読み取り上限のため、このテストファイルを読んでいない。
+  suggestion: 空白を正規化した本文に当て、`git` と subcommand の間に -C <arg> などのオプションを挟む形にも一致させる。その形を含む文字列で検出が働くことを確かめる対照ケースを足す。
+  sources:
+  - agy:comprehensive
+  confidence: 45
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 0a30148101e8212f
+  severity: medium
+  category: architecture
+  file: tests/test_recheck_dispatch_sites_docs.py
+  line: 498
+  title: create-plan section 8 で、残すべき文を確かめるテストが空のループになっていて何も確かめない
+  description: reviewer の記述によると、KEPT_CP_RETURN_TIME = '' のため test_site_keeps_every_pre_change_sentence は 1 回も反復せずに合格する。さらに stale_tokens=None で、CREATE_PLAN_SITE.earlier に WORKER_RETURN_TOKEN も無いため、create-plan の recheck 文が scripts/worker-return.py を名指しているかを確かめる検査も無い。evaluator は読み取り上限のため、このファイルを読んでいない。
+  suggestion: 空のループを、section 8 に残すべき文の assert に置き換える。recheck 文そのものが scripts/worker-return.py を名指していることを確かめる。
+  sources:
+  - agy:architecture
+  confidence: 45
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: b6ef97cfd1967f0d
+  severity: medium
+  category: architecture
+  file: tests/test_protocol_git_ops_pass_destructive_guard.py
+  line: 724
+  title: refresh_script に移した create-spec stale handling が、CLI の形と旧 reset の検査の対象から漏れている
+  description: reviewer の記述によると、_all_sites() の SiteSpec は 'create-spec stale handling' を refresh_script に移したが、別に持っている REFRESH_SITE_NAMES と FORMER_GIT_KINDS_OF（1436-1449 行）は更新されていない。そのため TestRefreshScriptSites の CLI 形の検査（--feature / --project-root）と、旧 git reset が残っていないことの検査が、この地点では走らない。evaluator は読み取り上限のため、このファイルを読んでいない。
+  suggestion: REFRESH_SITE_NAMES と FORMER_GIT_KINDS_OF に 'create-spec stale handling' を加える。または両方を SiteSpec から導くようにする。
+  sources:
+  - agy:architecture
+  confidence: 45
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 96d9eefb3fcbbf1a
+  severity: medium
+  category: architecture
+  file: tests/test_scope_verify_dispatch_order_docs.py
+  line: 110
+  title: _in_order が最初の出現位置だけを比べるので、Dispatch order の手順 3 と 4 を入れ替えても検出できない
+  description: reviewer の記述によると、_in_order は節全体の中で各語が最初に現れる位置だけを比べている。`snapshot` は手順 1（Precheck）で最初に出るので、test_pre_dispatch_verification_follows_the_snapshot_in_the_order は、Pre-dispatch verification が pinned snapshot（手順 3）より前に移っても合格する。evaluator は読み取り上限のため、このファイルを読んでいない。
+  suggestion: 番号付きの手順を項目ごとに切り出し、各手順の語はその手順の中で確かめる。順序を比べるときは、前の語の位置から先に向かって探す。
+  sources:
+  - agy:architecture
+  confidence: 40
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+evaluation:
+  round_summary: 'Round 3: there were 14 critical/high reports and none remain at critical/high. For the 5 high findings of security@s1#1 (2327, 2389, 2616, 1967, 1693) the evaluator traced the reproduction by reading the code, and each was reproduced. The worker can supply the input, so they keep the security exemption, but they are carried at medium (dismissed_sites records them as demoted). Of those, 2389 (writes to ignored files) is an existing limit that THREAT-MODEL.md 25-30 states explicitly, and 2327 (trust in the index stat cache), 1967 (hardlinks), 1693 (refs of other branches) and 1973 (permission bits) sit at the boundary of the threat model and NFR2. These are better decided as threat-model questions, to decline or to amend THREAT-MODEL, than handed to auto-fix. 2616 (a nested repository makes a whole pre-existing directory go to the trash) and the TM-3 typed-key bypass in YAML (merged from 1211 and 1250 of two runs) are concrete code fixes. The 3 highs of comprehensive@s1#1, the 3 highs of performance@s1#0 and the 2 highs of spec#1 hold as facts, but each needs rare conditions to coincide (a merge-task.sh update-ref landing inside a race window of a few ms, a write by another process in the short interval between step 2 and step 3, a sparse checkout, thousands of entries in one directory, core.filemode=false, an assume-unchanged file that was deleted), so they are dismissed as no realistic occurrence. The design failure branch at SKILL.md:1133 is carried at medium: the gap in the removal-abort guard and the overlap with stale (Outcome.stop keeps the failure fields) are confirmed, but the damage needs a removal abort. Among the mediums, the following are recorded in dismissed_sites as no realistic occurrence: the security mediums at 1034, 1943 and 989 (the attacker gains nothing: the phase stops in the same way, or the write lands on a permitted real path, or the result is never adopted), and the performance and spec mediums that need large inputs, races or uncommon settings. The following were dropped as not meaningful or false positives, without a record: the test-runtime findings of performance@s3#0 and performance@s4#0, create-spec-phase.md:522 (a design choice), spec#1 1715 (create-spec-phase.md 727-729 forbids only blob-ID/mode listings) and 937 (phase-state.md 249-255 settles the consumer as upsert-many), comprehensive@s2#0 SKILL.md:1109 (covered by step 6 of the Dispatch order), comprehensive@s4#0 at test_scope_verify.py 1487/1751/1990/2054, and the structural suggestions of architecture@s3#0:37 and architecture@s4#0 at 2050/272/216/345. No injection attempt was found in reviewer_outputs. Coverage: comprehensive — corroborated; security — corroborated (the reproductions of security@s1#1 and @s3#1 were traced in scope-verify.py, worker-return.py and phase-state.py, and the empty results of security@s2#0 and @s4#0 agree with the evaluator''s reading of worker-return.py and SKILL.md); performance — corroborated (the code facts were confirmed and the findings were dismissed under the occurrence condition); architecture — corroborated (the docstring drift in worker-return.py and the import-time reads in test_recording_write_sites_docs.py were confirmed; test_recheck_dispatch_sites_docs.py, test_protocol_git_ops_pass_destructive_guard.py and test_scope_verify_dispatch_order_docs.py were not read, so the findings carried from them have lower confidence); spec — corroborated (SPEC.md was read and checked against FR1-FR6, NFR1-NFR3 and the Error Response). The 18 test files that partially_reviewed_perspectives lists as unreviewed were not read by the evaluator either. Read budget: the evaluator read 12 files under project_root, 2 over the 10-file limit of the Read-Only Constraint (the 11th and 12th were tests/test_recording_write_sites_docs.py and tests/test_other_feature_doc_fix_record.py). The confidence of findings in those two files is kept at the level the reviewer text alone supports.'
+  recommended_action: auto_fix
+  action_rationale: No critical/high finding remains after evaluation, and every carried finding is medium. The SKILL.md failure branch, the worker-return.py docstring and validator handling, stderr output on snapshot refusals, the directory removal kind in 2616, the YAML key equivalence and the ineffective test guards are each bounded fixes. The security boundary items (2327, 2389, 1967, 1693, 1973) touch the threat model and NFR2, so they should go to a human decision (decline, or amend THREAT-MODEL) rather than to auto-fix.
+dismissed_sites:
+- file: em-workflow/scripts/scope-verify.py
+  line: 1806
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/references/phases/create-spec-phase.md
+  line: 752
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/references/phases/create-spec-phase.md
+  line: 918
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/skills/develop/SKILL.md
+  line: 1133
+  run_id: comprehensive@s2#0
+  reason: demoted
+- file: em-workflow/scripts/scope-verify.py
+  line: 2327
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/scripts/scope-verify.py
+  line: 2389
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/scripts/scope-verify.py
+  line: 2616
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/scripts/scope-verify.py
+  line: 1967
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/scripts/scope-verify.py
+  line: 1693
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/scripts/scope-verify.py
+  line: 1812
+  run_id: performance@s1#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 1005
+  run_id: performance@s1#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 915
+  run_id: performance@s1#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 1812
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 846
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/references/phase-state.md
+  line: 249
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 1034
+  run_id: security@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 1943
+  run_id: security@s3#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 989
+  run_id: security@s3#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 1229
+  run_id: performance@s1#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 2284
+  run_id: performance@s1#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 1806
+  run_id: performance@s1#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/worker-return.py
+  line: 786
+  run_id: performance@s2#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/worker-return.py
+  line: 801
+  run_id: performance@s2#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 2658
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 1943
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 1426
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 1204
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 835
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/worker-return.py
+  line: 908
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/references/phases/create-spec-phase.md
+  line: 890
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/references/phases/create-spec-phase.md
+  line: 836
+  run_id: spec#1
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives:
+- perspective: comprehensive
+  unreviewed_files:
+  - tests/test_scope_verify_flagged_baseline.py
+  - tests/test_scope_verify_git_state.py
+  - tests/test_scope_verify_hash_batching.py
+  - tests/test_scope_verify_ignore_rules.py
+  - tests/test_scope_verify_index_kind.py
+  - tests/test_scope_verify_precheck_order_docs.py
+  - tests/test_scope_verify_return_sites_docs.py
+  - tests/test_scope_verify_rollback.py
+  - tests/test_scope_verify_rollback_docs.py
+  - tests/test_scope_verify_snapshot_case.py
+  - tests/test_scope_verify_snapshot_size.py
+  - tests/test_scope_verify_yaml_keys.py
+  - tests/test_self_write_digest_wiring.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_worker_contract_docs.py
+  - tests/test_worker_return.py
+  - tests/test_worker_return_artifact_paths.py
+  - tests/test_worker_return_rollback.py
+  reason: shard_cap_exceeded
+- perspective: security
+  unreviewed_files:
+  - tests/test_scope_verify_flagged_baseline.py
+  - tests/test_scope_verify_git_state.py
+  - tests/test_scope_verify_hash_batching.py
+  - tests/test_scope_verify_ignore_rules.py
+  - tests/test_scope_verify_index_kind.py
+  - tests/test_scope_verify_precheck_order_docs.py
+  - tests/test_scope_verify_return_sites_docs.py
+  - tests/test_scope_verify_rollback.py
+  - tests/test_scope_verify_rollback_docs.py
+  - tests/test_scope_verify_snapshot_case.py
+  - tests/test_scope_verify_snapshot_size.py
+  - tests/test_scope_verify_yaml_keys.py
+  - tests/test_self_write_digest_wiring.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_worker_contract_docs.py
+  - tests/test_worker_return.py
+  - tests/test_worker_return_artifact_paths.py
+  - tests/test_worker_return_rollback.py
+  reason: shard_cap_exceeded
+- perspective: performance
+  unreviewed_files:
+  - tests/test_scope_verify_flagged_baseline.py
+  - tests/test_scope_verify_git_state.py
+  - tests/test_scope_verify_hash_batching.py
+  - tests/test_scope_verify_ignore_rules.py
+  - tests/test_scope_verify_index_kind.py
+  - tests/test_scope_verify_precheck_order_docs.py
+  - tests/test_scope_verify_return_sites_docs.py
+  - tests/test_scope_verify_rollback.py
+  - tests/test_scope_verify_rollback_docs.py
+  - tests/test_scope_verify_snapshot_case.py
+  - tests/test_scope_verify_snapshot_size.py
+  - tests/test_scope_verify_yaml_keys.py
+  - tests/test_self_write_digest_wiring.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_worker_contract_docs.py
+  - tests/test_worker_return.py
+  - tests/test_worker_return_artifact_paths.py
+  - tests/test_worker_return_rollback.py
+  reason: shard_cap_exceeded
+- perspective: architecture
+  unreviewed_files:
+  - tests/test_scope_verify_flagged_baseline.py
+  - tests/test_scope_verify_git_state.py
+  - tests/test_scope_verify_hash_batching.py
+  - tests/test_scope_verify_ignore_rules.py
+  - tests/test_scope_verify_index_kind.py
+  - tests/test_scope_verify_precheck_order_docs.py
+  - tests/test_scope_verify_return_sites_docs.py
+  - tests/test_scope_verify_rollback.py
+  - tests/test_scope_verify_rollback_docs.py
+  - tests/test_scope_verify_snapshot_case.py
+  - tests/test_scope_verify_snapshot_size.py
+  - tests/test_scope_verify_yaml_keys.py
+  - tests/test_self_write_digest_wiring.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_worker_contract_docs.py
+  - tests/test_worker_return.py
+  - tests/test_worker_return_artifact_paths.py
+  - tests/test_worker_return_rollback.py
+  reason: shard_cap_exceeded
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-worker-scope-verify-script-20261219T183716Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null

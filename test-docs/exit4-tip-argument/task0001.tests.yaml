@@ -4,12 +4,11 @@ final_failures: []
 acceptance_tests:
   AC-1:
     tests:
-      - tests.test_exit4_tip_argument_consistency.TestStepI2aLaunchTimeWriteHasTipArgument.test_refresh_command_present
-      - tests.test_exit4_tip_argument_consistency.TestStepI2aLaunchTimeWriteHasTipArgument.test_tip_capture_present
+      - tests.test_exit4_tip_argument_consistency.TestStepI2aLaunchTimeWriteHasTipArgument.test_launch_op_invocation_present
       - tests.test_exit4_tip_argument_consistency.TestStepI2aLaunchTimeWriteHasTipArgument.test_workflow_yaml_write_present
-      - tests.test_exit4_tip_argument_consistency.TestStepI2aLaunchTimeWriteHasTipArgument.test_commit_docs_invocation_with_captured_tip_present
-      - tests.test_exit4_tip_argument_consistency.TestStepI2aLaunchTimeWriteHasTipArgument.test_four_elements_are_in_strictly_increasing_order
-      - tests.test_exit4_tip_argument_consistency.TestStepI2aLaunchTimeWriteHasTipArgument.test_ordering_stated_as_normative
+      - tests.test_exit4_tip_argument_consistency.TestStepI2aLaunchTimeWriteHasTipArgument.test_captured_tip_is_the_commit_third_argument
+      - tests.test_exit4_tip_argument_consistency.TestStepI2aLaunchTimeWriteHasTipArgument.test_invocation_precedes_the_third_argument_statement_and_the_reasoning
+      - tests.test_exit4_tip_argument_consistency.TestStepI2aLaunchTimeWriteHasTipArgument.test_no_hand_written_capture_refresh_or_commit_remains
       - tests.test_exit4_tip_argument_consistency.TestStepI2aLaunchTimeWriteHasTipArgument.test_exit4_case_cross_references_branch_worktree_model
       - tests.test_exit4_tip_argument_consistency.TestSixSiteCorrespondence.test_step_i2a_launch_time_write_has_tip_argument
     red_confirmed: true
@@ -28,14 +27,13 @@ acceptance_tests:
       edit made it pass.
   AC-2:
     tests:
-      - tests.test_exit4_tip_argument_consistency.TestStepI3CompletionWriteHasTipArgument.test_refresh_command_present
-      - tests.test_exit4_tip_argument_consistency.TestStepI3CompletionWriteHasTipArgument.test_tip_capture_present
+      - tests.test_exit4_tip_argument_consistency.TestStepI3CompletionWriteHasTipArgument.test_complete_op_invocation_present
       - tests.test_exit4_tip_argument_consistency.TestStepI3CompletionWriteHasTipArgument.test_workflow_yaml_write_present
-      - tests.test_exit4_tip_argument_consistency.TestStepI3CompletionWriteHasTipArgument.test_commit_docs_invocation_with_captured_tip_present
-      - tests.test_exit4_tip_argument_consistency.TestStepI3CompletionWriteHasTipArgument.test_four_elements_are_in_strictly_increasing_order
-      - tests.test_exit4_tip_argument_consistency.TestStepI3CompletionWriteHasTipArgument.test_ordering_stated_as_normative
+      - tests.test_exit4_tip_argument_consistency.TestStepI3CompletionWriteHasTipArgument.test_captured_tip_is_the_commit_third_argument
+      - tests.test_exit4_tip_argument_consistency.TestStepI3CompletionWriteHasTipArgument.test_invocation_precedes_the_third_argument_statement
+      - tests.test_exit4_tip_argument_consistency.TestStepI3CompletionWriteHasTipArgument.test_no_hand_written_capture_refresh_or_commit_remains
       - tests.test_exit4_tip_argument_consistency.TestStepI3CompletionWriteHasTipArgument.test_exit4_case_cross_references_branch_worktree_model
-      - tests.test_exit4_tip_argument_consistency.TestStepI3CompletionWriteHasTipArgument.test_pinned_sentence_precedes_new_sequence
+      - tests.test_exit4_tip_argument_consistency.TestStepI3CompletionWriteHasTipArgument.test_pinned_sentence_precedes_the_invocation
       - tests.test_exit4_tip_argument_consistency.TestSixSiteCorrespondence.test_step_i3_completion_write_has_tip_argument
     red_confirmed: true
     red_reason: >-
@@ -48,8 +46,8 @@ acceptance_tests:
   AC-3:
     tests:
       - tests.test_exit4_tip_argument_consistency.TestStepI3PinnedCompletionSentenceByteIdentical.test_pinned_sentence_present_byte_for_byte
-      - tests.test_exit4_tip_argument_consistency.TestStepI3PinnedCompletionSentenceByteIdentical.test_new_sequence_lies_strictly_after_the_pinned_span
-      - tests.test_exit4_tip_argument_consistency.TestStepI3PinnedCompletionSentenceByteIdentical.test_there_is_no_other_way_sentence_follows_the_new_sequence
+      - tests.test_exit4_tip_argument_consistency.TestStepI3PinnedCompletionSentenceByteIdentical.test_the_invocation_lies_strictly_after_the_pinned_span
+      - tests.test_exit4_tip_argument_consistency.TestStepI3PinnedCompletionSentenceByteIdentical.test_there_is_no_other_way_sentence_follows_the_op_text
     red_confirmed: true
     red_reason: >-
       test_pinned_sentence_present_byte_for_byte is a RETENTION assertion
@@ -68,9 +66,9 @@ acceptance_tests:
     tests:
       - tests.test_exit4_tip_argument_consistency.TestRefillStatement.test_fresh_capture_on_every_entry_stated
       - tests.test_exit4_tip_argument_consistency.TestRefillStatement.test_refill_reentry_named
-      - tests.test_exit4_tip_argument_consistency.TestRefillStatement.test_reconcile_tip_never_reused_statement_present
-      - tests.test_exit4_tip_argument_consistency.TestRefillStatement.test_every_reconcile_tip_occurrence_is_inside_the_statement
-      - tests.test_exit4_tip_argument_consistency.TestRefillStatement.test_reconcile_tip_never_passed_as_commit_docs_third_argument
+      - tests.test_exit4_tip_argument_consistency.TestRefillStatement.test_no_earlier_capture_reaches_the_launch_commit
+      - tests.test_exit4_tip_argument_consistency.TestRefillStatement.test_no_reconcile_tip_variable_remains_in_the_section
+      - tests.test_exit4_tip_argument_consistency.TestRefillStatement.test_the_wake_capture_site_is_named_as_the_stale_one
     red_confirmed: true
     red_reason: >-
       Before the edit, Step I.2.a had no refill/fresh-capture statement at

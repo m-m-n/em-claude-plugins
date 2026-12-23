@@ -1,0 +1,76 @@
+feature: destructive-guard-downstream-downgrade-rescan
+collected_at: '2026-12-23T10:33:45+09:00'
+session_ids:
+- 01a2a030-f41f-72db-8f49-72475d4f1119
+- 01a2a03b-0954-7549-a55d-6f714452bc5a
+- 01a2a049-8f8a-7579-a8a3-5e4a497dcdbd
+- 01a2a06e-7be0-7442-8963-2ec89eebb230
+- 01a2a077-40f3-75a0-889b-2b70601cbd9b
+- 01a2a087-ad1e-75a6-bca1-51e2566b68fa
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: 説明文とコードの両方を見た最終判定で、最も高い確率 (0.86) がバケット 1（ルールの追加とテストの追加、または少数ファイルの小さな変更）だったため reduced にした。
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.16
+        confidence: 0.84
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.84
+          '2': 0.16
+          '3': 0.0
+      observed_at: '2026-12-23T08:58:56+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.15
+        confidence: 0.86
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.86
+          '2': 0.14
+          '3': 0.0
+      observed_at: '2026-12-23T08:59:49+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/hooks/destructive-guard.py
+      - em-workflow/hooks/tests/destructive-guard-cases.json
+      changed_lines_approx: 65
+      new_functions_needed: false
+      new_files_needed: false
+      new_dependencies_needed: false
+      covering_tests_exist: false
+      spillover_modules: []
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 6
+      body_change_kind: new_logic
+      change_containment: single_module
+      caller_and_dependency_count: 8
+      changes_external_contract: false
+      changes_behavior: true
+follow_up_drafts: []
+lessons_candidates:
+- implementer が自分のバックグラウンド処理の完了を待って一時停止しただけなのに、journal には「implementer stopped without a merged event」の failed が記録された。約 16 分後に implementer は再開し、自力で merged まで進んだ。停止の通知だけで failed を記録すると、動いているタスクを失敗と読み違えうる。
+- SPEC の AC-4 に挙げた外側の文の再現形は修正前から deny だったので、FR2 を実装し忘れてもケース表が全件通る状態だった。計画の段階で全ケースの修正前の判定を実測したため気づけた。検知漏れの修正では、要件ごとに「修正前に allow になる形」が 1 つ以上あることを確かめるとよい。
+- NFR2 は「追加する処理は線形の計算量」と書いたが、相乗りする既存の走査が元から段数の二次だったため、文字どおりには満たせなかった。性能の要件は、既存の処理の計算量を確かめてから書くとよい。
+

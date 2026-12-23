@@ -1,0 +1,110 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 20932 tests, OK
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 21055 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_tier_decide_record.TestDescriptionCallUsability.test_ts1_an_unusable_description_call_gives_full_via_jev_unusable
+      - tests.test_tier_decide_record.TestDescriptionCallUsability.test_ts1_a_description_call_without_an_output_file_is_unusable
+      - tests.test_tier_decide_record.TestDescriptionCallUsability.test_ts1_a_non_zero_status_makes_a_well_formed_output_unusable
+      - tests.test_tier_decide_record.TestDescriptionCallUsability.test_non_vacuity_the_valid_description_call_is_usable
+      - tests.test_tier_decide_record.TestPreSurveyUsability.test_ts2_unusable_pre_survey_forms_give_full_via_jev_only_usable
+      - tests.test_tier_decide_record.TestPreSurveyUsability.test_ts2_a_pre_survey_without_an_output_file_is_unusable
+      - tests.test_tier_decide_record.TestPreSurveyUsability.test_ts2_each_missing_required_field_makes_the_pre_survey_unusable
+      - tests.test_tier_decide_record.TestPreSurveyUsability.test_ts2_a_pre_survey_missing_a_field_is_not_no_work_even_when_work_is_false
+      - tests.test_tier_decide_record.TestPreSurveyUsability.test_non_vacuity_the_complete_pre_survey_is_usable
+      - tests.test_tier_decide_record.TestTrailingHarnessLine.test_a_trailing_exit_line_does_not_make_an_output_unusable
+      - tests.test_tier_decide_record.TestTrailingHarnessLine.test_a_trailing_exit_line_with_a_non_zero_code_is_still_dropped
+      - tests.test_tier_decide_record.TestTrailingHarnessLine.test_the_final_call_output_also_loses_its_trailing_exit_line
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/tier.py existed, tests.test_tier_decide_record failed to load: FileNotFoundError: [Errno 2] No such file or directory: 'em-workflow/scripts/tier.py' (raised by the module's load_tier_module() at import, so none of its tests ran). Each listed check then passed once tier.py existed, and a mutation of tier.py that stopped dropping the trailing harness line made the TestTrailingHarnessLine checks fail (7 failures) before the change was reverted."
+  AC-2:
+    tests:
+      - tests.test_tier_decide_record.TestNoWorkOutcome.test_ts3_a_usable_pre_survey_without_remaining_work_gives_no_work
+      - tests.test_tier_decide_record.TestNoWorkOutcome.test_ts3_no_work_carries_the_usable_calls_in_bases
+      - tests.test_tier_decide_record.TestNoWorkOutcome.test_only_the_boolean_false_means_no_work
+      - tests.test_tier_decide_record.TestNeedFinalCallOutcome.test_both_first_calls_usable_with_work_remaining_need_the_final_call
+      - tests.test_tier_decide_record.TestDecidedOutcome.test_ts4_three_usable_calls_decide_by_a_threshold_row
+      - tests.test_tier_decide_record.TestDecidedOutcome.test_ts4_bases_hold_both_calls_verbatim_with_rfc3339_observed_at
+      - tests.test_tier_decide_record.TestDecidedOutcome.test_ts4_the_pre_survey_estimate_and_decision_time_are_present
+      - tests.test_tier_decide_record.TestDecidedOutcome.test_the_observed_time_is_the_output_files_modification_time
+      - tests.test_tier_decide_record.TestDecideWritesNothing.test_ac2_decide_creates_and_changes_no_file
+      - tests.test_tier_decide_record.TestDecideFinalCallArguments.test_the_final_call_is_accepted_only_after_need_final_call
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/tier.py existed, tests.test_tier_decide_record failed to load: FileNotFoundError: [Errno 2] No such file or directory: 'em-workflow/scripts/tier.py' (raised at import, so none of its tests ran)."
+  AC-3:
+    tests:
+      - tests.test_tier_decide_record.TestRecordWritesNothing.test_ts3_a_no_work_decision_writes_nothing
+      - tests.test_tier_decide_record.TestRecordWritesNothing.test_ts3_a_need_final_call_decision_fails_without_writing
+      - tests.test_tier_decide_record.TestRecordWritesNothing.test_a_malformed_decision_fails_without_writing
+      - tests.test_tier_decide_record.TestRecordWrites.test_ts4_a_threshold_decision_writes_the_schema_version_2_record
+      - tests.test_tier_decide_record.TestRecordWrites.test_a_fallback_decision_writes_the_fallback_reason
+      - tests.test_tier_decide_record.TestRecordWrites.test_an_empty_bases_key_is_kept_and_no_estimate_is_written_when_the_pre_survey_failed
+      - tests.test_tier_decide_record.TestExistingRecordIsReturnedUnchanged.test_ts5_an_existing_v2_record_is_returned_and_left_byte_identical
+      - tests.test_tier_decide_record.TestExistingRecordIsReturnedUnchanged.test_ts5_an_existing_v1_record_is_returned_and_left_byte_identical
+      - tests.test_tier_decide_record.TestExistingRecordIsReturnedUnchanged.test_ts5_a_decision_does_not_rewrite_an_existing_record
+      - tests.test_tier_decide_record.TestExistingRecordIsReturnedUnchanged.test_an_existing_record_is_returned_without_reading_the_decision
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/tier.py existed, tests.test_tier_decide_record failed to load: FileNotFoundError: [Errno 2] No such file or directory: 'em-workflow/scripts/tier.py' (raised at import, so none of its tests ran)."
+  AC-4:
+    tests:
+      - tests.test_tier_upgrade.TestUpgradeWriteSet.test_ts6_minimal_upgrades_to_reduced_for_each_trigger
+      - tests.test_tier_upgrade.TestUpgradeWriteSet.test_ts6_reduced_with_a_skipped_design_upgrades_to_full_for_each_trigger
+      - tests.test_tier_upgrade.TestUpgradeWriteSet.test_ts6_the_design_entry_appears_only_when_design_is_skipped
+      - tests.test_tier_upgrade.TestUpgradeWriteSet.test_ts6_full_gives_an_empty_write_set
+      - tests.test_tier_upgrade.TestUpgradeWriteSet.test_the_authorization_record_comes_first_and_holds_the_whole_record
+      - tests.test_tier_upgrade.TestUpgradeWriteSet.test_upgrade_leaves_workflow_yaml_byte_identical_and_writes_nothing
+      - tests.test_tier_upgrade.TestUpgradeComplete.test_ts6_a_reduced_tier_gives_a_completion_record_from_minimal
+      - tests.test_tier_upgrade.TestUpgradeComplete.test_ts6_a_full_tier_gives_a_completion_record_from_reduced
+      - tests.test_tier_upgrade.TestUpgradeComplete.test_a_minimal_tier_fails_without_writing
+      - tests.test_tier_upgrade.TestUpgradeComplete.test_the_completion_record_replaces_an_existing_one
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/tier.py existed, tests.test_tier_upgrade failed to load: FileNotFoundError: [Errno 2] No such file or directory: 'em-workflow/scripts/tier.py' (raised at import, so none of its tests ran). A mutation of tier.py that wrote replan_authorized as false made 10 checks of the module fail before the change was reverted."
+  AC-5:
+    tests:
+      - tests.test_tier_decide_record.TestDecideTierScriptIsGone.test_ac5_the_former_script_does_not_exist
+      - tests.test_tier_decide_record.TestDecideTierScriptIsGone.test_ac5_nothing_under_the_plugin_replaces_it_under_that_name
+      - tests.test_tier_decide_record.TestDecideTierScriptIsGone.test_ac5_no_comment_of_the_rule_table_names_the_former_script
+      - tests.test_bytecode_free_loads_other_scripts.TestSiteTable.test_ac4_the_table_has_exactly_17_rows
+      - tests.test_bytecode_free_loads_other_scripts.TestSiteTable.test_ac4_every_path_constant_names_the_script_the_row_claims
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC5DocstringAndComments.test_only_comment_and_blank_lines_differ_from_the_base_revision
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC4CliStrictJson.test_nan_tolerance_gives_one_strict_json_line
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC4CliStrictJson.test_nan_floor_gives_one_strict_json_line
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC6NoThresholdLikeNumericLiteral.test_the_evaluator_has_no_numeric_literal_other_than_zero_and_one
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC6NoThresholdLikeNumericLiteral.test_a_forged_copy_with_a_threshold_like_literal_fails_the_check
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC6NoThresholdLikeNumericLiteral.test_non_vacuity_the_scan_visits_numeric_constants
+      - tests.test_decide_tier_final_score.TestCliDegradedInput.test_well_formed_input_round_trips_through_the_cli
+      - tests.test_decide_tier_final_score.TestCliDegradedInput.test_custom_rule_table_path_argument_is_honoured
+      - tests.test_decide_tier_final_score.TestEvaluatorHasNoProcessNetworkOrModelFacility.test_no_forbidden_facility_token_present
+      - tests.test_tier_evaluator_contract.TestNoHardcodedRowIdentifiersOrThresholdLiterals
+      - tests.test_tier_rules.TestRulesFileStructure
+      - tests.test_tier_rules_buckets_codex_facts.TestCodexOutputSchemaBackwardCompatible
+    red_confirmed: true
+    red_reason: "The three TestDecideTierScriptIsGone checks were observed to fail against the former state (a copy of the script under the old name present and one rule-table comment naming it): AssertionError: True is not false; AssertionError: Lists differ: ['em-workflow/scripts/decide-tier.py'] != []; AssertionError: Lists differ: [49] != []. The six migrated modules were run with em-workflow/scripts/tier.py absent and each failed to load with FileNotFoundError: [Errno 2] No such file or directory: 'em-workflow/scripts/tier.py' (tests.test_bytecode_free_loads_other_scripts failed in the same way when the first site row's script was loaded), so none of their checks ran; they all pass with tier.py in place. That the migrated modules keep every assertion they had at base_commit, apart from the re-expressed command-line checks, is recorded in the task report notes."
+  AC-6:
+    tests:
+      - tests.test_tier_decide_record.TestRecordRefusesForbiddenContent.test_tm1_a_notion_url_or_a_home_path_is_refused_with_the_field_name
+      - tests.test_tier_decide_record.TestRecordRefusesForbiddenContent.test_non_vacuity_the_same_decisions_without_the_text_are_written
+      - tests.test_tier_decide_record.TestRecordRefusesForbiddenContent.test_the_check_follows_the_home_directory_given_to_the_child
+      - tests.test_tier_decide_record.TestRecordRefusesForbiddenContent.test_a_path_that_only_starts_like_the_home_directory_is_not_refused
+      - tests.test_tier_decide_record.TestRecordRefusesWithoutAGuard.test_a_missing_guard_refuses_the_write
+      - tests.test_tier_decide_record.TestRecordRefusesWithoutAGuard.test_a_guard_without_the_detection_function_refuses_the_write
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/tier.py existed, tests.test_tier_decide_record failed to load: FileNotFoundError: [Errno 2] No such file or directory: 'em-workflow/scripts/tier.py' (raised at import, so none of its tests ran). A mutation of tier.py that skipped the forbidden-content check made 13 checks of the module fail before the change was reverted."
+  AC-7:
+    tests:
+      - tests.test_tier_decide_record.TestFailureSurface.test_every_argument_error_exits_2_with_one_fixed_line_and_no_input_value
+      - tests.test_tier_decide_record.TestFailureSurface.test_a_status_that_is_not_a_non_negative_decimal_integer_is_an_argument_error
+      - tests.test_tier_decide_record.TestFailureSurface.test_record_argument_errors_exit_2
+      - tests.test_tier_decide_record.TestFailureSurface.test_record_failures_never_echo_an_input_value_or_path
+      - tests.test_tier_decide_record.TestRecordWritesNothing.test_a_missing_decision_file_fails_without_echoing_its_path
+      - tests.test_tier_decide_record.TestNoBytecodeUnderEmWorkflow.test_nfr2_loading_the_module_creates_nothing_under_em_workflow
+      - tests.test_tier_decide_record.TestNoBytecodeUnderEmWorkflow.test_nfr2_running_record_without_the_no_bytecode_flag_creates_no_pycache
+      - tests.test_tier_decide_record.TestNoBytecodeUnderEmWorkflow.test_nfr2_running_decide_without_the_no_bytecode_flag_creates_no_pycache
+      - tests.test_tier_upgrade.TestUpgradeFailures.test_argument_errors_exit_2_with_one_fixed_line_and_no_input_value
+      - tests.test_tier_upgrade.TestUpgradeFailures.test_failures_never_echo_the_origin_id_commit_or_path
+      - tests.test_tier_upgrade.TestUpgradeFailures.test_an_unreadable_workflow_file_is_an_error_without_its_path
+      - tests.test_tier_upgrade.TestUpgradeComplete.test_argument_errors_exit_2
+      - tests.test_tier_upgrade.TestNoBytecodeUnderEmWorkflow.test_nfr2_running_upgrade_and_upgrade_complete_without_the_flag_creates_no_pycache
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/tier.py existed, tests.test_tier_decide_record and tests.test_tier_upgrade failed to load: FileNotFoundError: [Errno 2] No such file or directory: 'em-workflow/scripts/tier.py' (raised at import, so none of their tests ran). The clause that python3 -m unittest discover -s tests shows no new failure compared with base_commit is the full-suite comparison (baseline_failures and final_failures above), not a single test."

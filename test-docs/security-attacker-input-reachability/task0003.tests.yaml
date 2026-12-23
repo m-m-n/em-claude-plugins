@@ -1,0 +1,70 @@
+task_id: task0003
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 21258 tests, OK
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 21307 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_attacker_input_evaluation.TestAC1ItemSeven.test_shipped_contract_has_item_seven_after_item_six
+      - tests.test_attacker_input_evaluation.TestAC1ItemSeven.test_item_seven_opens_with_its_bold_label
+      - tests.test_attacker_input_evaluation.TestAC1ItemSeven.test_forged_contract_without_the_item_fails
+      - tests.test_attacker_input_evaluation.TestAC1ItemSeven.test_forged_contract_without_the_severity_reference_fails
+      - tests.test_attacker_input_evaluation.TestAC1ItemSeven.test_forged_contract_without_the_term_fails
+      - tests.test_attacker_input_evaluation.TestAC1ItemSeven.test_forged_contract_not_limited_to_attacker_input_fails
+      - tests.test_attacker_input_evaluation.TestAC1ItemSeven.test_forged_contract_that_does_not_follow_the_reviewers_fails
+      - tests.test_attacker_input_evaluation.TestAC1ItemSeven.test_forged_contract_with_the_item_under_another_label_fails
+      - tests.test_attacker_input_evaluation.TestAC1ItemSeven.test_forged_contract_with_an_item_six_relabelled_fails
+      - tests.test_attacker_input_evaluation.TestAC1ItemSeven.test_the_item_stated_after_the_section_does_not_satisfy_the_check
+    red_confirmed: true
+    red_reason: "Run against the base-commit review-evaluation-contract.md (the new module, no document edit yet), test_shipped_contract_has_item_seven_after_item_six failed with AssertionError: Lists differ: ['item numbers are [1, 2, 3, 4, 5, 6], expected 1 to 7', ...] != [] (the contract has no item 7); test_item_seven_opens_with_its_bold_label errored with KeyError: 7. The forged-copy tests for a dropped item, a dropped Severity reference, a dropped term, an item not limited to attacker input, an item that does not follow the reviewers, an item under another label and an item stated after the section failed with AssertionError: cannot forge: no item 7. test_forged_contract_with_an_item_six_relabelled_fails passed on the base text, because the missing item 7 already makes the matcher reject that copy."
+  AC-2:
+    tests:
+      - tests.test_attacker_input_evaluation.TestAC2SupplierSource.test_shipped_item_names_both_sources_and_no_further_input
+      - tests.test_attacker_input_evaluation.TestAC2SupplierSource.test_forged_item_without_the_reproduction_fails
+      - tests.test_attacker_input_evaluation.TestAC2SupplierSource.test_forged_item_without_the_code_reading_fails
+      - tests.test_attacker_input_evaluation.TestAC2SupplierSource.test_forged_item_without_the_path_fails
+      - tests.test_attacker_input_evaluation.TestAC2SupplierSource.test_forged_item_that_names_threat_model_as_a_source_fails
+      - tests.test_attacker_input_evaluation.TestAC2SupplierSource.test_forged_item_that_gives_threat_model_as_further_input_fails
+      - tests.test_attacker_input_evaluation.TestAC2SupplierSource.test_forged_item_with_further_input_fails
+      - tests.test_attacker_input_evaluation.TestAC2SupplierSource.test_a_source_stated_after_the_section_does_not_satisfy_the_check
+    red_confirmed: true
+    red_reason: "Run against the base-commit contract, test_shipped_item_names_both_sources_and_no_further_input failed with AssertionError: Lists differ: ['no item 7'] != []; every forged-item test and test_a_source_stated_after_the_section_does_not_satisfy_the_check failed with AssertionError: cannot forge: no item 7."
+  AC-3:
+    tests:
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_shipped_item_states_the_claim_rule_and_both_routes
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_forged_item_without_the_claim_rule_fails
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_forged_item_that_lets_a_claim_dismiss_a_finding_fails
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_forged_item_limited_to_a_claim_in_the_reproduction_fails
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_forged_item_limited_to_a_claim_in_the_reviewed_content_fails
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_forged_item_without_the_undecided_route_fails
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_forged_item_that_sends_an_undecided_finding_elsewhere_fails
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_forged_item_that_dismisses_an_undecided_finding_fails
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_forged_item_without_the_failing_route_fails
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_forged_item_that_keeps_a_failing_finding_fails
+      - tests.test_attacker_input_evaluation.TestAC3ClaimAndRoute.test_a_route_stated_after_the_section_does_not_satisfy_the_check
+    red_confirmed: true
+    red_reason: "Run against the base-commit contract, test_shipped_item_states_the_claim_rule_and_both_routes failed with AssertionError: Lists differ: ['no item 7'] != []; every forged-item test and test_a_route_stated_after_the_section_does_not_satisfy_the_check failed with AssertionError: cannot forge: no item 7."
+  AC-4:
+    tests:
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_forged_contract_copying_a_c2_phrase_into_item_seven_fails
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_forged_contract_copying_a_c5_phrase_into_item_seven_fails
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_shipped_contract_has_no_c2_phrase
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_shipped_contract_has_no_c5_phrase
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_a_c2_phrase_split_over_two_lines_is_still_found
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_a_c2_phrase_in_other_case_is_still_found
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_item_four_sentence_is_unchanged
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_forged_item_four_fails
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_the_reason_list_is_unchanged
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_forged_reason_list_with_a_new_reason_fails
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_forged_reason_list_without_a_reason_fails
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_the_digest_pin_is_found_in_the_existing_module
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_reproduction_verification_equals_its_pin
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_forged_reproduction_verification_fails
+      - tests.test_attacker_input_evaluation.TestAC4Wording.test_a_trailing_addition_inside_reproduction_verification_fails
+    red_confirmed: true
+    red_reason: "Run against the base-commit contract, test_forged_contract_copying_a_c2_phrase_into_item_seven_fails (5 subtests) and test_forged_contract_copying_a_c5_phrase_into_item_seven_fails (9 subtests) failed with AssertionError: cannot forge: no item 7, so the rejection of a C2 phrase copied into item 7 had no item to run against. The other tests of this criterion (no C2 or C5 phrase in the shipped contract, the item 4 sentence, the reason list, the Reproduction Verification pin and their forgeries) passed on the base text: they guard parts the change must leave as they are, and no red state exists for them."
+  AC-5:
+    tests:
+      - tests.test_attacker_input_evaluation.TestAC5OwnModuleStdlibOnly.test_only_standard_library_imports
+      - tests.test_occurrence_condition_evaluation
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope for the no-new-failure and no-weakened-forgery parts, but the existing tests.test_occurrence_condition_evaluation detects every forgery of items 1 to 6, the reason list and the Reproduction Verification pin over the real contract; no red state occurred for this change. The stdlib-only test of the new module was green as soon as the module existed."

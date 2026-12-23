@@ -1,0 +1,40 @@
+task_id: task0006
+baseline_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_marketplace_version_match.TestFilesystemLookupContainment.test_absolute_source_outside_root_is_reported_absent
+    red_confirmed: true
+    red_reason: "Against the lookup that joined the source onto the root without a containment check, test_absolute_source_outside_root_is_reported_absent failed with AssertionError: {'version': 'version-held-only-outside-the-root'} is not None (the outside manifest was read and its version string came back)"
+  AC-2:
+    tests:
+      - tests.test_marketplace_version_match.TestFilesystemLookupContainment.test_dotdot_source_leaving_root_is_reported_absent
+      - tests.test_marketplace_version_match.TestFilesystemLookupContainment.test_sibling_sharing_the_root_name_prefix_is_reported_absent
+    red_confirmed: true
+    red_reason: "Before the containment check, test_dotdot_source_leaving_root_is_reported_absent and test_sibling_sharing_the_root_name_prefix_is_reported_absent both failed with AssertionError: {'version': 'version-held-only-outside-the-root'} is not None"
+  AC-3:
+    tests:
+      - tests.test_marketplace_version_match.TestFilesystemLookupContainment.test_symlinked_plugin_directory_to_outside_is_reported_absent
+      - tests.test_marketplace_version_match.TestFilesystemLookupContainment.test_symlinked_manifest_file_to_outside_is_reported_absent
+    red_confirmed: true
+    red_reason: "Before the containment check, test_symlinked_plugin_directory_to_outside_is_reported_absent and test_symlinked_manifest_file_to_outside_is_reported_absent both failed with AssertionError: {'version': 'version-held-only-outside-the-root'} is not None"
+  AC-4:
+    tests:
+      - tests.test_marketplace_version_match.TestFilesystemLookupContainment.test_dotdot_source_staying_inside_root_yields_its_manifest
+      - tests.test_marketplace_version_match.TestRepositoryVersionMatch.test_every_listed_plugin_manifest_version_equals_its_marketplace_version
+    red_confirmed: false
+    red_reason: "The behavior pre-existed: the lookup before this task already returned the manifest for a source that contains .. and stays inside the root, and the repository run already passed for all three marketplace entries (em-review, em-workflow, plugin-dev). Both tests were green before the containment check was written, so no red state occurred for this change. They are the pass side that shows the containment does not reject every .. or every real manifest"
+  AC-5:
+    tests:
+      - tests.test_marketplace_version_match.TestStandardLibraryOnly.test_imports_are_standard_library
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope, but the existing tests.test_marketplace_version_match.TestStandardLibraryOnly.test_imports_are_standard_library detects any non-standard-library import in the module; no red state occurred for this change, which adds no import."
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: "The criterion compares the whole-suite result of python3 -m unittest discover -s tests with the baseline recorded before the change; no single test ID selects it and no red state can occur for it. Searched tests/ by path (tests/test_marketplace_version_match.py) and by basename (test_marketplace_version_match); no test reads the changed module, and only the record check resolves its test IDs. Baseline and final runs both fail the same two record-check tests, listed above"

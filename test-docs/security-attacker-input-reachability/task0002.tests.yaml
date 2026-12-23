@@ -1,0 +1,63 @@
+task_id: task0002
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 21258 tests, OK
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 21314 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_attacker_input_review_security.TestSkillCarriesTheAttackerInputParagraph.test_ac1_paragraph_sits_between_known_cve_and_threat_model_paragraphs
+      - tests.test_attacker_input_review_security.TestSkillCarriesTheAttackerInputParagraph.test_ac1_paragraph_establishes_who_supplies_the_input_and_by_which_path
+      - tests.test_attacker_input_review_security.TestSkillCarriesTheAttackerInputParagraph.test_ac1_paragraph_applies_the_attacker_input_condition_by_name
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_skill_without_the_before_reporting_statement_fails_ac1
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_skill_without_the_establish_from_the_code_statement_fails_ac1
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_skill_without_the_not_reported_statement_fails_ac1
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_skill_without_the_severity_section_reference_fails_ac1
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_paragraph_after_the_threat_model_paragraph_fails_ac1
+    red_confirmed: true
+    red_reason: "The three real-skill tests failed against the unedited skill: AssertionError: AC-1: exactly one paragraph must sit between the known-CVE paragraph and the THREAT-MODEL.md paragraph (found 0). Every test of the forged-skill class errored in setUpClass with the same assertion (found 0), the proof that each matcher accepts the real skill before it is asked to reject a forgery."
+  AC-2:
+    tests:
+      - tests.test_attacker_input_review_security.TestSkillCarriesTheAttackerInputParagraph.test_ac2_paragraph_states_reproduction_names_the_supplier
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_skill_without_the_reproduction_statement_fails_ac2
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_skill_whose_reproduction_names_no_supplier_fails_ac2
+    red_confirmed: true
+    red_reason: "The real-skill test failed against the unedited skill: AssertionError: AC-2: exactly one paragraph must sit between the known-CVE paragraph and the THREAT-MODEL.md paragraph (found 0). The two forged-skill tests errored in setUpClass with the same assertion."
+  AC-3:
+    tests:
+      - tests.test_attacker_input_review_security.TestSkillCarriesTheAttackerInputParagraph.test_ac3_paragraph_states_a_supplier_claim_is_never_the_sole_reason
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_skill_without_the_supplier_claim_statement_fails_ac3
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_skill_without_the_unestablished_supplier_statement_fails_ac3
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_skill_that_lets_a_supplier_claim_be_the_reason_fails_ac3
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_skill_without_the_threat_model_reference_fails_ac3
+    red_confirmed: true
+    red_reason: "The real-skill test failed against the unedited skill: AssertionError: AC-3: exactly one paragraph must sit between the known-CVE paragraph and the THREAT-MODEL.md paragraph (found 0). The four forged-skill tests errored in setUpClass with the same assertion."
+  AC-4:
+    tests:
+      - tests.test_attacker_input_review_security.TestSkillRestatesNothingOfTheCondition.test_ac4_no_c2_or_c5_phrase_anywhere_in_the_skill
+      - tests.test_attacker_input_review_security.TestSkillRestatesNothingOfTheCondition.test_ac4_paragraph_has_no_heading_form
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_a_c2_phrase_copied_into_the_paragraph_fails_ac4
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_a_c5_phrase_copied_into_the_paragraph_fails_ac4
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_a_c2_phrase_in_another_part_of_the_skill_fails_ac4
+    red_confirmed: true
+    red_reason: "The form check failed against the unedited skill (AssertionError: AC-4: exactly one paragraph must sit between the known-CVE paragraph and the THREAT-MODEL.md paragraph (found 0)), and the forged-skill tests, which copy a C2 or C5 phrase into the added paragraph, errored in setUpClass with the same assertion. test_ac4_no_c2_or_c5_phrase_anywhere_in_the_skill passed before the edit, because the unedited skill already carried none of the phrases and the added paragraph must not introduce one."
+  AC-5:
+    tests:
+      - tests.test_attacker_input_review_security.TestSkillUnchangedElsewhere.test_ac5_pre_existing_paragraphs_are_byte_identical
+      - tests.test_attacker_input_review_security.TestSkillUnchangedElsewhere.test_ac5_pins_carry_refresh_comments_naming_this_task_and_fr8
+      - tests.test_attacker_input_review_security.TestSkillUnchangedElsewhere.test_ac5_headings_are_unchanged
+      - tests.test_attacker_input_review_security.TestSkillUnchangedElsewhere.test_ac5_never_suppress_sentence_is_kept
+      - tests.test_attacker_input_review_security.TestSkillUnchangedElsewhere.test_ac5_reproduction_section_is_byte_identical_to_em_review
+      - tests.test_attacker_input_review_security.TestSkillUnchangedElsewhere.test_ac5_em_review_skill_is_unchanged
+      - tests.test_attacker_input_review_security.TestSkillUnchangedElsewhere.test_ac5_em_review_pin_entries_are_unchanged
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_an_edited_pre_existing_sentence_fails_ac5
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_a_weakened_never_suppress_sentence_fails_ac5
+      - tests.test_attacker_input_review_security.TestMatchersRejectForgedSkills.test_a_pin_without_the_refresh_comment_fails_ac5
+      - tests.test_review_security_prose_reproduction.TestSkillsCarryTheProseReproductionParagraph.test_ac3_base_commit_content_is_an_exact_prefix
+      - tests.test_reproduction_reviewer_instructions.TestSkillReproductionSection.test_ac3_text_before_section_is_byte_identical_to_pre_change
+    red_confirmed: true
+    red_reason: "Observed red in two steps. Against the unedited skill, test_ac5_pre_existing_paragraphs_are_byte_identical failed (AssertionError: AC-5: the added paragraph is not followed by the THREAT-MODEL.md paragraph), test_ac5_pins_carry_refresh_comments_naming_this_task_and_fr8 failed for both pin modules (AssertionError: the comment above SKILL_PRE_CHANGE_SHA256 does not name 'feature-docs/security-attacker-input-reachability/tasks/task0002.md', and the same for BASE_COMMIT_SKILL), and the forged-skill tests errored in setUpClass. After the two em-workflow pins were refreshed and before the skill edit, the two existing pin tests failed: AssertionError: AC-3 em-workflow: nothing is appended to the base-commit content (3985 bytes, base is 4314) and AssertionError: AC-3 em-workflow (text before section): byte content changed (expected sha256 00dfe8c64d2986db23dcdbb8bfe66ec80504dea8b68a95590834425a3b7debbd, got eea2fc57de91f03c6fffefa4341c3d53e8c957d0458a8119d8125e766f43b596). The heading, never-suppress, em-review parity and em-review pin tests passed before the edit, because those properties already held at the base commit and the edit must not break them."
+  AC-6:
+    tests:
+      - tests.test_attacker_input_review_security.TestOwnModuleStdlibOnly.test_only_standard_library_imports
+      - tests.test_attacker_input_review_security.TestOwnModuleStdlibOnly.test_no_other_test_module_is_imported
+    red_confirmed: false
+    red_reason: "No executable red exists for the import check: the module is new, so its own import list cannot be wrong before the module exists, and a search of tests/ by path and by basename (attacker_input_review_security) finds no other test reading it. The negative proof of the scan itself is in test_the_scan_reports_a_third_party_import. The second half of the criterion (no new failure against base_commit) is the full-suite run recorded in baseline_failures and final_failures."

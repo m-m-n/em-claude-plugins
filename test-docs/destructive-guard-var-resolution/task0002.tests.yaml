@@ -22,13 +22,7 @@ acceptance_tests:
       changed (confirmed via `git diff --stat`: 2 files, 1 line each), and
       the em-review sibling entry still carries no "version" key.
   AC-3:
-    tests:
-      - tests.test_plugin_version_parity.TestPluginManifestVersion
-      - tests.test_plugin_version_parity.TestMarketplaceEntryVersion
-      - tests.test_plugin_version_parity.TestEmReviewEntryHasNoVersionKey
-      - tests.test_plugin_version_parity.TestVersionComparisonIsDotSeparatedNumeric
-      - tests.test_plugin_version_parity.TestValidationDetectsRegressions
-      - tests.test_plugin_version_parity.TestOwnModuleStdlibOnly
+    tests: []
     red_confirmed: false
     red_reason: >-
       Pre-existing test module (added by an earlier feature's task0004,

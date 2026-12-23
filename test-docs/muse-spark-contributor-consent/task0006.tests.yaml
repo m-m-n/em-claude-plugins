@@ -3,9 +3,7 @@ baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_muse_guard.TestInvocationSpellingsDenyWithNoConsent.test_every_spelling_denies_from_both_copies_and_store_stays_absent
-      - tests.test_muse_guard.TestNoDecisionCases.test_near_miss_tier_spellings_never_match_via_substring
+    tests: []
     red_confirmed: true
     red_reason: >
       Before implementation, the 9 new spelling subTests added to
@@ -18,12 +16,7 @@ acceptance_tests:
       two previously-recognized shapes); it is carried here as boundary-safety
       coverage for the newly added shapes, not as independently red-confirmed.
   AC-2:
-    tests:
-      - tests.test_muse_guard.TestNestedInvocationRecognition.test_shell_command_string_argument_carrying_only_a_mention_is_undecided
-      - tests.test_muse_guard.TestNestedInvocationRecognition.test_parenthesized_command_substitution_carrying_only_a_mention_is_undecided
-      - tests.test_muse_guard.TestNestedInvocationRecognition.test_backtick_command_substitution_carrying_only_a_mention_is_undecided
-      - tests.test_muse_guard.TestNestedInvocationRecognition.test_argument_list_expanding_wrapper_carrying_only_a_mention_is_undecided
-      - tests.test_muse_guard.TestNoDecisionCases.test_plain_tier_in_every_spelling_is_never_denied
+    tests: []
     red_confirmed: false
     red_reason: >
       These assert "no decision", which the pre-implementation guard already
@@ -36,12 +29,7 @@ acceptance_tests:
       widened command word -- is exercised together with its deny counterpart
       in AC-3, which IS red-confirmed.
   AC-3:
-    tests:
-      - tests.test_muse_guard.TestNestedInvocationRecognition.test_shell_command_string_argument_carries_an_invocation
-      - tests.test_muse_guard.TestNestedInvocationRecognition.test_parenthesized_command_substitution_carries_an_invocation
-      - tests.test_muse_guard.TestNestedInvocationRecognition.test_backtick_command_substitution_carries_an_invocation
-      - tests.test_muse_guard.TestNestedInvocationRecognition.test_argument_list_expanding_wrapper_carries_an_invocation
-      - tests.test_muse_guard.TestNestedInvocationRecognition.test_recursion_bound_is_two_levels_and_a_third_level_yields_no_decision
+    tests: []
     red_confirmed: true
     red_reason: >
       Before implementation, the shell `-c` argument, parenthesized command
@@ -58,10 +46,7 @@ acceptance_tests:
       too (nothing was recognized as nested at all), which is the same
       fail-open starting state described under AC-2.
   AC-4:
-    tests:
-      - tests.test_muse_guard.TestNoDecisionCases.test_heredoc_header_look_alike_inside_a_quoted_string_does_not_hide_a_real_invocation
-      - tests.test_muse_guard.TestNoDecisionCases.test_heredoc_body_is_not_an_invocation
-      - tests.test_muse_guard.TestNoDecisionCases.test_invocation_after_a_genuine_heredocs_terminator_still_denies
+    tests: []
     red_confirmed: true
     red_reason: >
       test_heredoc_header_look_alike_inside_a_quoted_string_does_not_hide_a_real_invocation
@@ -78,11 +63,7 @@ acceptance_tests:
       contrast the task plan's Test Notes call for, not as independently
       red-confirmed.
   AC-5:
-    tests:
-      - tests.test_muse_guard.TestBothCopiesShape.test_both_copies_exist
-      - tests.test_muse_guard.TestBothCopiesShape.test_both_copies_are_executable
-      - tests.test_muse_guard.TestBothCopiesShape.test_copies_differ_in_exactly_one_line_the_plugin_slug
-      - tests.test_muse_guard.TestSourceHygiene.test_neither_plugins_hooks_tests_directory_gained_a_file
+    tests: []
     red_confirmed: false
     red_reason: >
       These are structural/hygiene checks pre-existing from task0001 that this
@@ -94,13 +75,7 @@ acceptance_tests:
       PLUGIN_SLUG line, and `diff` was inspected manually to confirm exactly
       one differing line before the suite was run.
   AC-6:
-    tests:
-      - tests.test_muse_guard.TestSourceHygiene.test_no_ask_decision_literal
-      - tests.test_muse_guard.TestSourceHygiene.test_no_allow_decision_literal
-      - tests.test_muse_guard.TestSourceHygiene.test_the_only_subprocess_launched_is_the_git_call
-      - tests.test_muse_guard.TestNonInvocationShortCircuit.test_non_invocation_never_derives_a_project_key_or_touches_the_store
-      - tests.test_muse_guard.TestNonInvocationShortCircuit.test_an_invocation_does_derive_a_project_key_and_read_the_store
-      - tests.test_muse_guard.TestLatencyStaysWellUnderTheRegisteredTimeout.test_a_representative_sample_of_hook_calls_completes_quickly
+    tests: []
     red_confirmed: false
     red_reason: >
       These verify invariants this task must NOT change (no ask/allow literal,

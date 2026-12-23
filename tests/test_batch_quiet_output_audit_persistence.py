@@ -309,10 +309,10 @@ class TestUnlistedGateUnsuppressedPhraseMatcherNegativeProof(unittest.TestCase):
 
 
 def _mode_independent_single_line_commit_stated(text):
-    """True when, within 400 characters after 'Then commit', the text
+    """True when, within 400 characters after 'Then the op commits', the text
     states a single-line message and never mentions `--batch` -- i.e. the
     message construction does not branch on mode."""
-    idx = text.find("Then commit")
+    idx = text.find("Then the op commits")
     if idx == -1:
         return False
     window = text[idx : idx + 400]
@@ -320,16 +320,15 @@ def _mode_independent_single_line_commit_stated(text):
 
 
 FORGED_MODE_DEPENDENT_COMMIT = (
-    "Then commit — for an interactive run, with a single-line message; "
+    "Then the op commits — for an interactive run, with a single-line message; "
     "for a `--batch` run, whose message's first line is the subject and "
     "one additional body line per declined task."
 )
 
 FORGED_MODE_INDEPENDENT_COMMIT = (
-    "Then commit, with a single-line message mode-independently (the "
-    "third argument is the expected_base_tip check value): "
-    "`commit-docs.sh ... \"docs(...): implement wake phase reconcile\" "
-    "\"$RECONCILE_TIP\"`."
+    "Then the op commits, with a single-line message mode-independently "
+    "(the captured tip is `commit-docs.sh`'s third argument, its "
+    "expected_base_tip check value)."
 )
 
 
@@ -338,14 +337,14 @@ class TestModeIndependentCommitMatcherNegativeProof(unittest.TestCase):
     `_mode_independent_single_line_commit_stated`."""
 
     def test_forged_mode_independent_sample_is_well_formed(self):
-        self.assertIn("Then commit", FORGED_MODE_INDEPENDENT_COMMIT)
+        self.assertIn("Then the op commits", FORGED_MODE_INDEPENDENT_COMMIT)
         self.assertIn("single-line message", FORGED_MODE_INDEPENDENT_COMMIT)
         self.assertTrue(
             _mode_independent_single_line_commit_stated(FORGED_MODE_INDEPENDENT_COMMIT)
         )
 
     def test_rejects_forged_sample_naming_batch_in_the_commit_clause(self):
-        self.assertIn("Then commit", FORGED_MODE_DEPENDENT_COMMIT)
+        self.assertIn("Then the op commits", FORGED_MODE_DEPENDENT_COMMIT)
         self.assertIn("single-line message", FORGED_MODE_DEPENDENT_COMMIT)
         self.assertFalse(
             _mode_independent_single_line_commit_stated(FORGED_MODE_DEPENDENT_COMMIT)
@@ -674,20 +673,27 @@ class TestAC4ModeIndependentWakeCommit(unittest.TestCase):
         self.assertNotIn("additional body line per declined task", self.text)
 
     def test_reconcile_tip_still_stated_as_expected_base_tip(self):
+        # workflow-transition-script/task0003: the tip is the `wake` op's
+        # own capture, stated as the commit's third argument; the
+        # `$RECONCILE_TIP` variable no longer exists.
+        i2b = re.sub(r"\s+", " ", self.i2b)
         self.assertIn(
-            "`$RECONCILE_TIP` third argument is\n   `commit-docs.sh`'s "
+            "the captured tip is `commit-docs.sh`'s third argument, its "
             "`expected_base_tip` check value",
-            self.i2b,
+            i2b,
         )
+        self.assertNotIn("RECONCILE_TIP", i2b)
 
     def test_commit_literal_survives_the_edit(self):
-        # Regression guard: the exact line-wrap literal other pre-existing
-        # modules pin is untouched by this task's edit.
+        # Regression guard: the commit subject other pre-existing modules
+        # pin survives this task's edit (the hand-written `commit-docs.sh`
+        # line with its line wrap is the `wake` op's commit since
+        # workflow-transition-script/task0003).
+        i2b = re.sub(r"\s+", " ", self.i2b)
         self.assertIn(
-            '`commit-docs.sh {integration_worktree} "docs({feature}): '
-            'implement wake\n   phase reconcile" "$RECONCILE_TIP"`',
-            self.i2b,
+            "`docs({feature}): implement wake phase reconcile`", i2b
         )
+        self.assertIn("python3 {transition_script} --op wake", i2b)
 
 
 # ---------------------------------------------------------------------------

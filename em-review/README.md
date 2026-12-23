@@ -11,7 +11,7 @@ em-workflow のレビューフェーズのスタンドアロン版。SDD を通�
     │
     ├─ R0  引数解析・records_base 解決（デフォルト /tmp/em-review/{repo-key}/）
     │        SSOT 解決（fail-closed）・レビュー対象決定（diff / whole-codebase / pr-diff + サイズゲート）
-    │        パス検証 → diff_cmd_quoted 構築、SPEC.md 探索、agy / codex / litellm 可用性プローブ、
+    │        パス検証 → diff_cmd_quoted 構築、SPEC.md 探索、agy / codex 可用性プローブ、
     │        {records_base}/reviews-*/round*.yaml から round_context 構築（nit 蒸し返し防止）
     ├─ R1  観点選択（2 層: 機械フロア + 裁量追加のみ）
     ├─ R2  ファンアウト（1 メッセージで N 並列 Task、条件によりクロスモデル二重化）
@@ -39,20 +39,18 @@ em-workflow のレビューフェーズのスタンドアロン版。SDD を通�
 
 | エージェント | 役割 | 静的プリロード |
 |-------------|------|---------------|
-| reviewer | 汎用 Claude レビュアー（観点はスキル注入） | — |
-| agy-reviewer | 汎用 Gemini レビュアー（Antigravity CLI 経由。クロスバリデーション用） | codex-prompting |
-| codex-reviewer | 汎用 GPT/Codex レビュアー（レジストリに codex エントリを書いたときに使われる。既定のチェーンには無い） | codex-prompting |
+| reviewer | 汎用 Claude レビュアー（観点はスキル注入。毎回動く Claude(opus) のほか、`cross_validation` の Claude(fable) エントリとして model fable で起動する） | — |
+| agy-reviewer | 汎用レビュアー（Antigravity CLI 経由で Gemini と Claude Opus を呼ぶ。クロスバリデーション用） | codex-prompting |
+| codex-reviewer | 汎用 GPT/Codex レビュアー（`cross_validation` の codex エントリで使われる） | codex-prompting |
 | review-editor | auto-fix 適用専用（Read/Edit のみの最小権限） | — |
 
-クロスモデル検証には上記に加えて `vertex-review:vertex-reviewer` も使われる。これは em-review 本体ではなく、別途インストールする `vertex-review` プラグインが提供するエージェントで、`codex exec -p litellm -m <model>` 経由で Vertex AI MaaS と Meta Muse を 1 本の LiteLLM proxy の裏に束ねる。未インストールでも em-review は変わらず動作する（後述）。
-
-ハーネス（どのモデルが存在し、どう到達するか）は vertex-review 側の責務、**観点ごとのモデル選択は em-review 側の責務**。`reviewers.yaml` が渡した `model` をレビュアーはそのまま `-m` に流す。agy エントリの `model` と `effort` も同じ経路で、ラッパーの `--model` と `--effort` に渡る。
+`cross_validation` のエントリは 4 種類で、観点ごとに 3 エントリを並べる。agy（Antigravity CLI 経由の Gemini）、codex（Codex CLI 経由）、Claude(fable)（`em-review:reviewer` を model fable で起動する。可用性のプローブは無く、常に利用できる）、agy(claude-opus-5-5)（Antigravity CLI 経由の Claude Opus）。**観点ごとのモデル選択は em-review 側の責務**。`reviewers.yaml` が渡した `model` をレビュアーはそのまま `-m` に流す。agy エントリの `model` と `effort` も同じ経路で、ラッパーの `--model` と `--effort` に渡る。
 
 ### 観点スキル（レジストリ `references/reviewers.yaml`）
 
 `review-security` / `review-performance` / `review-architecture` / `review-spec` / `review-comprehensive`。
 
-spec 観点は SPEC.md が見つかったときだけ実行される（不在時はクリーンにスキップ）。comprehensive は Claude 専用（横断的な広さは第二モデルへの委譲に馴染まないため）。
+spec 観点は SPEC.md が見つかったときだけ実行される（不在時はクリーンにスキップ）。comprehensive も他の観点と同じ `cross_validation` チェーンを持つ。
 
 ## 動的レビュー選択（2 層）
 
@@ -61,12 +59,15 @@ spec 観点は SPEC.md が見つかったときだけ実行される（不在時
 
 クロスモデル検証は強度の軸として分離: complexity high のタスクを含む（workflow.yaml 併用時）、または最終選択セットに security が入った場合に発動し、選択された各観点は `reviewers.yaml` の `cross_validation` チェーンのうち利用可能な最初のエントリで claude + それ で二重実行される。
 
-| 観点 | チェーン（1st → 2nd → 3rd） |
-|------|------------------------|
-| security / performance / spec / architecture | agy → codex → litellm/muse-spark |
-| comprehensive | （なし。Claude 専用） |
+| 観点 | 1 段目 | 2 段目 | 3 段目 |
+|------|--------|--------|--------|
+| security | agy gemini-4-carbon/high | codex gpt-6.2-astra/xhigh | claude fable |
+| architecture | agy gemini-4-carbon/high | codex gpt-6.3-astra/high | claude fable |
+| comprehensive | agy gemini-4-carbon/high | codex gpt-6.3-astra/high | claude fable |
+| performance | agy gemini-4-neon/xhigh | codex gpt-6.2-sol/xhigh | agy claude-opus-5-5/high |
+| spec | agy gemini-4-neon/xhigh | codex gpt-6.2-sol/xhigh | agy claude-opus-5-5/high |
 
-R2b はスキップ理由が retryable なときだけチェーンを進める。`rate_limited` / `cyber_policy_refused` は次のエントリへ、`budget_exhausted` / `harness_unavailable` は**別ハーネス**の次エントリへ飛ぶ。チェーンは 3 エントリなので、フォールバックは 1 観点につき 2 ホップで尽きる。
+R2b はスキップ理由が retryable なときだけチェーンを進める。`cyber_policy_refused` は次のエントリへ、`rate_limited` / `budget_exhausted` / `harness_unavailable` は**別ハーネス**の次エントリへ飛ぶ。1 回の walk でこの 3 つのどれかを返したハーネスは、同じ walk の残りではそのハーネスのエントリを呼ばず、ホップも数えない（agy の exit 75 は割り当ての使い切りと混雑を区別できないため、`rate_limited` もハーネス単位で除外する）。チェーンは 3 エントリなので、フォールバックは 1 観点につき 2 ホップで尽きる。
 
 ## 信頼度スコアリング
 
@@ -76,7 +77,7 @@ R2b はスキップ理由が retryable なときだけチェーンを進める�
 | Claude のみ | 60 |
 | クロスモデルのみ | 50 |
 | spec — Claude のみ（クロスモデル未実行時） | 70 |
-| comprehensive（設計上 Claude のみ） | 65 |
+| comprehensive | 65 |
 | 複数観点が同一サイトを指摘 | +15（上限 100） |
 
 ## Auto-fix（R4）
@@ -109,9 +110,8 @@ R2b はスキップ理由が retryable なときだけチェーンを進める�
 ## 要件
 
 - git（無くても whole-codebase モードで動作する）
-- Antigravity CLI（`agy`、ログイン済み。任意 — 無ければチェーン先頭の agy エントリが利用不可になる）
-- Codex CLI（任意 — litellm ハーネスが `codex exec` を使う。無ければ litellm エントリが利用不可になる）
-- `vertex-review` プラグイン + LiteLLM ハーネス（任意 — 別リポジトリからインストールする独立プラグイン。`LITELLM_API_KEY` と `~/.codex/litellm.config.toml` が揃って初めて `litellm_available` になる。無ければチェーン末尾の litellm エントリが利用不可になる）
+- Antigravity CLI（`agy`、ログイン済み。任意 — 無ければチェーンの agy エントリが利用不可になる）
+- Codex CLI（任意 — チェーンの codex エントリが `codex exec` を使う。無ければ codex エントリが利用不可になる）
 - gh CLI（任意 — PR レビュー時のみ必須）
 
 ## ファイル構成

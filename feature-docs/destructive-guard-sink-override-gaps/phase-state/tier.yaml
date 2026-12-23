@@ -1,0 +1,64 @@
+schema_version: 2
+feature: destructive-guard-sink-override-gaps
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.97
+    confidence: 0.81
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.11
+      '2': 0.81
+      '3': 0.08
+  observed_at: '2026-12-05T20:17:27+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.79
+    confidence: 0.75
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.23
+      '2': 0.75
+      '3': 0.02
+  observed_at: '2026-12-05T20:17:27+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/hooks/destructive-guard.py
+  - em-workflow/hooks/tests/destructive-guard-cases.json
+  - feature-docs/destructive-guard-heredoc-sink-gaps/SPEC.md
+  changed_lines_approx: 85
+  new_functions_needed: 1
+  new_files_needed: 0
+  new_dependencies_needed: 0
+  covering_tests_exist: false
+  spillover_modules: []
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 10
+  body_change_kind: new_logic
+  change_containment: single_module
+  caller_and_dependency_count: 17
+  changes_external_contract: false
+  changes_behavior: true
+  evidence: main（b77511500）のフックに Bash 用 JSON を渡すと、再現手順の9形と単独の local は allow、同一チャンクの関数内の
+    local と既存の ANSI-C 引用の回帰例は deny だった。round2.yaml と現行コードを照合し、字句解析は lex_shell に統合済みと確認した。
+decided_at: '2026-12-05T20:17:27+09:00'

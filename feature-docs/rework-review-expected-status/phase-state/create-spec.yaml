@@ -1,0 +1,79 @@
+schema_version: 1
+feature: rework-review-expected-status
+phase: create-spec
+status: completed
+generation: 1
+base_revision: ca8b39b313d52054943db43ba8a9cc1047020bcc
+last_input_digest: sha256:8391122d6d40d1d4528a5209705ea15604b4f9f1a3932a416c5e5389d35052b4
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-17T20:08:41+09:00'
+    questions:
+    - question_id: requirement.fix-approach
+      status: answered
+    - question_id: requirement.regression-test-scope
+      status: answered
+    - question_id: design-step.recommendation
+      status: answered
+answers:
+  requirement.fix-approach:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-17T20:08:41+09:00'
+    source: batch-codex-consultation
+    answer_mode: select_or_freeform
+    selected_option_ids:
+    - doc_rule
+    freeform: null
+    normalized_answer: doc_rule
+    resolution_note: 'codex (gpt-6.3-astra; agy unavailable exit 75) chose doc_rule:
+      rework-planner は既に workflow.yaml を読める。workflow-patch.md の例と検証処理は一致しており、取得元を明文化すれば既存の契約と
+      expected による前提の確認を保てる。not chosen: input_field, orchestrator_fill。Codex の注記:
+      文書と検証のテストだけでは実際の planner の出力までは保証できない'
+  requirement.regression-test-scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-17T20:08:41+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - prose_and_validator
+    freeform: null
+    normalized_answer: prose_and_validator
+    resolution_note: 'codex (gpt-6.3-astra; agy unavailable exit 75) chose prose_and_validator:
+      既存の不一致テストは implement だけが対象。文書の記述と、発生時の状態で pending が拒否され in_progress が通ることの両方を確かめる。not
+      chosen: prose_only'
+  design-step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-17T20:08:41+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - skip
+    freeform: null
+    normalized_answer: skip
+    resolution_note: 'create-spec.design-step policy decide_autonomously: analyst
+      recommendation skip（UI なし）。not chosen: run'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:dd75b4168d10793190101d6510063d1fc701cd52ab55af7d01431c75c27d4dc2
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:326599435b666d6f8e15c341792193c79de12903144e818da244002b6e24d85e
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:8391122d6d40d1d4528a5209705ea15604b4f9f1a3932a416c5e5389d35052b4
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set:
+  - feature-docs/rework-review-expected-status/SPEC.md
+artifacts:
+- path: feature-docs/rework-review-expected-status/SPEC.md
+  sha256: sha256:c67a098107c8de4a485d761d04e13e85862dec1e943d90749b03a5d68f74e5b9
+  produced_by: create-spec-run-0003
+patches: []
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

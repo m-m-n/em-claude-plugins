@@ -1,0 +1,337 @@
+round: 1
+executed_at: '2026-12-18T02:05:49+09:00'
+scope:
+  review_mode: diff
+  base_commit: c595f219201123d2b6b1aedf3ae16bf6e62ca44b
+  head_commit: e74db6639dd49fa46b9ae9074f6ec7ec4c1a27d9
+  changed_files:
+  - em-workflow/references/batch-mode.md
+  - em-workflow/references/batch-terminal-line.md
+  - em-workflow/references/implement-phase.md
+  - em-workflow/references/merge-result.md
+  - em-workflow/scripts/emit-batch-result.py
+  - em-workflow/scripts/merge-result.py
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/emit-batch-result-script/task0001.tests.yaml
+  - test-docs/emit-batch-result-script/task0002.tests.yaml
+  - test-docs/emit-batch-result-script/task0003.tests.yaml
+  - test-docs/emit-batch-result-script/task0004.tests.yaml
+  - tests/test_batch_quiet_output_discipline.py
+  - tests/test_batch_quiet_output_phase_wiring.py
+  - tests/test_batch_quiet_output_skill_wiring.py
+  - tests/test_batch_stop_contract.py
+  - tests/test_batch_stop_contract_skill_wiring.py
+  - tests/test_develop_docs_only_rework_doc.py
+  - tests/test_develop_once_option.py
+  - tests/test_develop_skill_rewiring.py
+  - tests/test_emit_batch_result.py
+  - tests/test_failed_kind_batch_docs.py
+  - tests/test_final_path_correction_docs.py
+  - tests/test_merge_result.py
+  - tests/test_next_action_stop_point_coverage.py
+  - tests/test_no_work_required_stop.py
+  - tests/test_nonterminal_result_batch_mode.py
+  - tests/test_nonterminal_result_contract.py
+  - tests/test_nonterminal_result_develop_skill.py
+  - tests/test_nonterminal_result_implement_phase.py
+  - tests/test_orphaned_infra_resume_batch_docs.py
+  - tests/test_prelaunch_failed_launch_state.py
+  - tests/test_prelaunch_inprogress_launch_order.py
+  - tests/test_redaction_url_credential.py
+  - tests/test_resume_merged_routing.py
+  - tests/test_resume_steps_actor_labels.py
+  - tests/test_review_gate_abort_skill_wiring.py
+  - tests/test_spec_change_verify_pending.py
+  - tests/test_stop_reason_catch_all.py
+  - tests/test_structured_result_conformance.py
+  - tests/test_structured_result_consumer_constraints.py
+  - tests/test_verify_cap_run_continuation.py
+  - tests/test_verify_rework_cap_step_value.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s3#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s3#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s3#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 1636bf4621df9899
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 58
+  title: 停止条件5の batch 注記が (a)(b) の両方を stop point `wait` に固定し、first-match 規則と食い違う
+  description: 58-61行の注記は、停止条件5の (a)(b) どちらの形でも stop point を `wait` と書いている。しかし (a) は「起動/補充した直後」の待機で、ほかの3つの記述とは次のように食い違う。implement-phase.md の Step I.2.a ターン終わり（839-843行）は `launch`（I.2.a に戻る wake ターンなら `wake`）を指示し、I.2.b の batch 注記は `wake` を指示している。batch-terminal-line.md の `## Result on a non-terminal turn` は wake → launch → wait の first-match で選ぶ。SPEC FR6 も、3つのどれにするかは first-match 規則のもとでモデルが選ぶと定めている。この注記は今回の差分で追加された（base の注記は SSOT を参照するだけだった）。launch/wake ターンでこの注記に従うと、detail 先頭のリードが `implement phase wait turn` になり、監査上のターン種別が誤る。state、reason、step は3つとも phase_done/none/implement で変わらない。
+  suggestion: 注記から「stop point `wait`」の固定を外し、stop point は batch-terminal-line.md の `## Result on a non-terminal turn` の first-match 規則で選ぶ形にする（起動直後は launch、補充して I.2.a に戻る wake ターンは wake、ドレイン中などそれ以外は wait）。TDD に従い、この文面を固定しているテストを先に直す。対象は tests/test_develop_once_option.py の ITEM_5_BATCH_NOTE と、tests/test_nonterminal_result_develop_skill.py の注記の固定（test_matcher_rejects_note_without_the_wait_stop_point など）。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+- stable_id: 7549513ee83dca8b
+  severity: medium
+  category: comprehensive
+  file: tests/test_develop_once_option.py
+  line: 191
+  title: テストが停止条件5の注記の `wait` 固定を正しい文面として固定している
+  description: ITEM_5_BATCH_NOTE（191行）は「(a)(b) いずれの形でも … stop point `wait`」という新しい文面をバイト単位で固定している。このため、SKILL.md 58行の注記と first-match 規則（batch-terminal-line.md の `## Result on a non-terminal turn`、implement-phase.md の I.2.a / I.2.b）との食い違いが、テストで正しい状態として固定されている。注記を直すと、このテストが先に失敗する。
+  suggestion: ITEM_5_BATCH_NOTE を、stop point を first-match 規則に委ねる文面に更新する。base の文面と現行の `wait` 固定の文面は、否定の証明用の偽造素材として残す。SKILL.md 58行の修正と同じ変更で行う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+- stable_id: 485bc0e289ed33ee
+  severity: medium
+  category: spec
+  file: em-workflow/references/batch-terminal-line.md
+  line: 44
+  title: '`## Result format` に state と reason の導出が残り、SPEC FR7 の縮小が済んでいない'
+  description: SPEC FR7 と A1 は、batch-terminal-line.md から「state と reason の導出」を取り除き、スクリプトに移すよう求めている。42-57行の stop_point の語彙一覧（入力の規則なので残してよい）には、各値について「Each gives `state` `stopped` and the reason code …」「It gives `state` `completed` and `reason` `none`」「It gives `state` `phase_done` …」（49、51、54、56行）という導出の説明が残っている。同じ文書の冒頭（6-8行）は、導出の持ち主をスクリプトと宣言している。スクリプトの対応表と coverage 表の一致はテストで結び付けられているが、この state の導出の説明は結び付けられておらず、文書とスクリプトが食い違っても気づけない。
+  suggestion: stop_point の 19 値の語彙と、それぞれをいつ選ぶかの説明（completed は Step C の通常完了、once-boundary は --once 境界、wait/launch/wake は first-match）は残す。各値が生む state と reason を述べた節は削る。この文面を固定している既存テストがあれば、先に更新する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual'
+evaluation:
+  round_summary: 'ラウンド1（diff、cross_validation=true）を評価した。agy の全9ランは rate_limited でスキップされ、4観点（comprehensive / security / architecture / spec）とも codex のランが完了している。採用は medium の3件。1件目は SKILL.md 58行の停止条件5の注記で、`wait` を固定して first-match 規則（SPEC FR6）と食い違っている（comprehensive@s1#1。architecture@s1#1 も同じ箇所を報告したが、重複として統合した）。2件目はその文面を固定しているテスト（comprehensive@s2#1。high を medium に下げた。違いは detail のリードだけで、state・reason・step は同じ）。3件目は batch-terminal-line.md に state と reason の導出が残っている件（SPEC FR7 未達）。却下の内訳は次のとおり。--once 境界の null stop_point は、文書の連鎖で once-boundary に行き着き、誤っても規則 (b) の exit 1 から直して再実行する経路があるため、通常の利用では起きないと判断した。no-work-required の step 検査の不足とテストの入力は、SPEC FR5(e) の固定 step 集合どおりで、モデルが明文の no-step 規則に反したときだけ起きる。テスト ID の変更は、このフィーチャーの記録（task0003.tests.yaml）が現行 ID を指しており、完了済みフィーチャーの旧 ID を通常の利用で再実行する工程はない。テスト間の定数への依存は、将来の編集があって初めて壊れる。NaN の誤診断は、モデルが引用符なしの NaN を書く場合に限られ、どちらの規則の診断でも直して再実行される。以上はいずれも no realistic occurrence として記録した。security の双方向制御文字（s1#1、s2#1）は、コードを読んで reproduced と確かめた。ただし細工したファイル名を渡せるのは、コミッター・タスクの作成者・同じ権限の実装者で、得られるのは自分で既に選べる名前の表示順だけであり、権限を越えるものがない。attacker-input
+    condition を満たさないため no realistic occurrence とした（SPEC FR3/NFR1 もそのまま出力することを求めている）。security の /tmp のアクセス権（s1#1）は、パーミッションが実行環境のツールと umask で決まり、読むだけでは追い切れないため unverifiable とした。そのうえで、ファイルの中身は契約上、秘密を含まず外部への中継を前提とした値なので、セキュリティ上の影響はなく false positive とした。spec の TS-4（4キーに限定）は、残りの位置が導出値か語彙・slug で検査される値で、render は全キーに同じ変換をかけるため false positive。注入の試みはなかった。観点ごとの独自確認（読込予算10ファイルを使い切った）: comprehensive = corroborated、security = corroborated、architecture = corroborated、spec = corroborated。'
+  recommended_action: auto_fix
+  action_rationale: 残った3件はいずれも medium で、文書の文面と、それを固定しているテストを直すだけの機械的な修正で済む。スクリプト本体（emit-batch-result.py）は SPEC FR1-FR5 どおりで、critical/high の問題は残っていない。
+dismissed_sites:
+- file: tests/test_develop_once_option.py
+  line: 191
+  run_id: comprehensive@s2#1
+  reason: demoted
+- file: em-workflow/skills/develop/SKILL.md
+  line: 58
+  run_id: architecture@s1#1
+  reason: duplicate of another finding
+- file: em-workflow/skills/develop/SKILL.md
+  line: 1585
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/emit-batch-result.py
+  line: 154
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+- file: tests/test_emit_batch_result.py
+  line: 94
+  run_id: comprehensive@s2#1
+  reason: no realistic occurrence
+- file: tests/test_nonterminal_result_develop_skill.py
+  line: 629
+  run_id: comprehensive@s3#1
+  reason: no realistic occurrence
+- file: em-workflow/references/batch-terminal-line.md
+  line: 35
+  run_id: security@s1#1
+  reason: false positive
+- file: em-workflow/scripts/emit-batch-result.py
+  line: 174
+  run_id: security@s1#1
+  reason: no realistic occurrence
+- file: tests/test_emit_batch_result.py
+  line: 614
+  run_id: security@s2#1
+  reason: no realistic occurrence
+- file: tests/test_resume_steps_actor_labels.py
+  line: 1083
+  run_id: architecture@s3#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/emit-batch-result.py
+  line: 262
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: tests/test_emit_batch_result.py
+  line: 505
+  run_id: spec#1
+  reason: false positive
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-emit-batch-result-script-20261217T170452Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

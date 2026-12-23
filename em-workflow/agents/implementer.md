@@ -2,7 +2,7 @@
 name: implementer
 description: 汎用実装エージェント（em-workflow）。1タスク = 1 worktree を受け持ち、動的に注入されたレイヤースキルと静的プリロードの規律スキル（worktree-task-workflow / tdd-testing）に従って TDD で実装し、コミット後 merge-task.sh で親ブランチへのマージ完了まで自走します。コンフリクト時は親側採用で本人が再実装します。構造化 JSON で結果を報告します。
 model: sonnet
-effort: xhigh
+effort: medium
 tools: Read, Write, Edit, Glob, Grep, Bash, Skill
 skills:
   - worktree-task-workflow
@@ -157,10 +157,15 @@ When you run a newly written test and watch it fail, keep that observation:
 which test failed and what the failure said. You need it in 4c, and a test
 that was already green before you implemented anything proves nothing.
 
-The build must pass, and the suite must end no worse than your baseline —
-`final_failures` minus `baseline_failures` MUST be empty — before you
-proceed. Any test failing now that was not failing in 4a is a regression you
-caused: fix your change (never the test), or report `failed`.
+While you implement, run only the related tests: the tests you wrote or
+changed and the existing tests that exercise the files you changed. When the
+related tests cannot be run on their own, run `project_commands.test` instead.
+
+The build must pass, and the suite must end no worse than your baseline:
+`final_failures` minus `baseline_failures` MUST be empty before you commit.
+The final run in 4c decides this. Any test failing there that was not failing
+in 4a is a regression you caused: fix your change (never the test), or report
+`failed`.
 
 #### 4c. Write the test record
 
@@ -169,7 +174,7 @@ Write `tests_yaml_path` (create parent directories as needed):
 ```yaml
 task_id: task0005
 baseline_failures: []          # from 4a — what was already red when you started
-final_failures: []             # actually re-executed run after implementation, or "not re-run; baseline inherited" + reason when nothing the suite reads changed; must be ⊆ baseline_failures
+final_failures: []             # from the final run described below; must be ⊆ baseline_failures
 acceptance_tests:
   AC-1:
     tests: [parser::tests::rejects_empty]
@@ -225,20 +230,18 @@ report's `unconfirmed_reds`. Never write `true` for a red you did not
 observe: this file is the evidence a later failure gets attributed with,
 and a fabricated entry poisons every task that reads it afterwards.
 
-The `final_failures` comment records the output of the run actually
-re-executed after implementation. The re-run may be skipped only when no
-file the suite reads — source, tests, and documents the tests read — was
-changed at all; when skipped, the comment says "not re-run; baseline
-inherited" together with the reason, and the report's `notes` also states
-that no re-run was performed. Re-run whenever it cannot be confirmed that
-the skip condition holds — a task that changed a document the tests read
-cannot skip. The same run result is never written into both
-`baseline_failures` and `final_failures` as if they were two independent
-observations.
+`final_failures` records the output of the final run described below. When
+there is a test command and Step 3 allows it to run, that run is never
+skipped. The same run result is never written into both `baseline_failures`
+and `final_failures` as if they were two independent observations.
 
-After writing the record, run `project_commands.test` again and confirm that
-no failure absent from the baseline you recorded in Step 4a remains. A
-failure caused by the record is fixed in the record.
+After writing the record, run `project_commands.test` once and confirm that
+no failure absent from the baseline you recorded in Step 4a remains. This is
+the final run: it checks the implementation and the record together. Finish
+the build and the format command before it. A failure caused by the record is
+fixed in the record. Fill in `final_failures` from this run; that edit alone
+needs no further run. After any other change to a file the suite reads, the
+final run is repeated.
 
 When renaming or deleting a test makes a record that belongs to another
 feature or another task fail the project's record check, fix that record's
@@ -270,10 +273,9 @@ and branch on its exit code exactly as `worktree-task-workflow` specifies:
   adopting the parent side and replace `baseline_failures` with that result,
   then update `final_failures` from the post-re-implementation run. The
   subset rule is re-evaluated against the refreshed baseline. After
-  parent-side adoption, the `final_failures` skip condition never applies:
-  the suite is always re-run, and both `baseline_failures` and
-  `final_failures` are updated. This holds on every adoption within this
-  conflict loop, not only the first.
+  parent-side adoption, the suite is always re-run, and both
+  `baseline_failures` and `final_failures` are updated. This holds on every
+  adoption within this conflict loop, not only the first.
 - `2` → error. Diagnose (uncommitted changes? missing branch?); fix what is
   yours to fix and retry once; otherwise report `failed`.
 

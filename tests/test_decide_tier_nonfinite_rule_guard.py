@@ -1,13 +1,24 @@
 """Tests for task0001 (feature-docs/decide-tier-nonfinite-rule-guard): the
 rule-table defect guards and the exact sum boundary in the tier evaluator
-em-workflow/scripts/decide-tier.py.
+em-workflow/scripts/tier.py.
 
 Loads the evaluator via importlib.util and calls its functions directly for
 the unit-level assertions -- the same technique tests/test_decide_tier_final_score.py
 uses -- so this module never imports PyYAML and never parses YAML itself
-(NFR3: test code imports the standard library only). The CLI cases drive the
-script as a subprocess against a small hand-written rule table written into a
-temporary directory.
+(NFR3: test code imports the standard library only). The CLI cases drive
+`tier.py decide` as a subprocess against a small hand-written rule table
+written into a temporary directory.
+
+tier-verify-retrospect-scripts task0001: the evaluator moved from
+decide-tier.py into tier.py, and its own command line (a rule-table path plus
+one JSON object on stdin) was dropped. The CLI cases write the judgement-call
+and pre-survey outputs to a temporary directory so that the same final score
+reaches the evaluator through `tier.py decide`; the assertions stay exit 0,
+one line of strict JSON, `full` and the defective member named. The numeric
+literal ban of AC-6 covers the evaluator part of tier.py (the carried-over
+functions and constants, listed by name below); the subcommands and argument
+handling, which need values such as `schema_version` 2 and exit status 2, are
+outside it.
 
 Rule-table variants are built by loading the real table through the
 evaluator's own loader, deep-copying it and changing one member in memory.
@@ -58,7 +69,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TIER_RULES_PATH = REPO_ROOT / "em-workflow" / "references" / "tier-rules.yaml"
-DECIDE_TIER_SCRIPT = REPO_ROOT / "em-workflow" / "scripts" / "decide-tier.py"
+DECIDE_TIER_SCRIPT = REPO_ROOT / "em-workflow" / "scripts" / "tier.py"
 THIS_TEST_FILE = Path(__file__).resolve()
 
 NAN = float("nan")
@@ -94,14 +105,62 @@ def tearDownModule():
         raise AssertionError("the real tier-rules.yaml was modified while this module ran")
 
 
-def run_cli(stdin_text, rules_path):
-    return subprocess.run(
-        [sys.executable, str(DECIDE_TIER_SCRIPT), str(rules_path)],
-        input=stdin_text,
-        capture_output=True,
-        text=True,
-        timeout=15,
-    )
+def _judgement_text(score):
+    return json.dumps({"answers": {"q1": score}})
+
+
+# A judgement-call output shaped like the judgement skill's success response
+# with one score answer, and a pre-survey object holding every required field;
+# the field names are copied from the rule table instead of restated here.
+_SCHEMA = dt._load_rules(TIER_RULES_PATH)["codex_output_schema"]
+DESCRIPTION_JUDGEMENT_TEXT = _judgement_text(
+    {"probabilities": {"0": 0.10, "1": 0.70, "2": 0.15, "3": 0.05}}
+)
+PRE_SURVEY_TEXT = json.dumps(
+    {
+        **{name: "observed" for name in _SCHEMA["fields"]},
+        **{name: "observed" for name in _SCHEMA["fact_fields"]},
+        "work_still_required": True,
+    }
+)
+
+
+def run_decide(final_score, rules_path):
+    """`tier.py decide`, second call: a description-call output, a complete
+    pre-survey and the final call's output `final_score`, against the rule
+    table at `rules_path`. The child runs with the interpreter's no-bytecode
+    flag and no stdin."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "description.out").write_text(DESCRIPTION_JUDGEMENT_TEXT, encoding="utf-8")
+        (root / "pre-survey.out").write_text(PRE_SURVEY_TEXT, encoding="utf-8")
+        (root / "final.out").write_text(_judgement_text(final_score), encoding="utf-8")
+        return subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                str(DECIDE_TIER_SCRIPT),
+                "decide",
+                "--description-status",
+                "0",
+                "--description-output",
+                str(root / "description.out"),
+                "--pre-survey-status",
+                "0",
+                "--pre-survey-output",
+                str(root / "pre-survey.out"),
+                "--final-status",
+                "0",
+                "--final-output",
+                str(root / "final.out"),
+                "--rules",
+                str(rules_path),
+            ],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
 
 
 def _strict_json_loads(text):
@@ -413,6 +472,9 @@ def rules_yaml(tolerance_text, minimal_floor_text):
         "    order: 3\n"
         "    tier: full\n"
         f"probability_sum_tolerance: {tolerance_text}\n"
+        "codex_output_schema:\n"
+        "  fields: [work_still_required]\n"
+        "  fact_fields: {}\n"
     )
 
 
@@ -421,7 +483,7 @@ class TestAC4CliStrictJson(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             rules_path = Path(tmp_dir) / "rules.yaml"
             rules_path.write_text(yaml_text, encoding="utf-8")
-            return run_cli(json.dumps(payload), rules_path)
+            return run_decide(payload["final_score"], rules_path)
 
     def _assert_one_strict_defect_line(self, completed, member_key):
         self.assertEqual(completed.returncode, 0, completed.stderr)
@@ -531,7 +593,7 @@ BASE_DOCSTRING_PARAGRAPH = (
     "missing member, rather than falling through to the next row."
 )
 BASE_BANNER_COMMENT = (
-    "scripts/decide-tier.py validates the four-bucket probabilities (all of "
+    "scripts/tier.py validates the four-bucket probabilities (all of "
     '"0"-"3" present, each finite and in [0, 1], sum within '
     "probability_sum_tolerance of 1) BEFORE evaluating any row below; a "
     "validation failure gives full with the offending bucket or the sum "
@@ -539,7 +601,7 @@ BASE_BANNER_COMMENT = (
 )
 BASE_TOLERANCE_COMMENT = (
     "The maximum absolute difference between the four-bucket probability "
-    "sum and 1 that scripts/decide-tier.py still accepts; the boundary "
+    "sum and 1 that scripts/tier.py still accepts; the boundary "
     "value itself passes. A missing or non-numeric value here is a "
     "rule-table defect: the evaluator gives full with a reason naming this "
     "member, holding no numeric default of its own (NFR1)."
@@ -578,9 +640,12 @@ def non_comment_digest(text):
 
 # Digest of tier-rules.yaml's non-comment, non-blank lines at the base
 # revision (c9fd636f1484c699c493548e5e67137b31bb2571).
-# Refreshed when the agy harness was added.
+# Refreshed when the agy harness was added, and again when the pre-survey
+# gained the codex and litellm entries.
+# Refreshed again by retire-muse-spark (FR5) when the pre-survey dropped the
+# litellm route (feature-docs/retire-muse-spark/tasks/task0005.md).
 BASE_NON_COMMENT_DIGEST = (
-    "93e262bb1593e8ddbe58696432bbca2ae8f3b43ddaec82a3ddf71fdf7ad96716"
+    "0003606fc0222720c748992c6c115da71403aa2722551f0e248564978f247147"
 )
 
 
@@ -688,24 +753,101 @@ class TestAC5DocstringAndComments(unittest.TestCase):
 # AC-6: no numeric literal other than 0 and 1 in the evaluator.
 # ---------------------------------------------------------------------------
 
+# The evaluator part of tier.py: the functions and module-level constants
+# carried over from the former decide-tier.py, by name. The ban covers these
+# only; the subcommands, argument handling and record writing are outside it.
+EVALUATOR_FUNCTIONS = (
+    "_load_rules",
+    "_safest_result",
+    "_numeric",
+    "_is_non_finite",
+    "_exact_decimal",
+    "_validate_probabilities",
+    "evaluate_row",
+    "evaluate_thresholds",
+    "_build_observed",
+    "decide",
+    "_finite_safe",
+)
+EVALUATOR_CONSTANTS = (
+    "SAFEST_TIER",
+    "DECIDED_BY_MALFORMED",
+    "DECIDED_BY_JEV_UNUSABLE",
+    "DECIDED_BY_JEV_ONLY_USABLE",
+    "ROW_METADATA_KEYS",
+    "BUCKET_KEYS",
+    "THRESHOLD_MEMBERS",
+    "_EXACT_DECIMAL",
+)
 
-def numeric_literals_other_than_zero_and_one(source):
-    """Numeric constants of `source` whose value is neither 0 nor 1.
-    Booleans and strings are not numeric literals here; a negative number
-    is a negation of a positive constant, so the positive constant is what
-    is checked."""
+
+def _offending_and_visited(roots):
+    """Numeric constants below the given AST nodes whose value is neither 0
+    nor 1. Booleans and strings are not numeric literals here; a negative
+    number is a negation of a positive constant, so the positive constant is
+    what is checked."""
     offending = []
     visited = 0
-    for node in ast.walk(ast.parse(source)):
-        if not isinstance(node, ast.Constant):
-            continue
-        value = node.value
-        if isinstance(value, bool) or not isinstance(value, (int, float, complex)):
-            continue
-        visited += 1
-        if value != 0 and value != 1:
-            offending.append(value)
+    for root in roots:
+        for node in ast.walk(root):
+            if not isinstance(node, ast.Constant):
+                continue
+            value = node.value
+            if isinstance(value, bool) or not isinstance(value, (int, float, complex)):
+                continue
+            visited += 1
+            if value != 0 and value != 1:
+                offending.append(value)
     return offending, visited
+
+
+def numeric_literals_other_than_zero_and_one(source):
+    """The check over a whole source text: (offending values, visited)."""
+    return _offending_and_visited([ast.parse(source)])
+
+
+def evaluator_part(source):
+    """The top-level function definitions and constant assignments of the
+    evaluator part of `source`, found by name: (nodes, names found)."""
+    nodes = []
+    found = set()
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.FunctionDef) and node.name in EVALUATOR_FUNCTIONS:
+            nodes.append(node)
+            found.add(node.name)
+        elif isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id in EVALUATOR_CONSTANTS:
+                    nodes.append(node)
+                    found.add(target.id)
+    return nodes, found
+
+
+def evaluator_numeric_literals(source):
+    """The check over the evaluator part only: (offending values, visited,
+    names found)."""
+    nodes, found = evaluator_part(source)
+    offending, visited = _offending_and_visited(nodes)
+    return offending, visited, found
+
+
+def forge_inside_function(source, function_name, statement):
+    """`source` with `statement` added to the body of the top-level function
+    `function_name`, written back out as source text."""
+    tree = ast.parse(source)
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name == function_name:
+            node.body.extend(ast.parse(statement).body)
+            return ast.unparse(tree)
+    raise AssertionError(f"no top-level function {function_name!r}")
+
+
+FORGED_STATEMENTS = (
+    "if value < 0.80:\n    pass\n",
+    "margin = 1e-9\n",
+    "limit = 2\n",
+    "negative = -0.5\n",
+)
 
 
 class TestAC6NoThresholdLikeNumericLiteral(unittest.TestCase):
@@ -714,25 +856,51 @@ class TestAC6NoThresholdLikeNumericLiteral(unittest.TestCase):
         cls.source = DECIDE_TIER_SCRIPT.read_text(encoding="utf-8")
 
     def test_the_evaluator_has_no_numeric_literal_other_than_zero_and_one(self):
-        offending, _ = numeric_literals_other_than_zero_and_one(self.source)
+        offending, _, _ = evaluator_numeric_literals(self.source)
         self.assertEqual(offending, [])
 
     def test_non_vacuity_the_scan_visits_numeric_constants(self):
-        _, visited = numeric_literals_other_than_zero_and_one(self.source)
+        _, visited, _ = evaluator_numeric_literals(self.source)
         self.assertGreater(visited, 0)
 
+    def test_non_vacuity_every_listed_evaluator_name_is_found(self):
+        _, _, found = evaluator_numeric_literals(self.source)
+        self.assertEqual(found, set(EVALUATOR_FUNCTIONS) | set(EVALUATOR_CONSTANTS))
+
+    def test_non_vacuity_the_scope_is_the_evaluator_part_not_the_whole_file(self):
+        # The subcommands hold values such as the exit status 2 and the
+        # schema_version 2; a whole-file scan would fail on them.
+        offending, _ = numeric_literals_other_than_zero_and_one(self.source)
+        self.assertTrue(offending)
+
     def test_a_forged_copy_with_a_threshold_like_literal_fails_the_check(self):
+        for function_name in EVALUATOR_FUNCTIONS:
+            for statement in FORGED_STATEMENTS:
+                with self.subTest(function=function_name, forged=statement):
+                    forged = forge_inside_function(self.source, function_name, statement)
+                    offending, _, _ = evaluator_numeric_literals(forged)
+                    self.assertTrue(offending)
+
+    def test_a_forged_copy_with_a_numeric_literal_in_an_evaluator_constant_fails(self):
         for forged_line in (
-            "if value < 0.80:\n    pass\n",
-            "margin = 1e-9\n",
-            "limit = 2\n",
-            "negative = -0.5\n",
+            "BUCKET_KEYS = (0.5, 2)\n",
+            'THRESHOLD_MEMBERS = {"bucket0_floor": 0.80}\n',
+            "SAFEST_TIER = 7\n",
         ):
             with self.subTest(forged=forged_line):
-                offending, _ = numeric_literals_other_than_zero_and_one(
+                offending, _, _ = evaluator_numeric_literals(
                     self.source + "\n" + forged_line
                 )
                 self.assertTrue(offending)
+
+    def test_a_numeric_literal_outside_the_evaluator_part_does_not_fail_the_check(self):
+        for forged in (
+            "\ndef _forged_subcommand():\n    return 2\n",
+            "\nFORGED_EXIT_STATUS = 2\n",
+        ):
+            with self.subTest(forged=forged):
+                offending, _, _ = evaluator_numeric_literals(self.source + forged)
+                self.assertEqual(offending, [])
 
     def test_the_check_allows_zero_one_booleans_and_strings(self):
         offending, visited = numeric_literals_other_than_zero_and_one(
@@ -740,6 +908,14 @@ class TestAC6NoThresholdLikeNumericLiteral(unittest.TestCase):
         )
         self.assertEqual(offending, [])
         self.assertEqual(visited, 5)
+
+    def test_the_whole_source_check_flags_a_forged_threshold_like_literal(self):
+        for forged_line in FORGED_STATEMENTS:
+            with self.subTest(forged=forged_line):
+                offending, _ = numeric_literals_other_than_zero_and_one(
+                    self.source + "\n" + forged_line
+                )
+                self.assertTrue(offending)
 
 
 # ---------------------------------------------------------------------------

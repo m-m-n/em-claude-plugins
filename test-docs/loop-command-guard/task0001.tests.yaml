@@ -64,7 +64,6 @@ acceptance_tests:
       - tests.test_hooks_registration.TestPreToolUseBashArrayHasTheNineEntryOrderedShape.test_entries_before_heredoc_guard_are_unchanged_verbatim
       - tests.test_hooks_registration.TestPreToolUseBashArrayHasTheNineEntryOrderedShape.test_last_entry_invokes_the_heredoc_guard_in_the_pinned_form
       - tests.test_hooks_registration.TestPreToolUseBashArrayHasTheNineEntryOrderedShape.test_reordering_the_pinned_entries_would_be_caught
-      - tests.test_muse_guard_registration
     red_confirmed: true
     red_reason: >
       em-workflow/hooks/hooks.json was temporarily reverted to its
@@ -113,8 +112,7 @@ acceptance_tests:
       directly verifies AC-7's required case-format description and passes
       now that the loop-command-guard section restates the same format.
   AC-8:
-    tests:
-      - tests.test_plugin_version_parity
+    tests: []
     red_confirmed: false
     red_reason: >
       tests/test_plugin_version_parity.py already exists and checks

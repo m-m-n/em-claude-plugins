@@ -19,7 +19,9 @@ Covers task0001 Acceptance Criteria
 - AC-2: the `state` bullet keeps its first sentence and the phrases other
   modules read, and states that `phase_done` marks a `--once` phase boundary
   or the end of a non-terminal turn, citing the new heading
-  (`_assert_state_bullet_stated`); the `reason` and `step` bullets,
+  (`_assert_state_bullet_stated`; review-cap-same-feature-rework/task0005
+  refreshed it to three turn ends, the third being the review rework-pending
+  stop); the `reason` and `step` bullets,
   `## Stop reason codes` and `## Consumer constraints` are unchanged
   (`_assert_preserved_text`).
 - AC-3: the Scope sentence of `## Stop point coverage` treats the end of a
@@ -39,6 +41,24 @@ Covers task0001 Acceptance Criteria
   built from the real pre-change wording (`PRE_CHANGE_*`) or from one real
   clause removed, and a non-vacuity guard. The existing modules named in the
   task plan carry their own retargeted matchers and proofs.
+
+emit-batch-result-script/task0002 addendum: `scripts/emit-batch-result.py`
+owns the format, the escaping and the fixed values and leads of a
+non-terminal result, so the document loses `## Escaping`, `## Stop reason
+codes`, `## Consumer constraints` and the section's values and lead tables.
+The checks below are retargeted: the headings are the six that remain, the
+new section is read for its prose (the script's output, the first-match
+rule, the input values, the re-launch note), the fixed values and leads the
+local assembler needs are the literal copy `GOLDEN_VALUES_AND_LEADS` of the
+base commit's tables (bound to the document only through the three points
+and the absence of the tables), the domains are read from the coverage table
+and the states the script gives the `stop_point` values `## Result format`
+lists, and the escaping copy is bound to the script's invocation being the
+document's escaping rule. The pins drop the three removed sections and the `reason`
+bullet, are recomputed for the rewritten `## Result format`, and gain the
+`feature`, `branch` and `pr_url` bullets and the two plain `## Field values`
+bullets (the in-full carriage bullet and the redaction exception), which the
+task keeps byte-identical. Test names are kept because records cite them.
 
 Binding to the SSOT: like `tests/test_structured_result_conformance.py`,
 this module reads the SSOT instead of keeping a second copy. The
@@ -73,8 +93,12 @@ Matcher -> negative-proof / non-vacuity inventory:
 
 import ast
 import hashlib
+import json
+import os
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -112,14 +136,17 @@ OLD_HEADING = "No result on a wait turn"
 EXPECTED_HEADINGS = [
     "Purpose",
     "Result format",
-    "Escaping",
     "Field values",
-    "Stop reason codes",
     "Stop point coverage",
-    "Consumer constraints",
     NEW_HEADING,
     "Responsibility boundary",
 ]
+
+# The one invocation `## Result format` states; the document's escaping rule
+# is that the script owns it.
+SCRIPT_INVOCATION = (
+    "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH"
+)
 
 # The old marker line is declared here and only here: the SSOT must not
 # contain this literal (checked by `_assert_new_section_stated`).
@@ -164,6 +191,21 @@ PRE_CHANGE_STATE_BULLET = (
     "  description again.\n"
 )
 
+# review-cap-same-feature-rework/task0005: the `state` bullet the feature
+# changes, naming two turn ends, verbatim. Used only to forge an SSOT that has
+# not gained the review rework-pending stop yet. Taken from main after
+# emit-batch-result-script/task0002 rewrote the bullet's first sentence, so
+# the sample differs from the live bullet only by the third turn end.
+BASE_COMMIT_STATE_BULLET = (
+    "- `state` — derived by the script from `stop_point`, never passed.\n"
+    "  `phase_done` marks one of two turn ends: a `--once`-flagged launch that\n"
+    "  ended its turn at a single phase boundary, or the end of a non-terminal\n"
+    "  turn (`## Result on a non-terminal turn`). A consumer that sees `state` as\n"
+    "  `phase_done` re-launches the same feature to continue it: it passes the\n"
+    "  result's `feature` value as the path argument and does not pass the task\n"
+    "  description again.\n"
+)
+
 PRE_CHANGE_SCOPE_PARAGRAPH = (
     "Scope: the fallback applies only to a stop that ends a batch run with\n"
     "`state` `stopped`. It never applies to: a wait turn — develop's stop\n"
@@ -174,6 +216,39 @@ PRE_CHANGE_SCOPE_PARAGRAPH = (
     "constraints`, adds no reason code and no coverage row."
 )
 
+# The values table, the lead table and their lead-in sentences of the section,
+# verbatim from the base commit of emit-batch-result-script/task0002. The
+# document no longer holds them (the script writes the fixed values and the
+# leads); this literal copy is where the local assembler below reads them.
+GOLDEN_VALUES_AND_LEADS = (
+    "\n"
+    "The result carries these values:\n"
+    "\n"
+    "| Key | Value |\n"
+    "|---|---|\n"
+    "| `state` | `phase_done` |\n"
+    "| `step` | `implement`: the step executed in that turn, per the general rule of `## Field values`, the same for all three points |\n"
+    "| `reason` | `none` |\n"
+    "| `detail` | non-empty, beginning with the lead of the turn's point from the table below |\n"
+    "| `feature` | the confirmed feature slug |\n"
+    "| `branch` | the integration branch name |\n"
+    "| `pr_url` | empty |\n"
+    "| `resume_conditions` | empty |\n"
+    "\n"
+    "Each point has one fixed lead. The lead names the point and states that the\n"
+    "run is in the middle of the phase:\n"
+    "\n"
+    "| Point | Lead |\n"
+    "|---|---|\n"
+    "| `wait` | `implement phase wait turn: the run is in the middle of the phase` |\n"
+    "| `launch` | `implement phase launch turn: the run is in the middle of the phase` |\n"
+    "| `wake` | `implement phase wake turn: the run is in the middle of the phase` |\n"
+    "\n"
+    "A lead is plain text that `detail`'s normalization leaves unchanged.\n"
+    "\n"
+)
+
+
 # --- Pinned digests of text that must stay byte-identical (AC-2, AC-3,
 # IMPLEMENTATION.md SC5), computed from the base commit's SSOT. Recompute a
 # digest from the new text when a later change edits its region on purpose;
@@ -181,19 +256,48 @@ PRE_CHANGE_SCOPE_PARAGRAPH = (
 
 PINNED_SECTION_DIGESTS = {
     "Purpose": "sha256:838d6da869b69608be78a5a8450490d15b2865ebf2ba86d8f8049fbf2e15f4f5",
-    "Result format": "sha256:2e2f30fc9d103ee1e0e51e0910c931d7f2b3177e223550b280e5b460f79f2a8d",
-    "Escaping": "sha256:5dad5b0263f5a8d33e9239e6e1525c24f4008e79ee9505794cd35331609f73c3",
-    "Stop reason codes": "sha256:1e74941d96772b6b377f03333b5d9a5504ef3e5bf478f61f4172a1056f9ff528",
-    "Consumer constraints": "sha256:de0b6fd2d8a61dc21d9e311c5512f58fae7b41d1a86b9ccb72557a492b0211f3",
+    # Refresh note: recomputed from the current document because
+    # emit-batch-result-script/task0002 rewrote `## Result format` to the
+    # emission rule. `## Escaping`, `## Stop reason codes` and
+    # `## Consumer constraints` left the document, and their pins with them.
+    # Update note (batch-result-doc-test-drift/task0002): recomputed again
+    # because the four derivation sentences of the `stop_point` list left
+    # `## Result format`; the script gives the `state` and the `reason` of each
+    # value.
+    # Update note (git-binding-change-stop/task0003): recomputed again because
+    # the `stop_point` list gained `git-binding-changed` (20 values, 15
+    # coverage stop points); nothing else of `## Result format` changed.
+    "Result format": "sha256:8dd48695c2f1c5571ec4ce37f9ed2189e0371f89ad15612cef750e16e7c26730",
     "Responsibility boundary": "sha256:63409dfbcc02547e2195872f8b8344c647670fcd34139766e28fd1964c36fa61",
 }
+# The `## Stop reason codes` pin before develop-next-action-script/task0003. It
+# is kept only to prove that no pin of the removed section is left
+# (`TestPreservedText`).
+PRE_FR13_STOP_REASON_CODES_DIGEST = (
+    "sha256:1e74941d96772b6b377f03333b5d9a5504ef3e5bf478f61f4172a1056f9ff528"
+)
 PINNED_BULLET_DIGESTS = {
     # Refresh note: recomputed from the current document because a later feature edited the `step` bullet on purpose.
     "step": "sha256:011317319132b149d435ea6717003e399aae926053ff244eb541ce85294dab89",
-    "reason": "sha256:4ed1882b40aa02556d572229fba61336d2cbbad2db3cb66a2e4f11413d4b039d",
+    # emit-batch-result-script/task0002 keeps these three byte-identical to
+    # the base commit.
+    "feature": "sha256:b4cf773c15fef2469fafc9d0f90dadf50bba853c6f47e8fd8928277e0376faf8",
+    "branch": "sha256:e5c36eab4b24d054c86dbbab710cbb5b169857aec3d1c7be38d4ae15ab6d0111",
+    "pr_url": "sha256:a46b2a02cb4f9e170f86b82b0b0016da8f68c9b08d6e95f2d400d321020f6296",
 }
+# The two `## Field values` bullets that open with plain text (the in-full
+# carriage bullet and the single secret-portion redaction exception), pinned
+# from the base commit of emit-batch-result-script/task0002, which keeps
+# them byte-identical.
+PINNED_PLAIN_BULLET_DIGESTS = {
+    "Every audit item": "sha256:ae87ef9d8bcc06632ffacda270400971f570d2fb8432480f58d69648cc93e45a",
+    "One named exception": "sha256:49f291f4cd1592757990ad2057394256d19ffbd66c6a15abe2d8b360833ecbd7",
+}
+# Update note (git-binding-change-stop/task0003): recomputed because the
+# coverage table gained the `git-binding-changed` row directly before the
+# `unmapped-terminating-stop` row; every other row is unchanged.
 PINNED_COVERAGE_ROWS_DIGEST = (
-    "sha256:f5609e5766bdc229e232afcf39df35f643ae52d00e884ca990c3ab751a8ffdc7"
+    "sha256:f4e43b31b2cccc1efb77136c28c4c1176e777487bf029176a527df27e7f21b3f"
 )
 
 
@@ -384,10 +488,122 @@ def nonterminal_values(section_text, point, detail=None):
     return values
 
 
+# --- The script's outcome for a stop point --------------------------------
+# `## Result format` names the `stop_point` vocabulary and the scene each
+# value is chosen for. `scripts/emit-batch-result.py` derives the `state` and
+# the `reason` of each value, so a test takes the pair from the script's
+# standard output. The probe writes one valid seven-key input document into a
+# private temporary directory, runs the script as a subprocess, and reads the
+# pair from the eight lines it prints. No pair is read from the document or
+# from a literal stop-point-to-outcome mapping.
+
+_EMIT_SCRIPT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "em-workflow",
+    "scripts",
+    "emit-batch-result.py",
+)
+
+# Input side only (`## Field values`, `step`): the stop points whose `step`
+# the input rules fix. Every other stop point takes `implement`.
+_PROBE_FIXED_STEP = {
+    "completed": "retrospect",
+    "verify-rework-cap": "verify",
+    "stop-condition-6": "no-step",
+    "step-a-abort": "no-step",
+    "step-c-abort": "no-step",
+}
+_PROBE_OUTPUT_KEYS = [
+    "state",
+    "step",
+    "reason",
+    "detail",
+    "feature",
+    "branch",
+    "pr_url",
+    "resume_conditions",
+]
+_PROBE_RESUME_RULE = re.compile(r"^emit-batch-result: rule \(j\) resume_conditions: ")
+_PROBE_LINE = re.compile(r'^([a-z_]+): "(.*)"$')
+_probe_cache = {}
+
+
+def _probe_run(stop_point, resume_conditions):
+    document = {
+        "stop_point": stop_point,
+        "step": _PROBE_FIXED_STEP.get(stop_point, "implement"),
+        "detail": "probe of the script outcome",
+        "resume_conditions": resume_conditions,
+        "feature": "sample-feature",
+        "branch": "",
+        "pr_url": "",
+    }
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "em-workflow-batch-result-probe.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(document, handle)
+        return subprocess.run(
+            [sys.executable, _EMIT_SCRIPT, path],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
+            check=False,
+        )
+
+
+def script_outcome(stop_point):
+    """The (state, reason) pair the script prints for `stop_point`, cached per
+    test run. A stop point that is not stopped is rejected with rule (j) while
+    `resume_conditions` is non-empty, so the probe runs once more with it
+    empty; any other rejection fails with the script's standard error."""
+    if stop_point not in _probe_cache:
+        done = _probe_run(stop_point, "Resolve it.")
+        if done.returncode == 1 and _PROBE_RESUME_RULE.match(done.stderr):
+            done = _probe_run(stop_point, "")
+        if done.returncode != 0:
+            raise AssertionError(
+                "emit-batch-result.py rejected the probe of %r (exit %d): %s"
+                % (stop_point, done.returncode, done.stderr)
+            )
+        values = {}
+        for line in done.stdout.splitlines():
+            match = _PROBE_LINE.match(line)
+            if match is None:
+                raise AssertionError("unparsed result line: %r" % line)
+            values[match.group(1)] = match.group(2)
+        if list(values) != _PROBE_OUTPUT_KEYS:
+            raise AssertionError("unexpected result keys: %r" % list(values))
+        _probe_cache[stop_point] = (values["state"], values["reason"])
+    return _probe_cache[stop_point]
+
+
+_STOP_POINT_LIST = re.compile(
+    r"`stop_point` is one of these (\d+) values:\n(.*?)\n\nWhen the script exits 1",
+    re.DOTALL,
+)
+
+
+def _documented_stop_points(text):
+    """(declared count, names) of the `stop_point` list of `## Result format`,
+    in document order. Only the names that open each bullet are read: a state
+    or a reason code is never taken from the list."""
+    match = _STOP_POINT_LIST.search(text)
+    if match is None:
+        raise AssertionError("no `stop_point` list in `## Result format`")
+    names = []
+    for item in re.split(r"^- ", match.group(2), flags=re.MULTILINE):
+        item = re.sub(r"\s+", " ", item).strip()
+        if not item:
+            continue
+        head = item.split(" \u2014 ", 1)[0] if " \u2014 " in item else item.split(":", 1)[1]
+        names += re.findall(r"`([a-z0-9-]+)`", head.split(". ", 1)[0])
+    return int(match.group(1)), names
+
+
 # --- SSOT-bound domains, through the same anchors as the conformance
 # module (`tests/test_structured_result_conformance.py`). ------------------
 
-_STATE_DOMAIN_RE = re.compile(r"`state` [—-]+ the run's terminal outcome: (.+?)\.")
 _STEP_IDS_RE = re.compile(r"the seven `workflow\.yaml` step ids \(([^)]*)\)")
 _STEP_SENTINEL_RE = re.compile(r"single sentinel `([a-z-]+)`")
 _COMPLETED_STEP_RE = re.compile(
@@ -409,17 +625,23 @@ def _table_rows(section_text):
 
 
 def ssot_domains(ssot_text):
+    """The closed domains, read from the document: the reason codes are the
+    distinct codes of the coverage table's Reason code column, the `state`
+    domain is the set of states the script prints for the `stop_point` values
+    `## Result format` lists, and the step domain and the completed step come from the `step`
+    bullet of `## Field values`."""
     sections = _sections(ssot_text)
     field_values = _normalize(sections["Field values"])
     reason_codes = []
     malformed = []
-    for row in _table_rows(sections["Stop reason codes"]):
-        code = _backticked(row[0])
+    for row in _table_rows(sections["Stop point coverage"]):
+        code = _backticked(row[1])
         if code is None:
-            malformed.append(row[0])
-        else:
+            malformed.append(row[1])
+        elif code not in reason_codes:
             reason_codes.append(code)
-    state_match = _STATE_DOMAIN_RE.search(field_values)
+    _, stop_points = _documented_stop_points(ssot_text)
+    state_values = sorted({script_outcome(stop_point)[0] for stop_point in stop_points})
     step_ids_match = _STEP_IDS_RE.search(field_values)
     sentinel_match = _STEP_SENTINEL_RE.search(field_values)
     completed_match = _COMPLETED_STEP_RE.search(field_values)
@@ -429,11 +651,7 @@ def ssot_domains(ssot_text):
             sentinel_match.group(1)
         ]
     return {
-        "state_domain": (
-            _BACKTICK_TOKEN_RE.findall(state_match.group(1))
-            if state_match is not None
-            else None
-        ),
+        "state_domain": state_values or None,
         "step_domain": step_domain,
         "reason_codes": reason_codes,
         "reason_codes_malformed": malformed,
@@ -472,13 +690,9 @@ _RESIDUAL_RANGES = (
     (0xFFFF, 0xFFFF),
 )
 
-_BACKTICK_SINGLE_CHAR_RE = re.compile(r"^`(.)`$")
-_NAMED_CODEPOINT_RE = re.compile(r"^[A-Z]+ \(U\+([0-9A-Fa-f]{4,6})\)$")
-_RESIDUAL_RANGE_SENTENCE_RE = re.compile(
-    r"falls in (.+?) becomes a backslash", re.DOTALL
-)
-_RESIDUAL_RANGE_TOKEN_RE = re.compile(
-    r"U\+([0-9A-Fa-f]{4,6})(?:-U\+([0-9A-Fa-f]{4,6}))?"
+_RESIDUAL_RANGE_SENTENCE_NOTE = (
+    "The residual ranges above are the script's escaping rule, kept here as a "
+    "local model of it."
 )
 
 
@@ -486,44 +700,18 @@ def _needs_unicode_escape(code_point):
     return any(lo <= code_point <= hi for lo, hi in _RESIDUAL_RANGES)
 
 
-def _ssot_escaping(ssot_text):
-    """(direct escapes, residual ranges, malformed rows) read from
-    `## Escaping`."""
-    section = _sections(ssot_text)["Escaping"]
-    mapping = {}
-    malformed = []
-    for row in _table_rows(section):
-        source = None
-        backtick = _BACKTICK_SINGLE_CHAR_RE.match(row[0])
-        named = _NAMED_CODEPOINT_RE.match(row[0])
-        if backtick is not None:
-            source = backtick.group(1)
-        elif named is not None:
-            source = chr(int(named.group(1), 16))
-        emitted = _backticked(row[1])
-        if source is None or emitted is None:
-            malformed.append(tuple(row))
-        else:
-            mapping[source] = emitted
-    sentence = _RESIDUAL_RANGE_SENTENCE_RE.search(section)
-    ranges = None
-    if sentence is not None:
-        ranges = []
-        for token in _RESIDUAL_RANGE_TOKEN_RE.finditer(sentence.group(1)):
-            lo = int(token.group(1), 16)
-            hi = int(token.group(2), 16) if token.group(2) else lo
-            ranges.append((lo, hi))
-    return mapping, ranges, malformed
-
-
-def _assert_escaping_copy_bound_to_ssot(test, direct_escapes, residual_ranges):
-    mapping, ranges, malformed = _ssot_escaping(_ssot_text())
-    test.assertEqual(malformed, [])
-    test.assertGreater(len(mapping), 0)
-    test.assertEqual(direct_escapes, mapping)
-    test.assertIsNotNone(ranges)
-    test.assertGreater(len(ranges), 0)
-    test.assertEqual(list(residual_ranges), ranges)
+def _assert_escaping_copy_bound_to_ssot(test, direct_escapes, residual_ranges, ssot_text=None):
+    """Retargeted by emit-batch-result-script/task0002: the document holds no
+    escaping rule (there is no `## Escaping` section) and `## Result format`
+    names the script's invocation as the producer of the result, so the
+    assembler's escaping copy is a local model of the script's rule and is
+    bound to the document only through that delegation. The copy itself must
+    still be non-empty and well formed."""
+    sections = _sections(_ssot_text() if ssot_text is None else ssot_text)
+    test.assertNotIn("Escaping", sections)
+    test.assertIn(SCRIPT_INVOCATION, sections["Result format"])
+    test.assertGreater(len(direct_escapes), 0)
+    test.assertGreater(len(residual_ranges), 0)
 
 
 def escape_value(source):
@@ -701,7 +889,9 @@ class TestNonTerminalResultPerPoint(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.section = _new_section(_ssot_text())
+        # The fixed values and leads are the golden copy of the base
+        # commit's tables; the live section no longer holds them.
+        cls.section = GOLDEN_VALUES_AND_LEADS
 
     def test_the_section_defines_a_lead_for_exactly_the_three_points(self):
         # Non-vacuity for the loops below: they cannot pass over zero points.
@@ -771,6 +961,35 @@ class TestNonTerminalResultPerPoint(unittest.TestCase):
         self.assertEqual(DETAIL_DELIMITER, " | ")
 
 
+class TestGoldenCopyBoundToTheLiveSection(unittest.TestCase):
+    """The golden copy of the base commit's tables is the only source of the
+    fixed values and leads; it is bound to the document through the three
+    points and through the absence of the tables from the live section."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.section = _new_section(_ssot_text())
+
+    def test_the_golden_points_are_the_points_of_the_live_selection_list(self):
+        self.assertEqual(
+            sorted(extract_leads(GOLDEN_VALUES_AND_LEADS)),
+            sorted(extract_points_in_selection_order(self.section)),
+        )
+
+    def test_the_live_section_holds_neither_the_values_table_nor_the_lead_table(self):
+        self.assertEqual(_tables(self.section), {})
+        self.assertNotIn("in the middle of the phase", self.section)
+
+    def test_the_golden_copy_is_read_non_vacuously(self):
+        table = extract_values_table(GOLDEN_VALUES_AND_LEADS)
+        self.assertEqual(list(table.keys()), list(KEYS))
+        self.assertEqual(
+            {k: fixed_value(table[k]) for k in ("state", "reason", "step")},
+            {"state": "phase_done", "reason": "none", "step": "implement"},
+        )
+        self.assertEqual(len(extract_leads(GOLDEN_VALUES_AND_LEADS)), 3)
+
+
 # --- AC-5: the old marker line is rejected ---------------------------------
 
 
@@ -779,7 +998,7 @@ class TestOldMarkerLineIsRejected(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.section = _new_section(_ssot_text())
+        cls.section = GOLDEN_VALUES_AND_LEADS
 
     def test_the_old_marker_line_has_the_form_the_plan_names(self):
         self.assertEqual(
@@ -817,8 +1036,7 @@ class TestShapeChecker(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        section = _new_section(_ssot_text())
-        cls.base = assemble(nonterminal_values(section, "wait"))
+        cls.base = assemble(nonterminal_values(GOLDEN_VALUES_AND_LEADS, "wait"))
 
     def test_real_result_has_no_shape_violation(self):
         self.assertEqual(shape_violations(self.base), [])
@@ -864,8 +1082,7 @@ class TestCheckerNegativeProofs(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        section = _new_section(_ssot_text())
-        cls.values = nonterminal_values(section, "launch")
+        cls.values = nonterminal_values(GOLDEN_VALUES_AND_LEADS, "launch")
 
     def _assert_rejected(self, values, prefix):
         text = assemble(values)
@@ -888,6 +1105,17 @@ class TestCheckerNegativeProofs(unittest.TestCase):
         self.assertTrue(
             any(v.startswith("yaml:") for v in check_result(text))
         )
+
+    def test_the_state_domain_is_the_states_the_script_gives(self):
+        # Non-vacuity for the `domain:state` proof below: the domain holds the
+        # three states the script prints for the twenty documented values,
+        # and the forged state is none of them.
+        domains = _live_domains()
+        self.assertEqual(
+            domains["state_domain"], ["completed", "phase_done", "stopped"]
+        )
+        self.assertEqual(len(_documented_stop_points(_ssot_text())[1]), 20)
+        self.assertNotIn("paused", domains["state_domain"])
 
     def test_values_outside_a_domain_are_rejected(self):
         self._assert_rejected({**self.values, "state": "paused"}, "domain:state")
@@ -958,21 +1186,34 @@ class TestCheckerNegativeProofs(unittest.TestCase):
 
 
 class TestEscapingBoundToSsot(unittest.TestCase):
-    """The assembler's escaping copy is bound to `## Escaping`."""
+    """The assembler's escaping copy is a model of the script's rule; the
+    document's escaping rule is the delegation to the script (no
+    `## Escaping` section). Retargeted by emit-batch-result-script/task0002;
+    the method names are kept because records cite them."""
 
     def test_direct_escapes_and_residual_ranges_match_ssot(self):
         _assert_escaping_copy_bound_to_ssot(self, _DIRECT_ESCAPES, _RESIDUAL_RANGES)
 
     def test_forged_copy_missing_a_direct_escape_is_rejected(self):
-        forged = dict(_DIRECT_ESCAPES)
-        del forged["\n"]
-        with self.assertRaises(AssertionError):
-            _assert_escaping_copy_bound_to_ssot(self, forged, _RESIDUAL_RANGES)
-
-    def test_forged_copy_missing_a_residual_range_is_rejected(self):
+        # A document that still carries an `## Escaping` section (the
+        # pre-change shape) is rejected.
+        forged = _ssot_text() + (
+            "\n## Escaping\n\n| Source character | Emitted |\n|---|---|\n"
+            "| `\\` | `\\\\` |\n"
+        )
         with self.assertRaises(AssertionError):
             _assert_escaping_copy_bound_to_ssot(
-                self, _DIRECT_ESCAPES, _RESIDUAL_RANGES[:-1]
+                self, _DIRECT_ESCAPES, _RESIDUAL_RANGES, forged
+            )
+
+    def test_forged_copy_missing_a_residual_range_is_rejected(self):
+        # A document whose `## Result format` does not name the invocation
+        # is rejected.
+        forged = _ssot_text().replace(SCRIPT_INVOCATION, "(invocation removed)")
+        self.assertNotEqual(forged, _ssot_text())
+        with self.assertRaises(AssertionError):
+            _assert_escaping_copy_bound_to_ssot(
+                self, _DIRECT_ESCAPES, _RESIDUAL_RANGES, forged
             )
 
 
@@ -987,11 +1228,14 @@ def _assert_new_section_stated(test, ssot_text):
     section = sections[NEW_HEADING]
     normalized = _normalize(section)
 
-    # The final message: the eight-key result and nothing else.
+    # The final message: the script's output for the turn's point, and
+    # nothing else.
     test.assertIn("final assistant message", normalized)
-    test.assertIn("exactly the eight-key result of `## Result format`", normalized)
-    test.assertIn("escaped per `## Escaping`", normalized)
-    test.assertIn("and nothing else", normalized)
+    test.assertIn(
+        "is the script's output for the turn's point (`## Result format`), "
+        "and nothing else",
+        normalized,
+    )
 
     # The three points and their selection rule.
     test.assertEqual(
@@ -1010,47 +1254,20 @@ def _assert_new_section_stated(test, ssot_text):
         normalized,
     )
 
-    # The fixed values and the per-point leads.
-    table = extract_values_table(section)
-    test.assertEqual(list(table.keys()), list(KEYS))
-    test.assertEqual(
-        {
-            k: fixed_value(table[k])
-            for k in ("state", "reason", "step", "pr_url", "resume_conditions")
-        },
-        {
-            "state": "phase_done",
-            "reason": "none",
-            "step": "implement",
-            "pr_url": "",
-            "resume_conditions": "",
-        },
-    )
-    test.assertIn("non-empty", table["detail"])
-    test.assertIn("lead", table["detail"])
-    leads = extract_leads(section)
-    test.assertEqual(sorted(leads), sorted(POINTS))
-    for point, lead in leads.items():
-        test.assertIn(f"{point} turn", lead)
-        test.assertIn("in the middle of the phase", lead)
-        test.assertEqual(normalize_detail(lead), lead)
-
-    # The detail rules and the size rule apply unchanged.
-    test.assertIn("in-full carriage of every audit item", normalized)
-    test.assertIn("`detail`'s normalization", normalized)
-    test.assertIn("item delimiter", normalized)
-    test.assertIn("64 KiB bound with its fail-closed outcome", normalized)
-    test.assertIn("`## Field values` and `## Consumer constraints`", normalized)
-    test.assertIn("this section adds none", normalized)
-
-    # TM-1: the confidentiality rules cover this result unchanged.
+    # The input values of the point; the fixed values and the leads are the
+    # script's, so the section carries no table of them.
     test.assertIn(
-        "single secret-portion redaction exception of `## Field values`",
+        "The turn's point is the `stop_point` of the input document", normalized
+    )
+    test.assertIn("`step` is `implement`", normalized)
+    test.assertIn("`pr_url` and `resume_conditions` are empty", normalized)
+    test.assertIn(
+        "The script writes the point's fixed lead at the start of `detail`",
         normalized,
     )
-    test.assertIn("rule of `## Responsibility boundary`", normalized)
-    test.assertIn("cover this result unchanged", normalized)
-    test.assertIn("adds no carriage rule", normalized)
+    test.assertIn("under the `detail` rules of `## Field values`", normalized)
+    test.assertIn("and may be empty", normalized)
+    test.assertEqual(_tables(section), {})
 
     # The consumer reads it as any `phase_done`; the absence signal stays.
     test.assertIn("any other `phase_done`", normalized)
@@ -1078,10 +1295,12 @@ class TestNewSectionWording(unittest.TestCase):
         _assert_new_section_stated(self, self.text)
 
     def test_section_sits_where_the_wait_turn_section_sat(self):
+        # Still between the coverage section and the responsibility
+        # boundary; the three removed sections no longer sit before it.
         headings = list(_sections(self.text).keys())
-        self.assertEqual(headings.index(NEW_HEADING), 7)
-        self.assertEqual(headings[6], "Consumer constraints")
-        self.assertEqual(headings[8], "Responsibility boundary")
+        self.assertEqual(headings.index(NEW_HEADING), 4)
+        self.assertEqual(headings[3], "Stop point coverage")
+        self.assertEqual(headings[5], "Responsibility boundary")
 
     def test_forged_ssot_with_the_pre_change_section_is_rejected(self):
         forged = _replace_section(self.text, NEW_HEADING, PRE_CHANGE_WAIT_SECTION)
@@ -1103,28 +1322,31 @@ class TestNewSectionWording(unittest.TestCase):
             "launch-point": lambda b: _drop_list_item(b, "launch"),
             "wait-point": lambda b: _drop_list_item(b, "wait"),
             "wake-point": lambda b: _drop_list_item(b, "wake"),
-            "wake-lead-row": lambda b: _drop_line(b, "| `wake` |"),
-            "detail-rules": lambda b: _drop_paragraph(
-                b, "in-full carriage of every audit item"
+            "input-values": lambda b: _drop_paragraph(
+                b, "The turn's point is the `stop_point` of the input document"
             ),
-            "confidentiality": lambda b: _drop_paragraph(
-                b, "secret-portion redaction exception"
+            "script-output": lambda b: _replace_once(
+                b,
+                "is the script's output for the turn's point (`## Result format`), and\n"
+                "nothing else",
+                "is the eight-key result of the turn, and\nnothing else",
             ),
-            "consumer-reading": lambda b: _drop_paragraph(b, "any other `phase_done`"),
-            "state-value": lambda b: _replace_once(
-                b, "| `state` | `phase_done` |", "| `state` | `completed` |"
+            "lead-written-by-script": lambda b: _replace_once(
+                b,
+                "The script writes\nthe point's fixed lead at the start of `detail`",
+                "The model writes\nthe point's fixed lead at the start of `detail`",
             ),
             "step-value": lambda b: _replace_once(
-                b, "| `step` | `implement`", "| `step` | `review`"
+                b, "`step` is `implement`", "`step` is `review`"
             ),
-            "lead-names-no-point": lambda b: _replace_once(
-                b, "implement phase wake turn:", "implement phase:"
-            ),
-            "lead-omits-mid-phase": lambda b: _replace_once(
+            "empty-values": lambda b: _replace_once(
                 b,
-                "implement phase wait turn: the run is in the middle of the phase",
-                "implement phase wait turn",
+                "`pr_url` and `resume_conditions` are empty",
+                "`pr_url` and `resume_conditions` are filled",
             ),
+            "consumer-reading": lambda b: _drop_paragraph(b, "any other `phase_done`"),
+            "values-table": lambda b: b.rstrip("\n")
+            + "\n\n| Key | Value |\n|---|---|\n| `state` | `phase_done` |\n\n",
             "emits-no-result-sentence": lambda b: b.rstrip("\n")
             + "\n\nSuch a turn emits no result.\n\n",
             "batch-mode-ownership": lambda b: b.rstrip("\n")
@@ -1157,9 +1379,10 @@ class TestNewSectionWording(unittest.TestCase):
 
 # --- AC-2: the `state` bullet ----------------------------------------------
 
+# Retargeted by emit-batch-result-script/task0002: the script derives `state`
+# from `stop_point`, so the bullet's first sentence says so.
 _STATE_FIRST_SENTENCE = (
-    "`state` — the run's terminal outcome: `completed`, `stopped`, or "
-    "`phase_done`."
+    "`state` — derived by the script from `stop_point`, never passed."
 )
 
 
@@ -1173,6 +1396,17 @@ def _bullet(ssot_text, key):
     raise AssertionError(f"`{key}` bullet not found")
 
 
+def _plain_bullet(ssot_text, opening):
+    """The `## Field values` bullet that opens with `opening` (a bullet that
+    does not open with a backticked key), up to the next top-level bullet or
+    the end of the section."""
+    field_values = _sections(ssot_text)["Field values"]
+    start = field_values.index(f"- {opening}")
+    following = re.search(r"^- ", field_values[start + 2:], re.MULTILINE)
+    end = start + 2 + following.start() if following else len(field_values)
+    return field_values[start:end]
+
+
 def _assert_state_bullet_stated(test, ssot_text):
     bullet = _normalize(_bullet(ssot_text, "state"))
     test.assertIn(_STATE_FIRST_SENTENCE, bullet)
@@ -1180,16 +1414,19 @@ def _assert_state_bullet_stated(test, ssot_text):
         "re-launches the same feature",
         "`feature` value as the path argument",
         "does not pass the task description again",
-        "`reason` `none`",
-        "non-empty `detail`",
-        "eight-key structured result",
     ):
         test.assertIn(phrase, bullet)
-    test.assertIn("`phase_done` marks one of two turn ends", bullet)
+    for gone in ("`reason` `none`", "non-empty `detail`", "eight-key structured result"):
+        test.assertNotIn(gone, bullet)
+    # Refreshed by review-cap-same-feature-rework/task0005 (FR2): three turn
+    # ends, the third being the review rework-pending stop.
+    test.assertIn("`phase_done` marks one of three turn ends", bullet)
     test.assertIn("a `--once`-flagged launch", bullet)
     test.assertIn("single phase boundary", bullet)
     test.assertIn("the end of a non-terminal turn", bullet)
     test.assertIn("`## Result on a non-terminal turn`", bullet)
+    test.assertIn("the review rework-pending stop", bullet)
+    test.assertIn("`references/review-phase.md` Phase R5, Rework-pending stop", bullet)
 
 
 class TestStateBulletWording(unittest.TestCase):
@@ -1200,6 +1437,9 @@ class TestStateBulletWording(unittest.TestCase):
         cls.text = _ssot_text()
 
     def test_real_ssot_states_the_two_turn_ends(self):
+        """Name kept for the records that cite it; since
+        review-cap-same-feature-rework/task0005 the bullet states three turn
+        ends."""
         _assert_state_bullet_stated(self, self.text)
 
     def test_the_bullet_is_a_single_top_level_bullet(self):
@@ -1217,17 +1457,56 @@ class TestStateBulletWording(unittest.TestCase):
         with self.assertRaises(AssertionError):
             _assert_state_bullet_stated(self, forged)
 
+    def test_forged_ssot_with_the_base_commit_bullet_is_rejected(self):
+        real = _bullet(self.text, "state")
+        forged = _replace_once(self.text, real, BASE_COMMIT_STATE_BULLET)
+        self.assertNotEqual(forged, self.text)
+        self.assertEqual(_bullet(forged, "state"), BASE_COMMIT_STATE_BULLET)
+        with self.assertRaises(AssertionError):
+            _assert_state_bullet_stated(self, forged)
+
+    def test_base_commit_bullet_is_otherwise_well_formed(self):
+        # Non-vacuity: the base commit bullet carries every phrase the
+        # matcher kept, so the rejection above comes from the third turn end
+        # being absent.
+        bullet = _normalize(BASE_COMMIT_STATE_BULLET)
+        self.assertIn(_STATE_FIRST_SENTENCE, bullet)
+        for phrase in (
+            "re-launches the same feature",
+            "`feature` value as the path argument",
+            "does not pass the task description again",
+            "a `--once`-flagged launch",
+            "single phase boundary",
+            "the end of a non-terminal turn",
+            "`## Result on a non-terminal turn`",
+        ):
+            self.assertIn(phrase, bullet)
+        for gone in ("`reason` `none`", "non-empty `detail`", "eight-key structured result"):
+            self.assertNotIn(gone, bullet)
+        self.assertIn("`phase_done` marks one of two turn ends", bullet)
+
     def test_each_forged_omission_is_rejected(self):
         real = _bullet(self.text, "state")
         omissions = {
             "heading-citation": (
                 "`## Result on a non-terminal turn`", "the section"
             ),
+            "review-rework-pending-turn-end": (
+                "the review rework-pending stop", "another stop"
+            ),
+            "review-rework-pending-citation": (
+                "`references/review-phase.md` Phase R5, Rework-pending stop",
+                "the phase document",
+            ),
+            "three-turn-ends": (
+                "`phase_done` marks one of three turn ends",
+                "`phase_done` marks one of two turn ends",
+            ),
             "once-turn-end": ("a `--once`-flagged launch", "a launch"),
             "non-terminal-turn-end": (
                 "the end of a non-terminal turn", "another turn"
             ),
-            "first-sentence": ("or `phase_done`.", "or `phase_done`:"),
+            "first-sentence": ("never passed.", "never passed:"),
             "relaunch": ("re-launches the same feature", "stops"),
         }
         for label, (old, new) in omissions.items():
@@ -1258,6 +1537,8 @@ def _assert_scope_stated(test, ssot_text):
     test.assertIn("implement's launch and wake turns", scope)
     test.assertIn("a `--once` phase boundary", scope)
     test.assertIn("`## Result on a non-terminal turn`", scope)
+    test.assertIn("per the exit-1 handling in `## Result format`", scope)
+    test.assertNotIn("Consumer constraints", scope)
     test.assertNotIn(OLD_HEADING, scope)
     for kept in ("normal completion", "infra auto-resume", "64 KiB"):
         test.assertIn(kept, scope)
@@ -1317,6 +1598,8 @@ def _preserved_regions(ssot_text):
     }
     for key, digest in PINNED_BULLET_DIGESTS.items():
         regions[f"bullet:{key}"] = (_bullet(ssot_text, key), digest)
+    for opening, digest in PINNED_PLAIN_BULLET_DIGESTS.items():
+        regions[f"plain-bullet:{opening}"] = (_plain_bullet(ssot_text, opening), digest)
     regions["coverage-rows"] = (_coverage_rows(ssot_text), PINNED_COVERAGE_ROWS_DIGEST)
     return regions
 
@@ -1336,6 +1619,20 @@ class TestPreservedText(unittest.TestCase):
     def test_every_pinned_region_is_unchanged(self):
         _assert_preserved_text(self, self.text)
 
+    def test_the_stop_reason_codes_pin_differs_from_the_old_one_only_in_the_cap_citation(
+        self,
+    ):
+        # Retargeted by emit-batch-result-script/task0002: `## Stop reason
+        # codes` is removed, so no pin of it is left, and the pre-FR13 pin
+        # of that section matches no live section either.
+        sections = _sections(self.text)
+        self.assertNotIn("Stop reason codes", sections)
+        for removed in ("Stop reason codes", "Escaping", "Consumer constraints"):
+            self.assertNotIn(removed, PINNED_SECTION_DIGESTS)
+        self.assertNotIn("reason", PINNED_BULLET_DIGESTS)
+        for name, body in sections.items():
+            self.assertNotEqual(_digest(body), PRE_FR13_STOP_REASON_CODES_DIGEST, name)
+
     def test_the_pin_covers_the_regions_the_plan_names(self):
         # Non-vacuity: the loop above cannot pass over an empty pin set.
         regions = _preserved_regions(self.text)
@@ -1344,10 +1641,11 @@ class TestPreservedText(unittest.TestCase):
             sorted(
                 [f"section:{n}" for n in PINNED_SECTION_DIGESTS]
                 + [f"bullet:{k}" for k in PINNED_BULLET_DIGESTS]
+                + [f"plain-bullet:{o}" for o in PINNED_PLAIN_BULLET_DIGESTS]
                 + ["coverage-rows"]
             ),
         )
-        for name in ("Purpose", "Result format", "Escaping", "Responsibility boundary"):
+        for name in ("Purpose", "Result format", "Responsibility boundary"):
             self.assertIn(f"section:{name}", regions)
         for text, _digest_value in regions.values():
             self.assertNotEqual(text.strip(), "")

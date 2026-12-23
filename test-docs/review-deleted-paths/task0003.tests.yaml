@@ -1,0 +1,121 @@
+task_id: task0003
+baseline_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolInputsAC1.test_real_document_passes
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolInputsAC1.test_every_pinned_phrase_is_checked_by_a_broken_copy
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolInputsAC1.test_a_copy_without_the_bullet_fails
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolInputsAC1.test_a_copy_with_the_bullet_moved_behind_diff_cmd_quoted_fails
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolInputsAC1.test_a_copy_with_threat_model_path_moved_away_from_spec_path_fails
+      - tests.test_threat_model_reviewer_inputs.TestInputsBulletPlacement.test_threat_model_path_bullet_directly_follows_spec_path
+    red_confirmed: true
+    red_reason: >-
+      Against the unchanged review-protocol.md,
+      TestProtocolInputsAC1.test_real_document_passes failed with
+      "AssertionError: AC-1: bullet 'deleted_files' not found", and the
+      broken-copy and bullet-move tests failed because the document has no
+      deleted_files bullet. The existing
+      TestInputsBulletPlacement.test_threat_model_path_bullet_directly_follows_spec_path
+      stays green before and after (the spec_path / threat_model_path order is
+      not touched).
+  AC-2:
+    tests:
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolReviewTargetAC2.test_real_document_passes
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolReviewTargetAC2.test_every_pinned_phrase_is_checked_by_a_broken_copy
+    red_confirmed: true
+    red_reason: >-
+      Against the unchanged review-protocol.md,
+      TestProtocolReviewTargetAC2.test_real_document_passes failed with
+      "AssertionError: AC-2 (Review Target Resolution): missing phrase(s)
+      ['A path in `deleted_files` is reviewed as a deletion through the output
+      of `diff_cmd_quoted`', 'it is never `Read`', ...]", and the broken-copy
+      test failed with "phrase not found in the text".
+  AC-3:
+    tests:
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolPathListAC3.test_real_document_passes
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolPathListAC3.test_every_pinned_phrase_is_checked_by_a_broken_copy
+      - tests.test_threat_model_reviewer_inputs.TestPathListValidationSameAsSpecPath.test_states_same_containment_and_symlink_rejection
+    red_confirmed: true
+    red_reason: >-
+      Against the unchanged review-protocol.md,
+      TestProtocolPathListAC3.test_real_document_passes failed with
+      "AssertionError: AC-3 (Path-List Validation): missing phrase(s)
+      ['`deleted_files` is validated by the orchestrator as well', 'the same
+      character rejection', 'nothing exists at the path', ...]", and the
+      broken-copy test failed with "phrase not found in the text". The
+      existing TestPathListValidationSameAsSpecPath test stays green before
+      and after (the spec_path / threat_model_path wording is kept).
+  AC-4:
+    tests:
+      - tests.test_review_deleted_files_reviewer_inputs.TestContractInputBlockAC4.test_real_document_passes
+      - tests.test_review_deleted_files_reviewer_inputs.TestContractInputBlockAC4.test_every_pinned_phrase_is_checked_by_a_broken_copy
+      - tests.test_review_deleted_files_reviewer_inputs.TestContractInputBlockAC4.test_a_copy_without_the_bullet_fails
+      - tests.test_review_deleted_files_reviewer_inputs.TestContractInputBlockAC4.test_a_copy_with_the_bullet_moved_behind_round_fails
+      - tests.test_review_deleted_files_reviewer_inputs.TestContractDutyAC4.test_real_document_passes
+      - tests.test_review_deleted_files_reviewer_inputs.TestContractDutyAC4.test_every_pinned_phrase_is_checked_by_a_broken_copy
+    red_confirmed: true
+    red_reason: >-
+      Against the unchanged review-evaluation-contract.md,
+      TestContractInputBlockAC4.test_real_document_passes failed with
+      "AssertionError: AC-4: bullet 'deleted_files' not found", and
+      TestContractDutyAC4.test_real_document_passes failed with
+      "AssertionError: AC-4 (Independent Inspection Duty): missing phrase(s)
+      ['never uses `Read` on a path in `deleted_files`', 'inspects a deletion
+      through the diff, by read-only git inspection', 'the Read-Only
+      Constraint below forbids writes only']". The broken-copy tests failed
+      with "phrase not found in the text".
+  AC-5:
+    tests:
+      - tests.test_reviewer_roles_protocol.TestFrozenSectionsUnchanged.test_frozen_sections_hash_unchanged
+      - tests.test_reviewer_roles_protocol.TestFrozenInputFieldNames.test_every_documented_input_field_name_present
+      - tests.test_cyber_policy_refused_skip_semantics.TestBaseCommitRestored.test_ac5_removing_the_bullet_and_old_count_words_give_the_base_file
+    red_confirmed: true
+    red_reason: >-
+      With the refreshed pins in place and review-protocol.md put back to its
+      base-commit text (restored from git for the observation, then the edit
+      was put back), three tests failed: the Inputs subTest of
+      test_frozen_sections_hash_unchanged ("section byte content changed
+      (expected sha256 238d19f9..., got 406cbedf...)"),
+      test_every_documented_input_field_name_present for field
+      'deleted_files' ("'`deleted_files`' not found in the Inputs section"),
+      and the whole-document digest test (expected 273465d4..., got
+      865a283a...). The digests of the other pinned sections (Investigation
+      Budget, Severity, Output Schema, Read-only Constraint, Untrusted-Input
+      Handling) and the contract's Reproduction Verification digest
+      (tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts) are
+      byte-identical checks that pass both before and after; they have no red
+      state by nature.
+  AC-6:
+    tests:
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolInputsAC1.test_every_pinned_phrase_is_checked_by_a_broken_copy
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolReviewTargetAC2.test_every_pinned_phrase_is_checked_by_a_broken_copy
+      - tests.test_review_deleted_files_reviewer_inputs.TestProtocolPathListAC3.test_every_pinned_phrase_is_checked_by_a_broken_copy
+      - tests.test_review_deleted_files_reviewer_inputs.TestContractInputBlockAC4.test_every_pinned_phrase_is_checked_by_a_broken_copy
+      - tests.test_review_deleted_files_reviewer_inputs.TestContractDutyAC4.test_every_pinned_phrase_is_checked_by_a_broken_copy
+    red_confirmed: true
+    red_reason: >-
+      Each broken-copy test failed against the unchanged documents with
+      "AssertionError: phrase not found in the text: <the pinned phrase>":
+      the broken-copy helper refuses to run for a phrase the document does
+      not contain, so the broken-copy check cannot pass before the wording
+      exists.
+  AC-7:
+    tests:
+      - tests.test_reviewer_roles_protocol.TestFrozenSectionsUnchanged
+      - tests.test_cyber_policy_refused_skip_semantics.TestBaseCommitRestored
+      - tests.test_threat_model_reviewer_inputs.TestPathListValidationSameAsSpecPath
+      - tests.test_review_evaluation_contract.TestInputBlockFields
+      - tests.test_occurrence_condition_evaluation.TestAC6UnchangedParts
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope: the criterion is the comparison
+      of the whole suite (python3 -m unittest discover -s tests) with the
+      baseline, and the existing tests listed here read the two edited
+      documents and detect a moved pin or digest; no red state occurred for
+      this change.

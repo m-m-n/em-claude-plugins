@@ -1,0 +1,941 @@
+round: 2
+executed_at: '2026-12-14T21:06:32+09:00'
+scope:
+  review_mode: diff
+  base_commit: 88d313347efe0173244e777b7522d8afc0ad9a04
+  head_commit: bc4b81e589e9f4ee10b543c3227184efeb80b3a9
+  changed_files:
+  - em-workflow/references/implement-phase.md
+  - em-workflow/references/phase-state.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/scripts/integration-refresh.py
+  - em-workflow/scripts/phase-state.py
+  - em-workflow/scripts/validate-worker-output.py
+  - em-workflow/scripts/workflow-transition.py
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/abort-phase-terminal/task0001.tests.yaml
+  - test-docs/completion-tip-single-capture/task0001.tests.yaml
+  - test-docs/exit4-tip-argument/task0001.tests.yaml
+  - test-docs/implement-queue-state-script/task0004.tests.yaml
+  - test-docs/prelaunch-inprogress-routeback/task0001.tests.yaml
+  - test-docs/tip-capture-idiom-unification/task0001.tests.yaml
+  - test-docs/workflow-transition-script/task0001.tests.yaml
+  - test-docs/workflow-transition-script/task0002.tests.yaml
+  - test-docs/workflow-transition-script/task0003.tests.yaml
+  - test-docs/workflow-transition-script/task0004.tests.yaml
+  - test-docs/workflow-transition-script/task0005.tests.yaml
+  - test-docs/workflow-transition-script/task0006.tests.yaml
+  - test-docs/workflow-transition-script/task0007.tests.yaml
+  - test-docs/workflow-transition-script/task0008.tests.yaml
+  - test-docs/workflow-transition-script/task0009.tests.yaml
+  - tests/test_abort_terminal_write_resume.py
+  - tests/test_assignment_payload_untrusted_section.py
+  - tests/test_batch_quiet_output_audit_persistence.py
+  - tests/test_batch_quiet_output_phase_wiring.py
+  - tests/test_canonical_worktree_path_docs.py
+  - tests/test_completion_tip_single_capture.py
+  - tests/test_develop_skill_rewiring.py
+  - tests/test_deviation_auto_addition.py
+  - tests/test_exit4_tip_argument_consistency.py
+  - tests/test_failed_kind_write_paths.py
+  - tests/test_final_path_correction_docs.py
+  - tests/test_gate_option_vocabulary.py
+  - tests/test_implement_phase_guard_compatible_wording.py
+  - tests/test_implement_phase_task_set_aside_docs.py
+  - tests/test_implement_phase_transition_script_docs.py
+  - tests/test_implement_routeback_gate.py
+  - tests/test_integration_refresh.py
+  - tests/test_orchestrator_doc_edits_record_docs.py
+  - tests/test_orphaned_infra_resume_abort_classification.py
+  - tests/test_orphaned_infra_resume_retry_round.py
+  - tests/test_phase_state_answer_validation.py
+  - tests/test_phase_state_doc.py
+  - tests/test_phase_state_schema_compatibility.py
+  - tests/test_phase_state_transition_script_docs.py
+  - tests/test_phase_state_upsert.py
+  - tests/test_prelaunch_failed_launch_state.py
+  - tests/test_prelaunch_inprogress_launch_order.py
+  - tests/test_protocol_git_ops_pass_destructive_guard.py
+  - tests/test_queue_state_script_docs.py
+  - tests/test_recycled_task_id_consistency.py
+  - tests/test_resume_launched_reconcile.py
+  - tests/test_review_implement_develop_lock_contracts.py
+  - tests/test_rework_synthesis_contract.py
+  - tests/test_routeback_record_carve_out.py
+  - tests/test_routeback_record_schema_patch.py
+  - tests/test_routeback_reset_scope_consistency.py
+  - tests/test_self_write_digest_docs.py
+  - tests/test_stale_launched_doc_contract.py
+  - tests/test_tip_capture_idiom_uniformity.py
+  - tests/test_workflow_transition.py
+  - tests/test_workflow_transition_ops.py
+  - tests/test_write_rejection_parent_docs.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s3#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s4#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s3#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s4#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s3#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s4#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s3#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s4#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s4#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance@s1#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s4#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s4#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s4#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 134051927c0ded3d
+  severity: medium
+  category: security
+  file: em-workflow/scripts/workflow-transition.py
+  line: 259
+  title: --input の作業ツリー内判定が解決後パスだけを見ており、判定と読み込みが別々に解決される（TM-8）
+  description: inside()（207-213行）は realpath 同士しか比べないため、統合作業ツリー内に置かれたリンクが外部を指す場合は受理される。また parse_arguments（259-262行）の判定と read_input（936行）の open は別々にパスを解決するので、判定後に差し替えられた入力も読まれる。THREAT-MODEL の TB-5 / TM-8 が求める「作業ツリー内の入力は exit 2」を字面どおりには満たしていない。入力ディレクトリに書ける者は元々入力内容を書き換えられるため権限の拡大は小さく、high から medium に下げた。
+  suggestion: 指定パスそのもの（字面の絶対パス）と解決後パスの両方が作業ツリー外であることを確かめ、O_NOFOLLOW で 1 回だけ open した記述子から fstat と読み込みを行う。
+  reproduction: 作業ツリー内から外部の正規の JSON を指すリンクについて、パス判定と読み込みを静的に追う。208行でリンクの位置が解決先に置き換わるため、259～262行の引数エラーには入らず、936行でそのリンクを通じて JSON が開かれる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 7dbaafc88456a959
+  severity: medium
+  category: security
+  file: em-workflow/scripts/workflow-transition.py
+  line: 1276
+  title: 引用符付きの status キーが読み手にも unread-form 判定にも掛からず、routeback が status_in_progress の阻止を素通りして status を二重に書く
+  description: 'queue_state_core の TASK_STATUS_KEY_RE は `"status":` に一致しないため、そのタスクの status は欠落扱いになり、queue-state.py 184行の status_in_progress ブロッカーが付かない。workflow_has_unread_form は status 行が見つかったものしか検査せず、unrecognized_task_key_lines もタスクキー階層しか見ない。routeback の set_key は既存キーを見つけられずに `status: pending` を追記し、verify_edited もそれを通すので、同じマッピングに同名キーが 2 つ残る。workflow.yaml を書ける者は直接 status を書き換えられるため権限の拡大はなく、medium とした。'
+  suggestion: workflow_has_unread_form（または derive の前段）で、タスク直下の引用符付きキーや同名キーの重複を unread form として拒否する。
+  reproduction: status キーが引用符付きで、値が in_progress、直近のジャーナルが failed のタスクを追う。他に差し戻しを妨げるタスクがなければ、キューはそのタスクを reset_set に含め、routeback は pending を追記して計画を needs_update にする
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: ca826ea81b14bd27
+  severity: medium
+  category: security
+  file: em-workflow/scripts/workflow-transition.py
+  line: 1242
+  title: 作成時のままのタスクブランチでも、merged の報告と祖先確認だけで merged が書かれる
+  description: implement-phase.md Step I.2.b step 1 の merge_verified は `merge-base --is-ancestor` の結果だけで、作成時点から動いていないブランチも祖先として通る。報告のないタスクには「作成時点より 1 コミット以上進んでいる」条件（liveness_resolved）があるが、merged を報告したタスクには無く、derive は merge_verified が true なら merged を書く。「自己申告だけで merged にしない」という意図が空のブランチで崩れる。祖先確認の契約自体は今回の差分以前からあり、後続の verify / review で実装漏れを拾える余地もあるため medium とした。
+  suggestion: merged を報告したタスクにも、タスクブランチの先端が作成時点から進んでいることの確認を merge_verified の条件に含める（入力文書の作り方として implement-phase.md に明記する）。
+  reproduction: 作成時のままのタスクブランチについて、担当者が自分のタスクを merged と報告した場合を追う。Step I.2.b の祖先確認は成功し、失敗記録がなければ derive はそのタスクの status に merged を書く
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 0498d2cd99bf81b5
+  severity: medium
+  category: security
+  file: em-workflow/references/phase-state.md
+  line: 412
+  title: 成果物コミットの exit 4 後も未追跡の新規成果物が残り、discarded_stale を記録するコミットに入る
+  description: commit-docs.sh は exit 4 をステージ前（143-150行）に返し、integration-refresh.py の `reset --hard` は未追跡ファイルを消さない。手順 2 のコミットで commit-docs.sh が `git add -A -- feature-docs ...` を行うと、破棄したはずの新規成果物が discarded_stale の記録と一緒にコミットされる。手順 1 の「(the artifact is lost)」は新規ファイルについて成り立たない。base の `git reset --hard` でも同じ挙動で今回の差分が持ち込んだものではないため medium とした。
+  suggestion: 手順 1 の後に、破棄した run の written_artifacts のうち未追跡のものを取り除く手順を足すか、手順 2 のコミット対象を phase-state ファイルに限定する。
+  reproduction: ワーカーが feature-docs 配下に新規成果物を作成し、別のマージで成果物コミットが終了コード 4 になる場合を追う。refresh 後もそのパスは残り、手順 2 の git add -A が破棄記録と一緒にステージする
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: f8e70830cbc2c6f1
+  severity: medium
+  category: security
+  file: em-workflow/scripts/workflow-transition.py
+  line: 1258
+  title: wake の admitted_paths を型以外検査せずに tasks.*.files へ追記する
+  description: _validate_wake は admitted_paths が文字列の配列であることしか見ず、derive と append_files はそのまま files に追記する。implement-phase.md が追加を禁じるワークフロー制御ファイルや、.. を含むパスも書き込み側では止まらない。この一覧は後の許可範囲判定の根拠になる。
+  suggestion: 書き込み側でも各パスがプロジェクト相対の正規形であり、保護対象に当たらないことを確かめ、違反があれば input_invalid で全体を拒否する。
+  reproduction: 登録済みタスクの admitted_paths にワークフロー制御ファイルを含む wake 文書を想定する。_validate_wake の型検査を通った値は、derive と append_files を経て、そのタスクの files にコミットされる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: ac47f25b4759ddc7
+  severity: medium
+  category: security
+  file: em-workflow/scripts/workflow-transition.py
+  line: 1286
+  title: routeback が担当者の notes をそのまま書き、書き込み拒否マーカーを偽装できる
+  description: routeback は入力の notes を quote() して tasks.{T}.notes に書く。値が `report-name-write-rejected:` で始まると task_notes_markers_from_lines はそのタスクをマーカー付きと読み、verify_edited も期待外のマーカーを拒否しない（wanted ⊆ markers の検査だけ）。以後 launch の --retried は input_invalid で止まり、再試行の判定も拒否記録があるものとして扱われる。
+  suggestion: routeback が書く notes が NOTES_MARKER で始まる場合は拒否するか前置きを付ける。verify_edited で、編集で新たに現れたマーカーが wake の write_rejection 由来以外なら止める。
+  reproduction: 差し戻すタスクの報告 notes が、書き込み拒否を表す予約済みの接頭辞で始まる場合を追う。routeback が保存した直後からキューのマーカー読み取りがそのタスクを検出し、後の失敗時には実際の拒否記録がなくても retry_allowed が false になる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 1ee0e0e05c466448
+  severity: medium
+  category: security
+  file: em-workflow/scripts/workflow-transition.py
+  line: 903
+  title: wake が wake-decline 以外の承認手続きの監査記録も batch-audit.yaml に書ける（TM-2）
+  description: _validate_wake は監査記録のキー集合と型だけを検査し、question_id・packet_id・source・answer_mode の値を制限しない。phase-state.md では wake の記録とコマンド承認の記録は別の書き手に割り当てられているが、別手続きの識別子を持つ記録もそのまま追記される。
+  suggestion: wake 用の question_id / packet_id / source / answer_mode を、この操作に許された値に限定し、それ以外は input_invalid で書き込み前に拒否する。
+  reproduction: '`em-workflow/references/phase-state.md` の561～564行と615～625行で、wake の記録とコマンド承認の記録は別の書き手に割り当てられている。後者の識別子を持つ型の正しい記録を静的に追うと、`_validate_wake` には拒否する分岐がなく、1269行でそのまま監査ファイルへの追記対象になる。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 188d5c277bc031d3
+  severity: medium
+  category: security
+  file: em-workflow/scripts/workflow-transition.py
+  line: 1645
+  title: batch-audit.yaml が .gitignore に掛かると監査記録が消えたまま wake が成功を返す
+  description: commit-docs.sh はディレクトリ単位の `git add -A` なので、無視設定に該当する新規 batch-audit.yaml はステージされない。監査記録だけの wake では NOOP となり、execute は stop_reason null を返し、finally の remove_created_audit が作ったファイルを消す。却下記録が履歴に残らないことを呼び出し元は検知できない。
+  suggestion: 監査記録を書く attempt では、コミット後に batch-audit.yaml が追跡済みでコミットに含まれたことを確かめ、含まれなければ停止理由を返す。
+  reproduction: まだ追跡されていない batch-audit.yaml が除外対象で、wake の変更が却下記録一件だけの場合を追う。commit-docs.sh は NOOP を返し、finally がファイルを削除する。呼び出し元には stop_reason が null と返り、履歴には却下記録が残らない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 7b8be2207acda0ea
+  severity: medium
+  category: security
+  file: em-workflow/scripts/phase-state.py
+  line: 430
+  title: 成果物の同一性判定が path の文字列比較で、表記違いで同じファイルに別ダイジェストを登録できる（TM-6）
+  description: apply_artifact は path を文字列のまま比較し、validate_phase_state も artifacts の path を検査しない。`./feature-docs/...` のような表記違いは別の成果物として追加され、同じ run・同じファイルに 2 つのダイジェストが残る。
+  suggestion: path をプロジェクト相対の正規形（.、..、重複区切りを含まない）に限定して検証し、正規化した path と produced_by の組で一意にする。
+  reproduction: 既存成果物と同じ produced_by を持ち、同じファイルを別表記の相対パスで指す再登録を追う。ダイジェストが異なっても find は一致を返さず、apply_appended は二件目を追加して written を返す
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 55
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 9c1dcbb8c39a0f59
+  severity: medium
+  category: security
+  file: em-workflow/scripts/validate-worker-output.py
+  line: 4134
+  title: answers のキーと回答本文の question_id の不一致を検証しない
+  description: validate_phase_state は回答に question_id が無いときだけキーで補い、明記されている場合にキーとの一致を確かめない（4134-4137行）。check_record は新しく upsert する回答にしか一致を求めないため、マージ等で持ち込まれた不一致は別レコードの upsert 時の全体検証も通り、そのまま再保存される。
+  suggestion: question_id が明記されている場合はキーとの一致を必須にし、tests/test_phase_state_answer_validation.py に不一致を拒否するケースを足す。
+  reproduction: 質問 A のキーに質問 B を明記した回答があり、ほかの項目が有効な文書を静的に追跡すると確認できる。`validate_answer` に渡るのは B を含む回答だけで、A はエラー表示用の接頭辞にしか使われない。この不一致に対する検証エラーは生じない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 81d6e3f6ffc66591
+  severity: medium
+  category: security
+  file: em-workflow/scripts/phase-state.py
+  line: 294
+  title: 文字列スカラーへの YAML エイリアスが保存時に参照回数分展開され、メモリを使い切り得る
+  description: has_shared_container が拒否するのは共有された辞書とリストだけで、同じ文字列への複数のエイリアスは通る。PlainDumper.ignore_aliases は常に True で、yaml.dump は出力全体をメモリ上に作るため、長い文字列を多数の箇所から参照する小さな状態ファイルに別レコードを upsert すると、出力が参照回数倍に膨らむ。
+  suggestion: 状態ファイルではエイリアスを使わないので、読み込み時にエイリアス（アンカー）そのものを拒否する。
+  reproduction: 複数の独立した回答が同じ本文を参照する保存済み文書について、読み込みから別の記録を追加する経路を静的に追跡できる。文字列は共有検査の対象外で、`PlainDumper.ignore_aliases` は常に真を返すため、保存用の文字列には本文が参照回数分だけ含まれる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 89c2faa7d22a0b95
+  severity: medium
+  category: security
+  file: tests/test_implement_phase_task_set_aside_docs.py
+  line: 503
+  title: コードブロック内のブランチ退避命令が重複検査から漏れる
+  description: _command_spans が Markdown のコードブロックを除くため、コミット前のコードブロックと成功後の本文に同じ退避命令がある手順でも重複エラーにならない（評価者の読み取り予算外のため未検証）。
+  suggestion: コードブロック内とインラインのコマンドを位置付きで抽出し、退避命令の件数とコミット成功条件との前後関係を検査する。
+  reproduction: 退避命令がコミットの前後に一度ずつ記載された手順を入力として、`cleanup_problems` から `_git_spans`、`_command_spans` への呼び出しを静的に追跡できる。前者がコードブロックにあると抽出結果は後者の一件になり、重複エラーは返らない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 40
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 90836c72c42f9ea1
+  severity: medium
+  category: security
+  file: tests/test_phase_state_upsert.py
+  line: 1430
+  title: ディレクトリ差し替えのテストが、--file の指す先に記録が無いのに written を要求している
+  description: 差し替えケースでは退避したディレクトリだけが更新され、--file のパスには元の内容が残るが、テストは written を期待する。呼び出し側は記録が保存されたと判断してコミットへ進めるため、差し替えで記録を消せる（評価者の読み取り予算外のため未検証）。
+  suggestion: 保存完了時に --file のパスが検証済みディレクトリと書いたファイルを指すことを確かめ、差し替えを検出したら失敗を返す。テストもそれに合わせる。
+  reproduction: このテストの `decoy_file`、`parked`、`self.phase_file` を追うと確認できる。1426～1428行では指定先が未変更の `decoy` を指し、1430～1433行では `parked` の更新だけを根拠に `written` を期待している。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 83bfd1846b3dc17f
+  severity: medium
+  category: security
+  file: tests/test_phase_state_transition_script_docs.py
+  line: 1141
+  title: シェルの継続行に置かれた引数がガードと混入の検査から漏れる
+  description: コードブロックを物理行ごとに分けてから呼び出しを選ぶため、行継続で分けたオプションの行はガード判定と報告本文の混入検査に渡らない（評価者の読み取り予算外のため未検証）。
+  suggestion: コードブロックではシェルの行継続を結合してから呼び出しを抽出し、継続行の引数まで検査されることをテストで確かめる。
+  reproduction: スクリプトの呼び出しと通常の追加オプションを行継続で分けた場合を、`_candidates` から `invocation_lines` まで静的に追う。後続行にはインタープリター名もスクリプトのプレースホルダーもないため、1309行と1315行の検査には先頭行だけが届く。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 40
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 4b40d1ee72b6ac47
+  severity: medium
+  category: architecture
+  file: em-workflow/scripts/workflow-transition.py
+  line: 664
+  title: 非空のインライン files リストで wake の append_files が write_failed になる
+  description: 'append_files は `files: []` だけを特別扱いし、`files: [src/a.py]` のような非空のフローリストは既存パスの再承認でも EditError（write_failed）にする。計画パッチの検証器と queue_state_core はこの表記を拒否しないため、その wake の status 更新・監査記録まで止まる。SPEC FR3 / TS-8（登録済みパスなら何もしない）とも食い違う（spec#1 も同じ箇所を medium で指摘）。失敗は書き込み前に止まる安全側で、表記が出る頻度も計画の書き方次第なので medium とした。'
+  suggestion: 非空のインラインの文字列リストを decode して重複判定し、追加が要る場合だけブロックリストへ書き換える。追加不要なら何も編集しない。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: fdfb5b02af1c90eb
+  severity: medium
+  category: architecture
+  file: em-workflow/skills/develop/SKILL.md
+  line: 663
+  title: 共通の exit-4 リカバリが成果物コミット専用のリカバリを除外していない
+  description: SKILL.md の段落は「commit-docs.sh の全呼び出し箇所で共通」として refresh 後に内容を re-derive して再試行させるが、phase-state.md 315-319 / 397-426 行は worker 成果物を含むコミットは再導出できないので discarded_stale の記録を先にコミットして再 dispatch せよと定める。design などの成果物コミットで exit 4 が起きると 2 つの手順が衝突する。衝突は base から続くもので、今回の差分は段落を書き直したが除外を足していない。
+  suggestion: 段落の冒頭で、worker 成果物を含むコミットと phase-state のみのコミットは phase-state.md の「Update, commit, and exit-4 recovery」の各手順に従うと明記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 3a58a8da6b26ab32
+  severity: medium
+  category: architecture
+  file: em-workflow/references/phase-state.md
+  line: 338
+  title: refresh 出力の「どの文字列もコマンドに写さない」と、tip を commit-docs.sh の第 3 引数に渡す手順が矛盾する
+  description: 336-339 行は integration-refresh の出力文書について no text of it is copied into a command と書くが、手順 5・6（386-388 行）はその文書の tip を base_revision と commit-docs.sh の第 3 引数に使う。正常な exit-4 リカバリでも両方は満たせない。
+  suggestion: 成功時は tip を 40/64 桁の16進コミット ID として検証し、1 つのリテラル引数として commit-docs.sh に渡す、それ以外の出力はコマンドに写さない、と書き換える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 2b21bf13d4cd2224
+  severity: medium
+  category: architecture
+  file: tests/test_implement_phase_transition_script_docs.py
+  line: 1098
+  title: 再試行記録の書き込み対象について矛盾する 2 つの文言をテストが固定している
+  description: このテストは再試行した全タスクの notes に記録を書くという文言を要求する一方、1085 行では 3 区分に入らないタスクには書かないと要求する。実装（workflow-transition.py 1194-1213 行、docstring 43-44 行）は書き込み対象の区分に入った --retried タスクだけに書く。部分起動時の説明が実装と食い違い、文書を実装に合わせるとテストが落ちる（comprehensive@s3#1 も同じ箇所を指摘）。
+  suggestion: バッチ処理の説明と期待文言を「起動時の書き込み対象に入った再試行タスクだけに記録する」に統一し、全文やハッシュを固定する関連テストも直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 5b2e67c9b0e4cc7f
+  severity: medium
+  category: architecture
+  file: tests/test_phase_state_upsert.py
+  line: 658
+  title: classification の正常系・旧形式互換テストが create-plan の状態ファイルで書き込みを要求している
+  description: 共通 setUp は create-plan.yaml を対象にしているが、classification の追加を written かつ検証成功として要求する。phase-state.md 135・153 行では phase はファイル名と一致し、classification は rework にのみ存在する。仕様外の状態を正常系として固定しており、フェーズ別の検証を入れるとテストが落ちる（comprehensive@s4#1 も同じ箇所を指摘）。
+  suggestion: 'classification の正常系と旧形式互換テストでは phase: rework のデータと rework.yaml を使う。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 55
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 22e1df41196fed92
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/integration-refresh.py
+  line: 131
+  title: HEAD の確認をロック取得前に行い、待機中にブランチが変わっても reset --hard する
+  description: confirm_worktree（121-134 行）はロックの外で HEAD が統合ブランチを指すことを確かめ、capture_and_reset はロック取得後に確認し直さずに `reset --hard` する。待機中に作業ツリーのブランチが切り替わると、切り替え先のブランチが統合ブランチの tip に動き、未コミットの変更も失われる。workflow-transition.py はロック取得後に capture で HEAD を確かめており、2 つのスクリプトで保護範囲が違う。通常の流れで統合作業ツリーのブランチを切り替える者はいないため high から medium に下げた（結果がデータ消失なので発生条件の免除に当たる）。
+  suggestion: ロック取得後に作業ツリーの top level と HEAD の symbolic-ref を確かめ直し、違えば git_failed で止める。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 22a8b7df78a6d9e3
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/workflow-transition.py
+  line: 1238
+  title: wake で検証済みマージが status 由来の failed を上書きする優先順位が文書に書かれていない
+  description: derive は journal 最終イベントが merged で workflow.yaml の status だけが failed のタスクについて、merge_verified が true なら merged を書く（1238-1254 行）。implement-phase.md Step I.2.b step 3 は「検証済みなら merged」「step 1 の再構成状態が failed なら failed」を並べるだけで、両方に当たる場合の優先順位を定めていない。実装の挙動（再試行で成功したタスクを failed から外す）は妥当だが、契約（C5）と実装手順の記述を揃える必要がある。
+  suggestion: status 由来の failed より、この wake で検証したマージを優先する条件を C5 と implement-phase.md に明記し、journal 由来の failed は残ることも併記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 629300db0c3d1a3a
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/workflow-transition.py
+  line: 621
+  title: コメントだけの base_commit を既存値と読み、start が基準コミットを記録しない
+  description: 'read_scalar は値を strip してから `[ \t]+#` で分割するため、`base_commit: # 未設定` の値は `# 未設定` のまま残り、null と判定されない。start は base_commit を書かずに正常終了し、以後も未設定のままになる。'
+  suggestion: 'strip 後の値が # で始まる場合は空の値として扱い、コメント付き null と引用符付きの値を含めて start を検証する。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 9fe2f78a1b190bb3
+  severity: medium
+  category: comprehensive
+  file: tests/test_completion_tip_single_capture.py
+  line: 172
+  title: 再試行時に古いコミットを使う記述でもテストが通る
+  description: 判定が段落内の単語の有無に依存しており、直前の文の completed_at_commit と third argument が再試行の条件を満たしてしまう。レビュアーが再試行の文から両方を削除した場合と元の値を使うよう変えた場合の両方で、関連テストが通ることをメモリ上で確かめている。
+  suggestion: 再試行を説明する文を切り出し、再取得した値を completed_at_commit に書き同じ値を第 3 引数に渡す記述を検証する。元の値を再利用する例が不合格になることも確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 8d8d0b28ccfe4d74
+  severity: medium
+  category: comprehensive
+  file: tests/test_exit4_tip_argument_consistency.py
+  line: 416
+  title: routeback 以外の op に --on-exit4 stop が付いても検出できない
+  description: _op_invocations は op 名だけで呼び出しを抽出し、通常の 6 op では呼び出しの存在しか確かめない。レビュアーは wake の呼び出しに --on-exit4 stop を足しても 6 op の対応テストがすべて通ることを確かめている。
+  suggestion: routeback 以外の全呼び出し（通常起動と自動再試行の launch を含む）に --on-exit4 stop が無いことを検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: ec0aca6637c420c7
+  severity: medium
+  category: comprehensive
+  file: tests/test_integration_refresh.py
+  line: 283
+  title: ロック待機のテストが、ロック前の出力や tip の取得を検出できない
+  description: communicate() のタイムアウトは子プロセスが終わっていないことしか示さず、待機中に stdout へ書いても解放後に回収されて通る。待機中にブランチを進めないため、ロック前に tip を取る実装でも通る。
+  suggestion: タイムアウト例外の stdout が空であることを確かめ、ロック保持中にブランチを進めてから解放し、返る tip と作業ツリーが更新後のコミットに一致することを検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 55
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: c2c273f96d60f6ce
+  severity: medium
+  category: comprehensive
+  file: tests/test_phase_state_upsert.py
+  line: 912
+  title: 検証関数の例外を成功扱いする誤実装をテストが通す
+  description: 検証関数が例外を送出したケースで、終了コードが 2 以外であることと stdout に written が無いことしか確かめていない。phase-state.py の契約は exit 1 かつ stdout 空で、exit 0 の noop / protocol_error を返す誤実装を検出できない。
+  suggestion: 同じクラスの読み込み失敗テストと同じく assertExit1WithNothingChanged(completed) を使う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 1fcc1db03488010a
+  severity: medium
+  category: comprehensive
+  file: tests/test_phase_state_upsert.py
+  line: 211
+  title: question_id の省略有無をまたぐ回答の再登録をテストしていない
+  description: answer のテストデータは保存時と再登録時に同じ形式を使っており、phase-state.py の with_question_id（403-407 行）による補完を消してもテストが通る。省略の有無だけが違う再登録が protocol_error になる回帰を検出できない。
+  suggestion: question_id を省略して保存した回答を明示付きで再登録する場合とその逆の両方で、noop とファイル内容の不変を検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: b1ccd4477fab7378
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/phase-state.md
+  line: 352
+  title: Phase-state の exit-4 リカバリで再適用する項目に spec_change が入っていない
+  description: 手順 3（352-376 行）は upsert するレコードと、直接再適用するトップレベルの項目（stale_redispatch_count、status、active_request_id、last_input_digest）を並べるが、spec_change は入っていない。spec_change は 225 行で upsert の対象外（丸ごと置き換える記録）とされているため、spec_change を更新するコミットが exit 4 になると、refresh で消えた更新が再適用されないまま再コミットされ得る。
+  suggestion: 元の書き込みに spec_change の置き換えが含まれる場合は、再読み込みしたファイルに同じ記録を直接書き直して同じコミットに含めると手順 3 に足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+evaluation:
+  round_summary: '第 2 ラウンド。agy の 17 run はすべて rate_limited で skip、codex の 17 run が完了した。レビュアーが報告した critical/high は 10 件。7 件は事実として成り立つが medium に下げ（demoted）、1 件は false positive、2 件は no realistic occurrence で落とした。medium は計 28 件を findings に残した（重複は統合）。security の再現手順は、読み取り予算内で追えた 11 件をコードを読んで reproduced と確かめた。テストファイルの 3 件（test_implement_phase_task_set_aside_docs.py:503、test_phase_state_upsert.py:1430、test_phase_state_transition_script_docs.py:1141）は予算切れで unverifiable のため、低い confidence で medium のまま残した。medium の dismiss（記録義務なし）: performance の 3 件（phase-state.md:161 の約 0.3 秒、2 つのテストでの子プロセス重複起動）はテスト時間・LLM 主導の処理時間に対して影響が小さく false positive とした。security@s4#1 test_phase_state_upsert.py:349 はリポジトリ直下のモジュールがテスト自身と同じ信頼度のリポジトリコードなので false positive。comprehensive@s4#1 test_phase_state_transition_script_docs.py:142 は phase-state.md 217-224 行が output_digest を明示的な例外として書いており矛盾にならないので false positive とした。no realistic occurrence として記録したのは、comprehensive@s1#1 の 770（日付や数値と読める feature 名）、spec#1 の 1349（notes のブロック本文に taskNNNN: だけの行）と 1207（再試行タスクの退避失敗）、complete_not_admissible の説明に関する 2 件（引用符付きタスクキーが条件）。comprehensive@s1#1 の phase-state.md:352（spec_change の更新が exit-4 リカバリで消える）は、結果がデータ消失に当たるか決められず免除扱いとなるため medium で残した。workflow-transition.py:1242 / phase-state.md:412 / SKILL.md:663 は base から続く挙動を今回の差分が引き継いだもの。インジェクションの試みは見つからなかった。読み取り 10 ファイル: integration-refresh.py、workflow-transition.py、hooks/queue_state_core.py、queue-state.py、commit-docs.sh、phase-state.py、validate-worker-output.py、references/implement-phase.md、references/phase-state.md、skills/develop/SKILL.md。tests/*、test-docs/*、workflow-schema.md は読んでいない。観点ごとの状況: security — corroborated（スクリプトの指摘は読んで裏付けた。s2 の空の結果は読んだ範囲と矛盾しない）、performance — corroborated（読んだスクリプトと文書に指摘以外の性能問題は無かった。テストファイルの指摘は読んでいない）、architecture — corroborated、comprehensive — corroborated、spec — corroborated（3 か所のコードを読んで確かめた。SPEC.md は読んでいない）。評価者自身が見つけた指摘は無い。'
+  recommended_action: auto_fix
+  action_rationale: critical/high は残っていない。残る 28 件の medium はどれも狭い範囲の修正（入力値の検証、unread-form 判定の追加、文書の矛盾の解消、テストの判定強化）で、再設計や SPEC の変更は要らないので、上限付きの自動修正に向く。
+dismissed_sites:
+- file: em-workflow/scripts/workflow-transition.py
+  line: 1242
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/references/phase-state.md
+  line: 412
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/scripts/workflow-transition.py
+  line: 1276
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/scripts/workflow-transition.py
+  line: 259
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/references/phase-state.md
+  line: 161
+  run_id: architecture@s1#1
+  reason: false positive
+- file: em-workflow/scripts/phase-state.py
+  line: 501
+  run_id: architecture@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/workflow-transition.py
+  line: 664
+  run_id: architecture@s1#1
+  reason: demoted
+- file: em-workflow/skills/develop/SKILL.md
+  line: 663
+  run_id: architecture@s1#1
+  reason: demoted
+- file: em-workflow/scripts/integration-refresh.py
+  line: 131
+  run_id: comprehensive@s1#1
+  reason: demoted
+- file: em-workflow/scripts/workflow-transition.py
+  line: 1195
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/workflow-transition.py
+  line: 770
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/workflow-transition.py
+  line: 1349
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/workflow-transition.py
+  line: 1207
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: tests/test_implement_phase_transition_script_docs.py
+  line: 1206
+  run_id: architecture@s3#1
+  reason: no realistic occurrence
+- file: tests/test_implement_phase_transition_script_docs.py
+  line: 1204
+  run_id: comprehensive@s3#1
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives:
+- perspective: security
+  unreviewed_files:
+  - tests/test_recycled_task_id_consistency.py
+  - tests/test_resume_launched_reconcile.py
+  - tests/test_review_implement_develop_lock_contracts.py
+  - tests/test_rework_synthesis_contract.py
+  - tests/test_routeback_record_carve_out.py
+  - tests/test_routeback_record_schema_patch.py
+  - tests/test_routeback_reset_scope_consistency.py
+  - tests/test_self_write_digest_docs.py
+  - tests/test_stale_launched_doc_contract.py
+  - tests/test_tip_capture_idiom_uniformity.py
+  - tests/test_workflow_transition.py
+  - tests/test_workflow_transition_ops.py
+  - tests/test_write_rejection_parent_docs.py
+  reason: shard_cap_exceeded
+- perspective: performance
+  unreviewed_files:
+  - tests/test_recycled_task_id_consistency.py
+  - tests/test_resume_launched_reconcile.py
+  - tests/test_review_implement_develop_lock_contracts.py
+  - tests/test_rework_synthesis_contract.py
+  - tests/test_routeback_record_carve_out.py
+  - tests/test_routeback_record_schema_patch.py
+  - tests/test_routeback_reset_scope_consistency.py
+  - tests/test_self_write_digest_docs.py
+  - tests/test_stale_launched_doc_contract.py
+  - tests/test_tip_capture_idiom_uniformity.py
+  - tests/test_workflow_transition.py
+  - tests/test_workflow_transition_ops.py
+  - tests/test_write_rejection_parent_docs.py
+  reason: shard_cap_exceeded
+- perspective: architecture
+  unreviewed_files:
+  - tests/test_recycled_task_id_consistency.py
+  - tests/test_resume_launched_reconcile.py
+  - tests/test_review_implement_develop_lock_contracts.py
+  - tests/test_rework_synthesis_contract.py
+  - tests/test_routeback_record_carve_out.py
+  - tests/test_routeback_record_schema_patch.py
+  - tests/test_routeback_reset_scope_consistency.py
+  - tests/test_self_write_digest_docs.py
+  - tests/test_stale_launched_doc_contract.py
+  - tests/test_tip_capture_idiom_uniformity.py
+  - tests/test_workflow_transition.py
+  - tests/test_workflow_transition_ops.py
+  - tests/test_write_rejection_parent_docs.py
+  reason: shard_cap_exceeded
+- perspective: comprehensive
+  unreviewed_files:
+  - tests/test_recycled_task_id_consistency.py
+  - tests/test_resume_launched_reconcile.py
+  - tests/test_review_implement_develop_lock_contracts.py
+  - tests/test_rework_synthesis_contract.py
+  - tests/test_routeback_record_carve_out.py
+  - tests/test_routeback_record_schema_patch.py
+  - tests/test_routeback_reset_scope_consistency.py
+  - tests/test_self_write_digest_docs.py
+  - tests/test_stale_launched_doc_contract.py
+  - tests/test_tip_capture_idiom_uniformity.py
+  - tests/test_workflow_transition.py
+  - tests/test_workflow_transition_ops.py
+  - tests/test_write_rejection_parent_docs.py
+  reason: shard_cap_exceeded
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-workflow-transition-script-20261214T120402Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

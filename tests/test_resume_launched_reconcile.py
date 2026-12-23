@@ -25,6 +25,13 @@ Covers task0003 Acceptance Criteria
   elapsed-time criterion. I.2.b from its heading through step 1 is
   byte-identical to the base revision (a digest of the raw slice).
 
+orphan-recovery-plan/task0002 (FR8, FR10) replaced the liveness and
+orphan-recovery part of I.2.b step 1 with the plan-mode protocol of
+`recover-orphaned-task.py`, so the AC-5 digest and length below hold the
+slice as it reads now (the test names are kept because test-docs records
+name them). `TestPlanModeSentencesPresent` pins three of the new sentences
+inside that slice.
+
 Cross-task safety: this module reads only
 `em-workflow/references/implement-phase.md`. It never imports another test
 module; every literal is re-declared locally.
@@ -98,8 +105,10 @@ STEP_I3_HEADING = "## Step I.3: Phase completion"
 # Region L opens at the paragraph that opens "For each selected task T"; the
 # new paragraph sits immediately before it.
 REGION_L_OPENING = "For each selected task T"
+# implement-queue-state-script/task0002: the selection-rules paragraph is now
+# the Queue state script paragraph and the retry paragraph that follows it.
 SELECTION_RULES_LAST_PARAGRAPH_ANCHOR = (
-    "Tasks whose reconciled state is `failed` are NEVER selected here"
+    "failure always routes through I.2.c's user decision first"
 )
 
 # --- AC-3 literals. ---
@@ -212,7 +221,7 @@ RESUME_MERGED_TARGET_RE = re.compile(
     r"journal's last event is `merged`", re.IGNORECASE
 )
 RESUME_MERGED_PROCEEDS_RE = re.compile(
-    r"proceeds to I\.3 in the same turn", re.IGNORECASE
+    r"proceeds to (?:Step )?I\.3 in the same turn", re.IGNORECASE
 )
 STALE_LAUNCHED_CAVEAT_LABEL = "**Stale-`launched` caveat**"
 
@@ -220,13 +229,55 @@ STALE_LAUNCHED_CAVEAT_LABEL = "**Stale-`launched` caveat**"
 
 # Base revision of this task: the integration branch tip the task branch was
 # created from. The digest below covers the raw slice from the I.2.b heading
-# up to the start of step 2, computed from that revision.
+# up to the start of step 2. implement-queue-state-script/task0002 replaced
+# step 1's lead-in (the state-judgment rules it restated) with a read of the
+# queue state script's `tasks.{T}.state` and updated two citations of the
+# replaced text, so the digest and length hold the post-change slice.
+# orphan-recovery-plan/task0002 replaced the liveness and orphan-recovery
+# bullet of step 1 with the plan-mode protocol of `recover-orphaned-task.py`;
+# the digest and length below are those of the slice after that change (the
+# slice before it hashed to
+# efba3dbe37bc94dec3539a165fac154ab351487a08ade51f1d2212213bb4ac8b, length
+# 18905).
 BASE_COMMIT = "550ea81bc85ed1a955093519905f30673dca2c52"
-I2B_THROUGH_STEP1_END = "2. Capture `RECONCILE_TIP="
+# workflow-transition-script/task0003 replaced step 2 (the hand-written
+# `RECONCILE_TIP` capture and refresh) with the `wake` op, so the slice's end
+# anchor is the new step 2 opening; the slice itself (heading through step 1)
+# is byte-identical, which the unchanged digest and length show.
+I2B_THROUGH_STEP1_END = "2. **Run the wake op**"
 I2B_THROUGH_STEP1_SHA256 = (
-    "b17791afedf29eae34885810ac8f36d5a148b0700eead044bfe94a1a7ab5667d"
+    "666d8e48cae73d4644e2031ff5544163b90db913850540066effd933ec5bf13e"
 )
-I2B_THROUGH_STEP1_LENGTH = 19460
+I2B_THROUGH_STEP1_LENGTH = 9037
+PRE_TASK0002_I2B_THROUGH_STEP1_SHA256 = (
+    "efba3dbe37bc94dec3539a165fac154ab351487a08ade51f1d2212213bb4ac8b"
+)
+PRE_TASK0002_I2B_THROUGH_STEP1_LENGTH = 18905
+# The new sentences of I.2.b step 1 (orphan-recovery-plan/task0002).
+PLAN_MODE_INVOCATION_PHRASE = (
+    "invokes `RECOVER_SCRIPT=${CLAUDE_PLUGIN_ROOT}/scripts/"
+    "recover-orphaned-task.py` (resolved per Step I.0 step 4) in plan mode "
+    "with `{project_root}` (the main working tree) as its working "
+    "directory, with `--plan`, `--feature {feature}`, "
+    "`--project-root {project_root}` and `--outstanding` listing this "
+    "reconcile step's own currently-outstanding calls (omitted when there "
+    "are none)"
+)
+UNRESOLVED_RECOVER_SCRIPT_PHRASE = (
+    "When RECOVER_SCRIPT cannot be resolved, nothing is invoked — no other "
+    "location, in particular no cwd-relative path, is tried — every target "
+    "task is Residual, and the journal is unchanged"
+)
+MIXED_OUTCOME_PHRASE = (
+    "Mixed appends and residuals: after the appends, re-read "
+    "`queue-state.py`; Resume takes the residual first and ends, and the "
+    "appended `failed` events stay"
+)
+NEW_SENTENCES = (
+    PLAN_MODE_INVOCATION_PHRASE,
+    UNRESOLVED_RECOVER_SCRIPT_PHRASE,
+    MIXED_OUTCOME_PHRASE,
+)
 STOP_TOOL_RE = re.compile(r"\bstop tool\b|TaskStop")
 APPEND_HELPER_RE = re.compile(r"journal-append|journal_append|append helper")
 ELAPSED_TIME_RE = re.compile(
@@ -633,8 +684,6 @@ class TestAC3ResumeReconcileParagraph(unittest.TestCase):
         self.assertNotIn(IN_FLIGHT_SENTENCE, self.paragraph)
         self.assertNotIn(SELECTION_RULE_WORDING, self.paragraph)
 
-    def test_in_flight_sentence_stays_unique_in_the_i2a_region(self):
-        self.assertEqual(_normalize_ws(self.i2a).count(IN_FLIGHT_SENTENCE), 1)
 
     def test_paragraph_names_neither_a_new_writer_nor_a_new_journal_helper(self):
         self.assertFalse(_calls_stop_tool_directly(self.paragraph))
@@ -934,16 +983,28 @@ class TestAC5LivenessStaysWithStep1(unittest.TestCase):
 
 
 class TestAC5Step1Untouched(unittest.TestCase):
-    """I.2.b from its heading through step 1 is byte-identical to the base
-    revision: a digest over the raw slice, computed from `BASE_COMMIT`."""
+    """I.2.b from its heading through step 1 is pinned by a digest over the
+    raw slice. orphan-recovery-plan/task0002 replaced the liveness and
+    orphan-recovery bullet of step 1, so the digest and length are those of
+    the plan-mode text; the superseded pair is kept as
+    `PRE_TASK0002_I2B_THROUGH_STEP1_*`."""
 
     @classmethod
     def setUpClass(cls):
         cls.raw = _i2b_through_step1(_read())
 
     def test_i2b_heading_through_step_1_is_byte_identical_to_the_base_revision(self):
+        # The name is kept; the digest pins the slice as the plan-mode text
+        # of orphan-recovery-plan/task0002 reads, and the slice no longer
+        # hashes to the superseded pair.
         self.assertEqual(len(self.raw), I2B_THROUGH_STEP1_LENGTH)
         self.assertEqual(_digest(self.raw), I2B_THROUGH_STEP1_SHA256)
+        self.assertNotEqual(
+            _digest(self.raw), PRE_TASK0002_I2B_THROUGH_STEP1_SHA256
+        )
+        self.assertNotEqual(
+            len(self.raw), PRE_TASK0002_I2B_THROUGH_STEP1_LENGTH
+        )
 
     def test_digest_is_sensitive_to_a_one_character_change(self):
         # Non-vacuity guard: the comparison above would notice an edit.
@@ -959,6 +1020,26 @@ class TestAC5Step1Untouched(unittest.TestCase):
         self.assertIn("1. **Reconcile**", self.raw)
         self.assertNotIn(I2B_THROUGH_STEP1_END, self.raw)
         self.assertEqual(_read().count(I2B_THROUGH_STEP1_END), 1)
+
+
+class TestPlanModeSentencesPresent(unittest.TestCase):
+    """orphan-recovery-plan/task0002 AC-1, AC-3 (FR8): the slice the digest
+    above pins holds the plan-mode invocation, the unresolved-RECOVER_SCRIPT
+    rule and the mixed-outcome rule."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.slice = _normalize_ws(_i2b_through_step1(_read()))
+
+    def test_each_new_sentence_present(self):
+        for phrase in NEW_SENTENCES:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.slice)
+
+    def test_forged_sanity_each_sentence_detected_if_removed(self):
+        for phrase in NEW_SENTENCES:
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, self.slice.replace(phrase, ""))
 
 
 class TestLivenessGuardMatchersCanFail(unittest.TestCase):

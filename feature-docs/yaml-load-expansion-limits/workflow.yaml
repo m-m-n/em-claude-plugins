@@ -1,0 +1,448 @@
+schema_version: 1
+feature: yaml-load-expansion-limits
+created: '2026-12-16'
+base_branch: em-workflow/tier-verify-retrospect-scripts/integration
+goal: |
+  # tier.py / collect-retrospect.py / verify-record.py の YAML 読み込みで展開量・走査量の上限が不完全
+
+  ## 脆弱性の概要
+  em-workflow の tier.py / collect-retrospect.py / verify-record.py の YAML 読み込みで、展開量・走査量の上限が不完全。リポジトリ内の YAML（tier.yaml / workflow.yaml / reviews/roundN.yaml）次第で、スクリプトがエラーを返す前にメモリや CPU を使い切る。
+
+  ## 参照
+  - CVE / GHSA ID: 該当なし / severity: high / 修正済みバージョン: 無し
+
+  ## 攻撃シナリオ
+  feature-docs 配下の YAML を書き換えられる者（リポジトリへの変更を持ち込める者）が、循環する別名参照やマージキー、別名が重なった構造を含む YAML を置く。develop の tier 判定の再開・昇格・verify 記録・retrospect 収集でその YAML を読むと、処理が止まらないか、メモリ不足で落ちる。
+
+  ## 影響範囲
+  - 無人実行（batch）が停止する、またはホストのメモリを圧迫する
+  - 到達経路:
+    - tier.py の _load_yaml_document: ノード数は取り出した件数だけを数え、待機リスト（pending）に積む子は数えない。循環参照で同じコンテナを再訪するたびに子が全部積み直される
+    - tier.py upgrade の _load_yaml_mapping: 上限もマージキー拒否も無い yaml.safe_load
+    - collect-retrospect.py の load_yaml: マージキーが検査より先に展開される
+    - verify-record.py の same: 共有された部分構造を参照経路ごとに比較し、処理時間が指数的に増える
+  - あわせて、保存側と読み込み側の上限が一致していない
+    - tier.py record は 1 MiB の読み込み上限を保存前に検査しない。日本語を含む事前調査結果だと、文字数の上限内でも 1 MiB を超え、再開時に record-invalid で止まり続ける
+    - upgrade はマージキーを含む workflow.yaml を受け付けるが、upgrade-complete は拒否する。昇格の変更をコミットした後に完了記録を作れなくなる
+
+  ## 完了の定義
+  - [ ] 攻撃シナリオが成立しない
+  - [ ] 修正版に追随している（修正版が無い場合は暫定緩和策の欄に対応を記載）
+  - [ ] 3 スクリプトの読み込み経路で、入力バイト数・深さ・展開後のノード数（待機中を含む）の上限とマージキーの扱いを共通にする
+  - [ ] 保存時に読み込み時と同じ上限を検査する
+
+  ## 該当箇所
+  - em-workflow/scripts/tier.py:774（_load_yaml_mapping）
+  - em-workflow/scripts/tier.py:806〜841（_load_yaml_document）
+  - em-workflow/scripts/tier.py:1227〜1235（record の保存）
+  - em-workflow/scripts/collect-retrospect.py:228
+  - em-workflow/scripts/verify-record.py:511（same）
+
+  ## 暫定緩和策
+  feature-docs 配下の YAML を信頼できない変更から守る（レビューを通っていない変更を取り込まない）。
+parent_branch: em-workflow/yaml-load-expansion-limits/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.95
+      '3': 0.04
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.89
+      '3': 0.11
+  at: '2026-12-16T20:21:30+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 081da855cd2c54c5f22bac1092964ab3aa6d28c7
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI や見た目の変更が無い。Python スクリプトの読み込みと検証の変更だけ
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 3212cf4d9c38077853aa2a8bc82d2269c36ed359
+- id: implement
+  status: completed
+  base_commit: 817f2512fdd963bd77b39bd24c6e93cd24f4fc20
+  completed_at_commit: cfea7ed67fc9b90e09b4d6c9be6f4a07b497a9b8
+- id: review
+  status: completed
+  completed_at_commit: e71c544c4e46b46f1d1131cc8ed7e97f7e385b99
+- id: verify
+  status: completed
+  completed_at_commit: 62976d6897c7df6313ebf535e75f90b4150840bb
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+  - AC-5
+  - AC-6
+  - AC-7
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: 2d3e295b3eebf6265140252c765b0ab0f771f02d
+tasks:
+  task0001:
+    title: Common bounded YAML loader and its use in tier.py, collect-retrospect.py and verify-record.py
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/bounded_yaml.py
+    - tests/test_bounded_yaml.py
+    - em-workflow/scripts/tier.py
+    - em-workflow/scripts/collect-retrospect.py
+    - em-workflow/scripts/verify-record.py
+    - tests/test_tier_decide_record.py
+    - tests/test_tier_upgrade.py
+    - tests/test_collect_retrospect.py
+    - tests/test_verify_record.py
+    - tests/test_decide_tier_nonfinite_rule_guard.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - data-persistence
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - FR8
+    - FR9
+    - FR10
+    - FR11
+    - FR12
+    - FR13
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    notes: null
+    branch: em-workflow/yaml-load-expansion-limits/task0001
+  task0002:
+    title: Bound the edit planning and the value emission of verify-record.py
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/scripts/verify-record.py
+    - tests/test_verify_record.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - data-persistence
+    complexity: high
+    requirements:
+    - FR8
+    - FR10
+    - FR12
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - ad123f688920631a
+      - d23a844d48664203
+      review_round: 1
+    branch: em-workflow/yaml-load-expansion-limits/task0002
+  task0003:
+    title: Bound the emitted size of the retrospect record in collect-retrospect.py
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/scripts/collect-retrospect.py
+    - tests/test_collect_retrospect.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - data-persistence
+    complexity: high
+    requirements:
+    - FR8
+    - FR13
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    notes: null
+    provenance:
+      source: review
+      source_ids:
+      - 35249d7109d49fbb
+      review_round: 1
+    branch: em-workflow/yaml-load-expansion-limits/task0003
+review:
+  status: completed
+  rounds_completed: 2
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+  perspectives:
+    comprehensive: completed
+    security: completed
+    performance: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: 共通の読み込み処理
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+  FR2:
+    title: 入力バイト数の上限
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+  FR3:
+    title: 深さの上限
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+  FR4:
+    title: 展開後ノード数の上限（待機中を含む）
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-3
+  FR5:
+    title: 再帰する別名の拒否
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+  FR6:
+    title: マージキーの拒否
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+    - TS-5
+  FR7:
+    title: 構築前検査
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+  FR8:
+    title: 既存の失敗面を保つ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-1
+    - TS-2
+    - TS-6
+    - TS-10
+    - TS-11
+  FR9:
+    title: tier.py record の保存前検査
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+  FR10:
+    title: verify-record の保存前検査
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-6
+    - TS-10
+  FR11:
+    title: upgrade と upgrade-complete の一致
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+  FR12:
+    title: verify-record の比較時間
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-6
+    - TS-10
+  FR13:
+    title: スクリプト固有の上限は残す
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0003
+    tests:
+    - TS-4
+    - TS-7
+    - TS-11
+  NFR1:
+    title: Dependencies
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-9
+  NFR2:
+    title: No bytecode
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+  NFR3:
+    title: Failure contract
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-1
+    - TS-6
+    - TS-10
+    - TS-11
+  NFR4:
+    title: Adversarial test execution
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-1
+    - TS-6
+    - TS-10
+    - TS-11
+  NFR5:
+    title: Compatibility
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-3
+    - TS-7
+    - TS-10
+    - TS-11
+batch:
+  review_rework_count: 1
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

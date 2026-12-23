@@ -49,9 +49,34 @@ task" to the tasks reconciled `failed` and the tasks workflow.yaml reports as
 `status: failed`: ROW_CLASSIFICATION below pins the new clause, and
 `TestRowClassifiedSetIsTheUnion` detects both members, with negative proofs
 against the verbatim task0005 base-revision row and one-member variants.
+
+develop-next-action-script/task0003 (FR13) refreshes the pins that named
+`skills/develop/SKILL.md` as the place of the infra automatic-resume / cap
+decision: ROW_RESUME, RESUME_CLARIFICATION, PARAGRAPH_CAP_CLAUSE_RAW and
+STEP_NEEDS_INTERVENTION_ROW now cite `scripts/next-action.py` and differ from
+the old constants only in that citation. The base-revision samples keep their
+original text and are used only as negative proofs; the Stop point coverage
+table and its Source column stay pinned as they were.
+
+emit-batch-result-script/task0002 (D2) removes `## Stop reason codes`, and
+with it the `step_needs_intervention` Meaning row, from
+`batch-terminal-line.md`. The thirteen codes are now the distinct codes of the
+coverage table's Reason code column (`_code_state_pairs`, each paired with
+the state the script gives the stop point of its row; the document no longer
+states that state);
+the row's cap clause lives in the Precedence rule paragraph only, so
+`PARAGRAPH_CAP_CLAUSE_RAW` is the paragraph's own sentence ending at its
+final stop, and the paragraph now cites the missing-value case of
+`failed_kind` itself (`PARAGRAPH_ANCHORS`). `_cap_row_problems` reports the
+row if it comes back. Test names are kept because records cite them.
 """
 
+import json
+import os
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -62,7 +87,12 @@ TERMINAL_LINE_PATH = PLUGIN_ROOT / "references" / "batch-terminal-line.md"
 
 ROW_ANCHOR = "| `implement.failed-task`"
 PRECEDENCE_LABEL = "Precedence rule:"
-CODES_HEADING = "## Stop reason codes"
+# emit-batch-result-script/task0002 (D2): the paragraph itself cites the
+# missing-value case of `failed_kind`, where the removed
+# `step_needs_intervention` row used to.
+PARAGRAPH_MISSING_VALUE_CITATION = (
+    "(including the missing-value case per `references/workflow-schema.md`)"
+)
 COVERAGE_HEADING = "## Stop point coverage"
 SCHEMA_CITATION = "references/workflow-schema.md"
 STEP_I2C_CITATION = "`references/implement-phase.md` Step I.2.c"
@@ -86,9 +116,13 @@ ROW_CLASSIFICATION = (
 # The unconditional clause the row must no longer carry.
 ROW_UNCONDITIONAL_CLAUSE = "to `decision`; exactly that write is committed"
 ROW_RESUME = (
-    "The develop skill's automatic resume (`skills/develop/SKILL.md`) may "
+    "The develop skill's automatic resume (`scripts/next-action.py`) may "
     "then resume the run below its cap instead of stopping."
 )
+# develop-next-action-script/task0003: the place the decision is cited at, and
+# the place it is no longer cited at.
+DECISION_OWNER_CITATION = "`scripts/next-action.py`"
+RETIRED_DECISION_OWNER_CITATION = "`skills/develop/SKILL.md`"
 ROW_RETRY_AGAIN = (
     "After such a resume, each failed task whose failure originates from "
     "such an event gets its automatic retry once more "
@@ -140,7 +174,7 @@ RESUME_ANCHOR = (
     "Step B evaluation when that evaluation reads the `failed` the run wrote."
 )
 RESUME_CLARIFICATION = (
-    "When the develop skill's automatic resume (`skills/develop/SKILL.md`) "
+    "When the develop skill's automatic resume (`scripts/next-action.py`) "
     "admits that `failed` below its cap, the evaluation resumes the phase "
     "and reaches no stop, so no row applies; at the cap, the stop binds as "
     "this rule already states: `implement-second-failure` for the run that "
@@ -148,11 +182,12 @@ RESUME_CLARIFICATION = (
 )
 RESUME_NEXT_WORD = "Correspondingly,"
 
-# The cap clause the paragraph keeps, raw (line wraps included).
+# The cap clause the paragraph keeps, raw (line wraps included). Since
+# emit-batch-result-script/task0002 it ends at the sentence's own full stop:
+# the pointer to the removed `step_needs_intervention` row is gone.
 PARAGRAPH_CAP_CLAUSE_RAW = (
-    "or where the automatic-resume attempt count has reached\n"
-    "its cap per `skills/develop/SKILL.md` (see the `step_needs_intervention`\n"
-    "row above)."
+    "or where the automatic-resume attempt\n"
+    "count has reached its cap per `scripts/next-action.py`."
 )
 PARAGRAPH_LAST_SENTENCE = (
     "that write `implement: failed` / `failed_kind: decision`."
@@ -190,6 +225,8 @@ EXPECTED_CODE_STATE_PAIRS = [
     ("feature_resolution_aborted", "stopped"),
     ("docs_commit_conflict_aborted", "stopped"),
     ("no_work_required", "stopped"),
+    # Added by git-binding-change-stop/task0003.
+    ("git_binding_changed", "stopped"),
     ("unmapped_stop", "stopped"),
 ]
 EXPECTED_COVERAGE_ROWS = [
@@ -206,6 +243,8 @@ EXPECTED_COVERAGE_ROWS = [
     ("step-a-abort", "feature_resolution_aborted", "skills/develop/SKILL.md"),
     ("docs-commit-conflict", "docs_commit_conflict_aborted", "references/phase-state.md"),
     ("no-work-required", "no_work_required", "skills/develop/SKILL.md"),
+    # Added by git-binding-change-stop/task0003.
+    ("git-binding-changed", "git_binding_changed", "references/phases/create-spec-phase.md"),
     ("unmapped-terminating-stop", "unmapped_stop", "references/batch-terminal-line.md"),
 ]
 STEP_NEEDS_INTERVENTION_ROW_START = "| `step_needs_intervention` |"
@@ -306,6 +345,18 @@ BASE_STEP_NEEDS_INTERVENTION_ROW = (
     "`failed` is unchanged | `stopped` |"
 )
 
+# develop-next-action-script/task0003 (FR13): the same row as it reads now. It
+# differs from BASE_STEP_NEEDS_INTERVENTION_ROW only in the citation of the
+# place where the cap is decided.
+STEP_NEEDS_INTERVENTION_ROW = (
+    "| `step_needs_intervention` | A workflow step reported `needs_update`, "
+    "or reported `failed` — for the `implement` step, `failed` counts when "
+    "`failed_kind` reads `decision` (including the missing-value case per "
+    "`references/workflow-schema.md`), or when the automatic-resume attempt "
+    "count has reached its cap per `scripts/next-action.py`; other steps' "
+    "`failed` is unchanged | `stopped` |"
+)
+
 
 # --- orphaned-infra-resume/task0005: the classified set is the union --------
 
@@ -369,6 +420,119 @@ ROW_NEW_REGION = (
 # --- helpers ---------------------------------------------------------------
 
 
+# --- The script's outcome for a stop point --------------------------------
+# `## Result format` names the `stop_point` vocabulary and the scene each
+# value is chosen for. `scripts/emit-batch-result.py` derives the `state` and
+# the `reason` of each value, so a test takes the pair from the script's
+# standard output. The probe writes one valid seven-key input document into a
+# private temporary directory, runs the script as a subprocess, and reads the
+# pair from the eight lines it prints. No pair is read from the document or
+# from a literal stop-point-to-outcome mapping.
+
+_EMIT_SCRIPT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "em-workflow",
+    "scripts",
+    "emit-batch-result.py",
+)
+
+# Input side only (`## Field values`, `step`): the stop points whose `step`
+# the input rules fix. Every other stop point takes `implement`.
+_PROBE_FIXED_STEP = {
+    "completed": "retrospect",
+    "verify-rework-cap": "verify",
+    "stop-condition-6": "no-step",
+    "step-a-abort": "no-step",
+    "step-c-abort": "no-step",
+}
+_PROBE_OUTPUT_KEYS = [
+    "state",
+    "step",
+    "reason",
+    "detail",
+    "feature",
+    "branch",
+    "pr_url",
+    "resume_conditions",
+]
+_PROBE_RESUME_RULE = re.compile(r"^emit-batch-result: rule \(j\) resume_conditions: ")
+_PROBE_LINE = re.compile(r'^([a-z_]+): "(.*)"$')
+_probe_cache = {}
+
+
+def _probe_run(stop_point, resume_conditions):
+    document = {
+        "stop_point": stop_point,
+        "step": _PROBE_FIXED_STEP.get(stop_point, "implement"),
+        "detail": "probe of the script outcome",
+        "resume_conditions": resume_conditions,
+        "feature": "sample-feature",
+        "branch": "",
+        "pr_url": "",
+    }
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "em-workflow-batch-result-probe.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(document, handle)
+        return subprocess.run(
+            [sys.executable, _EMIT_SCRIPT, path],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
+            check=False,
+        )
+
+
+def script_outcome(stop_point):
+    """The (state, reason) pair the script prints for `stop_point`, cached per
+    test run. A stop point that is not stopped is rejected with rule (j) while
+    `resume_conditions` is non-empty, so the probe runs once more with it
+    empty; any other rejection fails with the script's standard error."""
+    if stop_point not in _probe_cache:
+        done = _probe_run(stop_point, "Resolve it.")
+        if done.returncode == 1 and _PROBE_RESUME_RULE.match(done.stderr):
+            done = _probe_run(stop_point, "")
+        if done.returncode != 0:
+            raise AssertionError(
+                "emit-batch-result.py rejected the probe of %r (exit %d): %s"
+                % (stop_point, done.returncode, done.stderr)
+            )
+        values = {}
+        for line in done.stdout.splitlines():
+            match = _PROBE_LINE.match(line)
+            if match is None:
+                raise AssertionError("unparsed result line: %r" % line)
+            values[match.group(1)] = match.group(2)
+        if list(values) != _PROBE_OUTPUT_KEYS:
+            raise AssertionError("unexpected result keys: %r" % list(values))
+        _probe_cache[stop_point] = (values["state"], values["reason"])
+    return _probe_cache[stop_point]
+
+
+_STOP_POINT_LIST = re.compile(
+    r"`stop_point` is one of these (\d+) values:\n(.*?)\n\nWhen the script exits 1",
+    re.DOTALL,
+)
+
+
+def _documented_stop_points(text):
+    """(declared count, names) of the `stop_point` list of `## Result format`,
+    in document order. Only the names that open each bullet are read: a state
+    or a reason code is never taken from the list."""
+    match = _STOP_POINT_LIST.search(text)
+    if match is None:
+        raise AssertionError("no `stop_point` list in `## Result format`")
+    names = []
+    for item in re.split(r"^- ", match.group(2), flags=re.MULTILINE):
+        item = re.sub(r"\s+", " ", item).strip()
+        if not item:
+            continue
+        head = item.split(" \u2014 ", 1)[0] if " \u2014 " in item else item.split(":", 1)[1]
+        names += re.findall(r"`([a-z0-9-]+)`", head.split(". ", 1)[0])
+    return int(match.group(1)), names
+
+
 def _read(path):
     return path.read_text(encoding="utf-8")
 
@@ -417,16 +581,30 @@ def _unmapped_stop_bindings(paragraph):
     ]
 
 
-def _code_state_pairs(text):
-    section = _h2_section(text, CODES_HEADING)
-    pairs = []
-    for line in section.split("\n"):
-        if not line.startswith("| `"):
-            continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if re.fullmatch(r"`[a-z_]+`", cells[0]):
-            pairs.append((cells[0].strip("`"), cells[-1].strip("`")))
-    return pairs
+def _probed_outcomes():
+    """The script's (state, reason) for each stop point of the live coverage
+    table."""
+    live = TERMINAL_LINE_PATH.read_text(encoding="utf-8")
+    return {row[0]: script_outcome(row[0]) for row in _coverage_rows(live)}
+
+
+def _code_state_pairs(text, outcomes=None):
+    """The distinct codes of the coverage table's Reason code column, in table
+    order, each paired with the state the script gives the stop point of its
+    row (`outcomes` maps a stop point to the script's (state, reason); the live
+    table's probed outcomes when omitted). The state is empty when a row's stop
+    point has no outcome, when the script gives it a reason other than the
+    row's code, or when the rows of one code disagree."""
+    if outcomes is None:
+        outcomes = _probed_outcomes()
+    states = {}
+    for stop_point, code, _source in _coverage_rows(text):
+        state, reason = outcomes.get(stop_point, ("", None))
+        states.setdefault(code, []).append(state if reason == code else "")
+    return [
+        (code, found[0] if len(set(found)) == 1 else "")
+        for code, found in states.items()
+    ]
 
 
 def _coverage_rows(text):
@@ -441,10 +619,11 @@ def _coverage_rows(text):
 
 
 def _step_needs_intervention_row(text):
-    section = _h2_section(text, CODES_HEADING)
+    """The Meaning row of the removed reason-code table, found by its
+    anchor anywhere in `text`; "" unless exactly one line matches."""
     rows = [
         line
-        for line in section.split("\n")
+        for line in text.split("\n")
         if line.startswith(STEP_NEEDS_INTERVENTION_ROW_START)
     ]
     return rows[0] if len(rows) == 1 else ""
@@ -573,12 +752,13 @@ def _resume_clarification_problems(paragraph):
 
 
 def _cap_row_problems(text, base_row):
-    """AC-4, step_needs_intervention row byte-identical to base."""
+    """AC-4, retargeted by emit-batch-result-script/task0002: the
+    `step_needs_intervention` Meaning row left with the reason-code table, so
+    a document is sound when it carries no such row. `base_row` is kept in
+    the signature for the callers; a row that comes back is reported."""
     row = _step_needs_intervention_row(text)
-    if not row:
-        return ["no step_needs_intervention row"]
-    if row != base_row:
-        return ["the step_needs_intervention row changed"]
+    if row:
+        return ["the step_needs_intervention row is back"]
     return []
 
 
@@ -602,9 +782,9 @@ def _paragraph_discipline_problems(paragraph):
     return problems
 
 
-def _code_table_problems(text):
-    """AC-5, thirteen codes with their states, in order."""
-    pairs = _code_state_pairs(text)
+def _code_table_problems(text, outcomes=None):
+    """AC-5, fourteen codes with their states, in order."""
+    pairs = _code_state_pairs(text, outcomes)
     if pairs != EXPECTED_CODE_STATE_PAIRS:
         return ["stop reason codes: %d, expected the pinned %d in order" % (
             len(pairs), len(EXPECTED_CODE_STATE_PAIRS))]
@@ -612,7 +792,7 @@ def _code_table_problems(text):
 
 
 def _coverage_table_problems(text):
-    """AC-5, fourteen coverage rows with the same mapping, in order."""
+    """AC-5, fifteen coverage rows with the same mapping, in order."""
     rows = _coverage_rows(text)
     if rows != EXPECTED_COVERAGE_ROWS:
         return ["coverage rows: %d, expected the pinned %d in order" % (
@@ -764,9 +944,19 @@ class TestRowStatesTheResumeAndKeepsItsClauses(_DocTestCase):
         self.assertEqual(_row_resume_problems(self.row), [])
 
     def test_the_resume_cites_the_develop_skill_and_the_retry_cites_the_step(self):
+        # develop-next-action-script/task0003 (FR13): the resume's place is
+        # `scripts/next-action.py`; the row no longer cites SKILL.md.
         flat = _norm(self.row)
-        self.assertIn("`skills/develop/SKILL.md`", flat)
+        self.assertIn(DECISION_OWNER_CITATION, flat)
+        self.assertNotIn(RETIRED_DECISION_OWNER_CITATION, flat)
         self.assertIn(ROW_RETRY_AGAIN, flat)
+
+    def test_negative_a_row_citing_the_retired_place_is_flagged(self):
+        forged = _norm(self.row).replace(
+            "(`scripts/next-action.py`)", "(`skills/develop/SKILL.md`)", 1
+        )
+        self.assertNotEqual(forged, _norm(self.row))
+        self.assertIn("missing %r" % ROW_RESUME, _row_resume_problems(forged))
 
     def test_negative_the_base_row_is_flagged(self):
         problems = _row_resume_problems(BASE_ROW)
@@ -910,14 +1100,74 @@ class TestAutomaticResumeClarification(_DocTestCase):
         self.assertIn("`stop-condition-3` for a later run", flat)
 
     def test_the_step_needs_intervention_row_is_byte_identical_to_base(self):
+        # develop-next-action-script/task0003 (FR13): "base" was the row
+        # with only the cap citation moved to `scripts/next-action.py`.
+        # emit-batch-result-script/task0002: the row is gone with the
+        # reason-code table; the cap clause lives in the paragraph.
         self.assertEqual(
-            _cap_row_problems(self.terminal_line, BASE_STEP_NEEDS_INTERVENTION_ROW), []
+            _cap_row_problems(self.terminal_line, STEP_NEEDS_INTERVENTION_ROW), []
         )
 
+    def test_the_refreshed_row_differs_from_the_base_row_only_in_the_citation(self):
+        self.assertNotEqual(STEP_NEEDS_INTERVENTION_ROW, BASE_STEP_NEEDS_INTERVENTION_ROW)
+        self.assertEqual(
+            STEP_NEEDS_INTERVENTION_ROW,
+            BASE_STEP_NEEDS_INTERVENTION_ROW.replace(
+                RETIRED_DECISION_OWNER_CITATION, DECISION_OWNER_CITATION
+            ),
+        )
+        self.assertEqual(
+            BASE_STEP_NEEDS_INTERVENTION_ROW.count(RETIRED_DECISION_OWNER_CITATION), 1
+        )
+
+    def test_negative_the_base_row_is_flagged_against_the_refreshed_row(self):
+        forged = self.terminal_line + BASE_STEP_NEEDS_INTERVENTION_ROW + "\n"
+        self.assertNotEqual(forged, self.terminal_line)
+        self.assertEqual(
+            _cap_row_problems(forged, STEP_NEEDS_INTERVENTION_ROW),
+            ["the step_needs_intervention row is back"],
+        )
+
+    def test_the_paragraph_cites_the_script_for_both_spans_and_not_the_skill(self):
+        flat = _norm(self.paragraph)
+        self.assertIn(
+            "When the develop skill's automatic resume (`scripts/next-action.py`)", flat
+        )
+        self.assertIn("its cap per `scripts/next-action.py`.", flat)
+        self.assertNotIn("(see the `step_needs_intervention` row above)", flat)
+        self.assertNotIn(RETIRED_DECISION_OWNER_CITATION, flat)
+
+    def test_the_paragraph_cites_the_missing_value_case_and_the_base_does_not(self):
+        self.assertIn(PARAGRAPH_MISSING_VALUE_CITATION, _norm(self.paragraph))
+        self.assertNotIn(
+            PARAGRAPH_MISSING_VALUE_CITATION, _norm(BASE_PRECEDENCE_PARAGRAPH)
+        )
+        forged = _norm(self.paragraph).replace(PARAGRAPH_MISSING_VALUE_CITATION, "")
+        self.assertNotIn(PARAGRAPH_MISSING_VALUE_CITATION, forged)
+
+    def test_negative_a_paragraph_citing_the_retired_place_is_flagged(self):
+        for old, new in (
+            ("resume (`scripts/next-action.py`)", "resume (`skills/develop/SKILL.md`)"),
+            ("its cap per `scripts/next-action.py`", "its cap per `skills/develop/SKILL.md`"),
+        ):
+            with self.subTest(span=old):
+                forged = self.paragraph.replace(old, new, 1)
+                self.assertNotEqual(forged, self.paragraph)
+                self.assertIn(
+                    RETIRED_DECISION_OWNER_CITATION, _norm(forged)
+                )
+                self.assertNotEqual(
+                    _resume_clarification_problems(forged), []
+                )
+
     def test_negative_the_base_paragraph_is_flagged(self):
+        # develop-next-action-script/task0003 (FR13): the base paragraph lacks
+        # the clarification AND still cites the retired place in its cap
+        # clause, so both problems are reported.
         problems = _resume_clarification_problems(BASE_PRECEDENCE_PARAGRAPH)
-        self.assertEqual(len(problems), 1)
+        self.assertEqual(len(problems), 2)
         self.assertIn("automatic-resume clarification", problems[0])
+        self.assertEqual(problems[1], "the paragraph's cap clause changed")
 
     def test_negative_a_paragraph_without_the_clarification_is_flagged(self):
         forged = _norm(self.paragraph).replace(RESUME_CLARIFICATION + " ", "")
@@ -939,21 +1189,23 @@ class TestAutomaticResumeClarification(_DocTestCase):
         )
 
     def test_negative_a_changed_step_needs_intervention_row_is_flagged(self):
-        forged = self.terminal_line.replace(
-            "has reached its cap per `skills/develop/SKILL.md`",
-            "has reached the cap per `skills/develop/SKILL.md`",
+        # A row that comes back with a changed cap clause is flagged too.
+        forged = self.terminal_line + STEP_NEEDS_INTERVENTION_ROW.replace(
+            "has reached its cap per `scripts/next-action.py`",
+            "has reached the cap per `scripts/next-action.py`",
             1,
-        )
+        ) + "\n"
         self.assertNotEqual(forged, self.terminal_line)
         self.assertEqual(
-            _cap_row_problems(forged, BASE_STEP_NEEDS_INTERVENTION_ROW),
-            ["the step_needs_intervention row changed"],
+            _cap_row_problems(forged, STEP_NEEDS_INTERVENTION_ROW),
+            ["the step_needs_intervention row is back"],
         )
 
     def test_negative_a_document_without_the_row_is_flagged(self):
+        # Retargeted: a document without the row is the sound shape.
         self.assertEqual(
-            _cap_row_problems("## Stop reason codes\n", BASE_STEP_NEEDS_INTERVENTION_ROW),
-            ["no step_needs_intervention row"],
+            _cap_row_problems("## Stop point coverage\n", STEP_NEEDS_INTERVENTION_ROW),
+            [],
         )
 
 
@@ -965,11 +1217,17 @@ class TestStopContractStaysClosed(_DocTestCase):
     form."""
 
     def test_the_code_table_keeps_its_thirteen_codes_in_order(self):
-        self.assertEqual(len(EXPECTED_CODE_STATE_PAIRS), 13)
+        # git-binding-change-stop/task0003 adds `git_binding_changed`: the
+        # table holds fourteen codes (the method name is kept because other
+        # records cite it by ID).
+        self.assertEqual(len(EXPECTED_CODE_STATE_PAIRS), 14)
         self.assertEqual(_code_table_problems(self.terminal_line), [])
 
     def test_the_coverage_table_keeps_its_fourteen_rows_in_order(self):
-        self.assertEqual(len(EXPECTED_COVERAGE_ROWS), 14)
+        # git-binding-change-stop/task0003 adds the `git-binding-changed`
+        # row: fifteen rows (the method name is kept because other records
+        # cite it by ID).
+        self.assertEqual(len(EXPECTED_COVERAGE_ROWS), 15)
         self.assertEqual(_coverage_table_problems(self.terminal_line), [])
 
     def test_neither_document_restates_the_vocabulary(self):
@@ -981,17 +1239,58 @@ class TestStopContractStaysClosed(_DocTestCase):
 
     def test_negative_an_added_code_row_is_flagged(self):
         forged = self.terminal_line.replace(
-            "| `unmapped_stop` |",
-            "| `extra_code` | A new code. | `stopped` |\n| `unmapped_stop` |",
+            "| `unmapped-terminating-stop` |",
+            "| `extra-stop` | `extra_code` | `references/x.md` |\n"
+            "| `unmapped-terminating-stop` |",
             1,
         )
         self.assertNotEqual(forged, self.terminal_line)
-        self.assertEqual(len(_code_state_pairs(forged)), 14)
+        self.assertEqual(len(_code_state_pairs(forged)), 15)
         self.assertNotEqual(_code_table_problems(forged), [])
+
+    def test_each_code_takes_its_state_from_the_script(self):
+        outcomes = _probed_outcomes()
+        rows = _coverage_rows(self.terminal_line)
+        self.assertEqual(len(rows), 15)
+        for stop_point, code, _source in rows:
+            with self.subTest(stop_point=stop_point):
+                self.assertEqual(outcomes[stop_point], ("stopped", code))
+
+    def test_negative_a_forged_outcome_is_flagged(self):
+        probed = _probed_outcomes()
+        forged_outcomes = {
+            # a state other than `stopped`
+            "stop-condition-2": ("phase_done", "step_stuck"),
+            # a reason other than the row's code
+            "stop-condition-3": ("stopped", "step_stuck"),
+            # one of the two rows of a shared code
+            "command-refusal": ("completed", "gate_fail_closed"),
+        }
+        self.assertEqual(_code_table_problems(self.terminal_line, probed), [])
+        for stop_point, forged_outcome in forged_outcomes.items():
+            with self.subTest(stop_point=stop_point):
+                forged = dict(probed)
+                forged[stop_point] = forged_outcome
+                # Non-vacuity: the forged table differs from the probed one in
+                # that stop point only, and still yields fourteen pairs.
+                self.assertEqual(
+                    [k for k in forged if forged[k] != probed[k]], [stop_point]
+                )
+                self.assertEqual(len(_code_state_pairs(self.terminal_line, forged)), 14)
+                self.assertNotEqual(_code_table_problems(self.terminal_line, forged), [])
+
+    def test_a_row_without_a_probed_outcome_pairs_with_an_empty_state(self):
+        probed = _probed_outcomes()
+        without = {k: v for k, v in probed.items() if k != "docs-commit-conflict"}
+        self.assertEqual(len(without), len(probed) - 1)
+        pairs = _code_state_pairs(self.terminal_line, without)
+        self.assertEqual(len(pairs), 14)
+        self.assertIn(("docs_commit_conflict_aborted", ""), pairs)
+        self.assertNotEqual(_code_table_problems(self.terminal_line, without), [])
 
     def test_negative_a_removed_or_changed_code_is_flagged(self):
         lines = self.terminal_line.split("\n")
-        at = next(i for i, l in enumerate(lines) if l.startswith("| `step_stuck` |"))
+        at = next(i for i, l in enumerate(lines) if l.startswith("| `stop-condition-2` |"))
         removed = "\n".join(lines[:at] + lines[at + 1 :])
         self.assertNotEqual(_code_table_problems(removed), [])
         changed = self.terminal_line.replace("| `step_stuck` |", "| `step_stalled` |", 1)
@@ -1006,7 +1305,7 @@ class TestStopContractStaysClosed(_DocTestCase):
             1,
         )
         self.assertNotEqual(forged, self.terminal_line)
-        self.assertEqual(len(_coverage_rows(forged)), 15)
+        self.assertEqual(len(_coverage_rows(forged)), 16)
         self.assertNotEqual(_coverage_table_problems(forged), [])
 
     def test_negative_a_changed_coverage_mapping_is_flagged(self):
@@ -1174,8 +1473,13 @@ class TestRowClassifiedSetIsTheUnion(_DocTestCase):
     # AC-4
 
     def test_task0005_ac4_outside_the_clause_the_row_is_unchanged(self):
+        # develop-next-action-script/task0003 (FR13): besides the clause, the
+        # one citation FR13 moved (the resume's place) is put back before the
+        # comparison with the task0005 base row.
         live = _norm(self.row)
-        reverted = live.replace(ROW_NEW_REGION, ROW_OLD_REGION, 1)
+        reverted = live.replace(ROW_NEW_REGION, ROW_OLD_REGION, 1).replace(
+            DECISION_OWNER_CITATION, RETIRED_DECISION_OWNER_CITATION, 1
+        )
         self.assertNotEqual(reverted, live)
         self.assertEqual(reverted, self.t5_base)
 

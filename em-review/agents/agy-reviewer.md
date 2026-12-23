@@ -105,11 +105,16 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py" -C "{project_root}" --mo
 - The Bash call contains only this assignment and the wrapper line.
 - Always go through the wrapper. Running `agy` directly inside the repository
   executes that repository's `.agents/hooks.json`.
-- Run this Bash tool call with a timeout of 600000 milliseconds.
+- Run this Bash tool call with `run_in_background: true`.
+  End the turn and wait for its task notification; do not read the output
+  file, poll, or sleep before it arrives. Take the exit code from the
+  notification, and the output from the output file it names, without the
+  `[exited with code N]` line the harness appends at its end.
 
 ## Step 6: Return
 
-Decide from the exit code the Bash tool reports, never from the output text:
+Decide from the exit code the task notification reports, never from the output
+text:
 
 - `0` — stdout is the review result. Return that JSON object verbatim, without
   adding, removing, or rewriting any field.

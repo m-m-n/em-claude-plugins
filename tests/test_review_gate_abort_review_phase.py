@@ -37,7 +37,10 @@ GAR_SC1_LABEL = "Spec-change gate abort (review-sourced rework)"
 GAR_SC2_LABEL = "Legacy review-failure recovery"
 GAR_R5_HEADING_RE = re.compile(r"^## Phase R5: Persist the round record$", re.M)
 GAR_R6_HEADING_RE = re.compile(r"^## Phase R6: Report \(Japanese\)$", re.M)
-GAR_BATCH_OPENER = "This batch auto-rework / defer-at-cap behaviour above"
+# Re-anchored by review-cap-same-feature-rework task0001 (FR1, FR8): the
+# behaviour sentence no longer names defer-at-cap; it still sits after the
+# batch-mode paragraphs and before the SC1 block.
+GAR_BATCH_OPENER = "This batch auto-rework and stop behaviour above"
 GAR_RESERVATION_SENTENCE = (
     "`status: failed` is reserved for the two structural degradation "
     "triggers of Phase R3b."

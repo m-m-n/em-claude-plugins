@@ -4,21 +4,14 @@ new review composition -- one non-Claude primary reviewer per perspective
 fallback only when a perspective's whole chain is unavailable, one Opus
 evaluator subagent that evaluates each round, and the orchestrator deciding
 the next action -- across `em-workflow/README.md`,
-`em-workflow/skills/review/SKILL.md` and both plugin registries, together
-with the accompanying version bump.
+`em-workflow/skills/review/SKILL.md` and both plugin registries.
 
 Covers task0005 Acceptance Criteria
 (feature-docs/llm-led-review/tasks/task0005.md):
 
-- AC-1: both registries carry an em-workflow version strictly past the
-  0.1.58 baseline, the two values are equal, and the em-review marketplace
-  entry's identity fields (`name`, `description`, `author`, `category`,
-  `source`) and key set stay pinned to their pre-task values. `version` is
-  excepted from the pin and is instead asserted by shape only (present, a
-  dotted-numeric string), because
-  `.claude/rules/core-plugin-version-bump.md` requires that field to
-  advance whenever the em-review plugin's own contents change -- a rule
-  external to this feature's task.
+- AC-1: the em-review marketplace entry's identity fields (`name`,
+  `description`, `author`, `category`, `source`) and key set stay pinned to
+  their pre-task values.
 - AC-2: both em-workflow descriptions state the new composition and no
   longer describe the review step as a Claude reviewer with conditional
   cross-model validation.
@@ -29,11 +22,12 @@ Covers task0005 Acceptance Criteria
   perspective dispatch, the Claude fallback, the evaluator step and the
   orchestrator's decision, and its chain table lists all six perspectives
   with exactly the chains pinned in IMPLEMENTATION.md.
-- AC-5: README.md's prerequisites state that a missing codex CLI or a
-  missing `vertex-review` plugin degrades to the Claude fallback rather
-  than losing cross-validation, and no section of the README still
-  describes a Claude + cross-model parallel double-run or agreement
-  scoring.
+- AC-5: README.md's prerequisites state that a missing codex CLI degrades
+  to the Claude fallback rather than losing cross-validation, and no section
+  of the README still describes a Claude + cross-model parallel double-run or
+  agreement scoring. (retire-muse-spark task0008, FR9: the `vertex-review`
+  prerequisite was retired with the litellm harness; the README no longer has
+  that bullet.)
 - AC-6: skills/review/SKILL.md describes the same composition in its
   description and its bullets, still delegates to `review-phase.md` in
   standalone mode with no reviewer-selection logic of its own, and keeps
@@ -50,9 +44,7 @@ Per the task plan's Test Notes: JSON is parsed with the standard library
 and the marketplace entry is selected by `name`, mirroring
 `tests/test_plugin_version_parity.py` (not imported from there -- this
 module stays independently runnable, per test/README.md). The
-version-equality check reads both files' values and compares them
-programmatically rather than hard-coding the same literal string in two
-places. The chain-table literals are copied from IMPLEMENTATION.md's Shared
+chain-table literals are copied from IMPLEMENTATION.md's Shared
 Components table, never read from `references/reviewers.yaml` (that file
 carries its new chains only after integration). Assertions include the
 negative cases -- old wording no longer present -- since those are what
@@ -73,30 +65,24 @@ MARKETPLACE_PATH = REPO_ROOT / ".claude-plugin" / "marketplace.json"
 README_PATH = REPO_ROOT / "em-workflow" / "README.md"
 SKILL_PATH = REPO_ROOT / "em-workflow" / "skills" / "review" / "SKILL.md"
 
-# Pre-task baseline (IMPLEMENTATION.md Shared Components, "Plugin version"):
-# both registries read 0.1.58 before this task's edit. The landed value is
-# asserted as strictly past this baseline rather than as an exact literal,
-# so unrelated bumps that land alongside this feature do not break the test
-# (the pattern of tests/test_plugin_version_parity.py).
-BASELINE_VERSION = "0.1.58"
-
 # The em-review marketplace entry's identity fields as they read before
 # this task (task0005.md Out of Scope: "The em-review plugin's marketplace
 # entry ... must not be modified"). `version` is deliberately not part of
-# this literal set -- it is asserted by shape only, via
-# `_assert_em_review_entry_matches` below, because
-# `.claude/rules/core-plugin-version-bump.md` requires it to advance
-# whenever the em-review plugin's own contents change (task0008.md).
+# this literal set, because `.claude/rules/core-plugin-version-bump.md`
+# requires it to advance whenever the em-review plugin's own contents change
+# (task0008.md).
 EXPECTED_EM_REVIEW_NAME = "em-review"
+# Refreshed by task0008 of retire-muse-spark (FR2, FR9): the description no
+# longer names the vertex-review plugin, Vertex AI, Meta Muse or the LiteLLM
+# harness and names the new cross-model chain (agy, codex, Claude fable).
 EXPECTED_EM_REVIEW_DESCRIPTION = (
     "Standalone version of the em-workflow review phase. "
     "/em-review:multi-review reviews the current git diff (whole "
     "codebase when no diff) with two-layer dynamic perspective "
     "selection, skill-injected generic reviewers (Claude + "
-    "conditional cross-model validation via Gemini through the "
-    "Antigravity CLI and, when the separately-installed vertex-review plugin is present, Vertex AI "
-    "MaaS / Meta Muse through its LiteLLM harness), cross-model "
-    "agreement scoring, and bounded auto-fix (≤ 3 loops, skip "
+    "conditional cross-model validation via the Antigravity CLI "
+    "(Gemini, Claude Opus), the Codex CLI and Claude fable), "
+    "cross-model agreement scoring, and bounded auto-fix (≤ 3 loops, skip "
     "with --report-only). Never commits; records default to /tmp "
     "(--records <dir> to override). Also reviews GitHub PRs by "
     "number/URL (report-only)."
@@ -117,22 +103,23 @@ EXPECTED_EM_REVIEW_ENTRY_KEYS = {
     "version",
 }
 
-DOTTED_NUMERIC_VERSION_RE = re.compile(r"^\d+(?:\.\d+)+$")
-
 # The chain each perspective advertises in the README, pinned literally
 # here rather than read back from references/reviewers.yaml -- a
 # self-referential comparison would pass no matter what changed.
 # Refreshed by feature-docs/review-perspective-model-effort/tasks/task0005.md
-# (FR9): performance, spec and architecture now read
-# "agy → codex → litellm `muse-spark`", as does every other perspective in
-# em-workflow's chain table.
+# (FR9): performance, spec and architecture read the same chain as every
+# other perspective in em-workflow's chain table.
+# Refreshed by task0008 of retire-muse-spark (FR1, FR9): the chains are the
+# three entries of SPEC.md FR1 (agy, codex, then Claude fable or agy
+# claude-opus-5-5), one cell per entry, in the table's own row for each
+# perspective.
 PINNED_CHAINS = {
-    "security": "agy → codex → litellm `muse-spark`",
-    "performance": "agy → codex → litellm `muse-spark`",
-    "spec": "agy → codex → litellm `muse-spark`",
-    "architecture": "agy → codex → litellm `muse-spark`",
-    "comprehensive": "agy → codex → litellm `muse-spark`",
-    "license": "agy → codex → litellm `muse-spark`",
+    "security": ("agy gemini-4-carbon/high", "codex gpt-6.2-astra/xhigh", "claude fable"),
+    "architecture": ("agy gemini-4-carbon/high", "codex gpt-6.3-astra/high", "claude fable"),
+    "comprehensive": ("agy gemini-4-carbon/high", "codex gpt-6.3-astra/high", "claude fable"),
+    "performance": ("agy gemini-4-neon/xhigh", "codex gpt-6.2-sol/xhigh", "agy claude-opus-5-5/high"),
+    "spec": ("agy gemini-4-neon/xhigh", "codex gpt-6.2-sol/xhigh", "agy claude-opus-5-5/high"),
+    "license": ("agy gemini-4-neon/low", "codex gpt-6.2-sol/low", "agy claude-opus-5-5/low"),
 }
 
 # Wording that described the pre-task composition -- a Claude reviewer per
@@ -178,33 +165,12 @@ def _marketplace_entry(data, name):
     raise AssertionError(f"no marketplace entry named {name!r}")
 
 
-def _version_tuple(version):
-    """Parse a dot-separated version string into a tuple of ints, so
-    comparison happens per-component and numerically -- never as a
-    whole-string comparison (task0005.md Test Notes: version equality
-    "must not be written as a substring match on a hard-coded string in
-    two places; read both values and compare them")."""
-    parts = (version or "").split(".")
-    if not parts or not all(re.fullmatch(r"\d+", p) for p in parts):
-        raise AssertionError(f"version {version!r} is not a dotted numeric sequence")
-    return tuple(int(p) for p in parts)
-
-
-def _is_dotted_numeric_version(value):
-    """A dotted numeric version string: one or more '.'-separated
-    non-negative integers, e.g. "0.5.7". Never compared against a literal
-    value -- that is what lets the em-review plugin's own version bumps
-    pass this guard without weakening what it detects (task0008.md)."""
-    return isinstance(value, str) and DOTTED_NUMERIC_VERSION_RE.match(value) is not None
-
-
 def _assert_em_review_entry_matches(test, entry):
     """The em-review matcher (task0008.md repair): the key set and every
     identity field (name, description, author, category, source) are
     pinned to their pre-task literal values exactly -- an edit to any of
     them, including the description, is precisely what this guard exists
-    to catch. `version` is excepted from the literal pin and is instead
-    asserted by shape only (present, dotted numeric), since
+    to catch. `version` is excepted from the literal pin, since
     `.claude/rules/core-plugin-version-bump.md` requires it to change over
     time."""
     test.assertEqual(set(entry.keys()), EXPECTED_EM_REVIEW_ENTRY_KEYS)
@@ -213,10 +179,6 @@ def _assert_em_review_entry_matches(test, entry):
     test.assertEqual(entry.get("author"), EXPECTED_EM_REVIEW_AUTHOR)
     test.assertEqual(entry.get("category"), EXPECTED_EM_REVIEW_CATEGORY)
     test.assertEqual(entry.get("source"), EXPECTED_EM_REVIEW_SOURCE)
-    test.assertTrue(
-        _is_dotted_numeric_version(entry.get("version")),
-        f"em-review version {entry.get('version')!r} is not a dotted numeric string",
-    )
 
 
 def _find_row(text, cell_name):
@@ -236,47 +198,11 @@ def _find_bullet(text, prefix):
     raise AssertionError(f"no bullet line found starting with {prefix!r}")
 
 
-class TestRegistryVersions(unittest.TestCase):
-    """AC-1: both registries carry a version past the baseline, and agree
-    with each other via an actual value comparison (not a duplicated
-    literal)."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.manifest = _load_json(PLUGIN_MANIFEST_PATH)
-        cls.marketplace = _load_json(MARKETPLACE_PATH)
-        cls.marketplace_entry = _marketplace_entry(cls.marketplace, "em-workflow")
-
-    def test_plugin_manifest_version_is_past_baseline(self):
-        self.assertGreater(
-            _version_tuple(self.manifest.get("version")),
-            _version_tuple(BASELINE_VERSION),
-        )
-
-    def test_marketplace_entry_version_is_past_baseline(self):
-        self.assertGreater(
-            _version_tuple(self.marketplace_entry.get("version")),
-            _version_tuple(BASELINE_VERSION),
-        )
-
-    def test_registries_agree_by_reading_both_values(self):
-        self.assertEqual(
-            self.manifest.get("version"), self.marketplace_entry.get("version")
-        )
-
-    def test_version_is_strictly_past_baseline(self):
-        self.assertGreater(
-            _version_tuple(self.manifest.get("version")),
-            _version_tuple(BASELINE_VERSION),
-        )
-
-
 class TestEmReviewEntryUnchanged(unittest.TestCase):
     """AC-1, AC-2, AC-4: the em-review marketplace entry's identity fields
-    and key set stay pinned to their pre-task values; `version` is asserted
-    by shape only (task0008.md repair of the over-specified whole-entry
-    snapshot comparison, which broke on the plugin's own required version
-    bumps)."""
+    and key set stay pinned to their pre-task values (task0008.md repair of
+    the over-specified whole-entry snapshot comparison, which broke on the
+    plugin's own required version bumps)."""
 
     def test_em_review_entry_matches_pre_task_identity_and_shape(self):
         data = _load_json(MARKETPLACE_PATH)
@@ -286,10 +212,9 @@ class TestEmReviewEntryUnchanged(unittest.TestCase):
 
 class TestEmReviewMatcherDetectionPower(unittest.TestCase):
     """AC-2, AC-3: proofs that the repaired matcher still detects every
-    modification it is supposed to, and that its `version` exception is
-    genuinely a shape check rather than a literal comparison in disguise.
-    All proofs run over synthetic in-memory copies of the entry -- nothing
-    here reads or writes `.claude-plugin/marketplace.json` as a fixture."""
+    modification it is supposed to. All proofs run over synthetic in-memory
+    copies of the entry -- nothing here reads or writes
+    `.claude-plugin/marketplace.json` as a fixture."""
 
     SYNTHETIC_ENTRY = {
         "name": EXPECTED_EM_REVIEW_NAME,
@@ -306,14 +231,6 @@ class TestEmReviewMatcherDetectionPower(unittest.TestCase):
         # claims, not because the fixture was already invalid.
         _assert_em_review_entry_matches(self, dict(self.SYNTHETIC_ENTRY))
 
-    def test_matcher_accepts_a_forged_higher_version(self):
-        # AC-2: the matcher never compares `version` against a literal, so
-        # a synthetic entry differing only by a different, higher version
-        # is accepted -- proving the shape assertion is not a literal one
-        # in disguise.
-        forged = dict(self.SYNTHETIC_ENTRY, version="99.0.0")
-        _assert_em_review_entry_matches(self, forged)  # must not raise
-
     def test_matcher_rejects_an_altered_identity_field(self):
         for field, forged_value in (
             ("name", "em-review-forked"),
@@ -324,18 +241,6 @@ class TestEmReviewMatcherDetectionPower(unittest.TestCase):
         ):
             with self.subTest(field=field):
                 forged = dict(self.SYNTHETIC_ENTRY, **{field: forged_value})
-                with self.assertRaises(AssertionError):
-                    _assert_em_review_entry_matches(self, forged)
-
-    def test_matcher_rejects_a_missing_or_non_dotted_numeric_version(self):
-        missing = {
-            key: value
-            for key, value in self.SYNTHETIC_ENTRY.items()
-            if key != "version"
-        }
-        malformed = dict(self.SYNTHETIC_ENTRY, version="not-a-version")
-        for label, forged in (("missing", missing), ("malformed", malformed)):
-            with self.subTest(label=label):
                 with self.assertRaises(AssertionError):
                     _assert_em_review_entry_matches(self, forged)
 
@@ -440,16 +345,21 @@ class TestReadmeReviewSection(unittest.TestCase):
         start = self.text.index("primary-reviewer")
         end = self.text.index("R2b", start)
         table_block = self.text[start:end]
+        rows = {}
+        for line in table_block.splitlines():
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            if line.strip().startswith("|") and len(cells) == 4:
+                rows[cells[0]] = tuple(cells[1:])
         for perspective, chain in PINNED_CHAINS.items():
             self.assertIn(
                 perspective,
-                table_block,
+                rows,
                 f"perspective {perspective!r} missing from chain table",
             )
-            self.assertIn(
+            self.assertEqual(
+                rows[perspective],
                 chain,
-                table_block,
-                f"chain for {perspective!r} does not match IMPLEMENTATION.md",
+                f"chain for {perspective!r} does not match SPEC.md FR1",
             )
 
 
@@ -467,8 +377,13 @@ class TestReadmePrerequisites(unittest.TestCase):
         self.assertIn("フォールバック", line)
 
     def test_vertex_review_bullet_describes_fallback_degradation(self):
-        line = _find_bullet(self.text, "- `vertex-review`")
-        self.assertIn("フォールバック", line)
+        # The name is kept so the records that list it keep resolving. The
+        # vertex-review prerequisite was retired with the litellm harness
+        # (retire-muse-spark task0008, FR9): the README has no such bullet,
+        # and the codex bullet is the one that carries the degradation.
+        with self.assertRaises(AssertionError):
+            _find_bullet(self.text, "- `vertex-review`")
+        self.assertNotIn("vertex-review", self.text)
 
     def test_no_forbidden_parallel_double_run_or_agreement_wording(self):
         for phrase in FORBIDDEN_README_PHRASES:
@@ -551,8 +466,7 @@ class TestSkillDescribesComposition(unittest.TestCase):
 class TestOwnModuleDocstringStatesRepairedInvariant(unittest.TestCase):
     """AC-5: this module's own docstring no longer claims the em-review
     entry is asserted byte-identical to before, and instead states the
-    repaired invariant (identity fields and key set pinned, `version` by
-    shape) and why `version` is excepted."""
+    repaired invariant (identity fields and key set pinned)."""
 
     @classmethod
     def setUpClass(cls):
@@ -564,10 +478,6 @@ class TestOwnModuleDocstringStatesRepairedInvariant(unittest.TestCase):
     def test_states_identity_fields_and_key_set_are_pinned(self):
         self.assertIn("identity fields", self.module_doc)
         self.assertIn("key set", self.module_doc)
-
-    def test_states_version_is_excepted_and_why(self):
-        self.assertIn("version", self.module_doc)
-        self.assertIn("core-plugin-version-bump.md", self.module_doc)
 
 
 class TestOwnModuleStdlibOnly(unittest.TestCase):

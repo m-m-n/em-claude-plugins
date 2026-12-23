@@ -282,35 +282,64 @@ class TestImplementPhaseReworkPrecondition(unittest.TestCase):
         cls.text = _read(IMPLEMENT_PHASE_PATH)
 
     def test_states_pending_task_precondition(self):
+        # implement-entry-script/task0002: Step I.0 calls the entry script,
+        # which owns the pending-task precondition of the rework route. Step
+        # I.0 now handles the `rework` route that the script returns, and
+        # the old prose is gone.
+        normalized = re.sub(r"\s+", " ", self.text)
         self.assertIn(
+            "`fresh`, `rework` and `infra_resume`: Step I.1, then Step I.2 as "
+            "usual",
+            normalized,
+        )
+        self.assertNotIn(
             "require at least one task in `tasks` whose\n   `status == pending`",
             self.text,
         )
-        self.assertIn("protocol error", self.text)
+        self.assertIn("`protocol_error`", self.text)
 
     def test_references_rework_synthesis_ssot(self):
         self.assertIn("rework-task-synthesis.md", self.text)
 
     def test_completed_at_commit_wording_is_unchanged(self):
         # task0004.md Design: "The completed_at_commit semantics are not
-        # changed." -- assert the existing Step I.3 sentence survives
-        # verbatim.
+        # changed." -- assert the Step I.3 statement of those semantics
+        # survives: the value written is the tip captured from the branch
+        # ref. workflow-transition-script/task0003 moved that write into the
+        # `complete` op, so the statement is now the op's, in this wording.
+        normalized = re.sub(r"\s+", " ", self.text)
+        self.assertIn("When every task is `merged`, run the `complete` op:", normalized)
         self.assertIn(
-            'When every task is `merged`: set `implement` step `status = completed`,\n'
-            '`completed_at_commit = $(git rev-parse "em-workflow/{feature}/integration")`.',
-            self.text,
+            "The op sets the `implement` step's `status = completed` and "
+            "`completed_at_commit` to the tip it captured from the branch ref",
+            normalized,
         )
+
+    def test_completed_at_commit_pre_script_sentence_is_gone(self):
+        # The sentence the test above pinned before the `complete` op took
+        # over the write (kept verbatim as the pre-change sample): it must
+        # no longer be present, so the pin above cannot be satisfied by it.
+        pre_script = (
+            'When every task is `merged`: set `implement` step `status = completed`,\n'
+            '`completed_at_commit = $(git rev-parse "em-workflow/{feature}/integration")`.'
+        )
+        self.assertNotIn(pre_script, self.text)
 
     def test_regression_precondition_stated_before_launch_selection(self):
         # The bug this task fixes: returning `implement` to `pending` with
         # no pending task leaves nothing to launch. A reader must reach the
         # precondition BEFORE reaching the launch-selection wording in I.2.a.
-        precondition_idx = self.text.index(
-            "require at least one task in `tasks` whose\n   `status == pending`"
+        # implement-entry-script/task0002: the precondition is the entry
+        # script's; Step I.0 states the handling of the `rework` route.
+        normalized = re.sub(r"\s+", " ", self.text)
+        precondition_idx = normalized.index(
+            "`fresh`, `rework` and `infra_resume`: Step I.1, then Step I.2 as "
+            "usual"
         )
-        launch_selection_idx = self.text.index(
-            "Select\nunlaunched tasks (no journal event yet and "
-            "`status != merged`, ascending"
+        # implement-queue-state-script/task0002: the launch selection is the
+        # queue state script's `selectable` list.
+        launch_selection_idx = normalized.index(
+            "Selection: launch the tasks of `selectable`"
         )
         self.assertLess(
             precondition_idx,

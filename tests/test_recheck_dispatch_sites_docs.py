@@ -57,6 +57,12 @@ import re
 import unittest
 from pathlib import Path
 
+# Refreshed by worker-scope-verify-script/task0004: the design step and
+# create-plan section 8 run the recheck inside one `scripts/worker-return.py`
+# call. Their sites cite Rule R1 and the term in the sentence that runs the
+# call; the recording write follows in the outcome of that call. The rework
+# site is unchanged. Test names are kept because test-docs records cite them.
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PLUGIN_ROOT = REPO_ROOT / "em-workflow"
 
@@ -66,6 +72,7 @@ REWORK_SYNTHESIS_PATH = PLUGIN_ROOT / "references" / "rework-task-synthesis.md"
 REVIEW_PHASE_PATH = PLUGIN_ROOT / "references" / "review-phase.md"
 
 SCRIPT_TOKEN = "scripts/self-write-digest.py"
+WORKER_RETURN_TOKEN = "scripts/worker-return.py"
 RECHECK_TOKEN = "return-time recheck"
 LAYER_5_RECORDING = "Layer 5 recording"
 SELF_WRITE_SET = "self_write_set"
@@ -212,11 +219,17 @@ class _Site:
     """
 
     def __init__(self, label, text, pre_change, earlier, stale_tokens, later,
-                 mismatch, cannot_run, actor):
+                 mismatch, cannot_run, actor, kept=None):
         self.label = label
         self.text = text
         self.pre_change = pre_change
+        # The pre-change sentences the site still carries verbatim. A site
+        # whose wording was replaced by the one worker-return call lists only
+        # the sentences it kept; the others keep every pre-change sentence.
+        self.kept = pre_change if kept is None else kept
         self.earlier = earlier
+        # None: the site has no separate compare/stale sentence before the
+        # recheck (the call is one sentence that carries the recheck).
         self.stale_tokens = stale_tokens
         self.later = later
         self.mismatch = mismatch
@@ -247,11 +260,12 @@ def _recheck_defects(text, site):
         if pos >= 0:
             previous = max(previous, pos)
 
-    stale_end = _sentence_end(text, *site.stale_tokens)
-    if stale_end < 0:
-        defects.append(f"order: compare/stale sentence {site.stale_tokens!r} not found")
-    elif recheck_pos < stale_end:
-        defects.append("order: the recheck is inside or before the compare/stale sentence")
+    if site.stale_tokens is not None:
+        stale_end = _sentence_end(text, *site.stale_tokens)
+        if stale_end < 0:
+            defects.append(f"order: compare/stale sentence {site.stale_tokens!r} not found")
+        elif recheck_pos < stale_end:
+            defects.append("order: the recheck is inside or before the compare/stale sentence")
 
     for token in site.later:
         pos = _pos(text, token)
@@ -373,7 +387,22 @@ CP_SECTION_9 = _section(
     "9. Planning invariants — the validator-implemented subset, and human review for the rest",
     2,
 )
-CP_RETURN_TIME = _paragraph_with(CP_SECTION_8, SCRIPT_TOKEN)
+
+
+def _section_8_return_block():
+    """The return-time paragraph of create-plan section 8 and everything after
+    it up to the other-feature fixes paragraph (the outcome list included)."""
+    paragraphs = _paragraphs(CP_SECTION_8)
+    first = [i for i, p in enumerate(paragraphs)
+             if _norm(p).startswith("The return-time order on the planner's result")]
+    last = [i for i, p in enumerate(paragraphs)
+            if _norm(p).startswith("**Other-feature document fixes.**")]
+    if len(first) != 1 or len(last) != 1 or last[0] <= first[0]:
+        raise AssertionError("create-plan section 8 lacks its return-time block")
+    return "\n\n".join(paragraphs[first[0]:last[0]])
+
+
+CP_RETURN_TIME = _section_8_return_block()
 
 RW_SECTION_10 = _section(_REWORK, "10. Workflow state transition", 2)
 RW_RETURN_TIME = _paragraph_with(RW_SECTION_10, SCRIPT_TOKEN)
@@ -452,27 +481,46 @@ than `0`, makes the result stale. The orchestrator records `self_write_set` in
 the same phase-state write as the `Layer 5 recording` of `written_artifacts`
 into `phase-state/rework.yaml`."""
 
+# The pre-change sentences each replaced site still carries verbatim.
+KEPT_DESIGN_STEP_5 = """`tokens.yaml` と `tokens.html` は、
+   両方とも書かれたら両方を記録する。
+   そのうえで成果物（DESIGN.md /
+   更新された `design-system/` 配下 / mockup）を検証し、design step の
+   `status` と `completed_at_commit`（規則 R2）を設定して commit-docs.sh で
+   コミットする
+   （`payload.design_summary`: decisions_count / open_items / tokens /
+   mockups をレポートに反映。batch:
+   `${CLAUDE_PLUGIN_ROOT}/references/batch-mode.md` の出力抑制規律により、
+   進捗のナラティブと `payload.design_summary` の結果サマリ本文はランニング
+   出力に出さない。workflow.yaml への書き込み・commit-docs.sh でのコミット・
+   ゲート解決・design step の status 遷移は対話時と変わらない）
+"""
+KEPT_CP_RETURN_TIME = ""
+
 DESIGN_SITE = _Site(
     label="design step 5",
     text=DESIGN_STEP_5,
     pre_change=PRE_CHANGE_DESIGN_STEP_5,
-    earlier=("Scope verification", SCRIPT_TOKEN),
-    stale_tokens=("不一致", "終了コード", "stale"),
+    # The documents are written before the one call that carries the recheck.
+    earlier=("完了後の文書", WORKER_RETURN_TOKEN),
+    stale_tokens=None,
     later=(LAYER_5_RECORDING, SELF_WRITE_SET),
     mismatch="不一致",
     cannot_run="実行できない",
     actor="オーケストレーター",
+    kept=KEPT_DESIGN_STEP_5,
 )
 CREATE_PLAN_SITE = _Site(
     label="create-plan section 8",
     text=CP_RETURN_TIME,
     pre_change=PRE_CHANGE_CP_RETURN_TIME,
-    earlier=("scope verification", SCRIPT_TOKEN, "validate-worker-output.py"),
-    stale_tokens=("script exit", "stale"),
+    earlier=("post-return document",),
+    stale_tokens=None,
     later=(LAYER_5_RECORDING, SELF_WRITE_SET),
     mismatch="mismatch",
     cannot_run="cannot run",
     actor="orchestrator",
+    kept=KEPT_CP_RETURN_TIME,
 )
 REWORK_SITE = _Site(
     label="rework section 10",
@@ -514,10 +562,11 @@ class _RecheckSiteChecks:
         for token in self.SITE.earlier:
             self.assertGreaterEqual(_pos(text, token), 0, f"{token!r} not found")
             self.assertLess(_pos(text, token), recheck_pos, f"{token!r} must precede")
-        self.assertGreaterEqual(
-            recheck_pos, _sentence_end(text, *self.SITE.stale_tokens),
-            "the recheck must come after the compare/stale sentence",
-        )
+        if self.SITE.stale_tokens is not None:
+            self.assertGreaterEqual(
+                recheck_pos, _sentence_end(text, *self.SITE.stale_tokens),
+                "the recheck must come after the compare/stale sentence",
+            )
         for token in self.SITE.later:
             self.assertGreaterEqual(_pos(text, token), 0, f"{token!r} not found")
             self.assertLess(recheck_pos, _pos(text, token), f"{token!r} must follow")
@@ -537,7 +586,7 @@ class _RecheckSiteChecks:
 
     def test_site_keeps_every_pre_change_sentence(self):
         flat = _squash(self.SITE.text)
-        for sentence in _sentences(self.SITE.pre_change):
+        for sentence in _sentences(self.SITE.kept):
             with self.subTest(sentence=sentence[:60]):
                 self.assertIn(_squash(sentence), flat)
 
@@ -616,8 +665,10 @@ class TestCreatePlanSection8RecheckReference(_RecheckSiteChecks, unittest.TestCa
     SITE = CREATE_PLAN_SITE
 
     def test_order_is_script_then_validator_then_recheck_then_recording(self):
+        # task0004: the one worker-return call carries the validator run and
+        # the recheck; the recording write follows in its outcome.
         tokens = (
-            SCRIPT_TOKEN, "validate-worker-output.py", RECHECK_TOKEN,
+            WORKER_RETURN_TOKEN, RECHECK_TOKEN,
             LAYER_5_RECORDING, SELF_WRITE_SET,
         )
         positions = [_pos(CP_RETURN_TIME, t) for t in tokens]

@@ -3,10 +3,7 @@ baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_plugin_version_parity.TestPluginManifestVersion.test_version_is_past_baseline
-      - tests.test_plugin_version_parity.TestMarketplaceEntryVersion.test_em_workflow_entry_version_is_past_baseline
-      - tests.test_plugin_version_parity.TestMarketplaceEntryVersion.test_em_workflow_entry_version_matches_plugin_manifest
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before the manifest edits, both version fields still read 0.1.50 (the
@@ -17,13 +14,7 @@ acceptance_tests:
       registries always agreed at 0.1.50), so it does not independently
       prove AC-1 in isolation -- the past-baseline assertions do.
   AC-2:
-    tests:
-      - tests.test_plugin_version_parity.TestMarketplaceEntryVersion.test_em_workflow_entry_version_matches_plugin_manifest
-      - tests.test_plugin_version_parity.TestVersionComparisonIsDotSeparatedNumeric.test_assert_version_past_baseline_is_immune_to_the_string_trap
-      - tests.test_plugin_version_parity.TestValidationDetectsRegressions.test_fails_when_versions_differ
-      - tests.test_plugin_version_parity.TestValidationDetectsRegressions.test_fails_when_version_equals_baseline
-      - tests.test_plugin_version_parity.TestValidationDetectsRegressions.test_fails_when_version_below_baseline
-      - tests.test_plugin_version_parity.TestValidationDetectsRegressions.test_entry_lookup_fails_on_a_missing_entry_name
+    tests: []
     red_confirmed: true
     red_reason: >-
       The module did not exist before this task; running it against the

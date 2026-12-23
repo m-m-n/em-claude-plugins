@@ -1,0 +1,244 @@
+round: 1
+executed_at: '2026-12-16T00:49:32+09:00'
+scope:
+  review_mode: diff
+  base_commit: 11e4ecac34e33407f893d8e176dfa3c96af8f1a7
+  head_commit: d5b25a183f783cd915b239d367d9607419aae2d9
+  changed_files:
+  - em-review/agents/codex-reviewer.md
+  - em-review/references/review-protocol.md
+  - em-review/scripts/classify-codex-output.py
+  - em-workflow/agents/codex-reviewer.md
+  - em-workflow/references/review-protocol.md
+  - em-workflow/scripts/classify-codex-output.py
+  - test-docs/classify-codex-output/task0001.tests.yaml
+  - test-docs/classify-codex-output/task0002.tests.yaml
+  - tests/test_classify_codex_output.py
+  - tests/test_codex_reviewer_cyber_policy_rule.py
+  - tests/test_codex_reviewer_effort_docs.py
+  - tests/test_codex_reviewer_skip_handling.py
+  - tests/test_codex_reviewer_temp_file_isolation.py
+  - tests/test_cyber_policy_refused_skip_semantics.py
+  - tests/test_occurrence_condition_reviewer_delivery.py
+  - tests/test_reproduction_reviewer_instructions.py
+  - tests/test_reviewer_roles_protocol.py
+  - tests/test_threat_model_reviewer_inputs.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 93bc3a0d18c3eda7
+  severity: medium
+  category: security
+  file: em-workflow/scripts/classify-codex-output.py
+  line: 115
+  title: TM-5 の記述と、復号できないバイトを含む出力の分類が食い違っている
+  description: 'THREAT-MODEL.md の TM-5 は「missing, unreadable or undecodable output yields the non-JSON skip with exit 0」と定めている。分類スクリプトは read_output（115 行）で surrogateescape のまま復号を続け、先頭の JSON を受理できなければ ERROR: 行の照合と rate limit の照合をそのまま行う（171〜175 行）。そのため不正なバイトを含む出力でも cyber_policy_refused や rate_limited を返し、tests/test_classify_codex_output.py の 593〜599 行はこの振る舞いを期待値として固定している。両プラグインのスクリプトは同一なので em-review 側も同じ。実害の差は小さく、R2b 表では rate_limited と harness_unavailable はどちらも別ハーネスの次の候補へ進む。問題は、脅威モデルと実装・テストが別の振る舞いを述べている点にある。'
+  suggestion: TM-5 と、実装・テストのどちらかに揃える。実装を TM-5 に合わせるなら、先頭の JSON を受理できなかった時点で復号できないバイトがあれば NON_JSON_SKIP を返し、593〜599 行の期待値と docstring を直す。今の振る舞いを残すなら、TM-5 の Mitigation を書き直す。どちらの場合も両プラグインのコピーをバイト単位で同一に保つ。
+  reproduction: 静的に確認するには、終了コードが 1 で、出力ファイルに UTF-8 の不正なバイトと通常の文章中の「rate limit」が含まれ、先頭に JSON オブジェクトがない場合を追う。read_output は不正なバイトを保持し、read_codex_object は None を返す。その後 is_rate_limited が文言に一致するため、返る skip_reason は TM-5 が定める harness_unavailable から rate_limited に変わる
+  reproduction_alternates:
+  - '`tests/test_classify_codex_output.py` の593～599行を確認する。不正なバイトを含む出力ファイルを両方の分類器に渡すケースで、期待値がそれぞれ拒否と利用制限に設定されており、TM-5 の期待値と食い違う。'
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+- stable_id: cad3c34808fb4d05
+  severity: medium
+  category: security
+  file: em-workflow/scripts/classify-codex-output.py
+  line: 130
+  title: Codex が返した skipped / skip_reason がそのまま転送され、再試行の有無を左右する
+  description: read_codex_object（130〜135 行）は findings が配列ならオブジェクトを書き換えずに返す。review-output-schema.json は skip_reason に任意の文字列を許し、R2b は 4 つの値でしかチェーンを進めない。誘導された Codex が再試行対象外の skip_reason を返すと、その観点はチェーンを進まない。ただしこの素通しは SPEC FR2 規則 2 と TM-2 が求める振る舞いで、変更前の Step 6 も同じだった。修正先の出力スキーマは今回の変更対象の外にある。
+  suggestion: この機能では直さず、対応不要として記録するか別タスクにする。直す場合は、Codex に渡す出力スキーマで skipped を false、skip_reason を null に固定する。
+  reproduction: 再試行対象外の理由を持つスキップ結果を入力として、出力スキーマ、`read_codex_object`、Phase R2b の順に静的に確認する。結果はスキーマに適合し、分類器を通過し、再試行条件から外れる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 55
+  resolution: declined
+  resolution_reason: behaviour required by SPEC FR2 rule 2 and TM-2 and unchanged from the previous Step 6; the fix target (shared output schema) is outside this change
+- stable_id: ccb38d8053e742c3
+  severity: medium
+  category: security
+  file: em-workflow/scripts/classify-codex-output.py
+  line: 138
+  title: 転載された拒否行が実際の rate limit より優先されて cyber_policy_refused になる
+  description: 'JSON を読めなかったとき、classify は ERROR: 行の拒否文言を rate limit の照合より先に見る。転載された拒否行と実際の rate limit が同じ出力にあると cyber_policy_refused が返り、R2b が同じハーネスの次の候補を呼ぶことがある。ただしこの順序は SPEC FR2（規則 3 が規則 4 より先）と TS-7 が求めており、THREAT-MODEL.md の Residual risk も受け入れている。'
+  suggestion: この機能では対応不要として記録する。直すなら SPEC FR2 の順序と NFR4 / AC-6 の改訂として別に扱う。
+  reproduction: 正常な JSON がなく、転載された拒否文言の行と実際の利用制限の診断が共存するログについて、`error_lines` から `classify` の分岐を静的に追う。利用制限の判定に到達する前に `cyber_policy_refused` が返ることを確認できる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 50
+  resolution: declined
+  resolution_reason: order required by SPEC FR2 and TS-7; accepted as residual risk in THREAT-MODEL.md
+- stable_id: 1f444835d6cbba84
+  severity: medium
+  category: spec
+  file: em-workflow/references/review-protocol.md
+  line: 297
+  title: Skip Semantics が分類結果とスクリプトの失敗を codex-cli unavailable のオブジェクトに対応付けている
+  description: 'review-protocol.md の 294〜301 行は、分類スクリプトの timeout・未対応モデル・非 JSON の結果と、スクリプト自体の失敗を、summary が `skipped: codex-cli unavailable` のオブジェクトに対応付けている。codex-reviewer.md の Step 6 は、スクリプトの JSON をそのまま返し、スクリプトが失敗したときは `codex returned non-JSON output` を返す。SPEC FR4 と A-3 も Step 6 の側と一致する。skip_reason はどれも harness_unavailable なので R2b の動きは変わらない。em-review 側（236〜240 行）も同じ記述。'
+  suggestion: オブジェクトの文字列は変えずに条件の記述だけを直す。`codex-cli unavailable` は起動前の利用可否確認に対応し、分類スクリプトの結果は Step 6 がそのまま返し、スクリプト自体の失敗は non-JSON の skip を返すと書く。em-review 側も同じ形にする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for a follow-up task'
+evaluation:
+  round_summary: 'Round 1（cross_validation: true）。agy の 7 run は rate_limited で skip され、4 観点すべてで codex の #1 run が完了した。reviewer 出力に指示の注入は見つからなかった。TM-5 の食い違い（2 run が独立に報告）、skip_reason の素通し、拒否行の優先の 3 件は reproduced で medium のまま。後の 2 件は SPEC FR2 / TM-2 と THREAT-MODEL の Residual risk が求める、または受け入れている既存の振る舞い。メモリ上限の指摘と出力ファイルの読み取り失敗の指摘は false positive として除いた。観点ごとの確認状況: comprehensive / security / architecture / spec すべて corroborated。em-review/references/review-protocol.md と、その他のテスト 9 本・test-docs は評価者の予算の都合で読んでいない。'
+  recommended_action: auto_fix
+  action_rationale: critical / high は無い。TM-5 と実装・テストの食い違い、Skip Semantics の対応付けの 2 件は小さな修正で揃えられる。skip_reason の素通しと拒否行の優先の 2 件は declined として記録するのを勧める。
+dismissed_sites:
+- file: em-workflow/scripts/classify-codex-output.py
+  line: 111
+  run_id: security@s1#1
+  reason: false positive
+- file: em-workflow/scripts/classify-codex-output.py
+  line: 108
+  run_id: spec#1
+  reason: false positive
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-classify-codex-output-20261215T154900Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

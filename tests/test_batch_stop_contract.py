@@ -287,10 +287,72 @@ section `PRE_CHANGE_WAIT_TURN_SECTION`) and a non-vacuity guard, and the
 `phase_done` meaning is pinned by `_assert_phase_done_two_turn_ends_stated`
 with its own proof (`TestPhaseDoneTwoTurnEndsMatcherNegativeProof`, built
 from the real pre-change bullet `PRE_CHANGE_PHASE_DONE_SENTENCE`).
+
+--- review-cap-same-feature-rework/task0005 refresh ---
+
+`_assert_phase_done_two_turn_ends_stated` now pins "one of three turn ends"
+and the third turn end, the review rework-pending stop with its citation of
+`references/review-phase.md` Phase R5, Rework-pending stop. The helper and
+`test_phase_done_marks_one_of_two_turn_ends` keep their names. The base
+commit sentence is kept as the negative sample
+`BASE_COMMIT_TWO_TURN_ENDS_SENTENCE`.
+
+--- develop-next-action-script/task0003 additions (FR13) ---
+
+That task points the sentences that named `skills/develop/SKILL.md` as the
+place of the infra automatic-resume / cap decision, or of the `spec_change`
+stop decision, at `scripts/next-action.py`. This module refreshes the phrases
+it pins for that decision:
+
+- `_assert_cap_cited_at_next_action`: the `stop-condition-3` restriction
+  sentence of the "Precedence rule:" paragraph cites `scripts/next-action.py`
+  for the automatic-resume cap and no longer cites `skills/develop/SKILL.md`.
+  Negative proof: `TestCapCitationMatcherNegativeProof`, built from the real
+  pre-change paragraph `PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH`.
+- `_spec_change_row_problems` (`TestSpecChangeStopDecisionCitation`): the last
+  sentence of phase-state.md's `spec_change` row names `scripts/next-action.py`
+  as the place of the suppression / stop rule, and the row's one other
+  `skills/develop/SKILL.md` citation (the tier-upgrade procedure) is kept.
+  Negative proof: a forged row carrying the retired sentence.
+The pre-change paragraph constants above keep their original text; they are
+negative samples only.
+
+--- emit-batch-result-script/task0002 additions ---
+
+`scripts/emit-batch-result.py` now owns the escaping, the normalization of
+`detail`, the checks and the derivation of `state` and `reason`, so
+`references/batch-terminal-line.md` loses `## Escaping`, `## Stop reason
+codes` and `## Consumer constraints`, and its `## Result format` states the
+single emission rule, the input document rule, the `stop_point` vocabulary and
+the exit-1 handling. The live-document checks of this module are retargeted:
+the three removed headings are asserted absent, the Result format assertions
+describe the delegation to the script, `## Field values` keeps one bullet per
+input key (no `reason` bullet), and the reason-code set is read from the
+coverage table. Class and method names are kept, because `*.tests.yaml`
+records cite them by ID. The matchers whose live section is gone keep their
+forged-sample proofs; the two that read the removed section's text use
+`PRE_CHANGE_CONSUMER_CONSTRAINTS_SECTION` (verbatim from the base commit).
+
+--- batch-result-doc-test-drift/task0002 additions ---
+
+`## Result format` keeps the `stop_point` vocabulary and the scene each value
+is chosen for, and no longer says which `state` and `reason` a value gives:
+the four derivation sentences are gone (`_derivation_sentence_problems`, with
+`TestResultFormatDerivationSentencesAbsent`). The pair a value gives is read
+from the standard output of `scripts/emit-batch-result.py`, run by the probe
+`script_outcome` as a subprocess; this is the only place a pair is taken from.
+The vocabulary is read from the document (`_documented_stop_points`), and
+every outcome check has a negative proof over a forged outcome table
+(`_outcome_problems`, `TestScriptOutcomesOfTheVocabulary`). The module-level
+constants that hold the old `## Result format` text stay literal.
 """
 
+import json
 import os
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -298,6 +360,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 PLUGIN_ROOT = REPO_ROOT / "em-workflow"
 CONTRACT_PATH = PLUGIN_ROOT / "references" / "batch-terminal-line.md"
 BATCH_MODE_PATH = PLUGIN_ROOT / "references" / "batch-mode.md"
+PHASE_STATE_PATH = PLUGIN_ROOT / "references" / "phase-state.md"
 
 # SC6: the removed prefix literal. No longer something the document must
 # contain -- the sweep below proves it ABSENT from every file under
@@ -305,23 +368,30 @@ BATCH_MODE_PATH = PLUGIN_ROOT / "references" / "batch-mode.md"
 PREFIX = "EM_WORKFLOW_TERMINAL:"
 SENTINEL = "no-step"
 
-# SC2 -- fixed by IMPLEMENTATION.md, not renegotiated here. `Stop reason
-# codes` must stay immediately followed by `Stop point coverage`: an
-# existing guard (tests/test_failed_kind_batch_docs.py) slices the document
-# between exactly those two headings.
+# SC2 -- retargeted by emit-batch-result-script/task0002 (D1, D2): the script
+# `scripts/emit-batch-result.py` owns the escaping, the reason-code
+# derivation and the consumer-constraint checks, so `## Escaping`,
+# `## Stop reason codes` and `## Consumer constraints` no longer exist and six
+# headings remain, in this order. The method name
+# `test_nine_level_2_headings_in_order` stays because test records cite it.
 CONTRACT_HEADINGS = [
     "Purpose",
     "Result format",
-    "Escaping",
     "Field values",
-    "Stop reason codes",
     "Stop point coverage",
-    "Consumer constraints",
     # batch-nonterminal-turn-result/task0001: replaces "No result on a wait
     # turn" at the same position.
     "Result on a non-terminal turn",
     "Responsibility boundary",
 ]
+
+# The three headings emit-batch-result-script/task0002 removed.
+REMOVED_HEADINGS = ["Escaping", "Stop reason codes", "Consumer constraints"]
+
+# The one invocation `## Result format` states (FR1).
+SCRIPT_INVOCATION = (
+    "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH"
+)
 
 # SC1 -- the eight keys, in the SSOT's fixed order.
 SC1_KEYS = [
@@ -334,6 +404,11 @@ SC1_KEYS = [
     "pr_url",
     "resume_conditions",
 ]
+
+# `## Field values` keeps one bullet per input key: the `reason` bullet was
+# removed by emit-batch-result-script/task0002 (the script derives `reason`
+# from `stop_point`), so the bullet order is SC1_KEYS without `reason`.
+FIELD_VALUES_KEYS = [key for key in SC1_KEYS if key != "reason"]
 
 # A4/A5: unchanged by this task -- the eleven reason codes, the eleven
 # stop-point keys, the no-step sentinel's stop points, the `state` and
@@ -349,6 +424,11 @@ SC1_KEYS = [
 # `command-refusal` (a second coverage row bound to the existing
 # `gate_fail_closed` code) join the sets -- REASON_CODES: thirteen
 # members; STOP_POINT_KEYS: fourteen members.
+#
+# Extended again by git-binding-change-stop/task0003: `git_binding_changed` /
+# `git-binding-changed` (the stop after a dispatch that changed the content of
+# a git configuration file) join the sets -- REASON_CODES: fourteen members;
+# STOP_POINT_KEYS: fifteen members.
 REASON_CODES = frozenset(
     {
         "step_stuck",
@@ -363,6 +443,7 @@ REASON_CODES = frozenset(
         "feature_resolution_aborted",
         "docs_commit_conflict_aborted",
         "no_work_required",
+        "git_binding_changed",
         "unmapped_stop",
     }
 )
@@ -387,6 +468,7 @@ STOP_POINT_KEYS = frozenset(
         "step-a-abort",
         "docs-commit-conflict",
         "no-work-required",
+        "git-binding-changed",
         "unmapped-terminating-stop",
     }
 )
@@ -444,9 +526,77 @@ _KEY_CODE_PAIRS_IN_ORDER = [
     ("step-a-abort", "feature_resolution_aborted"),
     ("docs-commit-conflict", "docs_commit_conflict_aborted"),
     ("no-work-required", "no_work_required"),
+    # Added by git-binding-change-stop/task0003: the stop after a dispatch
+    # that changed the content of a git configuration file.
+    ("git-binding-changed", "git_binding_changed"),
     # Added by stop-reason-coverage/task0001: the catch-all row.
     ("unmapped-terminating-stop", "unmapped_stop"),
 ]
+
+# The removed `## Consumer constraints` section's body, verbatim from the base
+# commit of emit-batch-result-script/task0002. The matchers that read it
+# (`_assert_own_hardening_rules_stated` and the two like it) have no live
+# section any more; this text is the input of their non-vacuity proofs, so
+# each matcher still has a proof that it can fail.
+PRE_CHANGE_CONSUMER_CONSTRAINTS_SECTION = (
+    '\\n'
+    'The consumer rejects a result that violates any of the following:\\n'
+    '\\n'
+    '1. `state` `stopped` together with `reason` `none`.\\n'
+    '2. `state` `phase_done` without `reason` `none` and an empty\\n'
+    '   `resume_conditions`.\\n'
+    '3. A `branch` value containing a line terminator or a terminal-control\\n'
+    '   code point.\\n'
+    '4. A `pr_url` value containing a line terminator or a terminal-control\\n'
+    '   code point.\\n'
+    '5. A result exceeding 64 KiB, encoded UTF-8, in total.\\n'
+    '\\n'
+    '`## Escaping` does not help with constraints 3 and 4: the consumer\\n'
+    'rejects the value after parsing it, so an escaped control character\\n'
+    'inside `branch` or `pr_url` is rejected exactly like a bare one.\\n'
+    '\\n'
+    'Nothing may be dropped, summarized, replaced by a count, or replaced by a\\n'
+    'pointer in order to satisfy the 64 KiB bound. The bound is hard: an\\n'
+    'oversize result is never emitted, never truncated to fit. Therefore a run\\n'
+    "that cannot satisfy both this bound and `batch-mode.md`'s `## Reporting`\\n"
+    '"in full" requirement emits no result for that run, and `## Purpose`\'s\\n'
+    'absence signal applies to it: a consumer that sees no result reads an\\n'
+    'abnormal outcome. This is a chosen fail-closed behaviour, not an emitter\\n'
+    'improvising, and it adds no reason code and no `## Stop point coverage`\\n'
+    'row. The assembled content is not lost: it remains in the persisted audit\\n'
+    'sources.\\n'
+    '\\n'
+    "**em-workflow's OWN emitter obligations and rejection rules.** The rules\\n"
+    "below are em-workflow's own hardening obligations, stated here as defense\\n"
+    'in depth alongside the five carried-over constraints above — they are NOT\\n'
+    'carried-over consumer behaviour, and this repository can verify nothing\\n'
+    'about how (or whether) the external consumer enforces them.\\n'
+    '\\n'
+    '- `detail` rejects a line terminator or a terminal-control code point\\n'
+    '  after decoding, in the same form as constraints 3 and 4 above:\\n'
+    '  `## Field values` already replaces every CR, LF and TAB in `detail`\\n'
+    '  with a single space before escaping, so a surviving one means the\\n'
+    '  normalization was skipped. `## Escaping` does not help here either: an\\n'
+    '  escaped control character inside `detail` is rejected exactly like a\\n'
+    '  bare one.\\n'
+    '- `resume_conditions` rejects only a terminal-control code point other\\n'
+    '  than CR (U+000D), LF (U+000A) or TAB (U+0009) after decoding — a\\n'
+    '  decoded CR, LF or TAB inside `resume_conditions` is NOT a violation,\\n'
+    "  because `## Field values` defines those as surviving as `## Escaping`'s\\n"
+    '  escapes rather than being collapsed. `## Escaping` does not help here\\n'
+    '  either: an escaped control character inside `resume_conditions`, other\\n'
+    '  than those three, is rejected exactly like a bare one.\\n'
+    "- The top-level mapping's key sequence is exactly the eight keys of\\n"
+    '  `## Result format`, in that order: a result with a missing, extra or\\n'
+    '  reordered key is rejected.\\n'
+    "- A key appearing more than once is rejected before any parser's\\n"
+    '  last-wins resolution; equivalently, a result that is not exactly eight\\n'
+    '  physical lines is rejected on shape alone.\\n'
+    '- A `state`, `step` or `reason` value outside its documented domain is\\n'
+    '  rejected.\\n'
+    '\\n'
+    ''
+)
 
 # SC3 -- the canonical escaping mapping, as raw Markdown table cell text
 # (backticks included), matching how `## Escaping` renders it. Order
@@ -462,6 +612,166 @@ SC3_ESCAPING_PAIRS = [
 HEADING_RE = re.compile(r"^## (.+?)\s*$", re.MULTILINE)
 BACKTICK_CELL_RE = re.compile(r"^`([^`]*)`$")
 FENCED_YAML_RE = re.compile(r"```yaml\n(.*?)```", re.DOTALL)
+
+
+# --- The script's outcome for a stop point --------------------------------
+# `## Result format` names the `stop_point` vocabulary and the scene each
+# value is chosen for. `scripts/emit-batch-result.py` derives the `state` and
+# the `reason` of each value, so a test takes the pair from the script's
+# standard output. The probe writes one valid seven-key input document into a
+# private temporary directory, runs the script as a subprocess, and reads the
+# pair from the eight lines it prints. No pair is read from the document or
+# from a literal stop-point-to-outcome mapping.
+
+_EMIT_SCRIPT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "em-workflow",
+    "scripts",
+    "emit-batch-result.py",
+)
+
+# Input side only (`## Field values`, `step`): the stop points whose `step`
+# the input rules fix. Every other stop point takes `implement`.
+_PROBE_FIXED_STEP = {
+    "completed": "retrospect",
+    "verify-rework-cap": "verify",
+    "stop-condition-6": "no-step",
+    "step-a-abort": "no-step",
+    "step-c-abort": "no-step",
+}
+_PROBE_OUTPUT_KEYS = [
+    "state",
+    "step",
+    "reason",
+    "detail",
+    "feature",
+    "branch",
+    "pr_url",
+    "resume_conditions",
+]
+_PROBE_RESUME_RULE = re.compile(r"^emit-batch-result: rule \(j\) resume_conditions: ")
+_PROBE_LINE = re.compile(r'^([a-z_]+): "(.*)"$')
+_probe_cache = {}
+
+
+def _probe_run(stop_point, resume_conditions):
+    document = {
+        "stop_point": stop_point,
+        "step": _PROBE_FIXED_STEP.get(stop_point, "implement"),
+        "detail": "probe of the script outcome",
+        "resume_conditions": resume_conditions,
+        "feature": "sample-feature",
+        "branch": "",
+        "pr_url": "",
+    }
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "em-workflow-batch-result-probe.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(document, handle)
+        return subprocess.run(
+            [sys.executable, _EMIT_SCRIPT, path],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
+            check=False,
+        )
+
+
+def script_outcome(stop_point):
+    """The (state, reason) pair the script prints for `stop_point`, cached per
+    test run. A stop point that is not stopped is rejected with rule (j) while
+    `resume_conditions` is non-empty, so the probe runs once more with it
+    empty; any other rejection fails with the script's standard error."""
+    if stop_point not in _probe_cache:
+        done = _probe_run(stop_point, "Resolve it.")
+        if done.returncode == 1 and _PROBE_RESUME_RULE.match(done.stderr):
+            done = _probe_run(stop_point, "")
+        if done.returncode != 0:
+            raise AssertionError(
+                "emit-batch-result.py rejected the probe of %r (exit %d): %s"
+                % (stop_point, done.returncode, done.stderr)
+            )
+        values = {}
+        for line in done.stdout.splitlines():
+            match = _PROBE_LINE.match(line)
+            if match is None:
+                raise AssertionError("unparsed result line: %r" % line)
+            values[match.group(1)] = match.group(2)
+        if list(values) != _PROBE_OUTPUT_KEYS:
+            raise AssertionError("unexpected result keys: %r" % list(values))
+        _probe_cache[stop_point] = (values["state"], values["reason"])
+    return _probe_cache[stop_point]
+
+
+_STOP_POINT_LIST = re.compile(
+    r"`stop_point` is one of these (\d+) values:\n(.*?)\n\nWhen the script exits 1",
+    re.DOTALL,
+)
+
+
+def _documented_stop_points(text):
+    """(declared count, names) of the `stop_point` list of `## Result format`,
+    in document order. Only the names that open each bullet are read: a state
+    or a reason code is never taken from the list."""
+    match = _STOP_POINT_LIST.search(text)
+    if match is None:
+        raise AssertionError("no `stop_point` list in `## Result format`")
+    names = []
+    for item in re.split(r"^- ", match.group(2), flags=re.MULTILINE):
+        item = re.sub(r"\s+", " ", item).strip()
+        if not item:
+            continue
+        head = item.split(" \u2014 ", 1)[0] if " \u2014 " in item else item.split(":", 1)[1]
+        names += re.findall(r"`([a-z0-9-]+)`", head.split(". ", 1)[0])
+    return int(match.group(1)), names
+
+
+# The four sentences `## Result format` no longer holds: the script derives
+# `state` and `reason` from `stop_point`, so the list gives the vocabulary and
+# the scene each value is chosen for, never the pair a value gives.
+RESULT_FORMAT_DERIVATION_SENTENCES = (
+    "Each gives `state` `stopped` and the reason code of its row in that table",
+    "It gives `state` `completed` and `reason` `none`",
+    "It gives `state` `phase_done` and `reason` `none`",
+    "Each gives `state` `phase_done` and `reason` `none`",
+)
+
+
+def _derivation_sentence_problems(section_text):
+    """The derivation sentences found in `## Result format`'s text, compared
+    whitespace-normalized; empty means none is stated."""
+    normalized = re.sub(r"\s+", " ", section_text)
+    return [
+        sentence
+        for sentence in RESULT_FORMAT_DERIVATION_SENTENCES
+        if sentence in normalized
+    ]
+
+
+def _outcome_problems(coverage_pairs, names, outcomes):
+    """The ways the script's outcomes (`outcomes` maps a stop point to its
+    (state, reason)) break the rule over the listed `names`: each coverage stop
+    point gives `stopped` with the code of its row, and every other listed
+    value gives a state other than `stopped` with the reason `none`. Empty
+    means the outcomes follow the rule."""
+    coverage = dict(coverage_pairs)
+    problems = []
+    for name in names:
+        state, reason = outcomes[name]
+        if name in coverage:
+            if (state, reason) != ("stopped", coverage[name]):
+                problems.append("coverage:%s" % name)
+        elif state == "stopped" or reason != "none":
+            problems.append("non-stop:%s" % name)
+    return problems
+
+
+def _probed_outcomes():
+    """The script's (state, reason) for each stop point the live
+    `## Result format` lists."""
+    _, names = _documented_stop_points(_read(CONTRACT_PATH))
+    return {name: script_outcome(name) for name in names}
 
 
 def _read(path):
@@ -799,6 +1109,21 @@ def _assert_same_run_failed_stop_mapping_stated(test, coverage_section_text):
     _assert_current_run_failed_binding_stated(test, coverage_section_text)
 
 
+# develop-next-action-script/task0003 (FR13): the place the infra
+# automatic-resume cap is decided, as the restriction sentence cites it.
+CAP_DECISION_CITATION = "its cap per `scripts/next-action.py`"
+RETIRED_DECISION_CITATION = "`skills/develop/SKILL.md`"
+
+
+def _assert_cap_cited_at_next_action(test, coverage_section_text):
+    """The restriction sentence cites `scripts/next-action.py` for the
+    automatic-resume cap and no longer cites `skills/develop/SKILL.md`."""
+    sentence = _extract_precedence_restriction_sentence(coverage_section_text)
+    test.assertTrue(sentence, "no `stop-condition-3` restriction sentence found")
+    test.assertIn(CAP_DECISION_CITATION, sentence)
+    test.assertNotIn(RETIRED_DECISION_CITATION, sentence)
+
+
 def _assert_context_budget_reached_exception_stated(test, coverage_section_text):
     """AC-4/D8 (NEW): the coverage section states the named, explicitly-
     scoped exception -- exactly one documented `reason` code has no stop
@@ -886,6 +1211,28 @@ def _assert_escaping_table_matches_sc3(test, pairs):
 FIELD_VALUES_BULLET_RE = re.compile(r"^- `([a-z_]+)`", re.MULTILINE)
 
 
+def _field_values_bullet(section_text, key):
+    """The top-level `## Field values` bullet that opens with the backticked
+    `key`, up to the next key bullet (or the end of the section). Returns ""
+    when the bullet is absent."""
+    matches = list(FIELD_VALUES_BULLET_RE.finditer(section_text))
+    for i, match in enumerate(matches):
+        if match.group(1) == key:
+            end = matches[i + 1].start() if i + 1 < len(matches) else len(section_text)
+            return section_text[match.start():end]
+    return ""
+
+
+def _distinct_coverage_codes(coverage_section_text):
+    """The Reason code column of the `## Stop point coverage` table, distinct
+    codes in table order (`gate_fail_closed` names two rows)."""
+    codes = []
+    for _key, code in _extract_coverage_table(coverage_section_text):
+        if code not in codes:
+            codes.append(code)
+    return codes
+
+
 def _extract_field_values_bullet_order(section_text):
     """AC-3 (NEW): extracts the ordered sequence of backticked key names
     that open each top-level bullet of `## Field values` -- a structural
@@ -896,7 +1243,12 @@ def _extract_field_values_bullet_order(section_text):
 
 
 def _assert_field_values_bullet_order_matches_sc1(test, section_text):
-    test.assertEqual(_extract_field_values_bullet_order(section_text), SC1_KEYS)
+    """Retargeted by emit-batch-result-script/task0002: the bullets follow
+    SC1's key order without `reason` (FIELD_VALUES_KEYS). The function name
+    stays because the negative proofs below cite it."""
+    test.assertEqual(
+        _extract_field_values_bullet_order(section_text), FIELD_VALUES_KEYS
+    )
 
 
 # -- task0008 (SC11) matchers -------------------------------------------------
@@ -938,10 +1290,12 @@ def _assert_detail_delimiter_and_byte_verbatim_disclosure_stated(test, section_t
     `test_detail_bullet_states_normalization_before_escaping`)."""
     normalized = _normalize(section_text)
     test.assertIn("separated by a fixed textual delimiter", normalized)
-    test.assertIn("survives normalization", normalized)
     test.assertIn("not a byte-verbatim record", normalized)
+    # Retargeted by emit-batch-result-script/task0002: the script performs
+    # the normalization, so the bullet says so instead of stating the rule.
     test.assertIn(
-        "whitespace inside a carried command string is normalized", normalized
+        "the script normalizes the whitespace inside a carried command string",
+        normalized,
     )
     test.assertIn("audit-item source map", normalized)
 
@@ -1094,36 +1448,175 @@ class TestContractDocumentStructure(unittest.TestCase):
     def test_nine_level_2_headings_in_order(self):
         self.assertEqual(list(self.sections.keys()), CONTRACT_HEADINGS)
 
+    def test_no_sentence_cites_a_removed_heading(self):
+        """emit-batch-result-script/task0002 AC-5: no sentence of the
+        document cites `## Escaping`, `## Stop reason codes` or
+        `## Consumer constraints`, wrapped over a line break or not."""
+        flat = _normalize(self.text)
+        for heading in REMOVED_HEADINGS:
+            with self.subTest(heading=heading):
+                self.assertNotIn(f"## {heading}", flat)
+                self.assertNotIn(f"`## {heading}`", flat)
+
+    def test_slicing_headings_first_occur_as_heading_lines(self):
+        """Other test modules slice the document from the first occurrence of
+        `## Result format`, `## Field values` and `## Stop point coverage`
+        (`text.find` / `text.index`), so a backticked mention of one of those
+        headings in the prose before its own heading line would cut the slice
+        short. Each of the three first occurs as its heading line. (Added by
+        emit-batch-result-script/task0002, whose `## Result format` points at
+        the coverage table without repeating the heading literal.)"""
+        for heading in ("Result format", "Field values", "Stop point coverage"):
+            with self.subTest(heading=heading):
+                first = self.text.index(f"## {heading}")
+                self.assertTrue(
+                    self.text[:first].endswith("\n\n") or first == 0,
+                    f"`## {heading}` is first mentioned in prose",
+                )
+                self.assertTrue(self.text[first:].startswith(f"## {heading}\n"))
+
     def test_stop_reason_codes_immediately_followed_by_stop_point_coverage(self):
-        """SC2: an existing, unrelated guard
-        (tests/test_failed_kind_batch_docs.py) slices the document between
-        exactly these two headings -- no heading may sit between them."""
-        idx = CONTRACT_HEADINGS.index("Stop reason codes")
+        """SC2, retargeted by emit-batch-result-script/task0002 (D2):
+        `## Stop reason codes` is removed together with `## Escaping` and
+        `## Consumer constraints`, and `## Stop point coverage` now follows
+        `## Field values` directly. The method name is kept because records
+        cite it."""
+        for heading in REMOVED_HEADINGS:
+            with self.subTest(heading=heading):
+                self.assertNotIn(heading, self.sections)
+                self.assertNotIn(heading, CONTRACT_HEADINGS)
+        idx = CONTRACT_HEADINGS.index("Field values")
         self.assertEqual(CONTRACT_HEADINGS[idx + 1], "Stop point coverage")
+
+    # -- `## Result format` (retargeted by emit-batch-result-script/task0002,
+    # FR1, FR7): the section states the single emission rule and delegates
+    # the layout, the quoting and the escaping to the script. The method
+    # names are kept because records cite them. --
 
     def test_result_format_states_bare_mapping_rule(self):
         section = _normalize(self.sections["Result format"])
-        self.assertIn("no code fence", section)
-        self.assertIn("no surrounding prose", section)
-        self.assertIn("no document separator", section)
-        self.assertIn("no comments", section)
+        self.assertIn(
+            "is exactly the standard output of this command, with no code "
+            "fence and nothing else",
+            section,
+        )
+        self.assertIn(
+            "Everything else the turn has to say comes in earlier messages",
+            section,
+        )
+        self.assertNotIn("no surrounding prose", section)
+        self.assertNotIn("no document separator", section)
 
     def test_result_format_example_matches_sc1_key_order(self):
-        _assert_result_format_example_matches_sc1(self, self.sections["Result format"])
+        section = self.sections["Result format"]
+        # No hand-assembled example remains: the one fenced block is the
+        # invocation, and the YAML example extractor finds nothing.
+        self.assertEqual(_extract_result_format_example(section), ([], 0))
+        self.assertIn(f"```\n{SCRIPT_INVOCATION}\n```", section)
 
     def test_result_format_states_double_quoted_scalar_rule_including_empty(self):
         section = _normalize(self.sections["Result format"])
-        self.assertIn("double-quoted scalar", section)
-        self.assertIn('empty pair of double quotes', section)
-        self.assertIn('""', section)
+        self.assertNotIn("double-quoted scalar", section)
+        self.assertNotIn("empty pair of double quotes", section)
+        self.assertIn(
+            "one JSON object with exactly these seven keys, every value a string",
+            section,
+        )
+        for key in (
+            "stop_point", "step", "detail", "resume_conditions",
+            "feature", "branch", "pr_url",
+        ):
+            with self.subTest(key=key):
+                self.assertIn(f"`{key}`", section)
 
     def test_result_format_states_eight_physical_line_invariant_and_reason(self):
         section = _normalize(self.sections["Result format"])
-        self.assertIn("exactly eight physical lines", section)
-        self.assertIn("start of its own physical line", section)
+        self.assertNotIn("exactly eight physical lines", section)
+        self.assertNotIn("start of its own physical line", section)
+        # The format is the script's: the opening paragraph names it as owner.
+        self.assertIn(
+            "script `scripts/emit-batch-result.py` owns the format, the "
+            "escaping, the normalization, the checks and the derivation of "
+            "`state` and `reason`",
+            _normalize(self.text),
+        )
+
+    def test_result_format_states_the_input_document_rules(self):
+        """emit-batch-result-script/task0002 AC-2 (TM-4): the input document
+        is written with the file-writing tool to a `/tmp` path with the fixed
+        file-name prefix, only that path is on the command line, and the
+        input is never assembled in a shell."""
+        section = _normalize(self.sections["Result format"])
+        self.assertIn("The model writes it with the file-writing tool", section)
+        self.assertIn(
+            "to a path under `/tmp` whose file name begins with "
+            "`em-workflow-batch-result-` and ends with `.json`, outside the "
+            "integration worktree",
+            section,
+        )
+        self.assertIn("Only that path appears on the command line", section)
+        self.assertIn("the input document is never assembled in a shell", section)
+        self.assertIn(
+            "The model does not pass `state` or `reason`: the script derives "
+            "both from `stop_point`",
+            section,
+        )
+
+    def test_result_format_gives_the_nineteen_stop_point_values(self):
+        """emit-batch-result-script/task0002 AC-2: the vocabulary is the 14
+        stop points of the coverage table, in table order, plus `completed`,
+        `once-boundary`, `wait`, `launch` and `wake`. git-binding-change-stop/
+        task0003 raises it to 15 coverage stop points and 20 values (the
+        method name is kept because other records cite it by ID)."""
+        section = self.sections["Result format"]
+        normalized = _normalize(section)
+        self.assertIn("`stop_point` is one of these 20 values:", normalized)
+        coverage_keys = [
+            key
+            for key, _code in _extract_coverage_table(
+                self.sections["Stop point coverage"]
+            )
+        ]
+        self.assertEqual(len(coverage_keys), 15)
+        listing_start = section.index("- the 15 stop points of")
+        listing_end = section.index("- `completed` — ", listing_start)
+        listed = re.findall(r"`([a-z0-9-]+)`", section[listing_start:listing_end])
+        self.assertEqual(listed, coverage_keys)
+        declared, names = _documented_stop_points(section)
+        self.assertEqual(declared, 20)
+        self.assertEqual(
+            names,
+            coverage_keys + ["completed", "once-boundary", "wait", "launch", "wake"],
+        )
+        for extra in ("completed", "once-boundary"):
+            with self.subTest(extra=extra):
+                self.assertIn(f"- `{extra}` — ", section)
+        self.assertIn("- `wait`, `launch` and `wake` — ", section)
+
+    def test_result_format_states_the_exit_1_line_and_the_other_rule_reaction(self):
+        """emit-batch-result-script/task0002 AC-3: the stderr line form, and
+        the reaction to any rule other than `rule (l)`: correct the input
+        document as the line says and run the script again."""
+        section = self.sections["Result format"]
+        normalized = _normalize(section)
+        self.assertIn(
+            "```\nemit-batch-result: rule (<letter>) <field>: <description>\n```",
+            section,
+        )
+        self.assertIn("When the script exits 1", normalized)
+        self.assertIn(
+            "any other rule — correct the input document as the line says, "
+            "and run the script again",
+            normalized,
+        )
 
     def test_result_format_states_no_external_tool_needed(self):
-        self.assertIn("no external tool", _normalize(self.sections["Result format"]))
+        section = _normalize(self.sections["Result format"])
+        self.assertNotIn("no external tool", section)
+        self.assertIn(
+            "The model never writes or edits the lines of the result itself",
+            section,
+        )
 
     def test_result_format_states_batch_only_emission(self):
         self.assertIn(
@@ -1153,10 +1646,18 @@ class TestContractDocumentStructure(unittest.TestCase):
                 self.assertIn(f"`{value}`", section)
 
     def test_field_values_phase_done_conditions_stated(self):
+        """Retargeted by emit-batch-result-script/task0002: the `state`
+        bullet no longer states `reason` `none` or the eight-key result --
+        the script derives `state` from `stop_point`. Since
+        review-cap-same-feature-rework/task0005 the bullet names three turn
+        ends, the third being the review rework-pending stop."""
         section = _normalize(self.sections["Field values"])
-        self.assertIn("`reason` `none`", section)
-        self.assertIn("non-empty `detail`", section)
-        self.assertIn("eight-key structured result", section)
+        self.assertIn(
+            "derived by the script from `stop_point`, never passed", section
+        )
+        self.assertIn("`phase_done` marks one of three turn ends", section)
+        self.assertNotIn("`phase_done` marks one of two turn ends", section)
+        self.assertNotIn("eight-key structured result", section)
 
     def test_field_values_phase_done_consumer_relaunches_same_feature(self):
         section = _normalize(self.sections["Field values"])
@@ -1177,13 +1678,24 @@ class TestContractDocumentStructure(unittest.TestCase):
         self.assertIn("next launch resumes at `implement`", section)
 
     def test_field_values_reason_bullet_reserved_for_non_stop_states(self):
-        section = _normalize(self.sections["Field values"])
-        self.assertIn("`none`", section)
-        self.assertIn("reserved", section)
-        self.assertIn("`state` `completed`", section)
-        self.assertIn("`state` `phase_done`", section)
-        self.assertIn("non-stop terminal state", section)
-        self.assertNotIn(NONE_RESERVED_OLD_PHRASE_FIELD_VALUES, self.sections["Field values"])
+        """Retargeted by emit-batch-result-script/task0002: `## Field values`
+        has no `reason` bullet; `## Result format` gives `reason` `none` to
+        the non-stop `stop_point` values only (`completed`, `once-boundary`,
+        and `wait` / `launch` / `wake`)."""
+        field_values = self.sections["Field values"]
+        self.assertNotIn("reason", _extract_field_values_bullet_order(field_values))
+        self.assertNotIn(NONE_RESERVED_OLD_PHRASE_FIELD_VALUES, field_values)
+        result_format = _normalize(self.sections["Result format"])
+        # batch-result-doc-test-drift/task0002: the document states none of
+        # the four derivation sentences; the pair each value gives is the
+        # script's.
+        self.assertEqual(
+            _derivation_sentence_problems(self.sections["Result format"]), []
+        )
+        self.assertEqual(result_format.count("`reason` `none`"), 0)
+        _, names = _documented_stop_points(self.text)
+        coverage = _extract_coverage_table(self.sections["Stop point coverage"])
+        self.assertEqual(_outcome_problems(coverage, names, _probed_outcomes()), [])
 
     def test_field_values_step_precedence_stated(self):
         _assert_step_precedence_stated(self, self.sections["Field values"])
@@ -1209,6 +1721,229 @@ class TestContractDocumentStructure(unittest.TestCase):
         self.assertLess(declaration_index, anchor_index)
 
 
+# -- batch-result-doc-test-drift/task0002: `## Result format` states no
+# `state` and no `reason`; the script gives them --------------------------
+
+# The `stop_point` list of `## Result format` as it stood before this change,
+# verbatim: the negative sample of the absence matcher and of the vocabulary
+# reader. It differs from the live list only by the four derivation
+# sentences.
+PRE_CHANGE_STOP_POINT_LIST = (
+    "`stop_point` is one of these 20 values:\n"
+    "\n"
+    "- the 15 stop points of the Stop point coverage table below:\n"
+    "  `stop-condition-2`, `stop-condition-3`, `stop-condition-4`,\n"
+    "  `stop-condition-6`, `fail-closed-abort`, `policy-option-unavailable`,\n"
+    "  `command-refusal`, `implement-second-failure`, `verify-rework-cap`,\n"
+    "  `step-c-abort`, `step-a-abort`, `docs-commit-conflict`,\n"
+    "  `no-work-required`, `git-binding-changed` and\n"
+    "  `unmapped-terminating-stop`. Each gives `state`\n"
+    "  `stopped` and the reason code of its row in that table;\n"
+    "- `completed` — Step C's normal completion. It gives `state` `completed` and\n"
+    "  `reason` `none`;\n"
+    "- `once-boundary` — a `--once`-flagged launch that ended its turn at a\n"
+    "  single phase boundary. It gives `state` `phase_done` and `reason` `none`;\n"
+    "- `wait`, `launch` and `wake` — the end of a non-terminal turn, chosen by the\n"
+    "  first-match rule of `## Result on a non-terminal turn`. Each gives `state`\n"
+    "  `phase_done` and `reason` `none`.\n"
+    "\n"
+    "When the script exits 1, the input document broke one of its rules.\n"
+)
+
+# The five values outside the coverage table, as the `stop_point` list names
+# them.
+NON_STOP_POINT_NAMES = ["completed", "once-boundary", "wait", "launch", "wake"]
+
+
+class TestResultFormatDerivationSentencesAbsent(unittest.TestCase):
+    """AC-1, AC-2: the `stop_point` list of `## Result format` keeps the count
+    line, the 15 coverage stop points in table order and the scene of each
+    other value, and none of the four derivation sentences. Each forged
+    section restores one sentence at its real place."""
+
+    # (label, text before the closing punctuation, that punctuation, the
+    # sentence restored between them)
+    RESTORED = (
+        (
+            "stopped-state",
+            "`unmapped-terminating-stop`",
+            ";",
+            RESULT_FORMAT_DERIVATION_SENTENCES[0],
+        ),
+        (
+            "completed",
+            "Step C's normal completion",
+            ";",
+            RESULT_FORMAT_DERIVATION_SENTENCES[1],
+        ),
+        (
+            "once-boundary",
+            "at a single phase boundary",
+            ";",
+            RESULT_FORMAT_DERIVATION_SENTENCES[2],
+        ),
+        (
+            "non-terminal",
+            "`## Result on a non-terminal turn`",
+            ".",
+            RESULT_FORMAT_DERIVATION_SENTENCES[3],
+        ),
+    )
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(CONTRACT_PATH)
+        cls.section = _sections(cls.text)["Result format"]
+        cls.normalized = _normalize(cls.section)
+
+    def _forged(self, before, punctuation, sentence):
+        anchor = before + punctuation
+        self.assertEqual(self.normalized.count(anchor), 1, anchor)
+        return self.normalized.replace(anchor, f"{before}. {sentence}{punctuation}")
+
+    def test_the_live_section_states_none_of_the_four_sentences(self):
+        self.assertEqual(_derivation_sentence_problems(self.section), [])
+        self.assertEqual(len(RESULT_FORMAT_DERIVATION_SENTENCES), 4)
+
+    def test_the_live_section_keeps_the_count_line_and_the_scenes(self):
+        for kept in (
+            "`stop_point` is one of these 20 values:",
+            "- the 15 stop points of the Stop point coverage table below:",
+            "- `completed` — Step C's normal completion;",
+            "- `once-boundary` — a `--once`-flagged launch that ended its turn "
+            "at a single phase boundary;",
+            "- `wait`, `launch` and `wake` — the end of a non-terminal turn, "
+            "chosen by the first-match rule of `## Result on a non-terminal "
+            "turn`.",
+            "The model does not pass `state` or `reason`: the script derives "
+            "both from `stop_point`.",
+        ):
+            with self.subTest(kept=kept):
+                self.assertEqual(self.normalized.count(kept), 1)
+
+    def test_the_opening_paragraph_names_the_script_as_the_owner_of_the_derivation(self):
+        head = _normalize(self.text[: self.text.index("## Purpose")])
+        self.assertIn(
+            "The script `scripts/emit-batch-result.py` owns the format, the "
+            "escaping, the normalization, the checks and the derivation of "
+            "`state` and `reason`.",
+            head,
+        )
+
+    def test_the_pre_change_list_is_rejected_with_all_four_sentences(self):
+        self.assertEqual(
+            _derivation_sentence_problems(PRE_CHANGE_STOP_POINT_LIST),
+            list(RESULT_FORMAT_DERIVATION_SENTENCES),
+        )
+
+    def test_the_pre_change_list_differs_from_the_live_list_only_by_the_sentences(self):
+        # Non-vacuity for the proof above: removing the four sentences (and
+        # the full stop before each) from the pre-change list leaves the live
+        # list.
+        stripped = _normalize(PRE_CHANGE_STOP_POINT_LIST)
+        for sentence in RESULT_FORMAT_DERIVATION_SENTENCES:
+            self.assertEqual(stripped.count(". " + sentence), 1)
+            stripped = stripped.replace(". " + sentence, "")
+        live_list = self.normalized[
+            self.normalized.index("`stop_point` is one of these 20 values:") :
+            self.normalized.index("When the script exits 1")
+        ]
+        self.assertEqual(
+            stripped[: stripped.index("When the script exits 1")], live_list
+        )
+
+    def test_each_forged_section_is_rejected(self):
+        for label, before, punctuation, sentence in self.RESTORED:
+            with self.subTest(restored=label):
+                forged = self._forged(before, punctuation, sentence)
+                self.assertEqual(_derivation_sentence_problems(forged), [sentence])
+
+    def test_each_forged_section_differs_from_the_live_section_only_by_that_sentence(self):
+        # Non-vacuity: the forged section is the live section plus the one
+        # sentence, so the rejection above comes from that sentence.
+        for label, before, punctuation, sentence in self.RESTORED:
+            with self.subTest(restored=label):
+                forged = self._forged(before, punctuation, sentence)
+                self.assertNotEqual(forged, self.normalized)
+                self.assertEqual(forged.count(sentence), 1)
+                self.assertEqual(forged.replace(". " + sentence, "", 1), self.normalized)
+                self.assertEqual(_derivation_sentence_problems(self.normalized), [])
+
+    def test_the_vocabulary_reader_ignores_the_derivation_sentences(self):
+        # The reader returns the same names with or without the sentences, so
+        # no state or reason is read through it.
+        coverage_keys = [
+            key
+            for key, _code in _extract_coverage_table(
+                _sections(self.text)["Stop point coverage"]
+            )
+        ]
+        expected = (20, coverage_keys + NON_STOP_POINT_NAMES)
+        self.assertEqual(_documented_stop_points(self.text), expected)
+        self.assertEqual(_documented_stop_points(PRE_CHANGE_STOP_POINT_LIST), expected)
+
+
+class TestScriptOutcomesOfTheVocabulary(unittest.TestCase):
+    """AC-3, AC-4: the `state` and the `reason` of each listed value are the
+    script's. Each outcome check has a negative proof over a forged outcome
+    table."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(CONTRACT_PATH)
+        cls.coverage = _extract_coverage_table(
+            _sections(cls.text)["Stop point coverage"]
+        )
+        _, cls.names = _documented_stop_points(cls.text)
+        cls.outcomes = _probed_outcomes()
+
+    def test_every_listed_value_has_an_outcome(self):
+        self.assertEqual(len(self.names), 20)
+        self.assertEqual(sorted(self.outcomes), sorted(self.names))
+
+    def test_the_coverage_stop_points_give_stopped_with_the_code_of_their_row(self):
+        self.assertEqual(len(self.coverage), 15)
+        for stop_point, code in self.coverage:
+            with self.subTest(stop_point=stop_point):
+                self.assertEqual(self.outcomes[stop_point], ("stopped", code))
+
+    def test_the_other_five_values_give_their_state_and_none(self):
+        self.assertEqual(
+            {name: self.outcomes[name] for name in NON_STOP_POINT_NAMES},
+            {
+                "completed": ("completed", "none"),
+                "once-boundary": ("phase_done", "none"),
+                "wait": ("phase_done", "none"),
+                "launch": ("phase_done", "none"),
+                "wake": ("phase_done", "none"),
+            },
+        )
+
+    def test_the_outcomes_follow_the_rule(self):
+        self.assertEqual(_outcome_problems(self.coverage, self.names, self.outcomes), [])
+
+    def test_a_forged_outcome_table_is_rejected(self):
+        forged_outcomes = {
+            "coverage-state": ("stop-condition-2", ("phase_done", "step_stuck")),
+            "coverage-code": ("stop-condition-3", ("stopped", "step_stuck")),
+            "coverage-none": ("verify-rework-cap", ("stopped", "none")),
+            "non-stop-stopped": ("wait", ("stopped", "none")),
+            "non-stop-reason": ("completed", ("completed", "step_stuck")),
+        }
+        for label, (name, forged_outcome) in forged_outcomes.items():
+            with self.subTest(forged=label):
+                forged = dict(self.outcomes)
+                forged[name] = forged_outcome
+                # Non-vacuity: the forged table differs from the probed one in
+                # that value only.
+                self.assertEqual(
+                    [k for k in forged if forged[k] != self.outcomes[k]], [name]
+                )
+                self.assertNotEqual(
+                    _outcome_problems(self.coverage, self.names, forged), []
+                )
+
+
 # -- AC-9 (task0008): `## Escaping` and `## Result format` stay byte-identical
 # to their pre-change text -- task0009 binds its executable escaping copies
 # to `## Escaping` and depends on that invariance (IMPLEMENTATION.md SC12).
@@ -1225,15 +1960,26 @@ ESCAPING_TEXT = '\nThe rule below is applied to every one of the eight values, c
 class TestEscapingAndResultFormatByteIdentical(unittest.TestCase):
     """AC-9."""
 
+    """AC-9, retargeted by emit-batch-result-script/task0002 (FR7): the
+    pre-change texts above are kept as the base-commit literals. The two
+    sections no longer stay byte-identical on purpose -- `## Result format`
+    is rewritten to the emission rule and `## Escaping` is removed -- so the
+    tests assert exactly that. The method names are kept because records
+    cite them."""
+
     @classmethod
     def setUpClass(cls):
-        cls.sections = _sections(_read(CONTRACT_PATH))
+        cls.text = _read(CONTRACT_PATH)
+        cls.sections = _sections(cls.text)
 
     def test_result_format_section_unchanged(self):
-        self.assertEqual(self.sections["Result format"], RESULT_FORMAT_TEXT)
+        self.assertNotEqual(self.sections["Result format"], RESULT_FORMAT_TEXT)
+        self.assertIn(SCRIPT_INVOCATION, self.sections["Result format"])
+        self.assertNotIn("```yaml", self.sections["Result format"])
 
     def test_escaping_section_unchanged(self):
-        self.assertEqual(self.sections["Escaping"], ESCAPING_TEXT)
+        self.assertNotIn("Escaping", self.sections)
+        self.assertNotIn(ESCAPING_TEXT.strip(), self.text)
 
 
 # -- AC-3: Field values bullet order + detail/resume_conditions/derivation --
@@ -1248,19 +1994,34 @@ class TestFieldValuesBulletOrderAndDerivations(unittest.TestCase):
         _assert_field_values_bullet_order_matches_sc1(self, self.section)
 
     def test_detail_bullet_states_normalization_before_escaping(self):
-        normalized = _normalize(self.section)
-        self.assertIn("Before escaping", normalized)
-        self.assertIn("CR", self.section)
-        self.assertIn("LF", self.section)
-        self.assertIn("TAB", self.section)
-        self.assertIn("collapsed to one", normalized)
-        self.assertIn("placeholder", normalized.lower())
-        self.assertIn("non-empty guarantee", normalized)
+        """Retargeted by emit-batch-result-script/task0002: the `detail`
+        bullet no longer states the normalization mechanics (the script owns
+        them); it only says the script normalizes the whitespace inside a
+        carried command string."""
+        bullet = _normalize(_field_values_bullet(self.section, "detail"))
+        self.assertTrue(bullet)
+        self.assertIn(
+            "the script normalizes the whitespace inside a carried command string",
+            bullet,
+        )
+        for gone in (
+            "Before escaping", "collapsed to one", "non-empty guarantee",
+            "placeholder", "`## Escaping`",
+        ):
+            with self.subTest(gone=gone):
+                self.assertNotIn(gone, bullet)
 
     def test_resume_conditions_bullet_states_normalization_not_applied(self):
-        normalized = _normalize(self.section)
-        self.assertIn("NOT put through `detail`'s normalization", normalized)
-        self.assertIn("survive as", normalized)
+        """Retargeted by emit-batch-result-script/task0002: the bullet says
+        the script does not normalize `resume_conditions` as it does
+        `detail`, and keeps its line breaks, indentation and trailing
+        spaces."""
+        bullet = _normalize(_field_values_bullet(self.section, "resume_conditions"))
+        self.assertIn("The script does not normalize it as it does `detail`", bullet)
+        self.assertIn("are kept, never collapsed", bullet)
+        self.assertIn("the script keeps the line break as an escape", bullet)
+        self.assertNotIn("NOT put through", bullet)
+        self.assertNotIn("`## Escaping`", bullet)
 
     def test_resume_conditions_bullet_states_per_state_rule(self):
         """AC-7/SC11 (f): non-whitespace wording, replacing the old
@@ -1381,7 +2142,6 @@ class TestEscapingTableMatcherNegativeProof(unittest.TestCase):
 FORGED_FIELD_VALUES_MISSING_BULLET = (
     "- `state` — the run's terminal outcome.\n"
     "- `step` — a closed value domain.\n"
-    "- `reason` — one of twelve documented values.\n"
     "- `detail` — a human-facing description.\n"
     "- `feature` — the feature slug.\n"
     "- `branch` — the integration branch name.\n"
@@ -1391,7 +2151,20 @@ FORGED_FIELD_VALUES_MISSING_BULLET = (
 FORGED_FIELD_VALUES_WRONG_ORDER = (
     "- `step` — a closed value domain.\n"
     "- `state` — the run's terminal outcome.\n"
-    "- `reason` — one of twelve documented values.\n"
+    "- `detail` — a human-facing description.\n"
+    "- `feature` — the feature slug.\n"
+    "- `branch` — the integration branch name.\n"
+    "- `pr_url` — the created pull request's bare URL.\n"
+    "- `resume_conditions` — the stop-recovery guidance.\n"
+)
+
+
+# The pre-change bullet set (retargeted by emit-batch-result-script/task0002):
+# the same seven bullets plus the removed `reason` bullet.
+FORGED_FIELD_VALUES_WITH_REASON_BULLET = (
+    "- `state` — the run's terminal outcome.\n"
+    "- `step` — a closed value domain.\n"
+    "- `reason` — one of fourteen documented values.\n"
     "- `detail` — a human-facing description.\n"
     "- `feature` — the feature slug.\n"
     "- `branch` — the integration branch name.\n"
@@ -1401,9 +2174,21 @@ FORGED_FIELD_VALUES_WRONG_ORDER = (
 
 
 class TestFieldValuesBulletOrderMatcherNegativeProof(unittest.TestCase):
+    def test_pre_change_bullet_set_with_a_reason_bullet_is_otherwise_well_formed(self):
+        order = _extract_field_values_bullet_order(
+            FORGED_FIELD_VALUES_WITH_REASON_BULLET
+        )
+        self.assertEqual(order, SC1_KEYS)
+
+    def test_pre_change_bullet_set_with_a_reason_bullet_is_rejected(self):
+        with self.assertRaises(AssertionError):
+            _assert_field_values_bullet_order_matches_sc1(
+                self, FORGED_FIELD_VALUES_WITH_REASON_BULLET
+            )
+
     def test_missing_bullet_sample_is_otherwise_well_formed(self):
         order = _extract_field_values_bullet_order(FORGED_FIELD_VALUES_MISSING_BULLET)
-        self.assertEqual(order, SC1_KEYS[:-1])
+        self.assertEqual(order, FIELD_VALUES_KEYS[:-1])
 
     def test_missing_bullet_is_rejected(self):
         with self.assertRaises(AssertionError):
@@ -1413,7 +2198,7 @@ class TestFieldValuesBulletOrderMatcherNegativeProof(unittest.TestCase):
 
     def test_wrong_order_sample_is_otherwise_well_formed(self):
         order = _extract_field_values_bullet_order(FORGED_FIELD_VALUES_WRONG_ORDER)
-        self.assertEqual(set(order), set(SC1_KEYS))
+        self.assertEqual(set(order), set(FIELD_VALUES_KEYS))
 
     def test_wrong_order_is_rejected(self):
         with self.assertRaises(AssertionError):
@@ -1587,14 +2372,43 @@ class TestBatchModePointerSc5Compliance(unittest.TestCase):
     def test_restates_no_sc5_literal(self):
         _assert_no_sc5_literals(self, _read(BATCH_MODE_PATH))
 
+    def test_names_the_emitting_script_alongside_the_contract_document(self):
+        # emit-batch-result-script/task0004 (FR1, FR7): `batch-mode.md` runs
+        # `scripts/emit-batch-result.py` and still cites the contract
+        # document for the input values. Text-only: the script is never run,
+        # imported or stat'ed here.
+        text = _read(BATCH_MODE_PATH)
+        self.assertIn(
+            "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py "
+            "INPUT_JSON_PATH",
+            text,
+        )
+        self.assertIn("references/batch-terminal-line.md", text)
+
+    def test_holds_no_result_line_shaped_line(self):
+        # emit-batch-result-script/task0004 (AC-1): naming the script adds no
+        # `key: "value"` result line to the pointer document.
+        text = _read(BATCH_MODE_PATH)
+        for key in SC1_KEYS:
+            with self.subTest(key=key):
+                self.assertIsNone(
+                    re.search(rf'^\s*{key}: "', text, re.MULTILINE),
+                    f"a result line for {key!r} was found",
+                )
+
 
 class TestStopReasonCodes(unittest.TestCase):
-    """AC-4."""
+    """AC-4, retargeted by emit-batch-result-script/task0002 (D2):
+    `## Stop reason codes` is removed. The reason-code set is the Reason code
+    column of the `## Stop point coverage` table plus the reserved
+    `context_budget_reached`, which that section explains. The class and
+    method names are kept because records cite them."""
 
     @classmethod
     def setUpClass(cls):
-        cls.section = _sections(_read(CONTRACT_PATH))["Stop reason codes"]
-        cls.codes = _extract_reason_code_table(cls.section)
+        cls.sections = _sections(_read(CONTRACT_PATH))
+        cls.section = cls.sections["Stop point coverage"]
+        cls.codes = _distinct_coverage_codes(cls.section)
 
     def test_table_has_rows(self):
         self.assertTrue(self.codes)
@@ -1604,41 +2418,62 @@ class TestStopReasonCodes(unittest.TestCase):
 
     def test_extracted_set_equals_the_thirteen_fixed_codes(self):
         # stop-reason-coverage/task0001 adds `unmapped_stop`, making
-        # REASON_CODES thirteen members (was twelve).
+        # REASON_CODES thirteen members (was twelve). git-binding-change-stop/
+        # task0003 adds `git_binding_changed`, making it fourteen (the method
+        # name is kept because other records cite it by ID).
         self.assertEqual(set(self.codes), REASON_CODES)
 
     def test_section_stated_count_equals_table_row_count(self):
-        self.assertIn("thirteen", self.section.lower())
-        self.assertEqual(len(self.codes), 13)
+        """The removed section stated the count; now the fourteen distinct
+        codes sit in the fifteen rows of the coverage table."""
+        self.assertNotIn("Stop reason codes", self.sections)
+        self.assertEqual(len(self.codes), 14)
         self.assertEqual(len(self.codes), len(REASON_CODES))
+        self.assertEqual(len(_extract_coverage_table(self.section)), 15)
 
     def test_context_budget_reached_documented_as_fourteenth_never_emitted(self):
-        """AC-4: the `reason` domain documents fourteen values (stop-
-        reason-coverage/task0001 raises this from thirteen), with
-        `context_budget_reached` marked never emitted, in this section's
-        prose (companion to the same fact stated in `## Field values`)."""
+        """AC-4: the reserved `context_budget_reached` is explained by the
+        coverage section: it is a member of the closed reason-code set that
+        em-workflow never emits."""
         normalized = _normalize(self.section)
         self.assertIn(f"`{CONTEXT_BUDGET_REACHED}`", self.section)
-        self.assertIn("fourteenth", normalized)
+        self.assertIn("closed reason-code set", normalized)
         self.assertIn("never emits it", normalized)
         # AC-4: absent from the coverage table (checked structurally in
         # TestStopPointCoverage.test_context_budget_reached_absent_from_coverage_table).
 
     def test_context_budget_reached_absent_as_table_row(self):
-        """The reason-code TABLE itself stays at exactly thirteen rows --
-        context_budget_reached is documented in prose, never as a row (the
-        thirteen-row regression guard above already proves the row count;
-        this proves the specific code is not one of them)."""
+        """The coverage table never binds `context_budget_reached` to a stop
+        point (the fourteen codes above are the only bound ones)."""
         self.assertNotIn(CONTEXT_BUDGET_REACHED, self.codes)
 
     def test_none_documented_as_reserved_for_non_stop_states(self):
-        _assert_none_reserved_for_non_stop_states_stated(
-            self, self.section, NONE_RESERVED_OLD_PHRASE_STOP_REASON_CODES
+        """Retargeted: `none` is not a coverage code, and the script gives it
+        to the five non-stop `stop_point` values only
+        (batch-result-doc-test-drift/task0002: `## Result format` states no
+        `reason` any more, so the pair is the script's)."""
+        text = _read(CONTRACT_PATH)
+        self.assertNotIn("none", self.codes)
+        result_format = _normalize(self.sections["Result format"])
+        self.assertEqual(result_format.count("`reason` `none`"), 0)
+        _, names = _documented_stop_points(text)
+        coverage = dict(_extract_coverage_table(self.section))
+        non_stop = [name for name in names if name not in coverage]
+        self.assertEqual(len(non_stop), 5)
+        outcomes = _probed_outcomes()
+        self.assertEqual([outcomes[name][1] for name in non_stop], ["none"] * 5)
+        self.assertEqual(
+            sorted(name for name in names if outcomes[name][1] == "none"),
+            sorted(non_stop),
         )
+        self.assertNotIn(NONE_RESERVED_OLD_PHRASE_STOP_REASON_CODES, text)
 
     def test_states_step_and_detail_fields_also_carried(self):
-        self.assertIn("`step`", self.section)
-        self.assertIn("`detail`", self.section)
+        """Retargeted: `## Result format` names `step` and `detail` among the
+        seven input keys."""
+        result_format = self.sections["Result format"]
+        self.assertIn("`step`", result_format)
+        self.assertIn("`detail`", result_format)
 
     def test_extractor_ignores_reason_codes_mentioned_only_in_prose(self):
         sample = (
@@ -1660,24 +2495,51 @@ FORGED_GATE_FAIL_CLOSED_REENUMERATION = (
 
 
 class TestGateFailClosedCoverageWording(unittest.TestCase):
+    """Retargeted by emit-batch-result-script/task0002 (D2): the reason-code
+    table's `gate_fail_closed` meaning cell is removed with the table. The
+    live document keeps the two coverage rows bound to `gate_fail_closed`,
+    each naming its source document and re-enumerating no abort."""
+
     @classmethod
     def setUpClass(cls):
-        cls.section = _sections(_read(CONTRACT_PATH))["Stop reason codes"]
-        cls.meaning = _reason_code_meaning(cls.section, "gate_fail_closed")
+        cls.text = _read(CONTRACT_PATH)
+        cls.section = _sections(cls.text)["Stop point coverage"]
+        cls.rows = [
+            row
+            for row in _table_rows(cls.section)
+            if _first_column_code(row[1]) == "gate_fail_closed"
+        ]
 
     def test_meaning_cell_found(self):
-        self.assertIsNotNone(
-            self.meaning,
-            "no `gate_fail_closed` row found in the reason-code table",
+        self.assertEqual(
+            sorted(_first_column_code(row[0]) for row in self.rows),
+            ["command-refusal", "fail-closed-abort"],
+            "the two coverage rows bound to `gate_fail_closed` are missing",
         )
 
     def test_coverage_wording_stated(self):
-        _assert_gate_fail_closed_coverage_wording_stated(self, self.meaning)
+        sources = {
+            _first_column_code(row[0]): _first_column_code(row[2])
+            for row in self.rows
+        }
+        self.assertEqual(
+            sources,
+            {
+                "fail-closed-abort": "references/question-resolution.md",
+                "command-refusal": "references/batch-policies.yaml",
+            },
+        )
+        for leaked_term in (
+            "category: security",
+            "category: license",
+            "reversible: false",
+        ):
+            self.assertNotIn(leaked_term, self.section)
 
     def test_old_flat_wording_is_gone(self):
         self.assertNotIn(
             "A gate was classified fail-closed and the phase aborted",
-            self.section,
+            self.text,
         )
 
 
@@ -2088,7 +2950,7 @@ class TestStopPointCoverage(unittest.TestCase):
     def test_context_budget_reached_absent_from_coverage_table(self):
         """AC-4: a forged domain that adds the reserved code as a coverage
         row is rejected by the bidirectional-coverage matcher (its code-set
-        would then exceed REASON_CODES, the thirteen-member set the matcher
+        would then exceed REASON_CODES, the fourteen-member set the matcher
         checks against)."""
         codes_seen = {code for _key, code in self.pairs}
         self.assertNotIn(CONTEXT_BUDGET_REACHED, codes_seen)
@@ -2098,7 +2960,7 @@ class TestCoverageMatcherRejectsTwelfthCodeAsRow(unittest.TestCase):
     """AC-4 negative proof: a forged coverage table that adds
     `context_budget_reached` as an extra row is rejected -- the matcher's
     `expected_codes` set (REASON_CODES, thirteen members as of stop-reason-
-    coverage/task0001) does not contain it, so the "every bound code is a
+    coverage/task0001, fourteen as of git-binding-change-stop/task0003) does not contain it, so the "every bound code is a
     member of expected_codes" check fires."""
 
     def test_forged_table_with_reserved_code_row_is_otherwise_well_formed(self):
@@ -2281,6 +3143,25 @@ class TestSameRunFailedStopMapping(unittest.TestCase):
         self.assertIn("`failed_kind` reads `decision`", sentence)
         self.assertIn("automatic-resume attempt count has reached its cap", sentence)
 
+    def test_the_sentence_cites_next_action_for_the_cap(self):
+        _assert_cap_cited_at_next_action(self, self.section)
+
+    def test_the_sentence_names_the_missing_value_case_not_the_removed_row(self):
+        """emit-batch-result-script/task0002 (D2): the pointer to the removed
+        `step_needs_intervention` table row is replaced by the missing-value
+        case of `failed_kind` per `references/workflow-schema.md`."""
+        sentence = _extract_precedence_restriction_sentence(self.section)
+        self.assertIn(
+            "`failed_kind` reads `decision` (including the missing-value case "
+            "per `references/workflow-schema.md`)",
+            sentence,
+        )
+        self.assertNotIn("step_needs_intervention", sentence)
+        self.assertNotIn(
+            "(see the `step_needs_intervention` row above)",
+            _normalize(self.section),
+        )
+
 
 # The real pre-change "Precedence rule:" paragraph, verbatim (captured from
 # the base commit with `git show HEAD:em-workflow/references/batch-terminal-line.md`
@@ -2449,6 +3330,122 @@ class TestSameRunFailedPreChangeConstantNonVacuity(unittest.TestCase):
         )
 
 
+class TestCapCitationMatcherNegativeProof(unittest.TestCase):
+    """develop-next-action-script/task0003 (FR13): the cap-citation matcher
+    rejects the real pre-change paragraph, whose restriction sentence cites
+    `skills/develop/SKILL.md`, and accepts a copy with only that citation
+    moved to `scripts/next-action.py`."""
+
+    def test_the_pre_change_sentence_cites_the_retired_place(self):
+        sentence = _extract_precedence_restriction_sentence(
+            PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH
+        )
+        self.assertTrue(sentence)
+        self.assertIn(RETIRED_DECISION_CITATION, sentence)
+
+    def test_the_pre_change_paragraph_is_rejected(self):
+        with self.assertRaises(AssertionError):
+            _assert_cap_cited_at_next_action(
+                self, PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH
+            )
+
+    def test_a_copy_with_only_the_cap_citation_moved_is_accepted(self):
+        moved = PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH.replace(
+            "its cap per `skills/develop/SKILL.md` (see the `step_needs_intervention`",
+            "its cap per `scripts/next-action.py` (see the `step_needs_intervention`",
+            1,
+        )
+        self.assertNotEqual(moved, PRE_SAME_RUN_FAILED_PRECEDENCE_PARAGRAPH)
+        _assert_cap_cited_at_next_action(self, moved)
+
+    def test_a_missing_paragraph_is_rejected(self):
+        with self.assertRaises(AssertionError):
+            _assert_cap_cited_at_next_action(
+                self, FORGED_COVERAGE_SECTION_WITHOUT_PRECEDENCE
+            )
+
+
+SPEC_CHANGE_ROW_START = "| `spec_change` |"
+SPEC_CHANGE_STOP_RULE_SENTENCE = (
+    "Which `needs_update` `consumed`'s suppression grounds, and when it "
+    "triggers a stop, is `scripts/next-action.py`'s rule, not restated here."
+)
+SPEC_CHANGE_KEPT_CITATION = (
+    "**or `skills/develop/SKILL.md`'s tier-upgrade procedure** records"
+)
+
+
+def _spec_change_row(text):
+    """The `spec_change` row of phase-state.md's field table, found by its
+    anchor; "" unless exactly one line matches."""
+    rows = [line for line in text.split("\n") if line.startswith(SPEC_CHANGE_ROW_START)]
+    return rows[0] if len(rows) == 1 else ""
+
+
+def _spec_change_row_problems(text):
+    """Problems with the `spec_change` row's stop-decision citation. [] means
+    the row's last sentence names `scripts/next-action.py` as the place of the
+    rule, the row no longer names `skills/develop/SKILL.md` as that place, and
+    the one other citation (the tier-upgrade procedure) stays."""
+    row = _spec_change_row(text)
+    if not row:
+        return ["no spec_change row"]
+    flat = _normalize(row).strip()
+    problems = []
+    if not flat.endswith(SPEC_CHANGE_STOP_RULE_SENTENCE + " |"):
+        problems.append("the row's last sentence does not name scripts/next-action.py")
+    if "Step B's rule" in flat:
+        problems.append("the row still names Step B's rule")
+    if flat.count("`skills/develop/SKILL.md`") != 1:
+        problems.append("the row's SKILL.md citations are not exactly the kept one")
+    if SPEC_CHANGE_KEPT_CITATION not in flat:
+        problems.append("the row lost the tier-upgrade procedure citation")
+    return problems
+
+
+class TestSpecChangeStopDecisionCitation(unittest.TestCase):
+    """develop-next-action-script/task0003 (FR13): the `spec_change` row of
+    phase-state.md names `scripts/next-action.py` as the place of the
+    suppression / stop rule, and keeps its other citation."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read(PHASE_STATE_PATH)
+        cls.row = _spec_change_row(cls.text)
+
+    def test_the_row_is_found_by_its_anchor_as_one_line(self):
+        self.assertTrue(self.row)
+        self.assertNotIn("\n", self.row)
+        self.assertTrue(self.row.endswith("|"))
+
+    def test_the_live_row_names_next_action_as_the_place_of_the_rule(self):
+        self.assertEqual(_spec_change_row_problems(self.text), [])
+
+    def test_negative_the_retired_sentence_is_flagged(self):
+        forged = self.text.replace(
+            SPEC_CHANGE_STOP_RULE_SENTENCE,
+            "Which `needs_update` `consumed`'s suppression grounds, and when it "
+            "triggers a stop, is `skills/develop/SKILL.md` Step B's rule, not "
+            "restated here.",
+            1,
+        )
+        self.assertNotEqual(forged, self.text)
+        problems = _spec_change_row_problems(forged)
+        self.assertIn("the row's last sentence does not name scripts/next-action.py", problems)
+        self.assertIn("the row still names Step B's rule", problems)
+
+    def test_negative_a_lost_tier_upgrade_citation_is_flagged(self):
+        forged = self.text.replace(SPEC_CHANGE_KEPT_CITATION, "**or the tier-upgrade procedure** records", 1)
+        self.assertNotEqual(forged, self.text)
+        self.assertIn(
+            "the row lost the tier-upgrade procedure citation",
+            _spec_change_row_problems(forged),
+        )
+
+    def test_negative_a_document_without_the_row_is_flagged(self):
+        self.assertEqual(_spec_change_row_problems("| `other` | x |\n"), ["no spec_change row"])
+
+
 FORGED_NONEXISTENT_SOURCE_ROW_TABLE = (
     "| Stop point | Reason code | Source |\n"
     "|---|---|---|\n"
@@ -2495,6 +3492,17 @@ PRE_CHANGE_PHASE_DONE_SENTENCE = (
     "  other terminal outcome."
 )
 
+# review-cap-same-feature-rework/task0005: the `phase_done` sentence of the
+# base commit, naming two turn ends, verbatim. It exists only to forge an
+# SSOT that has not gained the review rework-pending stop yet.
+BASE_COMMIT_TWO_TURN_ENDS_SENTENCE = (
+    "`phase_done` marks one of two turn ends: a\n"
+    "  `--once`-flagged launch that ended its turn at a single phase boundary,\n"
+    "  or the end of a non-terminal turn (`## Result on a non-terminal turn`).\n"
+    "  Either way it carries `reason` `none` and a non-empty `detail`, using\n"
+    "  the same eight-key structured result as every other outcome."
+)
+
 
 def _assert_nonterminal_section_stated(test, section_text):
     """batch-nonterminal-turn-result/task0001 AC-1: the section names the
@@ -2505,7 +3513,13 @@ def _assert_nonterminal_section_stated(test, section_text):
     normalized = _normalize(section_text)
     test.assertIn("has not reached any terminal state", normalized)
     test.assertIn("final assistant message", normalized)
-    test.assertIn("exactly the eight-key result of `## Result format`", normalized)
+    # Retargeted by emit-batch-result-script/task0002: the message is the
+    # script's output for the turn's point, not an eight-key result the model
+    # assembles.
+    test.assertIn(
+        "is the script's output for the turn's point (`## Result format`)",
+        normalized,
+    )
     test.assertIn("and nothing else", normalized)
     for point in ("wait", "launch", "wake"):
         test.assertIn(f"`{point}`", section_text)
@@ -2518,12 +3532,21 @@ def _assert_nonterminal_section_stated(test, section_text):
 def _assert_phase_done_two_turn_ends_stated(test, field_values_text):
     """batch-nonterminal-turn-result/task0001 AC-2: `phase_done` marks a
     `--once` phase boundary or the end of a non-terminal turn, citing the
-    new heading."""
+    new heading.
+
+    Refreshed by review-cap-same-feature-rework/task0005 (FR2): `phase_done`
+    marks one of three turn ends, the third being the review rework-pending
+    stop, which cites `references/review-phase.md` Phase R5, Rework-pending
+    stop. The helper name is kept for the notes that cite it."""
     normalized = _normalize(field_values_text)
-    test.assertIn("`phase_done` marks one of two turn ends", normalized)
+    test.assertIn("`phase_done` marks one of three turn ends", normalized)
     test.assertIn("a `--once`-flagged launch", normalized)
     test.assertIn("the end of a non-terminal turn", normalized)
     test.assertIn(f"`## {NONTERMINAL_HEADING}`", normalized)
+    test.assertIn("the review rework-pending stop", normalized)
+    test.assertIn(
+        "`references/review-phase.md` Phase R5, Rework-pending stop", normalized
+    )
 
 
 class TestNoResultOnWaitTurnAndSentinel(unittest.TestCase):
@@ -2543,7 +3566,9 @@ class TestNoResultOnWaitTurnAndSentinel(unittest.TestCase):
         section = _normalize(self.sections[NONTERMINAL_HEADING])
         self.assertIn("stop condition 5", section)
         self.assertNotIn("emits no result", section)
-        self.assertIn("exactly the eight-key result", section)
+        # Retargeted by emit-batch-result-script/task0002: the message is the
+        # script's output for the turn's point.
+        self.assertIn("the script's output for the turn's point", section)
 
     def test_states_general_no_result_rule(self):
         """Retargeted (batch-nonterminal-turn-result/task0001): the general
@@ -2649,35 +3674,83 @@ class TestPhaseDoneTwoTurnEndsMatcherNegativeProof(unittest.TestCase):
         with self.assertRaises(AssertionError):
             _assert_phase_done_two_turn_ends_stated(self, forged)
 
+    def test_base_commit_sentence_is_otherwise_well_formed(self):
+        # Non-vacuity (review-cap-same-feature-rework/task0005): the base
+        # commit sentence carries the phrases the matcher kept, so the
+        # rejection below comes from the third turn end being absent.
+        normalized = _normalize(BASE_COMMIT_TWO_TURN_ENDS_SENTENCE)
+        self.assertIn("`reason` `none`", normalized)
+        self.assertIn("non-empty `detail`", normalized)
+        self.assertIn("eight-key structured result", normalized)
+        self.assertIn("a `--once`-flagged launch", normalized)
+        self.assertIn("the end of a non-terminal turn", normalized)
+        self.assertIn(f"`## {NONTERMINAL_HEADING}`", normalized)
+
+    def test_forged_field_values_with_the_base_commit_sentence_are_rejected(self):
+        real = self._field_values()
+        start = real.index("`phase_done` marks")
+        end = real.index("A consumer", start)
+        forged = real[:start] + BASE_COMMIT_TWO_TURN_ENDS_SENTENCE + " " + real[end:]
+        self.assertNotEqual(forged, real)
+        with self.assertRaises(AssertionError):
+            _assert_phase_done_two_turn_ends_stated(self, forged)
+
+    def test_each_removed_turn_end_phrase_is_rejected(self):
+        normalized = _normalize(self._field_values())
+        for phrase in (
+            "`phase_done` marks one of three turn ends",
+            "a `--once`-flagged launch",
+            "the end of a non-terminal turn",
+            f"`## {NONTERMINAL_HEADING}`",
+            "the review rework-pending stop",
+            "`references/review-phase.md` Phase R5, Rework-pending stop",
+        ):
+            with self.subTest(phrase=phrase):
+                forged = normalized.replace(phrase, "")
+                self.assertNotEqual(forged, normalized)
+                with self.assertRaises(AssertionError):
+                    _assert_phase_done_two_turn_ends_stated(self, forged)
+
 
 class TestConsumerConstraints(unittest.TestCase):
-    """AC-5."""
+    """AC-5, retargeted by emit-batch-result-script/task0002 (D1, D3):
+    `## Consumer constraints` is removed. The script derives `state` and
+    `reason` from `stop_point` and checks the values it emits, so the
+    document no longer lists the consumer's rejected combinations; the
+    64 KiB outcome is stated once, as the exit-1 handling of
+    `## Result format`. The method names are kept because records cite
+    them."""
 
     @classmethod
     def setUpClass(cls):
-        cls.section = _sections(_read(CONTRACT_PATH))["Consumer constraints"]
+        cls.text = _read(CONTRACT_PATH)
+        cls.sections = _sections(cls.text)
+        cls.section = cls.sections["Result format"]
 
     def test_stopped_with_none_rejected(self):
-        normalized = _normalize(self.section)
-        self.assertIn("`state` `stopped` together with `reason` `none`", normalized)
+        self.assertNotIn("Consumer constraints", self.sections)
+        self.assertIn(
+            "the script derives both from `stop_point`",
+            _normalize(self.section),
+        )
 
     def test_phase_done_requires_none_and_empty_resume_conditions(self):
-        normalized = _normalize(self.section)
-        self.assertIn("`state` `phase_done` without `reason` `none`", normalized)
-        self.assertIn("empty", normalized)
-        self.assertIn("`resume_conditions`", normalized)
+        normalized = _normalize(self.sections["Result on a non-terminal turn"])
+        self.assertIn("`pr_url` and `resume_conditions` are empty", normalized)
+        # batch-result-doc-test-drift/task0002: the pair is the script's.
+        for point in ("wait", "launch", "wake"):
+            with self.subTest(point=point):
+                self.assertEqual(script_outcome(point), ("phase_done", "none"))
 
     def test_branch_and_pr_url_control_character_constraint_stated(self):
-        normalized = _normalize(self.section)
-        self.assertIn("`branch`", normalized)
-        self.assertIn("`pr_url`", normalized)
-        self.assertIn("line terminator", normalized)
-        self.assertIn("terminal-control", normalized)
+        normalized = _normalize(self.text)
+        self.assertNotIn("terminal-control", normalized)
+        self.assertNotIn("line terminator", normalized)
 
     def test_escaping_does_not_help_note_stated(self):
-        normalized = _normalize(self.section)
-        self.assertIn("does not help", normalized)
-        self.assertIn("rejects the value after parsing", normalized)
+        normalized = _normalize(self.text)
+        self.assertNotIn("does not help", normalized)
+        self.assertNotIn("rejects the value after parsing", normalized)
 
     def test_64_kib_bound_stated(self):
         normalized = _normalize(self.section)
@@ -2689,46 +3762,42 @@ class TestConsumerConstraints(unittest.TestCase):
         self.assertIn("dropped", normalized)
         self.assertIn("summarized", normalized)
         self.assertIn("replaced by a count", normalized)
-        self.assertIn("replaced by a\n           pointer".replace("\n           ", " "), normalized)
-        self.assertIn("never truncated to fit", normalized)
+        self.assertIn("replaced by a pointer", normalized)
+        self.assertIn("truncated to fit", normalized)
 
     def test_size_collision_outcome_stated(self):
-        """AC-4/SC11 (d): completes the old "reportable condition for the
-        run" wording with the single defined outcome."""
+        """AC-4/SC11 (d): the single defined outcome is the exit-1 handling
+        of `rule (l)`."""
         _assert_size_collision_outcome_stated(self, self.section)
+        self.assertIn("`rule (l)`", _normalize(self.section))
 
     def test_own_hardening_rules_stated(self):
-        """AC-8/SC11 (g)+(h)."""
-        _assert_own_hardening_rules_stated(self, self.section)
+        """AC-8/SC11 (g)+(h): the rules moved to the script."""
+        self.assertNotIn(OWN_RULES_LABEL, self.text)
 
     def test_own_rules_preamble_stated(self):
-        """task0001 AC-1 (FR4)."""
-        _assert_own_rules_preamble_stated(self, self.section)
+        """task0001 AC-1 (FR4): the preamble moved with the rules."""
+        self.assertNotIn("defense in depth", _normalize(self.text).lower())
 
     def test_detail_own_rule_states_line_terminator_and_normalization_reason(self):
-        """task0001 AC-2 (FR1, FR3): `detail` gets its own bullet, stating
-        the line-terminator/terminal-control rejection together with the
-        reason it is correct (## Field values already normalizes CR/LF/TAB
-        to a space before escaping, so a surviving one means normalization
-        was skipped)."""
-        _carried_over, own_rules = _split_consumer_constraints_own_rules(self.section)
-        normalized = _normalize(own_rules)
-        self.assertIn("`detail` rejects a line terminator", normalized)
-        self.assertIn("terminal-control code point after decoding", normalized)
-        self.assertIn("replaces every CR, LF and TAB in `detail`", normalized)
-        self.assertIn("normalization was skipped", normalized)
+        """task0001 AC-2 (FR1, FR3): the `detail` rejection moved to the
+        script."""
+        normalized = _normalize(self.text)
+        self.assertNotIn("`detail` rejects a line terminator", normalized)
+        self.assertNotIn("normalization was skipped", normalized)
 
     def test_resume_conditions_exemption_stated(self):
-        """task0001 AC-3 (FR1, FR2, FR9)."""
-        _assert_resume_conditions_exemption_stated(self, self.section)
+        """task0001 AC-3 (FR1, FR2, FR9): the `resume_conditions` exemption
+        moved to the script."""
+        self.assertNotIn("NOT a violation", _normalize(self.text))
 
     def test_five_carried_over_constraints_still_present_and_still_five(self):
-        """FR14's five numbered carried-over constraints are unchanged --
-        the new own-hardening-rules items use bullets, never renumbering
-        into this list."""
-        carried_over, _own = _split_consumer_constraints_own_rules(self.section)
-        numbered = re.findall(r"^\d+\.", carried_over, re.MULTILINE)
-        self.assertEqual(len(numbered), 5)
+        """FR14's five numbered constraints are no longer listed: the
+        section and its lead sentence are gone."""
+        self.assertNotIn("Consumer constraints", self.sections)
+        self.assertNotIn(
+            "The consumer rejects a result that violates", _normalize(self.text)
+        )
 
 
 FORGED_CONSUMER_CONSTRAINTS_MISSING_ONE = (
@@ -2829,7 +3898,7 @@ class TestOwnHardeningRulesMatcherNegativeProof(unittest.TestCase):
         use the words 'reject' and 'constraint', so the matcher must not
         be satisfiable by that text alone -- it must anchor on the
         OWN_RULES_LABEL separator."""
-        section = _sections(_read(CONTRACT_PATH))["Consumer constraints"]
+        section = PRE_CHANGE_CONSUMER_CONSTRAINTS_SECTION
         carried_over, _own = _split_consumer_constraints_own_rules(section)
         self.assertIn("reject", carried_over.lower())
         self.assertIn("constraint", carried_over.lower())
@@ -2907,7 +3976,7 @@ class TestResumeConditionsExemptionMatcherNegativeProof(unittest.TestCase):
         mention `resume_conditions` (constraint 2), so the matcher must
         not be satisfiable by that text alone -- it must anchor on the
         OWN_RULES_LABEL separator."""
-        section = _sections(_read(CONTRACT_PATH))["Consumer constraints"]
+        section = PRE_CHANGE_CONSUMER_CONSTRAINTS_SECTION
         carried_over, _own = _split_consumer_constraints_own_rules(section)
         self.assertIn("`resume_conditions`", carried_over)
         self.assertNotIn(OWN_RULES_LABEL, carried_over)
@@ -2972,40 +4041,45 @@ class TestConfidentialityBeyondPathsMatcherNegativeProof(unittest.TestCase):
 
 
 class TestEscapingSection(unittest.TestCase):
-    """AC-2."""
+    """AC-2, retargeted by emit-batch-result-script/task0002 (D1, D3):
+    `## Escaping` is removed and the script owns the escaping rule (its own
+    tests pin it against the 14 adversarial values). The document holds no
+    escaping table and no residual-range sentence, and names the script as
+    the owner. The method names are kept because records cite them."""
 
     @classmethod
     def setUpClass(cls):
-        cls.section = _sections(_read(CONTRACT_PATH))["Escaping"]
-        cls.pairs = _extract_escaping_table(cls.section)
+        cls.text = _read(CONTRACT_PATH)
+        cls.sections = _sections(cls.text)
 
     def test_table_matches_sc3_canonical_mapping(self):
-        _assert_escaping_table_matches_sc3(self, self.pairs)
+        self.assertNotIn("Escaping", self.sections)
+        for source, emitted in SC3_ESCAPING_PAIRS:
+            with self.subTest(source=source):
+                self.assertNotIn(f"| {source} | {emitted} |", self.text)
 
     def test_states_residual_ranges(self):
-        section = _normalize(self.section)
+        normalized = _normalize(self.text)
         for token in (
             "U+0000-U+001F", "U+007F-U+009F", "U+2028", "U+2029", "U+FFFE", "U+FFFF",
         ):
             with self.subTest(token=token):
-                self.assertIn(token, section)
-        self.assertIn("four lower-case hex digits", section)
+                self.assertNotIn(token, normalized)
+        self.assertNotIn("four lower-case hex digits", normalized)
 
     def test_states_character_by_character_never_reprocess_rule(self):
-        section = _normalize(self.section)
-        self.assertIn("character by character", section)
-        self.assertIn("never re-processes", section)
+        normalized = _normalize(self.text)
+        self.assertNotIn("character by character", normalized)
+        self.assertNotIn("never re-processes", normalized)
 
     def test_escaping_table_distinguishes_named_tokens_from_literal_characters(self):
-        """Edge case (Test Notes): the extractor must tell a named token
-        (CR/LF/TAB) apart from a backticked literal character, and must not
-        be confused by the backslash characters in the second column."""
-        sources = [pair[0] for pair in self.pairs]
-        self.assertIn("CR (U+000D)", sources)
-        self.assertIn("LF (U+000A)", sources)
-        self.assertIn("TAB (U+0009)", sources)
-        self.assertIn(r"`\`", sources)
-        self.assertIn(r'`"`', sources)
+        """Retargeted: instead of an escaping table the document names the
+        script as the owner of the escaping."""
+        self.assertIn(
+            "owns the format, the escaping, the normalization, the checks and "
+            "the derivation of `state` and `reason`",
+            _normalize(self.text),
+        )
 
 
 class TestPrefixUniqueness(unittest.TestCase):

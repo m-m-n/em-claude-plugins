@@ -1,0 +1,146 @@
+task_id: task0005
+# python3 -m unittest discover -s tests, run before any file was touched:
+# Ran 20516 tests, FAILED (failures=2, skipped=1). The two failures are
+# tests.test_tests_yaml_id_resolution.TestRecordResolution records of other
+# features whose IDs already pointed at removed tests.
+baseline_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+# python3 -m unittest discover -s tests, re-run after the implementation and
+# the record repairs: Ran 20513 tests, FAILED (failures=2, skipped=1). Both
+# failures are the two baseline records above.
+final_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_consultation_harness_chain.TestConsultationProcedureChain.test_probe_states_two_entries_in_order
+      - tests.test_consultation_harness_chain.TestConsultationProcedureChain.test_probe_states_no_third_entry
+      - tests.test_consultation_harness_chain.TestConsultationProcedureChain.test_probe_check_rejects_the_retired_entry_put_back_as_a_third
+      - tests.test_consultation_harness_chain.TestConsultationProcedureChain.test_probe_check_rejects_the_entries_in_the_wrong_order
+      - tests.test_consultation_harness_chain.TestConsultationProcedureChain.test_probe_check_rejects_a_probe_that_carries_a_retired_prerequisite
+      - tests.test_consultation_harness_chain.TestConsultationProcedureChain.test_wrapper_invocation_carries_the_agy_and_codex_forms_only
+      - tests.test_consultation_harness_chain.TestConsultationProcedureChain.test_invocation_check_rejects_a_litellm_flag_put_back
+      - tests.test_consultation_harness_chain.TestConsultationProcedureChain.test_invocation_check_rejects_a_step_without_the_codex_model
+      - tests.test_consultation_harness_chain.TestConsultationProcedureChain.test_exhausted_chain_reaches_the_escalation
+      - tests.test_question_resolution_doc.TestQuestionResolutionDoc.test_ac7_step2_retains_invocation_lines_and_timeout
+      - tests.test_question_resolution_doc.TestQuestionResolutionDoc.test_ac6_step2_variable_tokens_are_the_pre_fix_ones
+      - tests.test_question_resolution_doc.TestWrapperOutputPlacementMatchers.test_ac7_retention_matcher_fails_when_a_litellm_flag_is_put_back
+      - tests.test_agy_reviewer_docs.TestNonReviewRoutes.test_consultation_leads_with_agy
+      - tests.test_opus_escalation_agent_contract.TestNonPacketScopeInSection.test_ac7_escalation_still_runs_when_no_harness_is_available
+    red_confirmed: true
+    red_reason: >-
+      Run against the unmodified question-resolution.md, with the new
+      expectations in place: test_probe_states_two_entries_in_order failed with
+      "'two harness entries, tried in this order — `agy`, then `codex` with the
+      model `gpt-6.3-astra` at effort `high` —' not found in '1. **Availability
+      probe.** The consultation has three harness entries ...'";
+      test_probe_states_no_third_entry failed on the same text;
+      test_wrapper_invocation_carries_the_agy_and_codex_forms_only failed
+      because step 2 still carried `--litellm`;
+      test_ac7_step2_retains_invocation_lines_and_timeout failed with
+      "'--litellm' unexpectedly found in ' Each turn calls the wrapper
+      directly ...'"; test_ac6_step2_variable_tokens_are_the_pre_fix_ones
+      failed because step 2 still held three invocation lines;
+      test_consultation_leads_with_agy failed on "three harness entries".
+      test_probe_check_rejects_the_retired_entry_put_back_as_a_third and
+      test_probe_check_rejects_the_entries_in_the_wrong_order also failed
+      before the rewrite (their forged documents are cut from the real step
+      1, whose text did not yet match). The remaining listed tests were green
+      before the rewrite: the other forged-document twins exercise the
+      predicates alone, and test_exhausted_chain_reaches_the_escalation and
+      the escalation test pin text this task leaves unchanged.
+  AC-2:
+    tests:
+      - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_names_readonly_wrappers_as_the_routes_in_chain_order
+      - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_routes_are_exactly_the_agy_and_codex_wrappers
+      - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_routes_comment_states_the_agy_then_codex_order
+      - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_pre_survey_names_no_retired_harness_term
+      - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_route_matchers_reject_the_litellm_route_put_back
+      - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_route_matchers_reject_the_old_comment_order
+      - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_route_matchers_reject_a_reordered_pair
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC5DocstringAndComments.test_only_comment_and_blank_lines_differ_from_the_base_revision
+    red_confirmed: true
+    red_reason: >-
+      Run against the unmodified tier-rules.yaml:
+      test_routes_are_exactly_the_agy_and_codex_wrappers failed with
+      "AssertionError: 3 != 2"; test_names_readonly_wrappers_as_the_routes_in_chain_order
+      failed because `routes` held three entries;
+      test_routes_comment_states_the_agy_then_codex_order and
+      test_pre_survey_names_no_retired_harness_term failed on the comment and
+      route that still named the retired entry; the three
+      test_route_matchers_reject_* cases failed because the forged documents
+      are cut from the real text, which did not yet carry the new order.
+      test_only_comment_and_blank_lines_differ_from_the_base_revision failed
+      right after the route was removed (the pinned non-comment digest no
+      longer matched), and passes again with the digest recomputed from the
+      new body.
+  AC-3:
+    tests:
+      - tests.test_agy_reviewer_docs.TestNonReviewRoutes.test_pre_survey_walks_agy_then_codex
+      - tests.test_agy_reviewer_docs.TestNonReviewRoutes.test_pre_survey_order_check_rejects_the_third_entry_put_back
+      - tests.test_agy_reviewer_docs.TestNonReviewRoutes.test_pre_survey_order_check_rejects_a_reversed_order
+      - tests.test_agy_reviewer_docs.TestNonReviewRoutes.test_pre_survey_call_runs_in_the_background
+      - tests.test_develop_tier_staged_procedure.TestStep3SavedOutputCitation.test_ac4_step3_cites_question_resolution_codex_procedure_step2
+    red_confirmed: true
+    red_reason: >-
+      Run against the unmodified develop/SKILL.md:
+      test_pre_survey_walks_agy_then_codex failed with
+      "'ハーネスはagy→codexの順に試し、各エントリのモデルとeffortは...' not found in
+      '---name:developdescription:...'" (the step still read agy → codex →
+      litellm); the two order-check twins failed because their forged texts
+      are cut from the real step 3, whose order sentence did not yet match.
+      test_pre_survey_call_runs_in_the_background and
+      test_ac4_step3_cites_question_resolution_codex_procedure_step2 were
+      green before and stay green: they pin the background launch sentence
+      and the citation of question-resolution.md step 2 that this task keeps.
+  AC-4:
+    tests:
+      - tests.test_consultation_harness_chain.TestRetiredTermsAreGoneFromTheDocs.test_no_document_carries_a_retired_term
+      - tests.test_consultation_harness_chain.TestRetiredTermsAreGoneFromTheDocs.test_the_check_rejects_each_document_with_the_retired_entry_back
+      - tests.test_consultation_harness_chain.TestRetiredTermsAreGoneFromTheDocs.test_the_check_is_not_vacuous_for_each_retired_term
+      - tests.test_consultation_harness_chain.TestRetiredTermsAreGoneFromTheDocs.test_the_check_ignores_case_and_line_wrapping
+      - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_pre_survey_names_no_retired_harness_term
+    red_confirmed: true
+    red_reason: >-
+      Run against the three unmodified documents,
+      test_no_document_carries_a_retired_term failed once per document:
+      question-resolution.md ("Lists differ: ['litellm', 'muse-spark',
+      'muse_guard', 'c...' != []"), tier-rules.yaml ("['litellm',
+      'muse-spark'] != []") and develop/SKILL.md ("['litellm', 'contributor
+      tier'] != []"); test_the_check_rejects_each_document_with_the_retired_entry_back
+      failed for the same three documents on its precondition that the real
+      document is clean. The two matcher cases are green on their own text:
+      they show the check is not vacuous and ignores case and line wrapping.
+  AC-5:
+    tests:
+      - tests.test_consultation_harness_chain.TestContributorTierCriteriaModuleIsRetired.test_the_criteria_module_no_longer_exists
+      - tests.test_consultation_harness_chain.TestContributorTierCriteriaModuleIsRetired.test_this_module_defines_no_loader_or_invocation_constant_for_it
+      - tests.test_consultation_harness_chain.TestContributorTierCriteriaModuleIsRetired.test_the_names_check_catches_a_loader_put_back
+      - tests.test_consultation_harness_chain.TestContributorTierCriteriaModuleIsRetired.test_the_procedure_class_has_no_consent_or_contributor_case
+    red_confirmed: true
+    red_reason: >-
+      With the deleted module restored from HEAD for one run,
+      test_the_criteria_module_no_longer_exists failed with
+      "AssertionError: True is not false". The base revision of
+      tests/test_consultation_harness_chain.py, executed in memory, defined all
+      four retired names (CONTRIBUTOR_TIER_CRITERIA_TESTS,
+      _pinned_consent_check_command, STANDARD_INVOCATION,
+      CONTRIBUTOR_INVOCATION) and seven consent / contributor cases in
+      TestConsultationProcedureChain, which is exactly what
+      test_this_module_defines_no_loader_or_invocation_constant_for_it and
+      test_the_procedure_class_has_no_consent_or_contributor_case reject;
+      test_the_names_check_catches_a_loader_put_back exercises the predicate
+      on a forged namespace and was green from the start.
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The criterion is the outcome of the whole-suite command
+      (python3 -m unittest discover -s tests compared with the baseline set
+      recorded above), a regression gate with no red state of its own. A
+      search of tests/ by path and by basename for the files this task changes
+      (question-resolution.md, tier-rules.yaml, develop/SKILL.md) found the
+      modules listed under AC-1 to AC-5, which are covered there; no single
+      existing test stands for "no new failures".

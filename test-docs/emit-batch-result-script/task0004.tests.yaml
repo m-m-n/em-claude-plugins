@@ -1,0 +1,109 @@
+task_id: task0004
+# Baseline: `python3 -m unittest discover -s tests` run before any file was
+# touched: Ran 22364 tests, OK. Nothing was failing.
+baseline_failures: []
+# Re-executed after the implementation (before the record was written): the same
+# command, Ran 22409 tests, OK. No failure, so final_failures is a subset of
+# baseline_failures. The same command was run once more after this record was
+# written; see the report notes.
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_nonterminal_result_batch_mode.TestStructuredResultNamesNonTerminalResult.test_runs_the_script_with_the_input_document_rule
+      - tests.test_nonterminal_result_batch_mode.TestStructuredResultNamesNonTerminalResult.test_keeps_the_sole_owner_sentence
+      - tests.test_nonterminal_result_batch_mode.TestStructuredResultNamesNonTerminalResult.test_keeps_the_read_before_emitting_sentence
+      - tests.test_nonterminal_result_batch_mode.TestStructuredResultMatcherNegativeProof
+      - tests.test_batch_stop_contract_skill_wiring.TestBatchModeTerminalLineWiring.test_section_instructs_reading_the_contract_doc_before_emitting
+      - tests.test_batch_stop_contract.TestBatchModePointerSc5Compliance.test_names_the_emitting_script_alongside_the_contract_document
+      - tests.test_batch_stop_contract.TestBatchModePointerSc5Compliance.test_holds_no_result_line_shaped_line
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged batch-mode.md, test_runs_the_script_with_the_input_document_rule
+      failed with "the final assistant message is exactly the stdout of
+      `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/emit-batch-result.py INPUT_JSON_PATH` and nothing else
+      not found in" the base section text; test_keeps_the_sole_owner_sentence failed
+      because "`scripts/emit-batch-result.py` is the sole owner of the result's format ..." was
+      not found; test_keeps_the_read_before_emitting_sentence failed on the retained
+      "Immediately before emitting it, Read" instruction;
+      test_section_instructs_reading_the_contract_doc_before_emitting failed on the missing
+      script command; test_names_the_emitting_script_alongside_the_contract_document failed
+      with the same missing command. test_holds_no_result_line_shaped_line is a guard that
+      already passed on the base text (the base document holds no result line) and is listed
+      because it keeps the "no key-shaped result line" clause of this criterion pinned.
+  AC-2:
+    tests:
+      - tests.test_nonterminal_result_batch_mode.TestNonTerminalTurnsParagraph.test_paragraph_states_the_result_and_nothing_else
+      - tests.test_nonterminal_result_batch_mode.TestNonTerminalTurnsParagraph.test_paragraph_leaves_format_and_values_to_the_ssot
+      - tests.test_nonterminal_result_batch_mode.TestNonTerminalParagraphMatcherNegativeProof
+      - tests.test_nonterminal_result_batch_mode.TestMarkerLineDefinitionRetired.test_absence_of_any_result_is_still_read_as_abnormal
+      - tests.test_batch_quiet_output_discipline.TestNonTerminalTurnsAndMarkerLine.test_non_terminal_turns_paragraph_names_the_script_output
+      - tests.test_batch_quiet_output_discipline.TestMarkerFormatMatcherNegativeProof
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged batch-mode.md, test_paragraph_states_the_result_and_nothing_else
+      and test_paragraph_leaves_format_and_values_to_the_ssot failed (the paragraph named no
+      script output and still said the SSOT owns the result's format and values), and
+      test_non_terminal_turns_paragraph_names_the_script_output failed with
+      "'ONLY the output of `scripts/emit-batch-result.py`' not found in" the base paragraph.
+      test_absence_of_any_result_is_still_read_as_abnormal already passed on the base text; it
+      is the guard for the unchanged absence-signal paragraph.
+  AC-3:
+    tests:
+      - tests.test_nonterminal_result_implement_phase.TestAC1TurnEndSentences
+      - tests.test_nonterminal_result_implement_phase.TestAC2BatchModeParagraph
+      - tests.test_nonterminal_result_implement_phase.TestCitationMatcherCanFail
+      - tests.test_batch_quiet_output_phase_wiring.TestAC1MarkerOnlyTurns.test_launch_turn_states_marker_only_message
+      - tests.test_batch_quiet_output_phase_wiring.TestAC1MarkerOnlyTurns.test_wake_turn_states_marker_only_message
+      - tests.test_batch_quiet_output_phase_wiring.TestNonterminalResultTurnMatcher
+      - tests.test_prelaunch_failed_launch_state.TestAC3CommitNamesBothPartsAndEmptySet.test_batch_marker_only_sentence_occurs_exactly_once
+      - tests.test_prelaunch_inprogress_launch_order.TestAC4EmptyWriteSetAndEndOfTurn.test_batch_marker_only_sentence_occurs_exactly_once_in_i2a
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged implement-phase.md, 14 methods of
+      TestAC1TurnEndSentences and TestAC2BatchModeParagraph failed (for example
+      test_i2a_names_the_script_output_with_the_first_match_stop_point and
+      test_i2b_names_the_script_output_with_stop_point_wake, because the region still said
+      the final message "is the result `references/batch-terminal-line.md` defines under
+      `## Result on a non-terminal turn`"), test_launch_turn_states_marker_only_message and
+      test_wake_turn_states_marker_only_message failed with a match count of 0 instead of 1,
+      and the two test_batch_marker_only_sentence_occurs_exactly_once tests of the prelaunch
+      modules failed on the retargeted sentence pattern. test_i2a_end_the_turn_keeps_its_first_sentence
+      already passed on the base text; it pins the unchanged opening of the paragraph.
+  AC-4:
+    tests:
+      - tests.test_resume_merged_routing.TestStopUnreceivableStopPoint
+      - tests.test_resume_merged_routing.TestStopUnreceivableMatcherCanFail
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged implement-phase.md,
+      TestStopUnreceivableStopPoint.test_bullet_names_stop_point_coverage_and_the_script and
+      test_bullet_no_longer_derives_reason_from_the_stop_point_table failed, because the bullet
+      still said the result's reason is derived from the stop-point table and fallback rule.
+      test_bullet_keeps_the_first_sentence_byte_identical already passed on the base text; it
+      pins the first sentence that must not change.
+  AC-5:
+    tests:
+      - tests.test_merge_result.TestAc6ContractDocument.test_the_document_cites_the_terminal_line_format_sections_instead_of_restating_them
+      - tests.test_merge_result.TestAc6ContractDocument.test_the_document_names_the_script_as_owner_of_layout_quoting_and_escaping
+      - tests.test_merge_result.TestAc6ContractDocument.test_the_renderer_source_cites_the_script_and_not_the_removed_sections
+      - tests.test_merge_result
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged merge-result.md and merge-result.py, the three
+      TestAc6ContractDocument methods named first failed: the document and the renderer source
+      cited `## Result format` / `## Escaping` of batch-terminal-line.md and held no citation of
+      `scripts/emit-batch-result.py`. The rendering tests of the same module passed before and
+      after, unchanged.
+  AC-6:
+    tests:
+      - tests.test_tests_yaml_id_resolution
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_tests_yaml_id_resolution detects a test ID named by a test-docs record that no
+      longer resolves; no red state occurred for this change. The "changed first and fails
+      against the base documents" part of the criterion is shown by the red runs recorded under
+      AC-1 to AC-5, one for each of the ten listed test modules. The "no new failure compared
+      with base_commit" part is the full-suite comparison recorded in baseline_failures and
+      final_failures.

@@ -22,14 +22,21 @@ This document does not restate the shapes it builds on — it cites them:
   R1, 5.11.2).
 - `completed_at_commit` (rule R2): `references/workflow-schema.md`
   (provenance: design-input.md 5.0 R2).
-- The clean-worktree precondition and the post-dispatch scope comparison:
-  `references/phases/create-spec-phase.md` ("Scope verification") —
-  identical here, so it is not repeated in this document.
+- The clean-worktree precondition, the pre-dispatch snapshot and the
+  post-dispatch scope comparison: `references/phases/create-spec-phase.md`
+  ("Scope verification"), run through `scripts/scope-verify.py` (`snapshot`
+  before the dispatch, `compare` after the return) — identical here, so it is
+  not repeated in this document. The orchestrator writes the write-policy
+  document (the dispatch's `write_policy.targets` and `allowed_write_roots`)
+  outside the worktree with its file-writing tool, runs `snapshot` on it
+  before the dispatch, writes the result of the pinned `snapshot` as the
+  snapshot document outside the worktree the same way, and keeps its
+  `snapshot_digest`.
 - **Minimal-tier scope-check delta** on top of that shared procedure: at the
-  `minimal` tier, the pre-dispatch snapshot keeps `TASK.md`'s full content,
-  and the post-dispatch check applies
+  `minimal` tier the write-policy document carries `TASK.md` as its
+  `extend_only` target, and the snapshot and `compare` apply
   `references/contracts/planner-contract.md`'s minimal-tier `TASK.md` append
-  rule to it instead of requiring it to be unchanged.
+  rule; the orchestrator compares nothing itself.
 
 ## 1. Purpose and ownership
 
@@ -130,6 +137,15 @@ empty — the entry still carries execution `status` and `branch`, and task
 completion is still defined by the merge into the integration branch, not
 by the absence of a task split.
 
+A planning result that registers no task entry is admitted only when the same
+result declares at least one fix through the Other-feature documents route of
+`references/contracts/planner-contract.md`; otherwise the validator reports
+it with the code `tasks_patch.entries`. The exception applies at every tier
+and, at the `minimal` tier, overrides the single-task rule above. When such a
+result is admitted, `workflow.yaml` records an empty `tasks` mapping and
+create-plan completes as usual. The implement entry of such a plan is the
+`no_tasks` route that `references/implement-phase.md`, Step I.0, lists for it.
+
 ## 3. Reconcile on entry
 
 Apply the Resume decision table in `references/phase-state.md`: integration
@@ -223,6 +239,14 @@ applied).
   from the worktree's current state the same way, so a change in exemption
   state or plugin layout during the dispatch window makes the result stale.
 
+The order of the precheck `snapshot`, the dispatch-time phase-state write,
+the pinned `snapshot`, `Pre-dispatch verification` and the `Task` call, the
+interval in which nothing is written or committed in the integration
+worktree, and the handling of a dispatch abandoned after the dispatch-time
+commit are those of `references/phases/create-spec-phase.md` ("Scope
+verification", "Dispatch order" and "Abandoned dispatch"), cited here and not
+restated.
+
 Before the `Task` dispatch, the orchestrator verifies the planner's
 `write_policy.targets` per `references/artifact-digest.md`
 (`Pre-dispatch verification`).
@@ -290,40 +314,87 @@ The seven validation layers, defined in full in
 5.11.2) — not restated in full here, but the split between them matters for
 section 9 below: `scripts/validate-worker-output.py` implements layers 1 (syntax), 2
 (structure), 3 (revision) and 6 (cross-artifact) — the script's own
-docstring states this. Layers 4 (scope verification), 5 (artifact
-verification) and 7 (state-machine postconditions) are **deliberately not
-implemented in the script**; they are the orchestrator's own responsibility
-(Bash), run outside it. A check belonging to a layer neither side
+docstring states this. Layer 4 (scope verification, `scripts/scope-verify.py`)
+and layer 5's `Calculation` run in scripts too, both reached through the one
+`scripts/worker-return.py` call below. Violation removal, the phase-state
+write and layer 7 (state-machine postconditions) are **deliberately not
+implemented in any script**; they are the orchestrator's own responsibility
+(Bash), run outside the scripts. A check belonging to a layer neither side
 implements does not happen at all.
 
-Once layer 4 has passed, the orchestrator's layer 5 records the digests of
-the written artifacts per `references/artifact-digest.md`
-(`Layer 5 recording`), into `phase-state/create-plan.yaml`.
+Once layer 4 has passed, layer 5 records the digests of the written artifacts
+per `references/artifact-digest.md` (`Layer 5 recording`), into
+`phase-state/create-plan.yaml`: its `Calculation` runs inside
+`scripts/worker-return.py`, and the orchestrator stores the records that call
+returns.
 
-The return-time order on the planner's result is this one. The orchestrator
-completes the scope verification (layer 4), recomputes the current
-digest_source from current state exactly as at dispatch, and runs
-`scripts/self-write-digest.py` (operation `identify_and_substitute`), as
+The return-time order on the planner's result is one `scripts/worker-return.py`
+call. The orchestrator computes the current digest_source from current state
+exactly as at dispatch, then writes the post-return document and the
+`worker-return.py` input document outside the worktree with its file-writing
+tool. The post-return document is written only after the planner has
+returned, and holds the `snapshot_digest` kept from the snapshot, the
+result's `written_artifacts` copied verbatim and the result's
+`payload.other_feature_doc_fixes`. The input document's `validator_args` hold
+section 9's canonical invocation of `scripts/validate-worker-output.py` except
+`--digest-source`, which the script supplies from the substituted
+digest_source, so that application rule 1 compares the substituted
+digest_source with the dispatch-time `input_digest`. The orchestrator then
+runs `scripts/worker-return.py`, which applies
 `references/contracts/worker-envelope.md`, Rule R1, "Recomputation and
-comparison timing" states. Then the orchestrator runs
-`scripts/validate-worker-output.py` with the substituted digest_source the
-script returned as `--digest-source`, so that application rule 1 compares the
-substituted digest_source with the dispatch-time `input_digest`. A mismatch,
-or a script exit other than `0`, makes the result stale. The orchestrator then
-runs the return-time recheck before the recording phase-state write, as
-`references/contracts/worker-envelope.md`, Rule R1, "Recomputation and
-comparison timing" states; a recheck mismatch, or a recheck that cannot run,
-makes the result stale. When the result is
-not stale, the orchestrator records layer 5 (`Layer 5 recording`) together
-with `self_write_set`, in the same phase-state write.
+comparison timing" in order, the return-time recheck included; a recheck
+mismatch, or a recheck that cannot run, gives the verdict `stale`.
+
+The orchestrator acts on the verdict of that call and on its two failure
+fields, `validator_failure` and `artifact_validation_failure`, and adopts no
+result unless the verdict is `ok` and both failure fields are null.
+
+- `ok` with both failure fields null: the orchestrator writes the
+  `phase_state_write` records, in order, as the `records` member of one
+  document outside the worktree with its file-writing tool, and stores them
+  with one `phase-state.py upsert-many` call, as the same phase-state write
+  that records layer 5 (`Layer 5 recording`, `references/artifact-digest.md`)
+  and `self_write_set`. A `protocol_error` result, or an exit other than 0, is
+  handled by the "Failed recording write" rule of `references/phase-state.md`.
+- `stale`: the orchestrator removes any returned violations and the
+  `rollback` entries, each by its `removal` value, then runs the stale
+  handling of `references/phases/create-spec-phase.md` ("Scope verification").
+- `scope_violation`: the orchestrator removes the returned violations and the
+  `rollback` entries, each by its `removal` value, then aborts the phase.
+- `validator_failure` or `artifact_validation_failure`, when not null: the
+  orchestrator removes the returned violations and the `rollback` entries,
+  each by its `removal` value, moves the run's `worker_runs` entry to
+  `failed`, resets `active_request_id` to `null` and commits the change with
+  `commit-docs.sh`; the result is then handled like any failed planner
+  result, and nothing is recorded.
+- `binding_changed`: the orchestrator adopts nothing: it writes no
+  `phase_state_write` upsert, records no layer 5 result, applies no patch and
+  changes no step status. It follows `references/phases/create-spec-phase.md`,
+  "Scope verification", "Git binding change stop", which covers the removal of
+  the returned violations and `rollback` entries, the `failed` and `null`
+  recording in one `commit-docs.sh` commit, and the stop. A `commit-docs.sh`
+  exit 4 follows the existing exit-4 recovery, as the "Git binding change
+  stop" subsection states.
+- The removal of the `stale`, `scope_violation` and failure-field outcomes,
+  and of the `binding_changed` outcome, is the one removal step of
+  `references/phases/create-spec-phase.md` ("Scope verification"). A `retain`
+  or `unstage` among its items ends the phase after that step, with no stale
+  handling. For a `binding_changed` result, a `retain` or `unstage` item ends
+  the phase with the existing abort, which takes precedence over the dedicated
+  stop.
+- Script exit 2: the orchestrator stops the phase and reports; it adopts
+  nothing.
 
 **Other-feature document fixes.** In scope verification (layer 4), every
 observed `modified` path that is an `amend_other_feature` target of the
 dispatch must be listed in `written_artifacts` and declared in
-`other_feature_doc_fixes`; otherwise the result fails scope verification. The
-recording phase-state write appends one `other_feature_doc_fixes` entry per
-declared fix (`path`, `change`, `reason`, and `produced_by` set to the run's
-`request_id`). That is the same write that records layer 5 and
+`other_feature_doc_fixes`; otherwise the result fails scope verification.
+`compare` checks this from the post-return document, which carries the
+declared fixes. The recording phase-state write appends one
+`other_feature_doc_fixes` entry per declared fix (`path`, `change`, `reason`,
+and `produced_by` set to the run's `request_id`): the fixes are
+`other_feature_doc_fix` records of `phase_state_write`, stored by the one
+`upsert-many` call. That is the same write that records layer 5 and
 `self_write_set`; `references/phase-state.md` defines the record.
 
 ## 9. Planning invariants — the validator-implemented subset, and human review for the rest
@@ -384,6 +455,16 @@ to every invariant that would be desirable:
   `references/contracts/planner-contract.md`'s `## Other-feature documents` is
   reported with `other-feature-doc-scope`, `other-feature-doc-request` or
   `other-feature-doc-fix`, the codes that section assigns.
+- The Files path set of another feature's task plan: each fix that names such
+  a plan is checked by reading the plan at `--base-commit` of `--target-repo`
+  and in `--target-repo`, and a difference between the two Files path sets is
+  reported with `other-feature-doc-fix`; a missing or unusable value is
+  reported under that code instead of exiting 2. The rule is owned by
+  `references/contracts/planner-contract.md`'s `## Other-feature documents`
+  and is not restated here.
+- A planning result with no task entry: admitted only together with a declared
+  fix, and reported with `tasks_patch.entries` otherwise, as section
+  `## 2a. The single-task shape at the most-reducing tier` states.
 - A patch carrying `tasks_patch.feature_docs_removals` meets the conditions of
   `references/workflow-patch.md`'s `## Feature-docs correction`, checked under
   `--dry-run-apply` with `--journal` (the feature's `journal.jsonl`) added to
@@ -430,9 +511,11 @@ digest_source recomputed from current state.
 `--base-commit`, the full commit ID of the tip of the integration branch
 (`em-workflow/{feature}/integration`), just before it validates, never from an
 earlier capture. The two values are read only when a patch holds a name that
-`## Report Artifact Names` of `skills/plan-writing/SKILL.md` matches; a patch
-with such a name and either value missing or unresolvable exits 2 and does not
-pass.
+`## Report Artifact Names` of `skills/plan-writing/SKILL.md` matches or a
+result declares a fix of another feature's task plan. A patch with such a name
+and either value missing or unresolvable exits 2 and does not pass; a declared
+fix of such a plan with either value missing or unresolvable is reported under
+`other-feature-doc-fix` and does not exit 2.
 
 `--input-envelope` is mandatory for `--kind worker-result` — the script
 exits 2 without it. `--workflow`, `--registries`, `--feature-dir` and
@@ -552,7 +635,11 @@ feature's `journal.jsonl`).
 
 **Failure outcome.** Any result other than `completed`, any validator exit other
 than 0, and any stale result ends the dispatch: the worker's writes are
-discarded and `workflow.yaml` is not changed.
+discarded and `workflow.yaml` is not changed. A `binding_changed` verdict of
+this dispatch follows `references/phases/create-spec-phase.md`, "Scope
+verification", "Git binding change stop". The `create-plan` step stays
+`completed`, and the correction restarts from Step A.6 as an interrupted
+correction does.
 
 **Apply.** On a validated patch the artifact commit comes first. The
 orchestrator then applies the patch and the restoration of
@@ -604,7 +691,10 @@ feature's `journal.jsonl`).
 
 Any result other than `completed`, any validator exit other than 0 and any stale
 result ends the dispatch: the worker's writes are discarded and `workflow.yaml`
-is not changed.
+is not changed. A `binding_changed` verdict of this dispatch follows
+`references/phases/create-spec-phase.md`, "Scope verification", "Git binding
+change stop". The `create-plan` step stays `completed`, and the correction
+restarts from Step A.6 as an interrupted correction does.
 
 On a validated patch the artifact commit comes first. The orchestrator then
 applies the patch and the restoration of `skills/develop/SKILL.md`'s

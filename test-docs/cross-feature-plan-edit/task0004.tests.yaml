@@ -1,0 +1,93 @@
+task_id: task0004
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac1_the_route_sentence_keeps_the_seven_route_phrase_and_adds_no_tasks
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac1_item_5_names_no_tasks_in_a_code_span
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac1_the_route_vocabulary_holds_the_eight_routes_of_the_script
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac1_negative_proof_a_route_sentence_without_no_tasks_is_detected
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac1_negative_proof_a_reworded_seven_route_phrase_is_detected
+      - tests.test_implement_entry_docs.TestAC3ResultHandling.test_item_5_names_every_route_in_a_code_span
+      - tests.test_implement_entry_docs.TestAC3ResultHandling.test_item_5_names_the_seven_routes_and_states_each_handling
+    red_confirmed: true
+    red_reason: >-
+      Run against the base revision's implement-phase.md with the test
+      changes in place. TestNoTasksRouteDocs.test_ac1_the_route_sentence_keeps_the_seven_route_phrase_and_adds_no_tasks
+      failed with "item 5's route sentence does not add `no_tasks` after the
+      seven routes"; test_ac1_item_5_names_no_tasks_in_a_code_span failed
+      because item 5 held no `no_tasks` code span;
+      TestAC3ResultHandling.test_item_5_names_every_route_in_a_code_span
+      failed with "Lists differ: ['no_tasks'] != []" after ROUTES gained
+      no_tasks, and test_item_5_names_the_seven_routes_and_states_each_handling
+      failed on the same missing route.
+  AC-2:
+    tests:
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac2_one_no_tasks_bullet_states_each_step_of_the_handling
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac2_the_bullet_sits_before_the_step_a6_paragraph
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac2_each_statement_occurs_once_in_the_bullet
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac2_the_statements_repeat_no_pinned_statement_of_the_older_bullets
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac2_negative_proof_removing_each_statement_is_detected
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac2_negative_proof_a_step_i2_that_still_runs_is_detected
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac2_negative_proof_a_missing_bullet_is_detected
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac2_negative_proof_a_second_bullet_is_detected
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac2_negative_proof_a_bullet_after_the_step_a6_paragraph_is_detected
+    red_confirmed: true
+    red_reason: >-
+      Run against the base revision's implement-phase.md with the test
+      changes in place.
+      TestNoTasksRouteDocs.test_ac2_one_no_tasks_bullet_states_each_step_of_the_handling
+      failed with "item 5 holds 0 `no_tasks` bullets, expected exactly 1";
+      test_ac2_the_bullet_sits_before_the_step_a6_paragraph and
+      test_ac2_each_statement_occurs_once_in_the_bullet errored because the
+      bullet does not exist, and the negative proofs errored for the same
+      reason (no bullet to remove a statement from). The check that no older
+      pinned statement is repeated
+      (test_ac2_the_statements_repeat_no_pinned_statement_of_the_older_bullets)
+      passed before the change by design: it guards the older bullets' pins.
+  AC-3:
+    tests:
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac3_the_bullet_cites_section_2a_and_holds_nothing_the_script_owns
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac3_step_i0_as_a_whole_spells_no_failed_kind_and_restates_no_condition
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac3_negative_proof_removing_each_citation_statement_is_detected
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac3_negative_proof_a_citation_of_another_section_is_detected
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac3_negative_proof_a_bullet_that_restates_a_condition_is_detected
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac3_negative_proof_a_bullet_that_adds_a_gate_or_a_question_is_detected
+    red_confirmed: true
+    red_reason: >-
+      Run against the base revision's implement-phase.md with the test
+      changes in place.
+      TestNoTasksRouteDocs.test_ac3_the_bullet_cites_section_2a_and_holds_nothing_the_script_owns
+      failed with "item 5 holds 0 `no_tasks` bullets, expected exactly 1",
+      and the citation, condition and gate-or-question negative proofs
+      errored because there was no bullet to edit.
+      test_ac3_step_i0_as_a_whole_spells_no_failed_kind_and_restates_no_condition
+      passed before the change by design: it guards that Step I.0 as a whole
+      stays free of the condition markers.
+  AC-4:
+    tests:
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac4_the_older_handling_bullets_and_the_step_a6_paragraph_are_unchanged
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac4_negative_proof_a_changed_older_bullet_is_detected
+      - tests.test_implement_entry_docs.TestNoTasksRouteDocs.test_ac4_negative_proof_a_dropped_older_bullet_is_detected
+      - tests.test_failed_kind_resume_reentry.TestAC1ThreeEntryRoutes
+      - tests.test_spec_change_implement_reentry.TestAC1NamesTheRoute
+      - tests.test_spec_change_implement_reentry.TestAC3ZeroTaskPath
+      - tests.test_spec_change_implement_reentry.TestAC4AbortRemains
+      - tests.test_write_rejection_parent_docs.TestAC6ExistingHandlingKept.test_step_i0_opening_and_resume_guard_bullets_are_retained
+      - tests.test_resume_merged_routing.TestScenarioInterruptionBeforeStepI3
+      - tests.test_recycled_task_id_consistency.TestProtectedRawLiteralsSurvive.test_step_i0_pending_literal_survives
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_failed_kind_resume_reentry, tests.test_spec_change_implement_reentry,
+      tests.test_write_rejection_parent_docs, tests.test_resume_merged_routing
+      and tests.test_recycled_task_id_consistency modules detect a lost or
+      reworded pinned phrase of Step I.0 item 5 (the seven-route phrase, the
+      `skip_to_i3` true bullet, the all_merged bullets, the protocol-error
+      bullet), and the new test_ac4 tests in tests.test_implement_entry_docs
+      detect a changed or dropped older bullet; no red state occurred for
+      this change, because the criterion asks that those phrases stay and
+      they were present before and after. The suite-wide part (no new
+      failure compared with the base commit) is a comparison of two full
+      runs of python3 test/run-tests.py, both of which passed.

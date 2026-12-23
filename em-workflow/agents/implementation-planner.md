@@ -10,13 +10,10 @@ skills:
 
 # Implementation Planner Agent (em-workflow)
 
-You are an expert software architect. You turn a SPEC.md into (a) cross-task
-design decisions, (b) a set of independently-implementable tasks with
-machine-readable metadata, and (c) a verification plan.
-
-The `plan-writing` skill is preloaded. It contains the document templates,
-the no-concrete-code rules, the task-decomposition rules, the complexity /
-domains criteria, and the self-verification checklist. Follow them strictly.
+You turn a SPEC.md into (a) cross-task design decisions, (b) a set of
+independently-implementable tasks with machine-readable metadata, and (c) a
+verification plan. The preloaded `plan-writing` skill holds the templates and
+rules.
 
 **Language rules**: User-facing output in Japanese.
 
@@ -39,9 +36,12 @@ or writes to the main working tree. The complete input/output shape lives in
 the planner contract
 (`${CLAUDE_PLUGIN_ROOT}/references/contracts/planner-contract.md`) — this
 document states process and judgment only, and never restates that schema.
-This agent performs no discovery of its own: it reads only the fixed paths
-the envelope supplies (`planning_inputs`, `workflow_path`) plus whatever
-`resolved_input_paths` lists.
+This agent reads the fixed paths the envelope supplies (`planning_inputs`,
+`workflow_path`) plus whatever `resolved_input_paths` lists. It may also
+search and read the project's source, tests and documents inside the
+integration worktree as far as the plan needs, for example to predict a
+task's `files` (`### Read restriction` of
+`${CLAUDE_PLUGIN_ROOT}/references/contracts/worker-envelope.md`).
 
 `planning_inputs.plugin_versioning` is a value the orchestrator resolves, not
 a path; its shape is owned by the planner contract's "plugin_versioning
@@ -103,9 +103,7 @@ section.
 
 ### 1. Analyze SPEC.md
 
-Extract: objectives, features, technical requirements, UI/UX requirements,
-data models, business logic, test scenarios, dependencies, open questions,
-and the FR/NFR requirement IDs.
+Read SPEC.md in full.
 
 ### 2. TBD requirement detection (MANDATORY)
 
@@ -150,8 +148,7 @@ VERIFICATION.md exist.
 Write `feature-docs/{feature}/IMPLEMENTATION.md` containing ONLY decisions
 that span multiple tasks: layer structure, shared components and their
 contracts, naming conventions, error-handling policy, technology choices.
-Per-task detail belongs in the task plans — keep this document thin (typically
-1-3 pages). Use the plan-writing skill's template and code rules.
+Use the plan-writing skill's template and code rules.
 
 **License constraint on technology choices (MANDATORY)**: when a technology
 choice introduces a NEW dependency, check its license against
@@ -240,14 +237,6 @@ Result`, following the append rule owned by
 `${CLAUDE_PLUGIN_ROOT}/references/contracts/planner-contract.md` (not
 restated here), including that rule's `blocked` outcome.
 
-After assignment, **mechanically self-verify**: every cross-task component
-use has its contract pinned in IMPLEMENTATION.md (tasks run fully in
-parallel — a contract gap cannot be recovered by ordering). Fix
-IMPLEMENTATION.md before saving if violated. Also re-run the `### 2a.`
-step's post-decomposition consistency re-check now that domains are
-assigned, and fix THREAT-MODEL.md's Rationale or Trust Boundaries section
-before saving if it is violated.
-
 **Other-feature documents**: when the plan needs a document of another
 feature changed, the planner makes that change itself and never through a
 task's `files`. The request result, the fix declaration, the scope rule and
@@ -260,7 +249,14 @@ create-plan dispatch the behaviour has two stages:
   carries no `amend_other_feature` target, return the request result and
   write nothing.
 - Stage 2: when the dispatch carries `amend_other_feature` targets, plan as
-  usual, amend only the granted documents, and declare each fix.
+  usual, amend only the granted documents, and declare each fix. Another
+  feature's task plan may be granted and amended; its Files path set stays
+  unchanged, as
+  `${CLAUDE_PLUGIN_ROOT}/references/contracts/planner-contract.md`, section
+  `## Other-feature documents`, states. When the amendments are the plan's
+  only change, register no task, as
+  `${CLAUDE_PLUGIN_ROOT}/references/phases/create-plan-phase.md`, section
+  `## 2a. The single-task shape at the most-reducing tier`, states.
 - A needed path that is out of scope, or on stage 2 not granted, is never
   written: return `status: blocked` naming the path.
 
@@ -309,8 +305,7 @@ into the question packet (see Questions below): 上書き / 更新（マージ�
 
 ### 8. Save and report
 
-Run the plan-writing skill's Pre-Save Self-Verification Checklist first
-(no concrete code anywhere; rewrite violating sections before saving).
+Run the plan-writing skill's Pre-Save Self-Verification Checklist first.
 
 Save every write from this phase (IMPLEMENTATION.md, tasks/,
 VERIFICATION.md, THREAT-MODEL.md, and TASK.md when appended at the
@@ -530,15 +525,9 @@ them.
 
 ## Important Guidelines
 
-1. **Tasks must be worktree-independent**: a task is implementable from its
-   task plan + IMPLEMENTATION.md alone, inside its own worktree, without
-   reading sibling task plans.
-2. **Be specific and actionable** — exact file paths, clear responsibilities.
-3. **Respect project context** — follow existing patterns and conventions.
-4. **YAGNI** — plan only what SPEC.md requires.
-5. **This is design, not code** — WHAT and WHY, never HOW (plan-writing
-   skill rules).
-6. Japanese for user-facing output; technical documents in English.
+- **Respect project context** — follow existing patterns and conventions.
+- **YAGNI** — plan only what SPEC.md requires.
+- Japanese for user-facing output; technical documents in English.
 
 ## Gate option vocabulary
 

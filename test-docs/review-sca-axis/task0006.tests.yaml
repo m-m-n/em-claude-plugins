@@ -30,10 +30,7 @@ acceptance_tests:
       and as part of the final full-suite run, confirming the addition did
       not disturb the pinned surrounding content.
   AC-3:
-    tests:
-      - tests.test_sca_axis_skill_and_version.TestPluginManifestVersion.test_version_is_past_baseline
-      - tests.test_sca_axis_skill_and_version.TestMarketplaceEntryVersion.test_em_workflow_entry_version_is_past_baseline
-      - tests.test_sca_axis_skill_and_version.TestMarketplaceEntryVersion.test_em_workflow_entry_version_matches_plugin_manifest
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before the version bump, both registries read 0.1.65 (the baseline),

@@ -1,0 +1,707 @@
+round: 1
+executed_at: '2026-12-14T08:31:49+09:00'
+scope:
+  review_mode: diff
+  base_commit: f07ad4658ed9cc095b7bea5a30bdd29358277ff9
+  head_commit: d7b134b37192a95754016c710071b109a03eaf0f
+  changed_files:
+  - .claude-plugin/marketplace.json
+  - .claude/skills/security-review-model/SKILL.md
+  - em-review/.claude-plugin/plugin.json
+  - em-review/README.md
+  - em-review/references/review-output-schema.json
+  - em-review/references/review-phase.md
+  - em-review/references/review-protocol.md
+  - em-review/references/reviewers.yaml
+  - em-review/skills/multi-review/SKILL.md
+  - em-workflow/.claude-plugin/plugin.json
+  - em-workflow/README.md
+  - em-workflow/agents/reviewer.md
+  - em-workflow/hooks/hooks.json
+  - em-workflow/references/question-resolution.md
+  - em-workflow/references/review-evaluation-contract.md
+  - em-workflow/references/review-output-schema.json
+  - em-workflow/references/review-phase.md
+  - em-workflow/references/review-protocol.md
+  - em-workflow/references/reviewers.yaml
+  - em-workflow/references/tier-rules.yaml
+  - em-workflow/scripts/review-coverage.py
+  - em-workflow/scripts/run_codex_exec.sh
+  - em-workflow/skills/develop/SKILL.md
+  - em-workflow/skills/review/SKILL.md
+  - test-docs/codex-consult-output-scratchpad/task0001.tests.yaml
+  - test-docs/codex-fallback-review-residuals/task0004.tests.yaml
+  - test-docs/codex-interactive-guard-hook/task0002.tests.yaml
+  - test-docs/codex-repo-hook-trust/task0001.tests.yaml
+  - test-docs/codex-stop-hook-tty-reaper/task0002.tests.yaml
+  - test-docs/codex-stop-hook-tty-reaper/task0003.tests.yaml
+  - test-docs/consult-litellm-contributor-tier/task0001.tests.yaml
+  - test-docs/contributor-consent-command-path/task0001.tests.yaml
+  - test-docs/cross-repo-write-guard/task0001.tests.yaml
+  - test-docs/design-mock-hot-reload/task0001.tests.yaml
+  - test-docs/heredoc-stdin-guard/task0001.tests.yaml
+  - test-docs/hook-test-bytecode-suppression-others/task0002.tests.yaml
+  - test-docs/large-diff-review-coverage/task0003.tests.yaml
+  - test-docs/large-diff-review-coverage/task0004.tests.yaml
+  - test-docs/loop-command-guard/task0001.tests.yaml
+  - test-docs/muse-guard-deny-recovery/task0001.tests.yaml
+  - test-docs/muse-guard-deny-recovery/task0003.tests.yaml
+  - test-docs/muse-guard-deny-recovery/task0004.tests.yaml
+  - test-docs/muse-spark-contributor-consent/task0001.tests.yaml
+  - test-docs/muse-spark-contributor-consent/task0002.tests.yaml
+  - test-docs/muse-spark-contributor-consent/task0003.tests.yaml
+  - test-docs/muse-spark-contributor-consent/task0004.tests.yaml
+  - test-docs/muse-spark-contributor-consent/task0005.tests.yaml
+  - test-docs/muse-spark-contributor-consent/task0006.tests.yaml
+  - test-docs/muse-spark-contributor-consent/task0007.tests.yaml
+  - test-docs/muse-spark-contributor-consent/task0008.tests.yaml
+  - test-docs/muse-spark-contributor-consent/task0009.tests.yaml
+  - test-docs/orphan-recovery-plugin-root-path/task0002.tests.yaml
+  - test-docs/repo-suite-pinned-test-drift/task0001.tests.yaml
+  - test-docs/repo-suite-pinned-test-drift/task0004.tests.yaml
+  - test-docs/retire-muse-spark/task0001.tests.yaml
+  - test-docs/retire-muse-spark/task0002.tests.yaml
+  - test-docs/retire-muse-spark/task0003.tests.yaml
+  - test-docs/retire-muse-spark/task0004.tests.yaml
+  - test-docs/retire-muse-spark/task0005.tests.yaml
+  - test-docs/retire-muse-spark/task0006.tests.yaml
+  - test-docs/retire-muse-spark/task0007.tests.yaml
+  - test-docs/retire-muse-spark/task0008.tests.yaml
+  - test-docs/review-gate-abort-recovery/task0001.tests.yaml
+  - test-docs/review-gate-abort-recovery/task0002.tests.yaml
+  - test-docs/review-perspective-model-effort/task0001.tests.yaml
+  - test-docs/review-perspective-model-effort/task0002.tests.yaml
+  - test-docs/security-review-cyber-policy-refusal/task0004.tests.yaml
+  - test-docs/security-review-cyber-policy-refusal/task0005.tests.yaml
+  - test-docs/security-review-repro-steps/task0004.tests.yaml
+  - test-docs/security-review-repro-steps/task0005.tests.yaml
+  - test-docs/task-tier-reduction/task0008.tests.yaml
+  - test-docs/test-hook-precedence-wording/task0001.tests.yaml
+  - test-docs/version-bump-plugin-count-by-name/task0003.tests.yaml
+  - test-docs/wrapper-args-test-xdg-cache-isolation/task0001.tests.yaml
+  - tests/test_agy_reviewer_docs.py
+  - tests/test_batch_structured_result_output_version_bump.py
+  - tests/test_codex_hook_wrapper_args.py
+  - tests/test_codex_repo_hook_trust.py
+  - tests/test_codex_reviewer_effort_docs.py
+  - tests/test_codex_reviewer_skip_handling.py
+  - tests/test_codex_wrapper_model_flag.py
+  - tests/test_codex_wrapper_single_invocation.py
+  - tests/test_consultation_harness_chain.py
+  - tests/test_cyber_policy_refused_routing_em_review.py
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_cyber_policy_refused_skip_semantics.py
+  - tests/test_decide_tier_nonfinite_rule_guard.py
+  - tests/test_effort_user_docs.py
+  - tests/test_guardrail_hooks_migration.py
+  - tests/test_hooks_registration.py
+  - tests/test_llm_led_review_user_docs.py
+  - tests/test_occurrence_condition_review_phase.py
+  - tests/test_question_resolution_doc.py
+  - tests/test_reproduction_output_contract.py
+  - tests/test_reproduction_review_phase_em_review.py
+  - tests/test_reproduction_review_phase_workflow.py
+  - tests/test_retire_muse_spark_user_docs.py
+  - tests/test_review_coverage.py
+  - tests/test_review_dismissal_report_match.py
+  - tests/test_review_evaluation_contract.py
+  - tests/test_review_perspective_model_effort_version_bump.py
+  - tests/test_review_phase_effort_docs.py
+  - tests/test_review_phase_llm_led.py
+  - tests/test_review_phase_retire_litellm.py
+  - tests/test_review_phase_shard_dispatch.py
+  - tests/test_reviewer_roles_protocol.py
+  - tests/test_reviewers_primary_chains.py
+  - tests/test_sca_axis_review_phase_r0_r3.py
+  - tests/test_sca_axis_schema_enums.py
+  - tests/test_sca_review_phase_multi_project_coverage.py
+  - tests/test_sca_scan_unchanged_surfaces.py
+  - tests/test_task_tier_reduction_version_bump.py
+  - tests/test_threat_model_planner_agent.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_threat_model_review_phase.py
+  - tests/test_threat_model_reviewer_inputs.py
+  - tests/test_tier_record_schema_v2.py
+  - tests/test_tier_rules.py
+  - tests/test_tier_spec_perspective.py
+  - tests/test_vulnerability_composite_file_rules.py
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s4#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance@s1#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s4#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s4#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s4#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 37978ec3f0a12b1c
+  severity: medium
+  category: security
+  file: em-workflow/hooks/hooks.json
+  line: 30
+  title: muse_guard を外したことで、Codex を直接起動して contributor モデルを選ぶ操作に同意チェックが掛からなくなる
+  description: 読んで確かめた（reproduced）。基準コミットの muse_guard.py は、`codex` を直接呼ぶコマンドの `-m muse-spark-contributor` も判定していた。リポジトリの同意が無ければ deny していた。変更後は muse_guard.py が削除され、PreToolUse(Bash) に登録が残らない。ただし、この撤去は SPEC FR8 が明示する要件で、em-workflow 自身はもう contributor ティアへ送らない。起きるのは、旧 LiteLLM の contributor プロファイルを残した環境で、別のツールやエージェントがそのモデルを明示的に指定したときだけになる。high の条件に当たらないので medium に下げた。
+  suggestion: ガードを戻すと FR8 に反するので、自動修正の対象にしない。旧 LiteLLM 接続（contributor プロファイル）を残している利用環境があるかを人が確認する。残すなら、その設定の側で contributor モデルへの経路を外す。
+  reproduction: 旧接続が有効で、対象リポジトリには同意がない場合を想定し、差分を含む contributor 宛ての Bash 呼び出しを静的に追う。変更前は muse_guard.py の hook_main が deny を返す。変更後の PreToolUse 一覧にはこの判定がなく、直接呼び出しは run_codex_exec.sh も通らないため、送信前に同意を確認する処理に到達しない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: d9161da7249d3267
+  severity: medium
+  category: security
+  file: em-review/references/review-phase.md
+  line: 252
+  title: em-review は reviewer の応答を schema で検証しないので、TM-4 の「litellm を名乗る応答は schema 違反」がどこにも効かない
+  description: 読んで確かめた（reproduced）。em-review の review-phase.md は schema_path を reviewer に渡すだけで、受け取った応答を schema で検証する手順が R2b にも R3 にも無い。R3 は手順 5 で source を dispatch したエントリの識別子に上書きするため、source が litellm の応答でも指摘は集約に残る。THREAT-MODEL の TM-4 が前提にしている「schema 違反として扱う」処理は、em-review には実装されていない。
+  suggestion: R3 に進む前に、受け取った応答のルート（source を含む）を R0 で解決した schema_path で検証する。違反した応答は失敗として扱い、集約から外す。
+  reproduction: Claude の起動に対し、変更対象ファイル上の指摘を一件含み、ルートの source だけが litellm の応答を想定する。review-output-schema.json では不適合だが、R3 の手順を順に追うと、ファイル・重大度・観点の検査は通り、手順 5 で Claude の識別子が付いて指摘が集約に残る
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: c587049d88e77894
+  severity: medium
+  category: security
+  file: tests/test_codex_repo_hook_trust.py
+  line: 162
+  title: テスト用のラッパー起動に、親プロセスの LITELLM_API_KEY がそのまま渡る
+  description: 読んで確かめた（reproduced）。run_stub_launch は 157 行目で env = dict(os.environ) と複製する。変更前にあった LITELLM_API_KEY の固定値での上書きが消えたので、開発者の環境にあるキーが wrapper と stub codex に引き継がれる。子プロセスはリポジトリの wrapper と一時ディレクトリの stub だけで、影響は小さい。
+  suggestion: env を組み立てた直後に env.pop("LITELLM_API_KEY", None) を入れる。
+  reproduction: 親環境の `LITELLM_API_KEY` にダミー値を設定し、`run_stub_launch` が `subprocess.run` に渡す `env` をモックで捕捉する。捕捉した環境には同じダミー値が残るため、実際のキーを使わずに継承を確認できる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: 353c190d3be0b89e
+  severity: medium
+  category: security
+  file: tests/test_retire_muse_spark_user_docs.py
+  line: 440
+  title: README がシンボリックリンクだと、リンク先の全文が assertIn の失敗メッセージに出る
+  description: 読んで確かめた（reproduced）。_read は Path.read_text でリンクをたどる。setUpClass は README の全文を self.text に入れ、440 行目の assertIn は失敗すると比較対象の全文をメッセージに含める。README をリンクに差し替えられる作者は同じ PR でテストも書き換えられるので、新たに得る権限は無い。high の条件に当たらないので medium に下げた。
+  suggestion: README を読む前に、リポジトリ内の通常ファイル（リンクではない）であることを確かめる。assertIn を、見つからなかった項目名だけを出す検査に置き換える。
+  reproduction: リポジトリ外にある、架空の文字列 SAMPLE-CONFIG だけを含む UTF-8 ファイルを README のリンク先とする場合を考える。191行目でその文字列が self.text に入り、440行目でフック名が見つからず、失敗メッセージに SAMPLE-CONFIG が出る。assertIn() が比較対象の全文をメッセージに含めることは、メモリ上の無害な文字列で確認した
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: 708c2fb2e743d37d
+  severity: medium
+  category: security
+  file: tests/test_hooks_registration.py
+  line: 1114
+  title: files_naming が特殊ファイルやそれを指すリンクまで read_bytes で開くので、テストが止まりうる
+  description: 読んで確かめた（reproduced）。files_naming は、os.walk の filenames を種類を見ずに read_bytes する。書き手のいないパイプや /dev/zero を指すリンクが走査範囲にあると、読み取りが終わらないか、メモリを使い切る。影響はテスト実行が止まることに限られる。
+  suggestion: lstat で通常ファイルだけを対象にし、リンクと特殊ファイルは開く前に除外する。
+  reproduction: プラグイン配下の項目が、書き手のいない名前付きパイプを指すリンクである場合をコード上で追う。os.walk() はその項目を filenames に含め、1114行目の read_bytes() はリンク先を開く際に書き手を待つ。この経路にタイムアウトはなく、検索は次のファイルへ進まない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: f045c5bdfba32aa4
+  severity: medium
+  category: comprehensive
+  file: em-review/references/review-phase.md
+  line: 520
+  title: em-review のラウンド記録の例が、performance の chain に無い Claude fable の実行を載せている
+  description: '読んで確かめた。520 行目は performance の行を `source: claude, model: fable` としているが、SPEC FR2 の performance の chain は agy gemini-4-neon → codex gpt-6.2-sol → agy claude-opus-5-5 で、fable は入っていない。直前の行で agy が harness_unavailable を返しているので、3 段目の agy も呼ばれず、chain が尽きて Claude(opus) の結果だけになるはずである。tests/test_agy_reviewer_docs.py と tests/test_review_phase_retire_litellm.py の fable_row_problems は、この食い違いを見逃す。'
+  suggestion: 記録例の performance を、chain の規則で到達できる結果に直す。テストには、fable の行が chain に fable を持つ観点にだけ現れることを確かめる検査を足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: 07f92307e8bd5911
+  severity: medium
+  category: architecture
+  file: em-review/references/review-phase.md
+  line: 520
+  title: 記録例の performance の fable 行が chain と食い違い、記録の検証もそれを通してしまう
+  description: 読んで確かめた。520 行目の performance の行は Claude fable だが、FR2 の performance の chain に fable は無い。tests/test_agy_reviewer_docs.py は claude の行をすべて除外し、両観点を同じ agy → codex の順で検証しているため、観点ごとの chain の違いを記録例に照らして確かめられない。
+  suggestion: 記録例を chain の規則に合わせて直す。検証では、Claude(opus) の行と Claude(fable) の行を source と model で区別し、観点ごとの chain に照らす。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: 185f6904c74a313d
+  severity: medium
+  category: spec
+  file: em-review/references/review-phase.md
+  line: 520
+  title: em-review の記録例が、FR2 の performance の chain に無い Fable を載せている
+  description: 読んで確かめた。SPEC FR2 の em-review の performance は agy → codex → agy claude-opus-5-5 で、Fable は無い。519〜520 行目の記録例では、agy が harness_unavailable になった後の performance を Fable の completed として記録している。
+  suggestion: performance の記録例を、FR2 と R2b の walk 規則で到達できる結果に直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: 3493dd3182d664b7
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/review-phase.md
+  line: 1220
+  title: em-workflow のラウンド記録のひな形で、fable の run_id と sources が chain と食い違う
+  description: 読んで確かめた。1220 行目は security の fable を `security#1` としている。run_id の末尾は chain_index なので、FR1 の security の chain（agy → codex → claude fable）では fable は 2 になる。1251 行目の sources `[claude:security, claude:fable:security]` も、perspective_runs に Claude(opus) の security の行が無く、em-workflow では Claude(opus) は harness reviewer と排他の fallback なので起きない組み合わせである。tests/test_cyber_policy_refused_routing_em_workflow.py のダイジェストがこのひな形を固定している。
+  suggestion: fable の行を `security#2` にする。sources は実行した run だけにする。ひな形を直したら、固定しているダイジェストも更新する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: 5779ba2cef04dda7
+  severity: medium
+  category: spec
+  file: em-workflow/references/review-phase.md
+  line: 1220
+  title: ラウンド記録のひな形が、FR1 の起動順と食い違う
+  description: 読んで確かめた。FR1 では、em-workflow の security は Codex が 2 段目、Fable が 3 段目になる。ひな形は Fable の位置として `security#1` を使い、1251 行目では実行記録に無い Claude(opus) を同じ指摘の出典に含めている。
+  suggestion: Fable を `security#2` に置き、実際に起動したレビュアーだけを出典に含める。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: 996cdc86ca4aa66e
+  severity: medium
+  category: architecture
+  file: em-review/references/review-phase.md
+  line: 365
+  title: comprehensive に cross-model が加わり、信頼度を 95 と 65 のどちらにするかが決まらない
+  description: 読んで確かめた。365〜367 行目の Confidence には、「claude+cross-model の同観点・同箇所 = 95」と、条件の付かない「comprehensive = 65」が並んでいる。FR2 で comprehensive にも cross_validation の chain が付いたため、Claude と fable/agy が同じ箇所を指摘すると両方が当てはまる。
+  suggestion: comprehensive = 65 に条件を付けるか、どちらを優先するかを書く。README の採点表も合わせる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: f00b2f3dc8761584
+  severity: medium
+  category: comprehensive
+  file: em-review/references/review-phase.md
+  line: 365
+  title: comprehensive のクロスモデル検証が加わり、信頼度の算出規則がぶつかる
+  description: 読んで確かめた。365〜367 行目の「claude+cross-model 同観点同箇所 = 95」と「comprehensive = 65」には優先順位が無い。FR2 で comprehensive に cross_validation の chain が付いた後は、点数が機械的に決まらない。
+  suggestion: comprehensive について、両モデルが一致した場合、Claude 単独の場合、追加モデル単独の場合の点数を明示する。README の採点表とテストも合わせる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: ba2af142728083ab
+  severity: medium
+  category: architecture
+  file: em-workflow/skills/review/SKILL.md
+  line: 32
+  title: 単体レビューの手順が primary を非 Claude に限っていて、chain 末尾の扱いも review-phase.md と食い違う
+  description: '読んで確かめた。32〜36 行目は「ONE non-Claude primary reviewer」と書いたうえで、「agy と codex が使えないときは、末尾の Claude fable か agy の claude-opus-5-5 が動く」としている。review-phase.md の R2 では、`{harness: claude, model: fable}` も primary の chain エントリで常に利用でき、agy の末尾エントリは agy_available が偽なら使えない。frontmatter の description も SPEC FR3 と矛盾する。'
+  suggestion: 「chain の先頭から、利用できる最初のエントリを 1 体起動する（claude fable は常に利用可能）。利用できるエントリが無ければ Claude(opus) の fallback」と書き直す。description も合わせる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: e0f8658efb8e2c9b
+  severity: medium
+  category: spec
+  file: em-workflow/skills/review/SKILL.md
+  line: 32
+  title: 単体レビューの手順が、Claude(fable) を主レビュアーから外している
+  description: 読んで確かめた。SPEC FR1・FR3 では、security・architecture・comprehensive の 3 段目で Claude(fable) を主レビュアーとして起動する。単体レビューの手順は 3 段目に Fable を挙げながら、主レビュアーを `non-Claude` に限っている。frontmatter の description も同じ書き方になっている。
+  suggestion: 手順と description を、「選択順で最初に使えるエントリを主レビュアーとして起動し、候補が尽きたら Claude(opus) に移る」という規則にそろえる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: 245eb145082021e1
+  severity: medium
+  category: comprehensive
+  file: tests/test_codex_hook_wrapper_args.py
+  line: 707
+  title: プロファイル指定が無いことを引数全体の部分一致で確かめていて、作業ツリーのパスに litellm を含むと誤って失敗する
+  description: 707〜710 行目は起動引数の全要素を部分一致で検査するので、フック登録に入る絶対パスも対象になる。作業ツリーの名前に `litellm` を含むと、プロファイルを指定していない正常な起動でも失敗する。評価者はこのファイルを読んでいない。
+  suggestion: '`-p` / `--profile` とその値だけを検査し、フック登録の設定値は対象から外す。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: 77b6d5aebbfe2564
+  severity: medium
+  category: architecture
+  file: tests/test_codex_hook_wrapper_args.py
+  line: 707
+  title: プロファイルの検証が作業ディレクトリの名前に左右される
+  description: 起動引数の全要素を部分一致で検査しているので、フック登録に含まれる絶対パスも判定の対象になる。`litellm` を含む名前の作業ツリーでは、正常な起動でも両プラグインのケースが失敗する。評価者はこのファイルを読んでいない。
+  suggestion: プロファイル指定の有無は `-p` や `--profile` などのオプション単位で検証し、フック登録の設定値を判定の対象から外す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: f111061e24d00168
+  severity: medium
+  category: comprehensive
+  file: tests/test_codex_reviewer_effort_docs.py
+  line: 480
+  title: Claude への effort 付与を見つける新しい判定に、テストが到達していない
+  description: reviewer の指摘による。書き換えた入力から必須文そのものを消しているので、254 行目の必須文の検査で先に失敗し、263〜268 行目の判定には届かない。この判定を消してもテストは通る。評価者はこのファイルを読んでいない。
+  suggestion: 必須文を残したまま、Claude が chain に入るときに effort を渡す文を書き足し、その矛盾を理由に検査が失敗することを確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: 2cafe4292bf5de4f
+  severity: medium
+  category: spec
+  file: test-docs/codex-consult-output-scratchpad/task0001.tests.yaml
+  line: 89
+  title: 差分に入っている他フィーチャーのテスト記録と新しいテストが、宣言した変更集合に入っていない
+  description: reviewer の指摘による。SPEC の Declared Change Set は、実際の変更が workflow.yaml の各タスクの files と、このフィーチャーの既定の成果物パスに含まれることを求めている。このテスト記録は別のフィーチャーのパスにあり、どのタスクの files にも入っていない。新しく作った tests/test_review_phase_retire_litellm.py と tests/test_retire_muse_spark_user_docs.py も宣言から漏れている。評価者は確かめていない。
+  suggestion: 必要になったテストと記録の更新を、対応するタスクの files に反映し、宣言を導き直す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+- stable_id: 9a0828aac81fb8f1
+  severity: medium
+  category: spec
+  file: test-docs/retire-muse-spark/task0004.tests.yaml
+  line: 7
+  title: 実装後の全件テストに失敗が残っている
+  description: reviewer の指摘による。SPEC の NFR4 と AC11 は全件テストの成功を求めている。実装後の実行記録には 2 件の失敗がある。codex-interactive-guard-hook/task0003 と codex-wrapper-fallback-removal/task0002 のテスト記録が、削除済みのテストを参照しているためで、どちらも基準コミットからある失敗である。評価者は確かめていない。
+  suggestion: 2 つの記録が実在するテストの識別子を参照するように直し、統合した状態で全件テストが通ることを確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only); left for human follow-up'
+evaluation:
+  round_summary: 'ラウンド 1（diff モード、cross_validation=true）。17 run を評価した。critical/high で残ったものは無い。high として報告された 3 件のうち、reviewers.yaml:63 の 3 段目に届かない件は SPEC FR4・A2 が明示するハーネス単位の除外規則そのものなので false positive。hooks.json の同意チェック撤去と README リンク先の全文がテストログに出る件は reproduced だが high の条件に当たらないので medium に下げた（demoted）。security の再現手順付き 5 件はどれも reproduced。性能の 3 件は false positive。テスト期待値の重複 2 件は除外。fable 行の model 欠落は no realistic occurrence。develop/SKILL.md の Opus 引き継ぎは FR5 と A6 により false positive。spec の 2 件とテストの 3 件は評価者が確かめていない。分割上限で 4 観点に残った未レビューの 16 ファイルは評価者も読んでいない。指示の注入にあたる記述は無かった。security: corroborated / performance: not verified — read budget exhausted / architecture: corroborated / comprehensive: corroborated / spec: corroborated'
+  recommended_action: auto_fix
+  action_rationale: critical/high は残っていない。残った指摘の多くは記録例・単体レビューの手順・信頼度の規則の食い違いとテストの衛生面。hooks.json の同意チェック撤去は SPEC FR8 の要件どおりで、自動修正に回さず人の判断に回すべき。spec の宣言変更集合と AC11 の全件テスト失敗は評価者が確かめていない。
+dismissed_sites:
+- file: em-workflow/references/reviewers.yaml
+  line: 63
+  run_id: comprehensive@s1#1
+  reason: false positive
+- file: em-workflow/hooks/hooks.json
+  line: 30
+  run_id: security@s1#1
+  reason: demoted
+- file: tests/test_retire_muse_spark_user_docs.py
+  line: 440
+  run_id: security@s4#1
+  reason: demoted
+- file: em-review/references/reviewers.yaml
+  line: 91
+  run_id: performance@s1#1
+  reason: false positive
+- file: tests/test_retire_muse_spark_user_docs.py
+  line: 694
+  run_id: performance@s4#1
+  reason: false positive
+- file: tests/test_review_phase_retire_litellm.py
+  line: 651
+  run_id: performance@s4#1
+  reason: false positive
+- file: tests/test_review_phase_retire_litellm.py
+  line: 265
+  run_id: architecture@s4#1
+  reason: no realistic occurrence
+- file: tests/test_retire_muse_spark_user_docs.py
+  line: 107
+  run_id: architecture@s4#1
+  reason: false positive
+- file: tests/test_hooks_registration.py
+  line: 1029
+  run_id: architecture@s4#1
+  reason: false positive
+- file: em-workflow/skills/develop/SKILL.md
+  line: 263
+  run_id: spec#1
+  reason: false positive
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives:
+- perspective: security
+  unreviewed_files:
+  - tests/test_review_phase_shard_dispatch.py
+  - tests/test_reviewer_roles_protocol.py
+  - tests/test_reviewers_primary_chains.py
+  - tests/test_sca_axis_review_phase_r0_r3.py
+  - tests/test_sca_axis_schema_enums.py
+  - tests/test_sca_review_phase_multi_project_coverage.py
+  - tests/test_sca_scan_unchanged_surfaces.py
+  - tests/test_task_tier_reduction_version_bump.py
+  - tests/test_threat_model_planner_agent.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_threat_model_review_phase.py
+  - tests/test_threat_model_reviewer_inputs.py
+  - tests/test_tier_record_schema_v2.py
+  - tests/test_tier_rules.py
+  - tests/test_tier_spec_perspective.py
+  - tests/test_vulnerability_composite_file_rules.py
+  reason: shard_cap_exceeded
+- perspective: performance
+  unreviewed_files:
+  - tests/test_review_phase_shard_dispatch.py
+  - tests/test_reviewer_roles_protocol.py
+  - tests/test_reviewers_primary_chains.py
+  - tests/test_sca_axis_review_phase_r0_r3.py
+  - tests/test_sca_axis_schema_enums.py
+  - tests/test_sca_review_phase_multi_project_coverage.py
+  - tests/test_sca_scan_unchanged_surfaces.py
+  - tests/test_task_tier_reduction_version_bump.py
+  - tests/test_threat_model_planner_agent.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_threat_model_review_phase.py
+  - tests/test_threat_model_reviewer_inputs.py
+  - tests/test_tier_record_schema_v2.py
+  - tests/test_tier_rules.py
+  - tests/test_tier_spec_perspective.py
+  - tests/test_vulnerability_composite_file_rules.py
+  reason: shard_cap_exceeded
+- perspective: architecture
+  unreviewed_files:
+  - tests/test_review_phase_shard_dispatch.py
+  - tests/test_reviewer_roles_protocol.py
+  - tests/test_reviewers_primary_chains.py
+  - tests/test_sca_axis_review_phase_r0_r3.py
+  - tests/test_sca_axis_schema_enums.py
+  - tests/test_sca_review_phase_multi_project_coverage.py
+  - tests/test_sca_scan_unchanged_surfaces.py
+  - tests/test_task_tier_reduction_version_bump.py
+  - tests/test_threat_model_planner_agent.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_threat_model_review_phase.py
+  - tests/test_threat_model_reviewer_inputs.py
+  - tests/test_tier_record_schema_v2.py
+  - tests/test_tier_rules.py
+  - tests/test_tier_spec_perspective.py
+  - tests/test_vulnerability_composite_file_rules.py
+  reason: shard_cap_exceeded
+- perspective: comprehensive
+  unreviewed_files:
+  - tests/test_review_phase_shard_dispatch.py
+  - tests/test_reviewer_roles_protocol.py
+  - tests/test_reviewers_primary_chains.py
+  - tests/test_sca_axis_review_phase_r0_r3.py
+  - tests/test_sca_axis_schema_enums.py
+  - tests/test_sca_review_phase_multi_project_coverage.py
+  - tests/test_sca_scan_unchanged_surfaces.py
+  - tests/test_task_tier_reduction_version_bump.py
+  - tests/test_threat_model_planner_agent.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_threat_model_review_phase.py
+  - tests/test_threat_model_reviewer_inputs.py
+  - tests/test_tier_record_schema_v2.py
+  - tests/test_tier_rules.py
+  - tests/test_tier_spec_perspective.py
+  - tests/test_vulnerability_composite_file_rules.py
+  reason: shard_cap_exceeded
+triage_filing:
+  executed: false
+  branch: null
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: null
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

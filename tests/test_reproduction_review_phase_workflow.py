@@ -22,7 +22,7 @@ Covers task0004 Acceptance Criteria
 - AC-4: Phase R4's candidate gate and residual count exclude findings
   declined by reproduction verification, and the finding JSON handed to
   review-editor excludes `reproduction` (TM-4).
-- AC-5: Phase R5's finding entries carry `reproduction`; Phase R0 step 8
+- AC-5: Phase R5's finding entries carry `reproduction`; Phase R0 step 7
   builds not-reproduced `round_context` entries only while the site's file
   is unchanged; round-context suppression drops a `security` finding
   `same_site` with such an entry; round records without `reproduction`
@@ -50,7 +50,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 REVIEW_PHASE_PATH = REPO_ROOT / "em-workflow" / "references" / "review-phase.md"
 THIS_MODULE_PATH = Path(__file__).resolve()
 
-R0_STEP8_START = "8. Load prior rounds"
+# Updated by task0002 of retire-muse-spark (FR6, FR11): the litellm probe step
+# was removed from Phase R0, so the step that loads prior rounds is now step 7.
+# The `step8` names below are kept so the records that list the tests keep
+# resolving.
+R0_STEP8_START = "7. Load prior rounds"
 R1_HEADING = "## Phase R1: Perspective selection (two layers)"
 R3B_HEADING = "## Phase R3b: Mechanical gates on the evaluation"
 R4_HEADING = "## Phase R4: Bounded auto-fix (≤ 3 loops, ON by default)"
@@ -73,12 +77,14 @@ EVALUATOR_DISPATCH = 'Task(subagent_type="em-workflow:review-evaluator")'
 USER_QUESTION_TOOL = "AskUserQuestion"
 USER_QUESTION_COUNT = 9
 
+# Updated by task0002 of retire-muse-spark (FR11): the module
+# tests.test_muse_consent_no_new_questions was deleted (IMPLEMENTATION.md D1),
+# so it is no longer listed.
 SIBLING_SUITE_MODULES = [
     "tests.test_review_phase_llm_led",
     "tests.test_threat_model_review_phase",
     "tests.test_sca_axis_review_phase_r0_r3",
     "tests.test_review_gate_abort_review_phase",
-    "tests.test_muse_consent_no_new_questions",
 ]
 
 
@@ -525,7 +531,7 @@ class TestAC4PhaseR4Exclusion(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# AC-5: round record, R0 step 8 round_context, suppression, legacy records
+# AC-5: round record, R0 step 7 round_context, suppression, legacy records
 # ---------------------------------------------------------------------------
 
 
@@ -571,11 +577,14 @@ class TestAC5RecordAndCarryOver(unittest.TestCase):
         ]:
             self.assertIn(field, self.r5)
 
-    # -- Phase R0 step 8 ---------------------------------------------------
+    # -- Phase R0 step 7 ---------------------------------------------------
 
     def test_r0_still_has_eight_numbered_steps_in_order(self):
+        # The name is kept so the records that list it keep resolving. Phase
+        # R0 has seven numbered steps since the litellm probe step was
+        # removed (retire-muse-spark task0002, FR6).
         numbers = [int(n) for n in re.findall(r"(?m)^(\d+)\. ", self.r0)]
-        self.assertEqual(numbers, list(range(1, 9)))
+        self.assertEqual(numbers, list(range(1, 8)))
 
     def test_step8_existing_sentence_is_kept(self):
         self.assertIn(

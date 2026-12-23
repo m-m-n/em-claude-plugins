@@ -129,8 +129,11 @@ PROTOCOL_BULLETS_START = (
 )
 PROTOCOL_BULLETS_END = "For a selected perspective, the review phase dispatches"
 # Refreshed when the agy harness was added.
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR3, FR6, D3):
+# the vertex-reviewer bullet left the list and the Claude reviewer bullet
+# gained the chain-entry role.
 PROTOCOL_BULLETS_SHA256 = (
-    "1a22d20701fabc7d0c51609416cc8bf21c0743a88309669e8960f89476dd218b"
+    "5c3e0608ea6d24ef315e5b71f89358f09718bce7ba2c96d4e52cae141356f835"
 )
 
 # Phrases that would frame a harness reviewer as a second opinion / a
@@ -246,6 +249,9 @@ INPUT_FIELD_NAMES = [
     "protocol_path",
     "schema_path",
     "changed_files",
+    # Refreshed by task0003 of review-deleted-paths (FR4): the Inputs section
+    # gained the `deleted_files` field directly after `changed_files`.
+    "deleted_files",
     "diff_cmd_quoted",
     "spec_path",
     "project_root",
@@ -256,6 +262,9 @@ INPUT_FIELD_NAMES = [
 # All skip_reason string values documented in review-protocol.md today.
 # Refreshed by feature-docs/security-review-cyber-policy-refusal/tasks/task0003.md
 # (FR4): the list gained `cyber_policy_refused`.
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR7): the list
+# lost `review_data_too_large` and `contributor_consent_missing`, which are
+# gone from the vocabulary (see RETIRED_SKIP_REASONS).
 SKIP_REASON_STRINGS = [
     "protocol_unresolved",
     "no_spec",
@@ -266,8 +275,6 @@ SKIP_REASON_STRINGS = [
     "skill_unresolved",
     "schema_unresolved",
     "scratchpad_unavailable",
-    "review_data_too_large",
-    "contributor_consent_missing",
 ]
 
 # Refreshed by feature-docs/large-diff-review-coverage/tasks/task0001.md (FR10):
@@ -277,37 +284,49 @@ SKIP_REASON_STRINGS = [
 # by feature-docs/security-review-cyber-policy-refusal/tasks/task0003.md (FR4):
 # it gained `cyber_policy_refused`, so it holds six values and both statements
 # below say six.
+# Refreshed again by feature-docs/retire-muse-spark/tasks/task0003.md (FR7):
+# `contributor_consent_missing` and `review_data_too_large` left the
+# vocabulary, so the set holds four values and both statements below say four.
 RETRYABLE_SKIP_REASONS = [
     "rate_limited",
     "budget_exhausted",
     "harness_unavailable",
     "cyber_policy_refused",
+]
+
+# The two values the retryable set must not carry any more, and which no
+# protocol text may name (retire-muse-spark FR7, AC-2, AC-5).
+RETIRED_SKIP_REASONS = [
     "contributor_consent_missing",
     "review_data_too_large",
 ]
 
-RETRYABLE_STATEMENT = "These six `skip_reason` values are the **retryable** set"
+RETRYABLE_STATEMENT = "These four `skip_reason` values are the **retryable** set"
 NON_RETRYABLE_STATEMENT = (
-    "`scratchpad_unavailable`, like every value outside the six above, "
+    "`scratchpad_unavailable`, like every value outside the four above, "
     "is NOT retryable"
 )
 
 
 def assert_retryable_statements(text, label):
-    """AC-2 (refreshed): the doc states that the six retryable values are
-    the retryable set, names each of them, and marks `scratchpad_unavailable`
-    non-retryable against the same six."""
-    # Refreshed by security-review-cyber-policy-refusal task0003 (FR4): the
-    # statements and the messages below are about six values, not five.
+    """AC-2 (refreshed): the doc states that the four retryable values are
+    the retryable set, names each of them, marks `scratchpad_unavailable`
+    non-retryable against the same four, and names neither retired value."""
+    # Refreshed by retire-muse-spark task0003 (FR7): the statements and the
+    # messages below are about four values, and the two retired values must
+    # not appear anywhere in the text.
     normalized = _normalize_whitespace(text)
     for reason in RETRYABLE_SKIP_REASONS:
         if f'"{reason}"' not in text:
             raise AssertionError(f"{label}: retryable value {reason!r} is missing")
+    for reason in RETIRED_SKIP_REASONS:
+        if reason in text:
+            raise AssertionError(f"{label}: retired value {reason!r} is still named")
     if RETRYABLE_STATEMENT not in normalized:
-        raise AssertionError(f"{label}: the six-value retryable-set statement is missing")
+        raise AssertionError(f"{label}: the four-value retryable-set statement is missing")
     if NON_RETRYABLE_STATEMENT not in normalized:
         raise AssertionError(
-            f"{label}: the non-retryable statement against the six-value set "
+            f"{label}: the non-retryable statement against the four-value set "
             "is missing"
         )
 
@@ -322,10 +341,17 @@ FROZEN_SECTIONS = [
         # `model` item.
         # Refreshed by retrospect-direct-apply: the `lessons` item was
         # removed when feature-docs/LESSONS.md was retired.
+        # Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR3,
+        # FR6): the `model` item lost the litellm-harness entry and says the
+        # Claude reviewer's model `fable` is set at dispatch; the `effort`
+        # item says the Claude reviewer never receives it.
+        # Refreshed by task0003 of review-deleted-paths (FR4): the Inputs
+        # section gained the `deleted_files` bullet directly after the
+        # `changed_files` bullet.
         "Inputs",
         "## Inputs (all reviewers)",
         "## Step 0 Fail-Closed Resolution",
-        "406cbedf338a76085b4e60a37065e9bbf547530583f598ab21322707e16dd3a0",
+        "98ea5b03ce76d04415db7d76d9a96854064ad446eabc1edf1cc713427d03fd81",
     ),
     (
         "Investigation Budget",
@@ -339,25 +365,39 @@ FROZEN_SECTIONS = [
         # condition in the `medium` item, the rule not to report and the
         # exemptions. The `critical` and `high` items and the paragraph of
         # existing exclusions stay word for word.
+        # Refreshed by feature-docs/security-attacker-input-reachability/tasks/task0001.md
+        # (FR8): exemption (a) gained the qualifier "unless it fails the
+        # attacker-input condition", and the section gained the last paragraph
+        # opened by `**Attacker-supplied input.**`.
+        # Refreshed by feature-docs/security-attacker-input-reachability/tasks/task0005.md
+        # (FR8): the value is the digest of the section as it stands at the
+        # integration tip, after review round 1 rewrote the paragraph opened
+        # by `**Attacker-supplied input.**`. Against the implement base commit,
+        # the only changes in the digested text are exemption (a) and that
+        # paragraph.
         "Severity",
         "## Severity",
         "## Output Schema",
-        "903c32bf4363008a3f64d906da714cbc36b5a387e99f682c407374b9b0b7db66",
+        "501caeb4915890a22837b34b3c59b2cccc5aeb0030f7e9b068d2e3da2b1d4014",
     ),
     (
         # Refreshed by feature-docs/security-review-repro-steps/tasks/task0001.md:
         # the Output Schema section gained the `reproduction` example field
         # and its four value rules.
+        # Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR6):
+        # the example's `source` value list lost `litellm`.
         "Output Schema",
         "## Output Schema",
         "## Round Continuity",
-        "97aea8488554be9f4c040578f4120cb6068a277c42d0e953a8a29056cb01b771",
+        "6d145bb02bda205d4b230e805974e87ed485bfa098fb71d805008037819f2125",
     ),
     (
+        # Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR6):
+        # the network-calls bullet no longer allows `codex exec -p litellm`.
         "Read-only Constraint",
         "## Read-only Constraint",
         "## Untrusted-Input Handling",
-        "ace05181e9da3244a090d986bbfdde61f5f3ef85024382bbffbd4d6e5c0a5636",
+        "0c538a211bce70c22445b191e7483d01df856ac2fea130c7eb6214e41cb3a872",
     ),
     (
         "Untrusted-Input Handling",
@@ -433,15 +473,17 @@ class TestFrozenSkipReasonStrings(unittest.TestCase):
                 self.assertIn(f'"{reason}"', self.text)
         # Refreshed by security-review-cyber-policy-refusal task0003 (FR4):
         # six values since `cyber_policy_refused` joined the set.
+        # Refreshed by retire-muse-spark task0003 (FR7): four values since
+        # `contributor_consent_missing` and `review_data_too_large` left it.
         self.assertEqual(
-            6,
+            4,
             len(RETRYABLE_SKIP_REASONS),
-            "AC-2: exactly six reasons are retryable",
+            "AC-2: exactly four reasons are retryable",
         )
         self.assertIn(
             RETRYABLE_STATEMENT,
             _normalize_whitespace(self.text),
-            "AC-2: the doc must state that these six values are the "
+            "AC-2: the doc must state that these four values are the "
             "retryable set",
         )
 
@@ -521,7 +563,9 @@ FROZEN_FINDING_REQUIRED = [
 ]
 
 FROZEN_SEVERITY_ENUM = ["critical", "high", "medium"]
-FROZEN_SOURCE_ENUM = ["claude", "agy", "codex", "litellm", "tool"]
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR6, TM-4):
+# `litellm` left the root `source` enum.
+FROZEN_SOURCE_ENUM = ["claude", "agy", "codex", "tool"]
 
 
 class TestReviewOutputSchemaCategoryWidened(unittest.TestCase):
@@ -615,6 +659,12 @@ REVIEWER_STEPS_SHA256 = (
 
 FALLBACK_ROLE_PHRASES = ["fallback", "no available harness entry"]
 
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR3, D3): the
+# Claude reviewer also runs as the chain entry below, so its description and
+# body no longer read as "fallback only".
+CHAIN_ENTRY_LITERAL = "{harness: claude, model: fable}"
+DESCRIPTION_CHAIN_ENTRY_PHRASES = ["chain のエントリ", "model fable"]
+
 
 class TestReviewerAgentFallbackRoleStatement(unittest.TestCase):
     """AC-4: description and body state the fallback-only dispatch
@@ -628,6 +678,9 @@ class TestReviewerAgentFallbackRoleStatement(unittest.TestCase):
         cls.body = cls.text[frontmatter_end:]
 
     def test_description_states_fallback_only_dispatch_condition(self):
+        # Name kept for records that cite it. Refreshed by retire-muse-spark
+        # task0003 (FR3, D3): the description still states the fallback
+        # dispatch condition, and now also the chain-entry role.
         description_match = re.search(
             r"^description:\s*(.*)$", self.frontmatter, re.MULTILINE
         )
@@ -635,7 +688,10 @@ class TestReviewerAgentFallbackRoleStatement(unittest.TestCase):
             description_match, "AC-4: frontmatter must have a description field"
         )
         description = description_match.group(1)
-        for phrase in FALLBACK_ROLE_PHRASES:
+        # The description is a plain YAML scalar, so it cannot carry the
+        # `{harness: claude, model: fable}` literal (a colon followed by a
+        # space); it names the chain entry and the model in words instead.
+        for phrase in FALLBACK_ROLE_PHRASES + DESCRIPTION_CHAIN_ENTRY_PHRASES:
             with self.subTest(phrase=phrase):
                 self.assertIn(
                     phrase,
@@ -644,11 +700,14 @@ class TestReviewerAgentFallbackRoleStatement(unittest.TestCase):
                 )
 
     def test_body_states_fallback_only_dispatch_condition(self):
+        # Name kept for records that cite it. Refreshed by retire-muse-spark
+        # task0003 (FR3, D3): the body states the fallback dispatch condition
+        # and the chain-entry role.
         # Only the portion before the unchanged original opening sentence
         # is new task0004 prose.
         new_prose_end = self.body.index(REVIEWER_STEPS_START)
         new_prose = _normalize_whitespace(self.body[:new_prose_end].lower())
-        for phrase in FALLBACK_ROLE_PHRASES:
+        for phrase in FALLBACK_ROLE_PHRASES + [CHAIN_ENTRY_LITERAL]:
             with self.subTest(phrase=phrase):
                 self.assertIn(
                     phrase,
@@ -750,11 +809,23 @@ CODEX_REVIEWER_FROZEN_FRONTMATTER_LINES = [
 # (FR5): Step 4's `<task>` bullet gained, after its present text, the
 # instruction to include the `## Severity` section of the protocol resolved in
 # Step 0 verbatim in the `<task>` block. Nothing else in Steps 0-6 changed.
+#
+# Refreshed again when the wrapper call moved to `run_in_background: true`:
+# Step 5 replaced its 600000-millisecond timeout sentence with the background
+# launch and notification wait, and Step 6's timeout rule takes the exit code
+# from the task notification. Nothing else in Steps 0-6 changed.
+#
+# Refreshed again by feature-docs/classify-codex-output/tasks/task0001.md
+# (FR4, FR5): the temp-file discipline section was removed, Step 5 gained the
+# no-file paragraph and its closing paragraph now names what Step 6 takes from
+# the notification, its effort paragraph names the classification script's
+# non-JSON skip, and Step 6 runs the classification script instead of applying
+# the hand rules. Steps 0-4 did not change.
 CODEX_REVIEWER_STEPS_START = (
     "## Step 0: Read the protocol (strict fail-closed resolution)"
 )
 CODEX_REVIEWER_STEPS_SHA256 = (
-    "a920038f1f003583bd863949cc483cc9362192b4bcac8cdf2d6ec432bfb763d1"
+    "67ac5e1bfb1b2b1bfc831b5d8adc1ee59654983001bf27ebccdf1dce52b1d0b7"
 )
 
 PRIMARY_ROLE_PHRASE = "main review"
@@ -878,23 +949,35 @@ class TestValidationDetectsRegressions(unittest.TestCase):
         # Refreshed by security-review-cyber-policy-refusal task0003 (FR4):
         # the forged old-count texts are the five-value wording (the count
         # word and non-retryable count before `cyber_policy_refused` joined).
+        # Refreshed by retire-muse-spark task0003 (FR7): the real text holds
+        # four values, so the forged old-count texts say six (the count
+        # before this task) and the forgeries that add a retired value or drop
+        # a kept one are measured against the four-value set.
         old_count = real.replace(
-            "These six `skip_reason` values", "These five `skip_reason` values"
+            "These four `skip_reason` values", "These six `skip_reason` values"
         )
         old_non_retryable = real.replace(
-            "outside the six above", "outside the five above"
+            "outside the four above", "outside the six above"
         )
         without_value = real.replace(
-            '"contributor_consent_missing"', '"other_consent_reason"'
+            '"budget_exhausted"', '"other_budget_reason"'
         )
         without_cyber_value = real.replace(
             '"cyber_policy_refused"', '"other_policy_reason"'
         )
+        with_contributor_value = real + (
+            '\n- a forged bullet `"skip_reason": "contributor_consent_missing"`\n'
+        )
+        with_oversized_value = real + (
+            '\n- a forged bullet `skip_reason: "review_data_too_large"`\n'
+        )
         for name, forged in (
             ("old count word", old_count),
             ("old non-retryable count word", old_non_retryable),
-            ("missing contributor_consent_missing", without_value),
+            ("missing budget_exhausted", without_value),
             ("missing cyber_policy_refused", without_cyber_value),
+            ("added contributor_consent_missing", with_contributor_value),
+            ("added review_data_too_large", with_oversized_value),
         ):
             with self.subTest(forged=name):
                 self.assertNotEqual(real, forged)
@@ -1014,6 +1097,288 @@ class TestReviewerAgentTriggerFramingCoversBothRoutes(unittest.TestCase):
             REVIEWER_STEPS_SHA256,
             "task0007 (Steps 0-3 unchanged)",
         )
+
+
+
+# ---------------------------------------------------------------------------
+# retire-muse-spark task0003 (FR3, FR6, FR7, D3): the Claude reviewer is also a
+# chain entry, no document of the reviewer contract names the retired harness
+# or the retired skip reasons, and the schema no longer accepts `litellm`.
+# (feature-docs/retire-muse-spark/tasks/task0003.md)
+# ---------------------------------------------------------------------------
+
+PLUGINS = ("em-workflow", "em-review")
+
+EM_REVIEW_PROTOCOL_PATH = REPO_ROOT / "em-review" / "references" / "review-protocol.md"
+PROTOCOL_PATHS_BY_PLUGIN = {
+    "em-workflow": PROTOCOL_PATH,
+    "em-review": EM_REVIEW_PROTOCOL_PATH,
+}
+SCHEMA_PATHS_BY_PLUGIN = {
+    "em-workflow": SCHEMA_PATH,
+    "em-review": REPO_ROOT / "em-review" / "references" / "review-output-schema.json",
+}
+CONTRACT_PATH = REPO_ROOT / "em-workflow" / "references" / "review-evaluation-contract.md"
+
+# AC-5: the six documents this task rewrites carry none of these terms.
+RETIRED_TERMS = (
+    "litellm",
+    "muse-spark",
+    "muse_guard",
+    "Muse",
+    "Vertex",
+    "vertex-review",
+    "vertex-reviewer",
+    "LiteLLM",
+    "contributor_consent_missing",
+    "review_data_too_large",
+)
+REWRITTEN_DOCUMENTS = (
+    PROTOCOL_PATH,
+    EM_REVIEW_PROTOCOL_PATH,
+    SCHEMA_PATHS_BY_PLUGIN["em-workflow"],
+    SCHEMA_PATHS_BY_PLUGIN["em-review"],
+    REVIEWER_AGENT_PATH,
+    CONTRACT_PATH,
+)
+
+_FALLBACK_ONLY_QUALIFIER = re.compile(r"\bonly\b|のみ|だけ", re.IGNORECASE)
+
+
+def _sentences(text):
+    """Whitespace-normalized sentences of `text`; a sentence ends at `。` or
+    at a `.`, `!` or `?` followed by whitespace."""
+    flat = _normalize_whitespace(text).replace("。", "。\n")
+    sentences = []
+    for chunk in flat.split("\n"):
+        sentences.extend(re.split(r"(?<=[.!?])\s+", chunk))
+    return [sentence for sentence in sentences if sentence]
+
+
+def fallback_only_sentences(text):
+    """Sentences that say something runs only (のみ / だけ) as a fallback."""
+    return [
+        sentence
+        for sentence in _sentences(text)
+        if "fallback" in sentence.lower() and _FALLBACK_ONLY_QUALIFIER.search(sentence)
+    ]
+
+
+def retired_terms_in(text):
+    """The retired terms `text` names (case-sensitive, so `Muse` and `muse_guard`
+    are told apart); `litellm` is also looked up case-insensitively."""
+    found = [term for term in RETIRED_TERMS if term in text]
+    if "litellm" not in found and "litellm" in text.lower():
+        found.append("litellm")
+    return found
+
+
+def _protocol_opening(text):
+    """The part of a protocol before its Inputs section: the reviewer list and
+    the dispatch statement."""
+    return _extract_section(text, "# ", "## Inputs (all reviewers)", "protocol opening")
+
+
+def _claude_reviewer_bullet(text, plugin):
+    """The `<plugin>:reviewer` bullet of the reviewer list, whitespace-normalized."""
+    start_marker = f"- `{plugin}:reviewer` (Claude)"
+    end_marker = f"- `{plugin}:agy-reviewer`"
+    return _normalize_whitespace(
+        _extract_section(text, start_marker, end_marker, f"{plugin} Claude bullet")
+    )
+
+
+def assert_claude_reviewer_runs_as_chain_entry(text, plugin):
+    """AC-3 (protocols): the Claude reviewer bullet names the chain entry, and
+    the opening does not read as "fallback only"."""
+    bullet = _claude_reviewer_bullet(text, plugin)
+    if CHAIN_ENTRY_LITERAL not in bullet:
+        raise AssertionError(
+            f"{plugin}: the Claude reviewer bullet does not name {CHAIN_ENTRY_LITERAL!r}"
+        )
+    if "fable" not in bullet:
+        raise AssertionError(f"{plugin}: the Claude reviewer bullet does not name fable")
+    sentences = fallback_only_sentences(_protocol_opening(text))
+    if sentences:
+        raise AssertionError(
+            f"{plugin}: the opening says the Claude reviewer runs only as a "
+            f"fallback: {sentences!r}"
+        )
+
+
+def assert_em_workflow_dispatch_statement_covers_chain_entry(text):
+    """AC-3 (em-workflow protocol): the dispatch statement keeps the fallback
+    and says the chain entry's reviewer is the main review as well."""
+    opening = _normalize_whitespace(_protocol_opening(text))
+    statement = opening[opening.index("For a selected perspective") :]
+    for phrase in ("model `fable`", "fallback"):
+        if phrase not in statement:
+            raise AssertionError(f"the dispatch statement does not state {phrase!r}")
+
+
+class TestClaudeReviewerAlsoRunsAsChainEntry(unittest.TestCase):
+    """AC-3: both protocols and em-workflow's reviewer.md say the Claude
+    reviewer also runs as the chain entry with model fable, and none of them
+    reads as "fallback only"."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.protocols = {
+            plugin: _read(path) for plugin, path in PROTOCOL_PATHS_BY_PLUGIN.items()
+        }
+        cls.agent = _read(REVIEWER_AGENT_PATH)
+
+    def test_protocols_name_the_chain_entry_and_do_not_read_fallback_only(self):
+        for plugin, text in self.protocols.items():
+            with self.subTest(plugin=plugin):
+                assert_claude_reviewer_runs_as_chain_entry(text, plugin)
+
+    def test_em_workflow_dispatch_statement_covers_the_chain_entry(self):
+        assert_em_workflow_dispatch_statement_covers_chain_entry(
+            self.protocols["em-workflow"]
+        )
+
+    def test_em_review_says_claude_opus_runs_for_every_perspective(self):
+        bullet = _claude_reviewer_bullet(self.protocols["em-review"], "em-review")
+        self.assertIn("Claude(opus)", bullet)
+        self.assertIn("every selected perspective", bullet)
+
+    def test_agent_description_and_body_say_both_roles(self):
+        frontmatter_end = self.agent.index("---", 3)
+        description = re.search(
+            r"^description:\s*(.*)$", self.agent[:frontmatter_end], re.MULTILINE
+        ).group(1)
+        opening = self.agent[frontmatter_end : self.agent.index(REVIEWER_STEPS_START)]
+        for label, text, chain_entry in (
+            ("description", description, "chain のエントリ"),
+            ("body", opening, CHAIN_ENTRY_LITERAL),
+        ):
+            with self.subTest(part=label):
+                self.assertIn(chain_entry, text)
+                self.assertIn("fable", text)
+                self.assertIn("fallback", text)
+                self.assertEqual([], fallback_only_sentences(text))
+
+    def test_agent_description_is_a_plain_yaml_scalar_without_colon_space(self):
+        frontmatter = self.agent[: self.agent.index("---", 3)]
+        description = re.search(
+            r"^description:\s*(.*)$", frontmatter, re.MULTILINE
+        ).group(1)
+        self.assertNotIn(": ", description)
+        self.assertNotIn(" #", description)
+
+    def test_agent_frontmatter_model_and_effort_are_unchanged(self):
+        frontmatter = self.agent[: self.agent.index("---", 3)]
+        self.assertIn("model: opus", frontmatter)
+        self.assertIn("effort: xhigh", frontmatter)
+
+
+class TestFallbackOnlyDetectionCanFail(unittest.TestCase):
+    """The AC-3 matchers reject the fallback-only wording they guard against."""
+
+    def test_a_fallback_only_sentence_in_the_opening_is_rejected(self):
+        for plugin, path in PROTOCOL_PATHS_BY_PLUGIN.items():
+            with self.subTest(plugin=plugin):
+                real = _read(path)
+                assert_claude_reviewer_runs_as_chain_entry(real, plugin)
+                forged = real.replace(
+                    "## Inputs (all reviewers)",
+                    f"`{plugin}:reviewer` (the Claude reviewer) runs only as the "
+                    "**fallback**, when that perspective's chain has no available "
+                    "harness entry.\n\n## Inputs (all reviewers)",
+                    1,
+                )
+                self.assertNotEqual(real, forged)
+                with self.assertRaises(AssertionError):
+                    assert_claude_reviewer_runs_as_chain_entry(forged, plugin)
+
+    def test_protocol_without_the_chain_entry_is_rejected(self):
+        for plugin, path in PROTOCOL_PATHS_BY_PLUGIN.items():
+            with self.subTest(plugin=plugin):
+                real = _read(path)
+                forged = real.replace(CHAIN_ENTRY_LITERAL, "{harness: claude}")
+                self.assertNotEqual(real, forged)
+                with self.assertRaises(AssertionError):
+                    assert_claude_reviewer_runs_as_chain_entry(forged, plugin)
+
+    def test_fallback_only_sentences_are_found_in_english_and_japanese(self):
+        self.assertTrue(
+            fallback_only_sentences("The Claude reviewer runs only as the fallback.")
+        )
+        self.assertTrue(
+            fallback_only_sentences(
+                "この観点の chain に空きが無いときのみ fallback として dispatch されます。"
+            )
+        )
+        self.assertTrue(
+            fallback_only_sentences("fallback のときだけ動きます。")
+        )
+        self.assertEqual(
+            [],
+            fallback_only_sentences(
+                "It runs as the chain entry and as the Claude(opus) fallback."
+            ),
+        )
+
+    def test_agent_that_says_fallback_only_is_rejected_by_the_sentence_check(self):
+        forged = (
+            "この観点の registry chain に no available harness entry のときのみ "
+            "fallback として dispatch されます。"
+        )
+        self.assertEqual(1, len(fallback_only_sentences(forged)))
+
+
+class TestRetiredTermsAreGone(unittest.TestCase):
+    """AC-5: the six rewritten documents name none of the retired terms."""
+
+    def test_no_rewritten_document_names_a_retired_term(self):
+        for path in REWRITTEN_DOCUMENTS:
+            with self.subTest(path=str(path.relative_to(REPO_ROOT))):
+                self.assertEqual([], retired_terms_in(_read(path)))
+
+    def test_the_term_check_finds_each_retired_term(self):
+        for term in RETIRED_TERMS:
+            with self.subTest(term=term):
+                self.assertIn(term, retired_terms_in(f"text with {term} inside"))
+        self.assertIn("litellm", retired_terms_in("a LITELLM proxy"))
+        self.assertEqual([], retired_terms_in("agy and codex only"))
+
+
+class TestSchemaRejectsALitellmSource(unittest.TestCase):
+    """AC-1 (TM-4, TS-6): `litellm` is not in either schema's root `source`
+    enum, so an output that names it does not match the schema."""
+
+    EXPECTED = {
+        "em-workflow": ["claude", "agy", "codex", "tool"],
+        "em-review": ["claude", "agy", "codex"],
+    }
+
+    @staticmethod
+    def source_matches_schema(schema, value):
+        """The root `source` of an output matches the schema when it is one of
+        the enum values (the only keyword the property carries)."""
+        return value in schema["properties"]["source"]["enum"]
+
+    def test_source_enum_of_each_plugin_is_exactly_its_expected_list(self):
+        for plugin, path in SCHEMA_PATHS_BY_PLUGIN.items():
+            with self.subTest(plugin=plugin):
+                schema = json.loads(_read(path))
+                self.assertEqual(
+                    self.EXPECTED[plugin], schema["properties"]["source"]["enum"]
+                )
+
+    def test_a_litellm_source_does_not_match_either_schema(self):
+        for plugin, path in SCHEMA_PATHS_BY_PLUGIN.items():
+            with self.subTest(plugin=plugin):
+                schema = json.loads(_read(path))
+                self.assertFalse(self.source_matches_schema(schema, "litellm"))
+                for kept in self.EXPECTED[plugin]:
+                    self.assertTrue(self.source_matches_schema(schema, kept))
+
+    def test_the_check_notices_a_schema_that_still_lists_litellm(self):
+        schema = json.loads(_read(SCHEMA_PATHS_BY_PLUGIN["em-workflow"]))
+        schema["properties"]["source"]["enum"].append("litellm")
+        self.assertTrue(self.source_matches_schema(schema, "litellm"))
 
 
 if __name__ == "__main__":

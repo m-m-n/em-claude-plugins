@@ -1,14 +1,21 @@
 """Tests for the data-driven, fail-safe tier evaluator contract
 (feature-docs/task-tier-reduction, task0012).
 
-Loads em-workflow/scripts/decide-tier.py via importlib.util and calls its
-functions directly -- the same technique test_tier_rules.py already uses --
-rather than importing PyYAML in this test module (NFR7: test code imports
-no third-party package). Custom rule tables used by the fail-open /
+Loads em-workflow/scripts/tier.py via importlib.util and calls its
+evaluator functions directly -- the same technique test_tier_rules.py already
+uses -- rather than importing PyYAML in this test module (NFR7: test code
+imports no third-party package). Custom rule tables used by the fail-open /
 renamed-member regression tests are written to a temporary directory and
-passed via decide-tier.py's optional rule-table-path argument (direct
-dt._load_rules() + dt.decide()/dt.evaluate_thresholds() calls) rather than
-mutating the real em-workflow/references/tier-rules.yaml.
+read with tier.py's loader (direct dt._load_rules() +
+dt.decide()/dt.evaluate_thresholds() calls) rather than mutating the real
+em-workflow/references/tier-rules.yaml.
+
+tier-verify-retrospect-scripts task0001: the evaluator moved from
+decide-tier.py into tier.py. This module only changed the path it loads; the
+command-line helper it carried (an evaluator invocation that no test of this
+module called) is gone with the evaluator's own command line, whose checks
+now run through `tier.py decide` in tests/test_decide_tier_final_score.py and
+tests/test_decide_tier_nonfinite_rule_guard.py.
 
 Each matcher below is paired with a negative proof / non-vacuity guard per
 IMPLEMENTATION.md's "Test module convention".
@@ -47,7 +54,6 @@ Covers task0012 Acceptance Criteria:
 
 import importlib.util
 import re
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -55,7 +61,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TIER_RULES_PATH = REPO_ROOT / "em-workflow" / "references" / "tier-rules.yaml"
-DECIDE_TIER_SCRIPT = REPO_ROOT / "em-workflow" / "scripts" / "decide-tier.py"
+DECIDE_TIER_SCRIPT = REPO_ROOT / "em-workflow" / "scripts" / "tier.py"
 
 
 def load_decide_tier_module():
@@ -73,19 +79,6 @@ def load_decide_tier_module():
 
 
 dt = load_decide_tier_module()
-
-
-def run_cli(stdin_text, rules_path=None):
-    args = [sys.executable, str(DECIDE_TIER_SCRIPT)]
-    if rules_path is not None:
-        args.append(str(rules_path))
-    return subprocess.run(
-        args,
-        input=stdin_text,
-        capture_output=True,
-        text=True,
-        timeout=15,
-    )
 
 
 def build_payload(p0=None, p1=None, p2=None, p3=None, jev_available=True,

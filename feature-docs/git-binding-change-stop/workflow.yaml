@@ -1,0 +1,454 @@
+schema_version: 1
+feature: git-binding-change-stop
+created: '2026-12-20'
+base_branch: main
+goal: '# em-workflow: ディスパッチ中に共有の git 設定が変わって止まったとき、専用の停止理由で止めて再開可能と伝える
+
+
+  ## やりたいこと (必須)
+
+
+  サブエージェントのディスパッチ中に、並列で動く別の batch の操作で共有の git 設定（`.git/config` など）が変わり、`scope-verify.py`
+  の git binding 検査で止まったとき、定義外の停止（`unmapped_stop`）ではなく専用の停止理由で止める。止まる前に再実行できる状態まで片付け、報告で「再実行で再開できる」と伝える。
+
+
+  ## 背景・なぜ (必須)
+
+
+  - `scope-verify.py` は、ディスパッチ前後で有効な git 設定ファイル・hooks などの中身のハッシュが一致することを求め、変わっていれば
+  exit 2「the worktree''s git directory binding changed」で止める（`em-workflow/scripts/scope-verify.py:1623`、`:1731`）。
+
+  - `.git/config` は worktree 間で共有されるため、並列で動く別の batch の `git push -u`（upstream 設定の追加）や
+  `git branch -D`（節の削除）でも書き換わる。
+
+  - 事例: 2026-12-20 21:04:00 JST、cross-feature-plan-edit の create-plan で計画担当のディスパッチ中に、test-bytecode-leak
+  の batch が完了処理で `git push -u origin em-workflow/test-bytecode-leak/integration` を実行した。`.git/config`
+  の更新時刻と push の reflog 時刻が一致している。cross-feature-plan-edit は `unmapped_stop` で止まった。
+
+  - 再実行すれば新しいスナップショットから比べ直すので動く見込みが高いが、今は停止理由が定義外のため再開できることが伝わらず、片付け（未追跡の計画出力の除去、run
+  を failed にする処理）も人か triage 任せになっている。
+
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+
+  - [ ] ディスパッチ中に共有の git 設定が変わって検査が止まったとき、専用の停止理由で停止する
+
+  - [ ] 停止前に、その run の未採用の出力を取り除き、run の記録を再実行できる状態にしてコミットする
+
+  - [ ] 停止の報告（Notion への書き戻しを含む）に、原因と「再実行で再開できる」ことが書かれる
+
+  - [ ] 停止理由が loop-develop から機械的に識別できる
+
+
+  ## スコープ外 (任意)
+
+
+  - git binding 検査そのものを緩めること
+
+  - loop-develop 側の再投入（別タスク）
+
+
+  ## 制約・前提 (任意)
+
+
+  \<触ってほしくない箇所 / 使う技術 / 互換性など。あれば>
+
+
+  ## 実行時の追加指示
+
+
+  - 実装完了後、integration ブランチを remote に push し、base_branch への PR を gh pr create で作成する。integration
+  ブランチはローカルにも remote にも残す（base_branch へ自動マージしない）。
+
+  - 不明点は Codex に相談し、相対的に良いと判断した案を採用する。
+
+  - その議論の内容は Notion（タスクページへのコメント）に記録する。
+
+  '
+parent_branch: em-workflow/git-binding-change-stop/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.14
+      '2': 0.86
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.96
+      '3': 0.04
+  at: '2026-12-20T21:35:06+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: b53e0b30a9c29997f8aa4c6f03445a15f8446d4d
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI や視覚的な成果物が無く、スクリプトと参照文書だけの変更のため
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 3c74ac509a0fd868dce19dfe73137b73a8283c67
+- id: implement
+  status: completed
+  base_commit: e4968ed285506edeaab5c9a9a78a5432749bdca3
+  completed_at_commit: 17937123fdaa2412c626c99cfd0029929784b922
+- id: review
+  status: completed
+  completed_at_commit: bfb9ddea3e7001ae8d554e55b8cc21fda49a3fbf
+- id: verify
+  status: completed
+  completed_at_commit: f2820600fce4ce268a956b79bd09b7fbdcee1323
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - SC-1
+  - SC-2
+  - SC-3
+  - SC-4
+  - SC-5
+  - SC-6
+  - SC-7
+  - NFR1
+  - TM-1
+  - TM-2
+  - TM-3
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: c81fd0c7fd62ed3e090cdb10a695d45022e2f505
+tasks:
+  task0001:
+    title: compare reports a configuration-content change as binding_changed
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/scope-verify.py
+    - tests/test_scope_verify_binding_changed.py
+    - tests/test_scope_verify_git_state.py
+    - tests/test_scope_verify.py
+    - tests/test_scope_verify_rollback.py
+    - tests/test_scope_verify_snapshot_size.py
+    - tests/test_scope_verify_flagged_baseline.py
+    - tests/test_scope_verify_ignore_rules.py
+    - tests/test_scope_verify_index_kind.py
+    - "test-docs/worker-scope-verify-script/task0006.tests.yaml"
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - api-contract
+    - config-infra
+    complexity: high
+    requirements:
+    - FR1
+    - NFR1
+    - NFR3
+    - NFR4
+    status: merged
+    notes: null
+    branch: em-workflow/git-binding-change-stop/task0001
+  task0002:
+    title: worker-return.py returns the verdict binding_changed
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/scripts/worker-return.py
+    - tests/test_worker_return_binding_changed.py
+    - tests/test_worker_return.py
+    - tests/test_worker_return_rollback.py
+    - tests/test_worker_return_artifact_paths.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR2
+    - NFR2
+    - NFR3
+    - NFR4
+    status: merged
+    notes: null
+    branch: em-workflow/git-binding-change-stop/task0002
+  task0003:
+    title: stop point git-binding-changed and reason code git_binding_changed
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/scripts/emit-batch-result.py
+    - em-workflow/references/batch-terminal-line.md
+    - em-workflow/.claude-plugin/plugin.json
+    - .claude-plugin/marketplace.json
+    - tests/test_emit_batch_result.py
+    - tests/test_batch_stop_contract.py
+    - tests/test_batch_stop_contract_skill_wiring.py
+    - tests/test_batch_quiet_output_discipline.py
+    - tests/test_control_char_abort_stop_reason.py
+    - tests/test_final_path_correction_docs.py
+    - tests/test_no_work_required_stop.py
+    - tests/test_nonterminal_result_contract.py
+    - tests/test_stop_reason_catch_all.py
+    - tests/test_structured_result_consumer_constraints.py
+    - tests/test_structured_result_conformance.py
+    - tests/test_write_rejection_parent_docs.py
+    - tests/test_failed_kind_batch_docs.py
+    - tests/test_next_action_stop_point_coverage.py
+    - tests/test_orphaned_infra_resume_batch_docs.py
+    - tests/test_review_cap_rework_terminal_line.py
+    - "tests/test_redaction_url_credential.py"
+    skills:
+    - backend-impl
+    domains:
+    - api-contract
+    - config-infra
+    complexity: high
+    requirements:
+    - FR5
+    - NFR4
+    status: merged
+    notes: null
+    branch: em-workflow/git-binding-change-stop/task0003
+  task0004:
+    title: owner rule for the git binding change stop, and its phase-state records
+    plan: tasks/task0004.md
+    files:
+    - tests/test_git_binding_change_stop_create_spec_docs.py
+    - em-workflow/references/phases/create-spec-phase.md
+    - em-workflow/references/phase-state.md
+    - tests/test_scope_verify_create_spec_docs.py
+    - tests/test_scope_verify_rollback_docs.py
+    - tests/test_scope_verify_dispatch_order_docs.py
+    - tests/test_scope_verify_precheck_order_docs.py
+    - tests/test_phase_state_doc.py
+    - tests/test_artifact_digest_docs.py
+    skills: []
+    domains:
+    - data-persistence
+    - external-io
+    - api-contract
+    complexity: high
+    requirements:
+    - FR3
+    - FR4
+    - FR6
+    - FR7
+    - NFR2
+    - NFR4
+    status: merged
+    notes: null
+    branch: em-workflow/git-binding-change-stop/task0004
+  task0005:
+    title: worker-return.py sites handle the binding_changed verdict
+    plan: tasks/task0005.md
+    files:
+    - tests/test_git_binding_change_stop_return_sites_docs.py
+    - em-workflow/references/phases/create-plan-phase.md
+    - em-workflow/skills/develop/SKILL.md
+    - tests/test_scope_verify_return_sites_docs.py
+    - tests/test_scope_verify_rollback_docs.py
+    - tests/test_other_feature_docs_create_plan_docs.py
+    - tests/test_final_path_correction_docs.py
+    - tests/test_feature_docs_entry_develop_docs.py
+    - tests/test_self_write_digest_wiring.py
+    - tests/test_recording_write_sites_docs.py
+    - tests/test_recheck_dispatch_sites_docs.py
+    skills: []
+    domains:
+    - data-persistence
+    - external-io
+    complexity: high
+    requirements:
+    - FR3
+    - FR4
+    - FR6
+    - NFR2
+    - NFR4
+    status: merged
+    notes: "retry-consumed: round 0"
+    branch: em-workflow/git-binding-change-stop/task0005
+review:
+  status: completed
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  residual_critical_high: 0
+  needs_rework: false
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+requirements:
+  FR1:
+    title: compare の binding_changed 判定
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+  FR2:
+    title: worker-return.py の専用 verdict
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-5
+    - TS-6
+  FR3:
+    title: 停止前の片付けと run の記録
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0004
+    - task0005
+    tests:
+    - TS-8
+  FR4:
+    title: 既存の中断条件との関係
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0004
+    - task0005
+    tests:
+    - TS-8
+  FR5:
+    title: 専用の停止点と reason code
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    tests:
+    - TS-7
+  FR6:
+    title: 停止の報告
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0004
+    - task0005
+    tests:
+    - TS-8
+  FR7:
+    title: 再実行時の再開
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0004
+    tests:
+    - TS-8
+  NFR1:
+    title: fail-closed の維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+  NFR2:
+    title: 採用しないことの保証
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    - task0004
+    - task0005
+    tests:
+    - TS-5
+    - TS-8
+  NFR3:
+    title: スクリプトの読み取り専用性
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-1
+    - TS-5
+  NFR4:
+    title: テスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    - task0005
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

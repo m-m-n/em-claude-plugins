@@ -1,52 +1,54 @@
 """Tests for task0003 (spec-change-rework-reentry): implement Step I.0 admits
 the SPEC-change re-entry, so a feature that went through rework's SPEC-change
 transition (`em-workflow/references/rework-task-synthesis.md` Section 10)
-reaches review without the protocol-error ABORT, and every other non-fresh
-entry with nothing to do still ABORTs immediately. This module is the
-recurrence test for FR7 (b) and (c) and for the TM-1 to TM-3 statements of
-the threat model.
+reaches review without the protocol-error ABORT, and every other entry with
+nothing to do still ABORTs immediately. This module is the recurrence test
+for FR7 (b) and (c) and for the TM-1 to TM-3 statements of the threat model.
+
+Rewritten under implement-entry-script/task0002 (FR20): Step I.0 no longer
+decides the entry route in prose. It calls the entry script
+(`em-workflow/scripts/implement-entry.py`) and acts on the route it returns,
+so each matcher below pins the counterpart of its old statement in the new
+Step I.0 item 5. Every class name and every method name is kept, because
+records under `test-docs/` name them; only constants, matchers and assertion
+bodies changed. The old item 5 stays below as a verbatim constant, the
+negative sample every matcher rejects. The SPEC-change conditions, the commit
+value shape check and the identification inputs are the script's, and
+`tests/test_implement_entry.py` holds their cases.
 
 Covers task0003 Acceptance Criteria
-(feature-docs/spec-change-rework-reentry/tasks/task0003.md):
+(feature-docs/spec-change-rework-reentry/tasks/task0003.md), as they read
+now:
 
-- AC-1: Step I.0 item 5 names the SPEC-change re-entry among four entry
-  routes, defines it by citing Section 10 of the rework synthesis reference
-  and the create-spec -> create-plan re-run, and states that on this route
-  an entry with no `pending` task and no task whose reconciled state is
-  `failed` does not ABORT.
-- AC-2 (TM-2, TM-3): the five identification conditions are all required,
-  read from committed facts only, with the `spec_change` record's fields
-  cited to `references/phase-state.md`; neither session memory nor worker
-  natural-language output is used; a resume from `in_progress` written by
-  the same re-entry's Step I.1 is admitted.
-- AC-3: with no `pending` task the route runs Step I.1, skips Step I.2
-  (no implementer, no turn ended on an empty queue) and completes through
-  Step I.3 in the same turn; one or more `pending` tasks registered by the
-  re-plan proceed through Step I.2 as usual.
-- AC-4 (TM-2): the immediate ABORT remains for a non-fresh entry that is not
-  a SPEC-change re-entry; an entry failing any identification condition
-  falls to it; "with nothing to launch" is kept and the Step A.6
-  restoration paragraph still follows it.
-- AC-5 (TM-1): each commit value read from `workflow.yaml` or the
-  `spec_change` record is checked against the full hexadecimal commit
-  object-id shape before it appears in any git command; a non-matching
-  value means the route is not identified and is never sanitised.
-- AC-6: the fresh-first-pass sentence, the rework re-entry paragraph (byte
-  for byte), the auto-resume paragraph with its citation and the Step A.6
-  restoration paragraph are unchanged; the document holds no Notion URL and
-  no absolute path under the home directory; Step I.0 gains no fenced
-  command block.
+- AC-1: Step I.0 item 5 names the `spec_change` route among the seven routes,
+  hands it to the `skip_to_i3` handling, and does not ABORT on it (the ABORT
+  case is a non-zero exit and `protocol_error`); it cites the entry script for
+  the route conditions instead of restating them.
+- AC-2 (TM-2, TM-3): Step I.0 states the route conditions are the script's
+  and restates none of the SPEC-change conditions or the record's fields; it
+  states that the returned document's values are data.
+- AC-3: with `skip_to_i3` true the entry runs Step I.1, skips Step I.2 (no
+  implementer, no turn ended on an empty queue) and completes through Step
+  I.3 in the same turn; a `rework` entry with new `pending` tasks proceeds
+  through Step I.2 as usual.
+- AC-4 (TM-2): the immediate ABORT remains, for a non-zero exit status and
+  for `protocol_error`, after the route handling and before the Step A.6
+  paragraph.
+- AC-5 (TM-1): the commit value shape check is the script's; Step I.0 holds
+  none of its shape literals and keeps "never sanitize, never proceed".
+- AC-6: the auto-resume citation and the Step A.6 restoration sentence are
+  unchanged; the document holds no Notion URL and no absolute path under the
+  home directory; the only fenced block in Step I.0 holds the call line.
 - AC-7: every matcher is backed by a negative proof, and the pre-change
-  item 5, held below as a verbatim constant, is rejected by the AC-1 and
-  AC-3 matchers (and by the others), so this module demonstrably fails
-  against the pre-change wording (SPEC AC7).
+  item 5, held below as a verbatim constant, is rejected by the AC-1 and AC-3
+  matchers (and by the others), so this module demonstrably fails against the
+  pre-change wording (SPEC AC7).
 
 Follows this suite's established convention: standard library only, the
 document read from the repository root computed from this module's own path,
 exact-wording markers held as module constants, matching done after
-whitespace normalisation except where a raw pin is intended (the rework
-route's condition sentence and the paragraphs AC-6 keeps unchanged are
-compared as raw text, line breaks included).
+whitespace normalisation except where a raw pin is intended (the Step A.6
+restoration sentence is compared as raw text, line breaks included).
 """
 
 import os
@@ -123,16 +125,61 @@ PRE_CHANGE_ITEM_5 = (
     + STEP_A6_PARAGRAPH_RAW
 )
 
-# Markers used to order the paragraphs of the new item 5.
-SPEC_CHANGE_DEFINITION_MARKER = (
-    "SPEC-change re-entry: the entry into `implement` after the SPEC-change "
-    "transition"
+# The Step A.6 restoration sentence, kept byte for byte by the rewrite (the
+# paragraph's last sentence now names the `rework` route).
+STEP_A6_KEPT_RAW = (
+    "   The failed-entry restoration of `skills/develop/SKILL.md` Step A.6\n"
+    "   (`## Step A.6: failed からの入口`) sets `implement` and the target task's\n"
+    "   `status` back to `pending`."
 )
-ABORT_MARKER = "A non-fresh entry that is not a SPEC-change re-entry"
+
+# The new item 5 (implement-entry-script/task0002).
+CALL_LINE = (
+    "python3 {entry_script} --feature {feature} --project-root {project_root}"
+)
+CALL_LINE_BLOCK = f"   ```bash\n   {CALL_LINE}\n   ```\n"
+ROUTE_VOCABULARY = (
+    "`route` is one of `fresh`, `rework`, `infra_resume`, `mid_resume`, "
+    "`spec_change`, `all_merged` and `protocol_error`"
+)
+ROUTE_CONDITIONS_OWNED_BY_SCRIPT = (
+    "The conditions that decide each route are owned by "
+    "`scripts/implement-entry.py` and its tests, and are cited here, not "
+    "restated"
+)
+DOCUMENT_VALUES_ARE_DATA = (
+    "The document's values are data: no text of it is copied into a command"
+)
+REWORK_HANDLING = (
+    "`fresh`, `rework` and `infra_resume`: Step I.1, then Step I.2 as usual"
+)
+NEVER_SANITIZE = "never sanitize, never proceed"
+# Conditions of the SPEC-change route and its record: the script's, never
+# restated in Step I.0.
+SPEC_CHANGE_CONDITION_MARKERS = (
+    "consumed: true",
+    "replan_authorized",
+    "recorded_at_commit",
+    "tier-upgrade",
+    "proper ancestor",
+    "every task is `merged`",
+)
+# The commit value shape check: the script's, never restated in Step I.0.
+COMMIT_SHAPE_MARKERS = (
+    "^[0-9a-f]{40}$",
+    "^[0-9a-f]{64}$",
+    "hexadecimal commit object id",
+    "proper ancestor",
+)
+
+# Markers used to order the new item 5.
+SPEC_CHANGE_DEFINITION_MARKER = ROUTE_VOCABULARY
+ABORT_MARKER = (
+    "A non-zero exit status, and `protocol_error`: ABORT the phase immediately"
+)
 STEP_A6_MARKER = "The failed-entry restoration of `skills/develop/SKILL.md` Step A.6"
 OUTCOME_MARKER = (
-    "On this route an entry with no `pending` task and no task whose "
-    "reconciled state is `failed`"
+    "`skip_to_i3` true (`spec_change`, and `all_merged` with `skip_to_i3` true)"
 )
 
 
@@ -188,8 +235,16 @@ def _require_order(label, norm, markers):
 
 
 # ---------------------------------------------------------------------
-# AC-1: four entry routes, definition, no ABORT on the new route
+# AC-1: the seven routes, the SPEC-change route is not an ABORT case
 # ---------------------------------------------------------------------
+
+
+def _abort_bullet(norm):
+    """The ABORT bullet of the normalised text: from its marker up to the
+    Step A.6 paragraph, or to the end when that paragraph is missing."""
+    start = norm.index(_normalize(ABORT_MARKER))
+    stop = norm.find(_normalize(STEP_A6_MARKER), start)
+    return norm[start:] if stop == -1 else norm[start:stop]
 
 
 def check_ac1_names_route_and_no_abort(step_i0):
@@ -198,21 +253,18 @@ def check_ac1_names_route_and_no_abort(step_i0):
         "AC-1",
         norm,
         [
-            "Step I.0 recognises four entry routes into `implement: pending` — "
-            "a fresh first pass, a rework re-entry, the SPEC-change re-entry, "
-            "and the develop skill's batch infra auto-resume",
-            SPEC_CHANGE_DEFINITION_MARKER,
-            "(`references/rework-task-synthesis.md` Section 10, the "
-            "`**When rework needs a SPEC.md change**` block, cited here, not "
-            "restated)",
-            "and the create-spec → create-plan re-run that follows it",
-            OUTCOME_MARKER + " is not a protocol error and does not ABORT",
+            ROUTE_VOCABULARY,
+            OUTCOME_MARKER,
+            ABORT_MARKER,
+            ROUTE_CONDITIONS_OWNED_BY_SCRIPT,
         ],
     )
+    if "`spec_change`" in _abort_bullet(norm):
+        raise AssertionError("AC-1: the ABORT case names `spec_change`")
 
 
 # ---------------------------------------------------------------------
-# AC-2 (TM-2, TM-3): identification from committed facts only
+# AC-2 (TM-2, TM-3): the identification is the script's, not restated
 # ---------------------------------------------------------------------
 
 
@@ -221,46 +273,17 @@ def check_ac2_identification(step_i0):
     _require(
         "AC-2",
         norm,
-        [
-            # all five conditions are required, from committed facts only
-            "only when ALL of the following hold",
-            "each read from committed facts only",
-            "`workflow.yaml`",
-            "the `spec_change` record of `phase-state/rework.yaml`",
-            "the integration branch's commit history",
-            "no timestamp is compared",
-            # 1
-            "`create-spec` and `create-plan` are `completed`, and `implement` "
-            "holds a `base_commit` and a prior `completed_at_commit`",
-            # 2, with the field meanings cited and not restated
-            "a `spec_change` record with `consumed: true` and "
-            "`replan_authorized: false`",
-            "defined by `references/phase-state.md`, cited here, not restated",
-            # 3
-            "The prior `completed_at_commit` is a proper ancestor of the "
-            "record's `recorded_at_commit`, and `recorded_at_commit` is an "
-            "ancestor of the current integration tip",
-            # 4
-            "The commit history shows that the SPEC-change transition that "
-            "wrote this record returned `implement` to `pending`",
-            "the tier-upgrade procedure writes the same record without doing "
-            "so, so the flags alone do not suffice",
-            # 5
-            "`tasks` is non-empty and every task is `merged`",
-            # TM-3: the inputs the identification never uses
-            "The identification uses no session memory and no worker "
-            "natural-language output",
-            # resume from the same re-entry's own Step I.1
-            "A resume of the same re-entry",
-            "`implement` reads `in_progress`, written by that re-entry's own "
-            "Step I.1",
-            "is admitted on the same facts",
-        ],
+        [ROUTE_CONDITIONS_OWNED_BY_SCRIPT, DOCUMENT_VALUES_ARE_DATA],
     )
+    for marker in SPEC_CHANGE_CONDITION_MARKERS:
+        if marker in norm:
+            raise AssertionError(
+                f"AC-2: Step I.0 restates a SPEC-change condition: {marker!r}"
+            )
 
 
 # ---------------------------------------------------------------------
-# AC-3: zero-task path through Step I.3, new tasks through Step I.2
+# AC-3: skip_to_i3 path through Step I.3, pending tasks through Step I.2
 # ---------------------------------------------------------------------
 
 
@@ -270,9 +293,8 @@ def check_ac3_zero_task_path(step_i0):
         "AC-3",
         norm,
         [
-            "With no `pending` task, Step I.1 runs as usual (the gitignore "
-            "guard, `base_commit` preserved, the `implement` → `in_progress` "
-            "commit)",
+            OUTCOME_MARKER + ": Step I.1 runs as usual (the gitignore guard, "
+            "`base_commit` preserved, the `implement` → `in_progress` commit)",
             "Step I.2 is skipped",
             "no implementer is launched",
             "the turn does not end waiting on an empty queue",
@@ -281,15 +303,13 @@ def check_ac3_zero_task_path(step_i0):
             "even though no task ran",
             "keeps the same `spec_change` record from grounding a later "
             "re-entry",
-            "When the re-plan registered one or more new `pending` tasks, the "
-            "entry meets the rework re-entry's condition above and proceeds "
-            "through Step I.2 as usual",
+            REWORK_HANDLING,
         ],
     )
 
 
 # ---------------------------------------------------------------------
-# AC-4 (TM-2): the immediate ABORT stays for every other non-fresh entry
+# AC-4 (TM-2): the immediate ABORT stays, after the route handling
 # ---------------------------------------------------------------------
 
 
@@ -299,15 +319,9 @@ def check_ac4_abort_remains(step_i0):
         "AC-4",
         norm,
         [
-            ABORT_MARKER + " and satisfies neither the rework nor the "
-            "auto-resume condition",
-            "every task `merged` (or otherwise none `pending`), and no task "
-            "whose reconciled state is `failed`",
-            "is therefore a protocol error",
-            "ABORT the phase immediately",
-            "with nothing to launch",
-            "An entry for which any identification condition above does not "
-            "hold is not a SPEC-change re-entry and falls here",
+            ABORT_MARKER + " with a clear report",
+            "for a non-zero exit status it names Step I.0 and the exit status",
+            "Step I.1 does not run",
         ],
     )
     _require_order(
@@ -317,30 +331,25 @@ def check_ac4_abort_remains(step_i0):
             SPEC_CHANGE_DEFINITION_MARKER,
             OUTCOME_MARKER,
             ABORT_MARKER,
-            "with nothing to launch",
+            "Step I.1 does not run",
             STEP_A6_MARKER,
         ],
     )
 
 
 # ---------------------------------------------------------------------
-# AC-5 (TM-1): commit-value shape check before any git command
+# AC-5 (TM-1): the commit value shape check is the script's
 # ---------------------------------------------------------------------
 
 
 def check_ac5_commit_value_shape_check(step_i0):
     norm = _normalize(step_i0)
-    _require(
-        "AC-5",
-        norm,
-        [
-            "before a commit value read from `workflow.yaml` or from the "
-            "`spec_change` record appears in any git command, it is checked "
-            "against the shape of a full hexadecimal commit object id",
-            "A value that does not match means the entry is not a SPEC-change "
-            "re-entry, and the value is never sanitised",
-        ],
-    )
+    _require("AC-5", norm, [ROUTE_CONDITIONS_OWNED_BY_SCRIPT, NEVER_SANITIZE])
+    for marker in COMMIT_SHAPE_MARKERS:
+        if marker in norm:
+            raise AssertionError(
+                f"AC-5: Step I.0 restates the commit value check: {marker!r}"
+            )
 
 
 # ---------------------------------------------------------------------
@@ -350,23 +359,24 @@ def check_ac5_commit_value_shape_check(step_i0):
 
 def check_ac6_unchanged_parts(step_i0):
     norm = _normalize(step_i0)
-    _require(
-        "AC-6",
-        norm,
-        [FRESH_FIRST_PASS_SENTENCE, AUTO_RESUME_CITATION],
-    )
-    for label, raw in (
-        ("rework re-entry paragraph", REWORK_PARAGRAPH_RAW),
-        ("auto-resume paragraph", AUTO_RESUME_PARAGRAPH_RAW),
-        ("Step A.6 restoration paragraph", STEP_A6_PARAGRAPH_RAW),
-    ):
-        if raw not in step_i0:
-            raise AssertionError(f"AC-6: {label} is not byte-identical")
+    _require("AC-6", norm, [AUTO_RESUME_CITATION])
+    if STEP_A6_KEPT_RAW not in step_i0:
+        raise AssertionError(
+            "AC-6: the Step A.6 restoration sentence is not byte-identical"
+        )
 
 
 def check_ac6_no_fenced_block_added(step_i0):
-    if "```" in step_i0:
-        raise AssertionError("AC-6: Step I.0 gained a fenced block")
+    blocks = re.findall(r"```[a-zA-Z0-9]*\n(.*?)```", step_i0, re.DOTALL)
+    if len(blocks) != 1:
+        raise AssertionError(
+            f"AC-6: expected exactly one fenced block in Step I.0, found {len(blocks)}"
+        )
+    lines = [line.strip() for line in blocks[0].split("\n") if line.strip()]
+    if lines != [CALL_LINE]:
+        raise AssertionError(
+            "AC-6: the only fenced block of Step I.0 is not the call line"
+        )
 
 
 # ---------------------------------------------------------------------
@@ -391,10 +401,10 @@ class TestAC2Identification(ImplementPhaseCase):
         check_ac2_identification(self.step_i0)
 
     def test_section_10_is_cited_for_the_definition_not_restated(self):
+        # Now: the definition of the route is the script's and is cited to
+        # it; Step I.0 neither cites Section 10 nor lists its steps.
         norm = _normalize(self.step_i0)
-        _quiet_in(
-            self, "`references/rework-task-synthesis.md` Section 10", norm
-        )
+        _quiet_in(self, _normalize(ROUTE_CONDITIONS_OWNED_BY_SCRIPT), norm)
         # the five transition steps are Section 10's; Step I.0 names none.
         self.assertFalse("`create-spec` step → `needs_update`" in norm)
         self.assertFalse(
@@ -403,8 +413,15 @@ class TestAC2Identification(ImplementPhaseCase):
 
     def test_record_fields_are_cited_to_phase_state_not_defined(self):
         norm = _normalize(self.step_i0)
-        # the record's other fields are never listed in Step I.0.
-        for field in ("origin_kind", "origin_id", "reason:"):
+        # the record's fields are never listed in Step I.0: the script reads
+        # the record, and `references/phase-state.md` defines it.
+        for field in (
+            "origin_kind",
+            "origin_id",
+            "reason:",
+            "consumed",
+            "replan_authorized",
+        ):
             with self.subTest(field=field):
                 self.assertFalse(field in norm, f"restated field: {field}")
 
@@ -426,9 +443,11 @@ class TestAC5CommitValueShapeCheck(ImplementPhaseCase):
 
 class TestAC6UnchangedParts(ImplementPhaseCase):
     def test_unchanged_sentence_and_paragraphs_are_intact(self):
+        # Now: the auto-resume citation and the Step A.6 restoration sentence.
         check_ac6_unchanged_parts(self.step_i0)
 
     def test_no_fenced_command_block_is_added_to_step_i0(self):
+        # Now: the only fenced block in Step I.0 holds the call line.
         check_ac6_no_fenced_block_added(self.step_i0)
 
     def test_document_holds_no_notion_url_and_no_home_path(self):
@@ -481,83 +500,67 @@ class TestAC7PreChangeItem5IsRejected(unittest.TestCase):
 
 class TestAC1NegativeProofs(unittest.TestCase):
     def test_four_routes_without_the_no_abort_statement_is_rejected(self):
+        # Now: the seven routes are named, but the ABORT case also takes the
+        # SPEC-change route.
         sample = (
-            "5. **Re-entry precondition**: Step I.0 recognises four entry "
-            "routes into `implement: pending` — a fresh first pass, a rework "
-            "re-entry, the SPEC-change re-entry, and the develop skill's "
-            "batch infra auto-resume. "
-            + SPEC_CHANGE_DEFINITION_MARKER
-            + " (`references/rework-task-synthesis.md` Section 10, the "
-            "`**When rework needs a SPEC.md change**` block, cited here, not "
-            "restated) and the create-spec → create-plan re-run that follows "
-            "it."
+            "5. **Act on the result**, by `route` and `skip_to_i3`. "
+            + ROUTE_VOCABULARY
+            + ". - "
+            + OUTCOME_MARKER
+            + ": Step I.1 runs as usual. - "
+            + ABORT_MARKER
+            + " with a clear report; so does `spec_change`. "
+            + ROUTE_CONDITIONS_OWNED_BY_SCRIPT
+            + "."
         )
-        with self.assertRaises(AssertionError):
+        with self.assertRaises(AssertionError) as ctx:
             check_ac1_names_route_and_no_abort(sample)
+        self.assertIn("spec_change", str(ctx.exception))
 
     def test_definition_without_the_section_10_citation_is_rejected(self):
+        # Now: the route conditions are not cited to the entry script.
         sample = (
-            "Step I.0 recognises four entry routes into `implement: pending` "
-            "— a fresh first pass, a rework re-entry, the SPEC-change "
-            "re-entry, and the develop skill's batch infra auto-resume. "
-            + SPEC_CHANGE_DEFINITION_MARKER
-            + " and the create-spec → create-plan re-run that follows it. "
+            ROUTE_VOCABULARY
+            + ". "
             + OUTCOME_MARKER
-            + " is not a protocol error and does not ABORT."
+            + ": Step I.1 runs as usual. "
+            + ABORT_MARKER
+            + " with a clear report."
         )
-        with self.assertRaises(AssertionError):
+        with self.assertRaises(AssertionError) as ctx:
             check_ac1_names_route_and_no_abort(sample)
+        self.assertIn("implement-entry.py", str(ctx.exception))
 
 
 class TestAC2NegativeProofs(unittest.TestCase):
     def test_record_fields_listed_without_the_phase_state_citation_are_rejected(
         self,
     ):
-        # The conditions are all present, but the record's fields are named
-        # without citing `references/phase-state.md`.
+        # Now: the record's conditions are listed in Step I.0 instead of
+        # being cited to the entry script.
         sample = (
-            "only when ALL of the following hold, each read from committed "
-            "facts only — `workflow.yaml`, the `spec_change` record of "
-            "`phase-state/rework.yaml`, and the integration branch's commit "
-            "history; no timestamp is compared: `create-spec` and "
-            "`create-plan` are `completed`, and `implement` holds a "
-            "`base_commit` and a prior `completed_at_commit`. "
             "`phase-state/rework.yaml` holds a `spec_change` record with "
             "`consumed: true` and `replan_authorized: false`. "
-            "The prior `completed_at_commit` is a proper ancestor of the "
-            "record's `recorded_at_commit`, and `recorded_at_commit` is an "
-            "ancestor of the current integration tip. The commit history "
-            "shows that the SPEC-change transition that wrote this record "
-            "returned `implement` to `pending` — the tier-upgrade procedure "
-            "writes the same record without doing so, so the flags alone do "
-            "not suffice. `tasks` is non-empty and every task is `merged`. "
-            "The identification uses no session memory and no worker "
-            "natural-language output. A resume of the same re-entry — "
-            "`implement` reads `in_progress`, written by that re-entry's own "
-            "Step I.1 — is admitted on the same facts."
+            + DOCUMENT_VALUES_ARE_DATA
+            + "."
         )
         with self.assertRaises(AssertionError) as ctx:
             check_ac2_identification(sample)
-        self.assertIn("references/phase-state.md", str(ctx.exception))
+        self.assertIn("implement-entry.py", str(ctx.exception))
 
     def test_identification_without_the_inputs_statement_is_rejected(self):
-        sample = (
-            "only when ALL of the following hold, each read from committed "
-            "facts only — `workflow.yaml`. A resume of the same re-entry is "
-            "admitted on the same facts."
-        )
-        with self.assertRaises(AssertionError):
+        # Now: the ownership citation is there, the data statement is not.
+        sample = ROUTE_CONDITIONS_OWNED_BY_SCRIPT + "."
+        with self.assertRaises(AssertionError) as ctx:
             check_ac2_identification(sample)
+        self.assertIn("values are data", str(ctx.exception))
 
     def test_identification_without_the_tier_upgrade_evidence_is_rejected(self):
-        # Flags and ancestry alone: the commit-history evidence that the
-        # transition returned `implement` to `pending` is missing (TM-2).
+        # Now: the live Step I.0 with its ownership citation cut out is
+        # rejected (the old tier-upgrade evidence is the script's).
         live = _step_i0(_read(IMPLEMENT_PHASE_PATH))
         norm = _normalize(live)
-        needle = _normalize(
-            "The commit history shows that the SPEC-change transition that "
-            "wrote this record returned `implement` to `pending`"
-        )
+        needle = _normalize(ROUTE_CONDITIONS_OWNED_BY_SCRIPT)
         _quiet_in(self, needle, norm)
         with self.assertRaises(AssertionError):
             check_ac2_identification(norm.replace(needle, ""))
@@ -565,11 +568,15 @@ class TestAC2NegativeProofs(unittest.TestCase):
     def test_identification_without_the_non_empty_all_merged_condition_is_rejected(
         self,
     ):
+        # Now: a Step I.0 that restates a condition of the route is rejected.
         live = _normalize(_step_i0(_read(IMPLEMENT_PHASE_PATH)))
-        needle = "`tasks` is non-empty and every task is `merged`"
-        _quiet_in(self, needle, live)
-        with self.assertRaises(AssertionError):
-            check_ac2_identification(live.replace(needle, ""))
+        check_ac2_identification(live)
+        for marker in SPEC_CHANGE_CONDITION_MARKERS:
+            with self.subTest(marker=marker):
+                with self.assertRaises(AssertionError):
+                    check_ac2_identification(
+                        live + f" `tasks` is non-empty and {marker}."
+                    )
 
 
 class TestAC3NegativeProofs(unittest.TestCase):
@@ -583,12 +590,9 @@ class TestAC3NegativeProofs(unittest.TestCase):
             check_ac3_zero_task_path(sample)
 
     def test_zero_task_path_without_the_new_task_branch_is_rejected(self):
+        # Now: the `rework` handling through Step I.2 as usual.
         live = _normalize(_step_i0(_read(IMPLEMENT_PHASE_PATH)))
-        needle = _normalize(
-            "When the re-plan registered one or more new `pending` tasks, "
-            "the entry meets the rework re-entry's condition above and "
-            "proceeds through Step I.2 as usual"
-        )
+        needle = _normalize(REWORK_HANDLING)
         _quiet_in(self, needle, live)
         with self.assertRaises(AssertionError):
             check_ac3_zero_task_path(live.replace(needle, ""))
@@ -599,14 +603,13 @@ class TestAC4NegativeProofs(unittest.TestCase):
         self,
     ):
         # (c) negative proof: the SPEC-change route is named, but no ABORT
-        # paragraph remains.
+        # bullet remains.
         sample = (
-            "5. **Re-entry precondition**: Step I.0 recognises four entry "
-            "routes into `implement: pending`. "
-            + SPEC_CHANGE_DEFINITION_MARKER
-            + " (`references/rework-task-synthesis.md` Section 10). "
+            "5. **Act on the result**, by `route` and `skip_to_i3`. "
+            + ROUTE_VOCABULARY
+            + ". "
             + OUTCOME_MARKER
-            + " is not a protocol error and does not ABORT. "
+            + ": Step I.1 runs as usual. "
             + STEP_A6_MARKER
             + " sets `implement` back to `pending`."
         )
@@ -614,12 +617,10 @@ class TestAC4NegativeProofs(unittest.TestCase):
             check_ac4_abort_remains(sample)
 
     def test_abort_without_the_not_a_spec_change_carve_out_is_rejected(self):
+        # Now: an ABORT that does not cover `protocol_error`.
         sample = (
-            "A non-fresh entry satisfying neither condition — every task "
-            "`merged` (or otherwise none `pending`), and no task whose "
-            "reconciled state is `failed` — is therefore a protocol error: "
-            "ABORT the phase immediately, rather than looping through Step "
-            "I.2 with nothing to launch."
+            "A non-zero exit status: ABORT the phase immediately with a "
+            "clear report. Step I.1 does not run."
         )
         with self.assertRaises(AssertionError):
             check_ac4_abort_remains(sample)
@@ -631,7 +632,7 @@ class TestAC4NegativeProofs(unittest.TestCase):
         a6_at = _index_of("probe", live, STEP_A6_MARKER)
         self.assertLess(outcome_at, abort_at)
         self.assertLess(abort_at, a6_at)
-        # Swap the SPEC-change outcome sentence group and the ABORT group.
+        # Swap the route handling group and the ABORT group.
         swapped = (
             live[:outcome_at]
             + live[abort_at:a6_at]
@@ -652,30 +653,31 @@ class TestAC4NegativeProofs(unittest.TestCase):
 
 class TestAC5NegativeProofs(unittest.TestCase):
     def test_ancestry_check_named_without_any_shape_check_is_rejected(self):
+        # Now: Step I.0 restates the ancestry check instead of citing the
+        # script.
         sample = (
             "The prior `completed_at_commit` is a proper ancestor of the "
-            "record's `recorded_at_commit`, and `recorded_at_commit` is an "
-            "ancestor of the current integration tip; the ancestry checks "
-            "run on the integration branch's history."
+            "record's `recorded_at_commit`; the ancestry checks run on the "
+            "integration branch's history. " + NEVER_SANITIZE + "."
         )
         with self.assertRaises(AssertionError):
             check_ac5_commit_value_shape_check(sample)
 
     def test_shape_check_without_the_fail_closed_consequence_is_rejected(self):
+        # Now: Step I.0 restates the shape of a commit value.
         sample = (
-            "Before a commit value read from `workflow.yaml` or from the "
-            "`spec_change` record appears in any git command, it is checked "
-            "against the shape of a full hexadecimal commit object id."
+            ROUTE_CONDITIONS_OWNED_BY_SCRIPT
+            + ". A commit value is checked against `^[0-9a-f]{40}$`. "
+            + NEVER_SANITIZE
+            + "."
         )
         with self.assertRaises(AssertionError):
             check_ac5_commit_value_shape_check(sample)
 
     def test_sanitising_instead_of_rejecting_is_rejected(self):
         sample = (
-            "before a commit value read from `workflow.yaml` or from the "
-            "`spec_change` record appears in any git command, it is checked "
-            "against the shape of a full hexadecimal commit object id; a "
-            "value that does not match is stripped of its offending "
+            ROUTE_CONDITIONS_OWNED_BY_SCRIPT
+            + ". A value that does not match is stripped of its offending "
             "characters and used."
         )
         with self.assertRaises(AssertionError):
@@ -684,9 +686,14 @@ class TestAC5NegativeProofs(unittest.TestCase):
 
 class TestAC6NegativeProofs(unittest.TestCase):
     def test_reflowed_rework_paragraph_is_rejected(self):
+        # Now: the Step A.6 restoration sentence, reflowed, is not
+        # byte-identical.
         reflowed = _normalize(PRE_CHANGE_ITEM_5)
         with self.assertRaises(AssertionError):
             check_ac6_unchanged_parts(reflowed)
+        live = _normalize(_step_i0(_read(IMPLEMENT_PHASE_PATH)))
+        with self.assertRaises(AssertionError):
+            check_ac6_unchanged_parts(live)
 
     def test_dropped_step_a6_paragraph_is_rejected(self):
         sample = PRE_CHANGE_ITEM_5.replace(STEP_A6_PARAGRAPH_RAW, "")
@@ -694,21 +701,25 @@ class TestAC6NegativeProofs(unittest.TestCase):
             check_ac6_unchanged_parts(sample)
 
     def test_a_fenced_block_in_step_i0_is_rejected(self):
-        sample = PRE_CHANGE_ITEM_5 + "\n```bash\ngit merge-base a b\n```\n"
+        # Now: a second fenced block next to the call line is rejected.
+        sample = CALL_LINE_BLOCK + "\n```bash\ngit merge-base a b\n```\n"
         with self.assertRaises(AssertionError):
             check_ac6_no_fenced_block_added(sample)
+        with self.assertRaises(AssertionError):
+            check_ac6_no_fenced_block_added(PRE_CHANGE_ITEM_5)
 
     def test_pre_change_item_5_satisfies_the_unchanged_parts_matcher(self):
         # The matcher can PASS, not just fail: the pre-change text holds
-        # every part AC-6 says stays unchanged.
+        # every part AC-6 says stays unchanged, and a Step I.0 whose only
+        # fenced block is the call line passes the block matcher.
         check_ac6_unchanged_parts(PRE_CHANGE_ITEM_5)
-        check_ac6_no_fenced_block_added(PRE_CHANGE_ITEM_5)
+        check_ac6_no_fenced_block_added(CALL_LINE_BLOCK)
 
 
 class TestExtractionIsNotVacuous(unittest.TestCase):
     def test_step_i0_region_is_located_and_holds_item_5(self):
         step_i0 = _step_i0(_read(IMPLEMENT_PHASE_PATH))
-        _quiet_in(self, "5. **Re-entry precondition**", step_i0)
+        _quiet_in(self, "5. **Act on the result**", step_i0)
         self.assertFalse("## Step I.1" in step_i0)
 
     def test_ordering_matcher_rejects_a_missing_marker(self):

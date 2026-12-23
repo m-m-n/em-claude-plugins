@@ -1,0 +1,78 @@
+task_id: task0002
+baseline_failures: []          # step 4a, untouched worktree: python3 -m unittest discover -s tests -> Ran 18569 tests in 650.441s, OK (skipped=1)
+final_failures: []             # re-executed on the final tree, record included: python3 -m unittest discover -s tests -> Ran 18570 tests in 661.609s, OK (skipped=1); python3 em-workflow/hooks/tests/run-destructive-guard.py -> 1860/1860 passed, no TIMEOUT line (the same suite without this record: Ran 18569 tests in 662.042s, OK (skipped=1))
+acceptance_tests:
+  AC-1:
+    tests:
+      - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+    red_confirmed: true
+    red_reason: >-
+      Observed with the 20 new TS-7 / TS-8 cases appended and the hook still
+      unchanged (the start commit of the task branch): the runner printed
+      1847/1860 passed, and the test failed in a scratch copy of the
+      repository layout holding the start hook, the new case table and the
+      runner ("FAILED (failures=1)"). The TS-8 lines read "FAIL deny
+      destructive-guard-sink-override-gaps TS-8: ..." with "got=allow
+      rule=None" for cases 1 to 7 ($(printf 'bash -s') cat, the backtick
+      form, sh, the prefix assignment, the && and ; successors, sudo). Cases
+      8 and 9 (allow pins) were green. Case 10 gives deny on both the
+      base_commit hook and the start hook, not the predicted allow: the
+      marker [B] says the expected verdict is whatever base returns, so the
+      case is pinned as deny and reported as a deviation. A probe of the
+      leading-word side (a command substitution as case subject or case
+      pattern in front of a data command word) also went from allow (base
+      and start) to deny with a sink word in the chunk.
+  AC-2:
+    tests:
+      - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+    red_confirmed: true
+    red_reason: >-
+      Same run as AC-1 against the start hook: TS-7 cases 1 to 6 printed
+      "FAIL deny destructive-guard-sink-override-gaps TS-7: ..." with
+      "got=allow rule=None" (cat() { bash; } then eval, export PATH then
+      eval, the backtick substitution, the editor setting, the two eval
+      chunks in both orders). Case 7 ([C*]) was already deny on the start
+      hook, as the plan predicts; on the base_commit hook it is allow. The
+      allow pins (cases 8 and 9) and case 10 (deny, per-chunk fallback of the
+      existing FR6 downgrade) were green on the start hook.
+  AC-3:
+    tests:
+      - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+      - "tests.test_destructive_guard_home_parent_ref.TestCaseTable.test_every_earlier_case_is_present_unchanged_and_in_its_place"
+      - "tests.test_destructive_guard_mixed_rm_precedence.TestCaseTable.test_every_existing_case_is_present_unchanged_and_first"
+      - "tests.test_destructive_guard_merge_allow.TestAC6ExistingCasesAndDocs.test_ac6_every_pre_existing_case_is_present_and_unchanged"
+    red_confirmed: true
+    red_reason: >-
+      The runner check was observed failing with the new cases and the start
+      hook (test_runner_reports_every_case_passing: "FAILED (failures=1)",
+      "1847/1860 passed"; the 13 FAIL lines are exactly the cases marked [C]
+      in the plan: TS-7 cases 1 to 6 and TS-8 cases 1 to 7, and no other
+      case). Base comparison (run-destructive-guard.py with the base_commit
+      hook copy and with the start-commit hook copy, each extracted to a
+      directory outside the repository together with its sibling modules):
+      base copy "1795/1860 passed", 65 FAIL lines, every one a
+      destructive-guard-sink-override-gaps case expecting deny (the 45 [C]
+      cases of task0001's Test Notes, the 6 cases task0001 added beyond that
+      list (3 parse-failure forms, 3 hash / enable chain forms), TS-7 cases 1
+      to 7 and TS-8 cases 1 to 7), no other case and no TIMEOUT line; start
+      copy "1847/1860 passed", 13 FAIL lines. The three digest tests detect
+      an edited, moved or removed leading entry and stayed green throughout;
+      no red state occurred for them.
+  AC-4:
+    tests:
+      - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope (NFR4), but the existing
+      tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+      detects a timeout of any case (the runner prints a TIMEOUT FAIL line),
+      the ~60KB case included; no red state occurred for this change. The
+      remaining parts are checks without a test that can fail first: the
+      full suite against the baseline (python3 -m unittest discover -s
+      tests), the changed-file list (git diff --name-only), the absence of a
+      new import or file-system access, and the linear steps of TM-5 (a
+      command of 400, 800 and 1600 marked heredoc bodies took 0.14 s, 0.2 s
+      and 0.35 s on the start hook and on the changed hook alike, with the
+      construct and the sink word at the start, at the end and nowhere).
+      Timed directly, the ~60KB case takes 0.15 s on the start hook and
+      0.14 s on the changed hook (best of 3).

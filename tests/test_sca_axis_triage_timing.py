@@ -36,6 +36,14 @@ tests/test_review_phase_llm_led.py. Whitespace is normalized before phrase
 matching, matching that module's convention. Per Test Notes, AC-4 gets both
 a positive assertion and a negative control (a forged section missing one
 of the two sentences fails).
+
+Rewritten by review-cap-same-feature-rework task0001 (FR5, FR7, FR8): the
+disposition vocabulary gains `rework-pending` and `rework-cap`, the inputs
+gain the per-finding rework counts and the per-launch fact, and step 1 of the
+triage filing gains the exclusion of rework-bound findings and the per-launch
+dedup. The four existing input phrases, "exactly once per review phase",
+"closing disposition", "IMPLEMENTATION.md D3" and "Filing runs iff the
+disposition is NOT `another-round`" stay pinned.
 """
 
 import re
@@ -249,6 +257,10 @@ class TestAC3DeterministicFinalRoundSignal(unittest.TestCase):
             "the `--report-only` flag",
             "the loop termination reason",
             "the batch rework counter",
+            # review-cap-same-feature-rework task0001: the two extra inputs.
+            "the per-finding rework counts",
+            "whether a review-sourced rework was already applied in this "
+            "launch",
         ]:
             self.assertIn(phrase, self.r4_norm)
 
@@ -257,12 +269,135 @@ class TestAC3DeterministicFinalRoundSignal(unittest.TestCase):
         self.assertIn("`complete`", self.r4_norm)
         self.assertIn("`rework`", self.r4_norm)
         self.assertIn("`defer`", self.r4_norm)
+        # review-cap-same-feature-rework task0001: the two batch-only values.
+        self.assertIn("`rework-pending`", self.r4_norm)
+        self.assertIn("`rework-cap`", self.r4_norm)
+        self.assertIn(
+            "`rework-pending` and `rework-cap` are produced only in batch",
+            self.r4_norm,
+        )
 
     def test_filing_runs_iff_not_another_round(self):
         self.assertIn(
             "Filing runs iff the disposition is NOT `another-round`",
             self.r4_norm,
         )
+
+
+# ---------------------------------------------------------------------------
+# review-cap-same-feature-rework task0001 (FR5, FR7): the filing input leaves
+# out rework-bound findings and repeats within one launch
+# ---------------------------------------------------------------------------
+
+
+def _states_exclusion_and_dedup(r4_norm):
+    exclusion = (
+        "closing disposition of step 2 is `rework`, `rework-pending` or "
+        "`rework-cap`, every finding counted in `residual_critical_high` is "
+        "left out" in r4_norm
+    )
+    dedup = (
+        "Within one launch (one develop invocation), a `stable_id` that an "
+        "earlier filing run of that launch already passed to the script, "
+        "and whose package the summary reported as filed, appended or "
+        "suppressed as a duplicate, is left out of a later run's input"
+        in r4_norm
+    )
+    return exclusion and dedup
+
+
+class TestFilingInputExclusionAndDedup(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.r4_norm = _norm(DocumentFixture.r4())
+
+    def test_rework_bound_findings_are_left_out_of_the_filing_input(self):
+        self.assertIn(
+            "closing disposition of step 2 is `rework`, `rework-pending` "
+            "or `rework-cap`, every finding counted in "
+            "`residual_critical_high` is left out",
+            self.r4_norm,
+        )
+
+    def test_the_rework_bound_findings_never_become_a_task_of_their_own(self):
+        self.assertIn(
+            "go to a same-feature rework or to the Rework cap stop, never "
+            "to a task of their own",
+            self.r4_norm,
+        )
+
+    def test_a_stable_id_already_filed_in_this_launch_is_left_out(self):
+        self.assertIn(
+            "Within one launch (one develop invocation), a `stable_id` "
+            "that an earlier filing run of that launch already passed to "
+            "the script, and whose package the summary reported as filed, "
+            "appended or suppressed as a duplicate, is left out of a "
+            "later run's input",
+            self.r4_norm,
+        )
+
+    def test_the_launch_set_is_held_in_memory_and_written_nowhere(self):
+        self.assertIn(
+            "keeps that set in memory for the launch and writes it "
+            "nowhere",
+            self.r4_norm,
+        )
+
+    def test_the_statements_land_in_r4_not_r5(self):
+        self.assertFalse(_states_exclusion_and_dedup(_norm(DocumentFixture.r5())))
+
+    def test_matcher_holds_on_the_real_document(self):
+        self.assertTrue(_states_exclusion_and_dedup(self.r4_norm))
+
+
+class TestFilingInputMatcherCanFail(unittest.TestCase):
+    """Negative controls: the base_commit step text, and forged text missing
+    one of the two statements, are rejected."""
+
+    BASE_COMMIT_STEP1 = _norm(
+        "1. **What runs**: the orchestrator invokes the `file-tasks` "
+        "subcommand of `em-workflow/scripts/scan-dependencies.py`, passing "
+        "the project root, the feature, the unresolved `vulnerability` "
+        "findings, and the notion-task-dispatch entry point IF R0's probe "
+        "found one. Selecting which findings are \"unresolved\" "
+        "(resolution other than `fixed`, category `vulnerability`) is the "
+        "orchestrator's job; the script never re-decides it."
+    )
+    EXCLUSION = (
+        "When the closing disposition of step 2 is `rework`, "
+        "`rework-pending` or `rework-cap`, every finding counted in "
+        "`residual_critical_high` is left out."
+    )
+    DEDUP = (
+        "Within one launch (one develop invocation), a `stable_id` that an "
+        "earlier filing run of that launch already passed to the script, "
+        "and whose package the summary reported as filed, appended or "
+        "suppressed as a duplicate, is left out of a later run's input."
+    )
+
+    def test_the_base_commit_step_is_rejected(self):
+        self.assertTrue(self.BASE_COMMIT_STEP1)
+        self.assertFalse(_states_exclusion_and_dedup(self.BASE_COMMIT_STEP1))
+
+    def test_text_without_the_dedup_is_rejected(self):
+        self.assertFalse(_states_exclusion_and_dedup(_norm(self.EXCLUSION)))
+
+    def test_text_without_the_exclusion_is_rejected(self):
+        self.assertFalse(_states_exclusion_and_dedup(_norm(self.DEDUP)))
+
+    def test_a_well_formed_fragment_is_accepted(self):
+        self.assertTrue(
+            _states_exclusion_and_dedup(_norm(self.EXCLUSION + " " + self.DEDUP))
+        )
+
+    def test_an_exclusion_naming_only_two_dispositions_is_rejected(self):
+        forged = _norm(
+            self.EXCLUSION.replace("`rework-pending` or `rework-cap`", "`rework`")
+            + " "
+            + self.DEDUP
+        )
+        self.assertNotEqual(forged, _norm(self.EXCLUSION + " " + self.DEDUP))
+        self.assertFalse(_states_exclusion_and_dedup(forged))
 
 
 # ---------------------------------------------------------------------------
