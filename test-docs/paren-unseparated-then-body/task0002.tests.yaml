@@ -1,0 +1,116 @@
+task_id: task0002
+baseline_failures:
+  - "tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing"
+  - "tests.test_destructive_guard_env_route_tail.TestTailRule.test_a_tail_that_is_not_from_an_unreadable_delimiter_is_not_unrestorable"
+  - "tests.test_destructive_guard_extglob_units.TestCacheDisabled.test_every_case_table_entry_yields_its_verdict_with_the_cache_off"
+  - "tests.test_destructive_guard_extglob_units.TestMapFacts.test_every_case_table_command_has_the_same_facts_fresh_cached_and_interleaved"
+  - "tests.test_destructive_guard_lexer_agreement.TestArraySubscriptAndExtglobReadings.test_an_unmatched_subscript_cannot_be_settled"
+  - "tests.test_destructive_guard_lexer_agreement.TestArraySubscripts.test_no_subscript_is_read_after_the_tail_start"
+  - "tests.test_destructive_guard_lexer_agreement.TestBacktickExtentStageAgreement"
+  - "tests.test_destructive_guard_lexer_agreement.TestBacktickExtent.test_an_unclosed_expansion_inside_the_substitution_is_literal_text"
+  - "tests.test_destructive_guard_lexer_agreement.TestBacktickExtent.test_a_substitution_in_the_literal_top_level_of_a_heredoc_body"
+  - "tests.test_destructive_guard_lexer_agreement.TestBacktickExtent.test_cases_1_to_9_are_deny_and_case_10_is_allow_in_both_modes"
+  - "tests.test_destructive_guard_lexer_agreement.TestBacktickExtent.test_every_backtick_substitution_ends_where_a_plain_scan_ends_it"
+  - "tests.test_destructive_guard_lexer_agreement.TestBacktickExtent.test_every_form_reads_as_the_whole_text_restart_reads_it"
+  - "tests.test_destructive_guard_lexer_agreement.TestBacktickExtent.test_every_opener_ends_with_the_substitution"
+  - "tests.test_destructive_guard_lexer_agreement.TestBacktickExtent.test_every_opener_is_deny_in_both_modes"
+  - "tests.test_destructive_guard_lexer_agreement.TestBacktickExtent.test_every_opener_leaves_the_statement_after_it_shaped_as_rm"
+  - "tests.test_destructive_guard_lexer_agreement.TestBacktickExtent.test_lexing_work_is_linear_for_every_case_repeated"
+  - "tests.test_destructive_guard_lexer_agreement.TestBacktickExtent.test_lexing_work_is_linear_for_every_opener_form_repeated"
+  - "tests.test_destructive_guard_lexer_agreement.TestBacktickExtent.test_no_region_opened_inside_a_substitution_ends_after_it"
+  - "tests.test_destructive_guard_lexer_agreement.TestBacktickExtent.test_the_extent_holds_in_every_context_the_lexer_opens_one_in"
+  - "tests.test_destructive_guard_lexer_agreement.TestBacktickExtent.test_the_map_is_the_same_after_clearing_the_lexer_cache"
+  - "tests.test_destructive_guard_lexer_agreement.TestBraceCommandStageAgreement.test_e_tokens_keeps_values_clean_and_matches_shlex_without_regions"
+  - "tests.test_destructive_guard_lexer_agreement.TestBraceCommandSubstitution.test_a_benign_unclosed_command_form_in_a_heredoc_body_is_allowed"
+  - "tests.test_destructive_guard_lexer_agreement.TestBraceCommandSubstitution.test_a_closed_form_is_not_in_the_unclosed_list"
+  - "tests.test_destructive_guard_lexer_agreement.TestBraceCommandSubstitution.test_an_unclosed_command_form_in_a_heredoc_body_is_inspected"
+  - "tests.test_destructive_guard_lexer_agreement.TestFixedExpectations.test_same_text_gives_the_same_map"
+  - "tests.test_destructive_guard_lexer_agreement.TestFixedExpectations.test_unclosed_opener_forms"
+  - "tests.test_destructive_guard_lexer_agreement.TestFixedVerdicts.test_attack_forms_are_denied"
+  - "tests.test_destructive_guard_lexer_agreement.TestFixedVerdicts.test_unclosed_opener_forms_are_denied"
+  - "tests.test_destructive_guard_lexer_agreement.TestHeredocBodies.test_nothing_in_a_body_opens_anything_for_the_following_text"
+  - "tests.test_destructive_guard_lexer_agreement.TestHeredocFallbackAndCloseLines.test_a_tail_source_in_a_resumed_span_is_taken_back_with_the_pass_state"
+  - "tests.test_destructive_guard_lexer_agreement.TestHeredocFallbackAndCloseLines.test_tail_start_is_the_earliest_of_the_unreadable_word_and_the_settle_channel"
+  - "tests.test_destructive_guard_lexer_agreement.TestLineContinuationBeforeOpenersAndInWords.test_an_unclosed_opener_found_past_a_pair_is_settled_at_the_dollar"
+  - "tests.test_destructive_guard_lexer_agreement.TestLineContinuationBeforeOpenersAndInWords.test_a_settled_opener_past_a_pair_still_starts_no_body_at_the_pair"
+  - "tests.test_destructive_guard_lexer_agreement.TestLineContinuationStageAgreement.test_e_tokens_keeps_values_clean_and_matches_shlex_without_regions"
+  - "tests.test_destructive_guard_lexer_agreement.TestNonAdjacentCloseRereading.test_a_candidate_inside_a_span_that_is_read_twice_is_listed_once"
+  - "tests.test_destructive_guard_lexer_agreement.TestNonAdjacentCloseRereading.test_every_known_command_reads_as_the_whole_text_restart_reads_it"
+  - "tests.test_destructive_guard_lexer_agreement.TestNonAdjacentCloseRereading.test_generated_forms_read_as_the_whole_text_restart_reads_them"
+  - "tests.test_destructive_guard_lexer_agreement.TestNonAdjacentCloseRereading.test_nested_generated_forms_read_as_the_whole_text_restart_reads_them"
+  - "tests.test_destructive_guard_lexer_agreement.TestNonAdjacentCloseRereading.test_nested_quoted_and_here_document_pending_forms_have_these_maps"
+  - "tests.test_destructive_guard_lexer_agreement.TestResumeSnapshot.test_an_ending_pass_returns_the_openers_it_found_before_it_ended"
+  - "tests.test_destructive_guard_lexer_agreement.TestResumeSnapshot.test_the_whole_text_restart_reading_returns_its_opener_the_same_way"
+  - "tests.test_destructive_guard_lexer_agreement.TestStageAgreement"
+  - "tests.test_destructive_guard_lexer_agreement.TestStageAgreementUnderExtglobOn"
+  - "tests.test_destructive_guard_lexer_agreement.TestTailSourceOpenersAndTailGate.test_a_tail_of_settled_openers_alone_keeps_reading_these_openers"
+  - "tests.test_destructive_guard_lexer_agreement.TestTailSourceStageAgreement.test_e_tokens_keeps_values_clean_and_matches_shlex_without_regions"
+  - "tests.test_destructive_guard_lexer_agreement.TestUnclosedOpeners.test_lexing_work_is_linear_for_unclosed_and_closed_forms"
+  - "tests.test_destructive_guard_lexer_agreement.TestUnclosedOpeners.test_many_unclosed_openers_are_settled_without_a_rescan_per_opener"
+  - "tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_a_form_without_a_qualifying_closer_lists_none"
+  - "tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_a_restarted_pass_leaves_no_entry_of_the_abandoned_pass"
+  - "tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_the_whole_text_restart_reading_gives_the_same_boundaries"
+  - "tests.test_destructive_guard_paren_body.TestCaseTable.test_a_deny_row_has_a_rule_and_an_allow_row_has_none"
+  - "tests.test_destructive_guard_paren_body.TestCaseTable.test_each_label_begins_with_the_feature_name_and_the_scenario_id"
+  - "tests.test_destructive_guard_paren_body.TestCaseTable.test_the_feature_rows_are_one_run_at_the_end_of_the_table"
+  - "tests.test_destructive_guard_paren_body.TestCaseTable.test_the_rows_are_the_scenarios_in_ascending_order_with_their_commands"
+  - "tests.test_destructive_guard_unseparated_then_body.TestSharedBoundary.test_every_case_table_command_keeps_the_layout_consistent"
+  - "run-destructive-guard.py: e812ca2e1c631029 unified-lexer AC-7.5 閉じない ${ の後ろの rm -rf は deny(開かなかったものとして読む)"
+  - "run-destructive-guard.py: create-plan Q3-agreement-risk unified-lexer 閉じない ${ の後ろの # はコメントでなく、後続の rm -rf は deny"
+  - "run-destructive-guard.py: create-plan Q3-agreement-risk unified-lexer 閉じない ${ の後ろの << は演算子でなく、後続の rm -rf は deny"
+  - "run-destructive-guard.py: e6478d6af2a50e57 round2-deferred R1.BT4 バッククォート置換の中の ${ ... で開いた ${x は閉じのバッククォートを越えず、次の置換の中の rm -rf は deny"
+  - "run-destructive-guard.py: e6478d6af2a50e57 round2-deferred R1.BT5 バッククォート置換の中の ${ ... で開いた $((x は閉じのバッククォートを越えず、次の置換の中の rm -rf は deny"
+  - "run-destructive-guard.py: e6478d6af2a50e57 round2-deferred R1.BT6 バッククォート置換の中の ${ ... で開いた $[x は閉じのバッククォートを越えず、次の置換の中の rm -rf は deny"
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_a_restarted_pass_leaves_no_entry_of_the_abandoned_pass
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_the_whole_text_restart_reading_gives_the_same_boundaries
+      - tests.test_destructive_guard_paren_body.TestOneRecord.test_a_pass_that_asks_for_a_restart_supplies_every_field
+    red_confirmed: true
+    red_reason: "TypeError: _LexPassResult.__new__() missing 1 required positional argument: 'bodies' on every pass that asked for a restart."
+  AC-2:
+    tests:
+      - tests.test_destructive_guard_paren_body.TestOneRecord.test_each_holder_has_exactly_one_boundary_collection
+      - tests.test_destructive_guard_paren_body.TestOneRecord.test_a_mixed_form_lists_each_offset_with_the_kind_of_its_closer
+      - tests.test_destructive_guard_paren_body.TestOneRecord.test_the_marked_text_takes_each_kind_from_the_record
+      - tests.test_destructive_guard_paren_body.TestOneRecord.test_maps_that_differ_in_one_entry_of_either_kind_differ_in_tuple_form
+      - tests.test_destructive_guard_paren_body.TestOneRecord.test_a_restart_leaves_each_entry_of_either_kind_once
+      - tests.test_destructive_guard_paren_body.TestOneRecord.test_a_resume_leaves_each_entry_of_either_kind_once
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_the_field_is_part_of_what_the_tuple_form_compares
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_the_collection_is_restored_by_a_resume_like_every_other_pass_collection
+    red_confirmed: true
+    red_reason: "The holders listed ['body_bounds', 'bodies'] instead of ['boundaries']; AttributeError: 'LexMap' object has no attribute 'boundaries'; TypeError for the unknown boundaries argument. test_the_marked_text_takes_each_kind_from_the_record passed already, since the marked-text names keep their meaning."
+  AC-3:
+    tests:
+      - tests.test_destructive_guard_paren_body.TestMixedForms.test_the_layout_is_that_of_the_semicolon_form
+      - tests.test_destructive_guard_paren_body.TestMixedForms.test_the_form_and_its_semicolon_form_are_denied
+      - tests.test_destructive_guard_unseparated_then_body.TestSharedBoundary.test_every_case_table_command_keeps_the_layout_consistent
+    red_confirmed: false
+    red_reason: "The mixed-form tests passed against the merged hook: its two split branches already laid out and judged M-1 to M-4 like the semicolon forms, and unifying them keeps that. The existing TestSharedBoundary test failed in the baseline run through the restart error."
+  AC-4:
+    tests:
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_each_form_lists_the_offsets_of_the_reserved_words_after_a_qualifying_closer
+      - tests.test_destructive_guard_paren_body.TestBoundaryRecord.test_each_marker_stands_at_a_reserved_word
+      - tests.test_destructive_guard_paren_body.TestLayoutEquivalence.test_the_statement_count_and_the_token_values_are_those_of_the_semicolon_form
+      - tests.test_destructive_guard_paren_body.TestReaderEquivalence.test_statements_yields_the_statements_of_the_semicolon_form
+    red_confirmed: false
+    red_reason: "The split reserved word already passes with its corrected expectation on the merged hook, as the task plan expects: only the expectation was out of date."
+  AC-5:
+    tests:
+      - tests.test_destructive_guard_paren_body.TestCaseTable.test_every_existing_row_is_present_unchanged_and_first
+      - tests.test_destructive_guard_paren_body.TestCaseTable.test_the_feature_rows_are_one_run_behind_the_existing_rows
+      - tests.test_destructive_guard_paren_body.TestCaseTable.test_a_row_of_another_feature_after_the_run_is_accepted
+      - tests.test_destructive_guard_paren_body.TestCaseTable.test_the_rows_are_the_scenarios_in_ascending_order_with_their_commands
+    red_confirmed: false
+    red_reason: "The former placement check (rows at the end of a table of 2291 rows) failed in the baseline run, but the new checks accept rows after the run and so also pass on the table before the rows were moved. That the table is main's table followed by this feature's 44 rows was checked once by a script, not by a repeatable test."
+  AC-6:
+    tests:
+      - tests.test_destructive_guard_command_substitution.TestCaseTableDiscipline.test_runner_reports_every_case_passing
+    red_confirmed: true
+    red_reason: "Baseline: run-destructive-guard.py reported 2524/2530 and this test, which runs it, failed; unittest discovery reported 134 failures and 3617 errors."
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: "The comparison with main's hook at d8e35bec1 is a one-off run of two hook copies from the session scratch directory and is not a repeatable test. Searched tests/ and em-workflow/hooks/tests/ by the path em-workflow/hooks/destructive-guard.py and by the basename destructive-guard.py: no existing test compares the hook with another commit."

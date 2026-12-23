@@ -1,0 +1,22 @@
+schema_version: 1
+feature: paren-unseparated-then-body
+records:
+  - question_id: develop.completion-base-conflict
+    packet_id: null
+    answered_at: "2026-12-23T19:51:34+09:00"
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+      - open_pr_as_is
+    freeform: null
+    normalized_answer: "open_pr_as_is"
+    resolution_note: "gate: Step C で base (main) と衝突している integration ブランチの PR をどう出すか; options: open_pr_as_is / resolve_first / stop; codex_consulted: true (agy は exit 75 で失敗し、codex gpt-6.3-astra が 1 ターンで回答); opus_escalation: false; 理由: 衝突の解消と再検証は merge スキルの手順 8〜10 の担当で、ここで解消するとレビューを通っていない変更がフックに入る。反論: PR は作成直後にはマージできず、main と合わせた動作は未検証。PR 本文に明記する"
+  - question_id: "implement.wake-decline"
+    packet_id: null
+    answered_at: "2026-12-24T00:58:02+09:00"
+    source: "batch-safe-default"
+    answer_mode: "freeform"
+    selected_option_ids: []
+    freeform: "declined"
+    normalized_answer: "declined"
+    resolution_note: "task_id: task0002; declined path: test-docs/paren-unseparated-then-body/task0001.tests.yaml; missing evidence part: the identifier of the acceptance criterion or requirement that would be dropped (the report names the record ID check only)"
