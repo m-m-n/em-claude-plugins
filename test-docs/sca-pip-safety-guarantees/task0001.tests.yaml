@@ -1,0 +1,38 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_sca_scan_invocation.TestTargetFormValidation.test_a_pip_form_without_the_safe_flags_yields_the_fixed_reason
+    red_confirmed: true
+    red_reason: "every sub-case failed before the script change with None != 'pip_target_forms_invalid'"
+  AC-2:
+    tests:
+      - tests.test_sca_scan_invocation.TestAnInvalidPipFormStartsNoScanner.test_planning_gives_the_reason_once_and_no_plan
+      - tests.test_sca_scan_invocation.TestAnInvalidPipFormStartsNoScanner.test_run_scan_reports_the_reason_and_starts_no_scanner
+    red_confirmed: true
+    red_reason: "the three new registries failed before the script change: planning gave a ScanPlan instead of no plan, and run_scan gave 'pip_empty_output' != 'pip_target_forms_invalid'"
+  AC-3:
+    tests:
+      - tests.test_sca_scan_invocation.TestTargetFormValidation.test_the_shipped_entries_validate
+      - tests.test_sca_scan_invocation.TestTargetFormValidation.test_a_well_formed_variation_still_validates
+      - tests.test_sca_scan_invocation.TestAnInvalidPipFormStartsNoScanner.test_the_shipped_registry_does_launch_the_scanner
+    red_confirmed: false
+    red_reason: "the criterion states what stays accepted, which was already accepted before the change; no red state occurred"
+  AC-4:
+    tests:
+      - tests.test_sca_scan_invocation.TestTargetFormValidation.test_a_token_with_a_shell_metacharacter_is_rejected_in_the_flag_and_in_every_arg
+      - tests.test_sca_scan_invocation.TestTargetFormValidation.test_a_token_starting_with_a_path_separator_is_rejected
+    red_confirmed: false
+    red_reason: "the token rule already rejected these tokens; the cases now hold both required flags and stayed green before the change"
+  AC-5:
+    tests:
+      - tests.test_sca_scan_invocation.TestTargetFormValidation.test_the_earlier_checks_win_over_a_form_without_the_safe_flags
+      - tests.test_sca_scan_invocation.TestTargetFormValidation.test_the_other_ecosystems_need_neither_flag_in_a_target_form
+    red_confirmed: false
+    red_reason: "the criterion states behaviour that must not change; both tests were green before the change"
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: "verified by the full run of python3 test/run-tests.py against the baseline and by the changed-file list; no executable red exists for the absence of new failures"

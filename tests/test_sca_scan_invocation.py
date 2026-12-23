@@ -804,7 +804,9 @@ class TestTargetFormValidation(unittest.TestCase):
                 entry = self.mutated(lambda e: self.form(e).update(target_flag=token))
                 self.assertEqual(SCAN.validate_ecosystem_entry(entry), "pip_target_forms_invalid")
             with self.subTest(token=token, where="args"):
-                entry = self.mutated(lambda e: self.form(e).update(args=["--no-deps", token]))
+                entry = self.mutated(
+                    lambda e: self.form(e).update(args=["--no-deps", "--disable-pip", token])
+                )
                 self.assertEqual(SCAN.validate_ecosystem_entry(entry), "pip_target_forms_invalid")
 
     def test_a_token_starting_with_a_path_separator_is_rejected(self):
@@ -813,17 +815,71 @@ class TestTargetFormValidation(unittest.TestCase):
                 entry = self.mutated(lambda e: self.form(e).update(target_flag=token))
                 self.assertEqual(SCAN.validate_ecosystem_entry(entry), "pip_target_forms_invalid")
             with self.subTest(token=token, where="args"):
-                entry = self.mutated(lambda e: self.form(e).update(args=[token]))
+                entry = self.mutated(
+                    lambda e: self.form(e).update(args=["--no-deps", "--disable-pip", token])
+                )
                 self.assertEqual(SCAN.validate_ecosystem_entry(entry), "pip_target_forms_invalid")
 
+    # sca-pip-safety-guarantees task0001 (FR1; TS-1, TM-1): pip's
+    # `prepared_requirements` form must hand the file over with `-r` and hold
+    # both `--no-deps` and `--disable-pip` as whole arguments.
+
+    def test_a_pip_form_without_the_safe_flags_yields_the_fixed_reason(self):
+        tail = ["--format", "json"]
+        cases = {
+            "--no-deps removed": {"args": ["--disable-pip", *tail]},
+            "--disable-pip removed": {"args": ["--no-deps", *tail]},
+            "both removed": {"args": tail},
+            "both joined into one element": {"args": ["--no-deps --disable-pip", *tail]},
+            "--no-deps with a value": {"args": ["--no-deps=false", "--disable-pip", *tail]},
+            "--disable-pip with a value": {"args": ["--no-deps", "--disable-pip=false", *tail]},
+            "target_flag is --requirement": {"target_flag": "--requirement"},
+            "target_flag is -r with a trailing space": {"target_flag": "-r "},
+        }
+        for label, change in cases.items():
+            with self.subTest(case=label):
+                entry = self.mutated(lambda e: self.form(e).update(change))
+                self.assertEqual(
+                    SCAN.validate_ecosystem_entry(entry), "pip_target_forms_invalid"
+                )
+
     def test_a_well_formed_variation_still_validates(self):
-        entry = self.mutated(
-            lambda e: e["target_forms"].update(
-                prepared_requirements={"target_flag": "--requirement-file", "args": []},
-                another_form={"target_flag": "-x", "args": ["--y", "z"]},
-            )
+        cases = {
+            "arguments in another order": lambda e: self.form(e).update(
+                args=["--format", "json", "--disable-pip", "--no-deps"]
+            ),
+            "a further argument": lambda e: self.form(e)["args"].append("--strict"),
+            "a second form without the required arguments": lambda e: e["target_forms"].update(
+                another_form={"target_flag": "-x", "args": ["--y", "z"]}
+            ),
+        }
+        for label, mutate in cases.items():
+            with self.subTest(case=label):
+                self.assertIsNone(SCAN.validate_ecosystem_entry(self.mutated(mutate)))
+
+    def test_the_earlier_checks_win_over_a_form_without_the_safe_flags(self):
+        unsafe = {"prepared_requirements": {"target_flag": "--requirement", "args": []}}
+        cases = (
+            ({"executable": ""}, "pip_executable_invalid"),
+            ({"executable": "pip"}, "pip_executable_not_allowlisted"),
+            ({"args": "x"}, "pip_args_invalid"),
+            ({"args": ["a;b"]}, "pip_args_invalid"),
         )
-        self.assertIsNone(SCAN.validate_ecosystem_entry(entry))
+        for change, reason in cases:
+            with self.subTest(change=change):
+                entry = self.pip_entry()
+                entry["target_forms"] = copy.deepcopy(unsafe)
+                entry.update(change)
+                self.assertEqual(SCAN.validate_ecosystem_entry(entry), reason)
+
+    def test_the_other_ecosystems_need_neither_flag_in_a_target_form(self):
+        for name in ("npm", "cargo", "go"):
+            entry = copy.deepcopy(self.by_name[name])
+            entry["target_forms"] = {
+                "prepared_requirements": {"target_flag": "--requirement", "args": []}
+            }
+            with self.subTest(ecosystem=name):
+                self.assertIsNone(SCAN.validate_ecosystem_entry(entry))
 
     def test_the_old_top_level_shape_is_not_a_valid_pip_entry(self):
         old = {k: v for k, v in self.pip_entry().items() if k != "target_forms"}
@@ -943,11 +999,21 @@ class TestAnInvalidPipFormStartsNoScanner(unittest.TestCase):
         ),
         "an empty target_flag": PIP_ENTRY_TEXT.replace("target_flag: -r", "target_flag: ''"),
         "an absolute target_flag": PIP_ENTRY_TEXT.replace("target_flag: -r", "target_flag: /bin/sh"),
-        "a shell metacharacter in args": PIP_ENTRY_TEXT.replace("--disable-pip", "'--disable-pip;id'"),
+        "a shell metacharacter in args": PIP_ENTRY_TEXT.replace("json]", "'json;id']"),
+        "--no-deps removed": PIP_ENTRY_TEXT.replace("--no-deps, ", ""),
+        "--disable-pip removed": PIP_ENTRY_TEXT.replace("--disable-pip, ", ""),
+        "a target_flag other than -r": PIP_ENTRY_TEXT.replace(
+            "target_flag: -r", "target_flag: --requirement"
+        ),
         "a non-list args": PIP_ENTRY_TEXT.replace(
             "args: [--no-deps, --disable-pip, --format, json]", "args: --no-deps"
         ),
     }
+
+    def test_every_invalid_block_differs_from_the_shipped_entry(self):
+        for label, block in self.INVALID_BLOCKS.items():
+            with self.subTest(case=label):
+                self.assertNotEqual(block, PIP_ENTRY_TEXT)
 
     def test_planning_gives_the_reason_once_and_no_plan(self):
         for label, block in self.INVALID_BLOCKS.items():

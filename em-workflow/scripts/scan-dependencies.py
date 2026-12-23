@@ -848,8 +848,13 @@ def _command_token_is_valid(token):
     return re.search(r"[;&|`$<>\n\r]", token) is None
 
 
-# The one target form a pip registry entry must declare.
+# The one target form a pip registry entry must declare, the flag that form
+# must hand the prepared file over with, and the arguments it must hold.
+# Without them pip-audit may install the pinned packages, which runs their
+# build code.
 PIP_TARGET_FORM = "prepared_requirements"
+PIP_TARGET_FLAG = "-r"
+PIP_REQUIRED_ARGS = ("--no-deps", "--disable-pip")
 
 
 def _target_forms_are_valid(name, target_forms):
@@ -857,7 +862,10 @@ def _target_forms_are_valid(name, target_forms):
     ecosystem `name`: a non-empty mapping whose every form is a mapping with
     a non-empty string `target_flag` and a list `args`, both under the
     registry token rule; and, for pip, one that declares the form
-    `prepared_requirements`."""
+    `prepared_requirements`, whose `target_flag` is exactly `-r` and whose
+    `args` hold `--no-deps` and `--disable-pip`, each as its own element --
+    without them pip-audit may install the pinned packages, which runs their
+    build code."""
     if not isinstance(target_forms, dict) or not target_forms:
         return False
     for form in target_forms.values():
@@ -873,8 +881,14 @@ def _target_forms_are_valid(name, target_forms):
             return False
         if not all(_command_token_is_valid(arg) for arg in args):
             return False
-    if name == "pip" and PIP_TARGET_FORM not in target_forms:
-        return False
+    if name == "pip":
+        if PIP_TARGET_FORM not in target_forms:
+            return False
+        form = target_forms[PIP_TARGET_FORM]
+        if form["target_flag"] != PIP_TARGET_FLAG:
+            return False
+        if not all(required in form["args"] for required in PIP_REQUIRED_ARGS):
+            return False
     return True
 
 
@@ -886,7 +900,9 @@ def validate_ecosystem_entry(ecosystem):
     args are flags/literal values, not paths to arbitrary binaries), and a
     well-formed target-form table (`target_forms`) whenever the entry carries
     one -- always for pip, whose entry must declare the form
-    `prepared_requirements`. Returns an error string describing the failure
+    `prepared_requirements` with the `target_flag` exactly `-r` and both
+    `--no-deps` and `--disable-pip` among its `args` (without them pip-audit
+    may install the pinned packages, which runs their build code). Returns an error string describing the failure
     (a violated target-form table is `<ecosystem>_target_forms_invalid`), or
     None when the entry is safe to execute."""
     name = ecosystem.get("ecosystem")
