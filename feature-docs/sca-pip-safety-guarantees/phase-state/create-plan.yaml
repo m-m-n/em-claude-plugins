@@ -1,11 +1,11 @@
 schema_version: 1
 feature: sca-pip-safety-guarantees
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 9a79f0ced0535f26ac5ea26afdbed841dc3a3204
 last_input_digest: sha256:af5dc14fe9810e3f213023f2d470b8f70583f2159a9bacfe7c7d332b32a0bd2e
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
