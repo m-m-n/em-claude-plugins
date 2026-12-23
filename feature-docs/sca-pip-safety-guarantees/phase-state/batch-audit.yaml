@@ -1,0 +1,22 @@
+schema_version: 1
+feature: sca-pip-safety-guarantees
+records:
+- question_id: create-spec.pip-unit-deadline-value
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-23T21:04:54+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - deadline_600
+  freeform: null
+  normalized_answer: PIP_UNIT_DEADLINE_SECONDS is 600. Each run's timeout is the smaller of SCAN_TIMEOUT_SECONDS
+    (300) and the time remaining in the unit.
+  resolution_note: 'gate: create-spec.requirement-clarification (policy action codex_consultation, record_as_assumption);
+    option chosen: deadline_600; options not chosen: deadline_300, deadline_900. Codex consultation: no
+    answer - agy exited 75 (usage limit) and codex exited 1 (usage limit). Opus escalation: ran and chose
+    deadline_600. Key points: group 1 holds every pinned name and is never smaller than a later group,
+    so it keeps its full 300 s and one timed-out run still leaves 300 s for the later groups; the worst
+    case falls from 1200 s to 600 s; 300 s would leave nothing after one timeout, 900 s removes only 300
+    s of the worst case. Counterargument considered: four slow but healthy runs over 600 s in total are
+    cut off; no measured durations exist, so 600 is a balance. Condition adopted: each run''s timeout
+    is the smaller of 300 s and the time left. The orchestrator judged and adopted this.'
