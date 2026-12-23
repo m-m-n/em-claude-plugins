@@ -193,7 +193,7 @@ workflow:
   - SC-2
   failed_items: []
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: Statement boundary after a subshell or arithmetic-command closer
