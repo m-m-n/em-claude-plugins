@@ -50,6 +50,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -1562,7 +1563,8 @@ def _judge_go_outcome(exit_code, stripped):
     return OUTCOME_COMPLETED, objs
 
 
-# The time one scanner run may take before it is abandoned (seconds).
+# The time one scanner run may take before it is abandoned (seconds). A job
+# may carry a shorter limit of its own (the pip launch loop's unit deadline).
 SCAN_TIMEOUT_SECONDS = 300
 
 
@@ -1576,6 +1578,9 @@ def run_ecosystem_command(job):
     removed after this call by `_scan_bound_group`, which owns that
     lifecycle -- this function neither creates nor removes it); for go it is
     the project directory the job is bound to, for pip the project root.
+    The run is limited to `job["timeout"]` seconds when the job carries that
+    entry (only the pip launch loop sets it), otherwise to
+    `SCAN_TIMEOUT_SECONDS` as it is at the time of the call.
     Nothing here writes inside the project root (NFR2). Returns
     `(outcome, payload)`: `payload` is the parsed data dict when `outcome`
     is `OUTCOME_COMPLETED`, or the machine-stable reason string when
@@ -1592,7 +1597,7 @@ def run_ecosystem_command(job):
             env=job["env"],
             capture_output=True,
             text=True,
-            timeout=SCAN_TIMEOUT_SECONDS,
+            timeout=job.get("timeout", SCAN_TIMEOUT_SECONDS),
         )
     except (OSError, subprocess.SubprocessError):
         return OUTCOME_NOT_COMPLETED, f"{name}_execution_failed"
@@ -2658,6 +2663,18 @@ PIP_UNSELECTED_TARGETS = "pip_unselected_targets"
 # the unit stops (no further group is prepared or launched) and does not
 # complete. A fixed token -- no path, package name, count or file content.
 PIP_PREPARED_FILE_REMOVAL_FAILED = "pip_prepared_file_removal_failed"
+# A pip unit could not prepare a requirements file: no temporary directory
+# outside the reviewed tree, or creating / writing the file failed. The unit
+# stops. A fixed token -- no path, name, count or time.
+PIP_PREPARED_FILE_CREATION_FAILED = "pip_prepared_file_creation_failed"
+# A pip unit ran for PIP_UNIT_DEADLINE_SECONDS or more with work left or with a
+# run that did not complete. The unit stops. A fixed token -- no path, name,
+# count or time.
+PIP_UNIT_DEADLINE_EXCEEDED = "pip_unit_deadline_exceeded"
+# The time one pip unit's launches may take together (seconds).
+PIP_UNIT_DEADLINE_SECONDS = 600
+# The clock of the pip unit deadline (monotonic; a test substitutes it).
+_pip_deadline_clock = time.monotonic
 
 _PEP503_SEPARATORS_RE = re.compile(r"[-_.]+")
 
@@ -3095,6 +3112,31 @@ class _PreparedFileRemovalFailed(Exception):
     the execution step."""
 
 
+class _PreparedFileCreationFailed(Exception):
+    """Raised by `prepared_requirements_file` when preparing the file fails
+    with an OS-level error, before the body is entered. It carries no path, no
+    error text and no chained cause. It never escapes
+    `_audit_prepared_groups`, which turns it into the fixed reason
+    `PIP_PREPARED_FILE_CREATION_FAILED` and stops the unit -- this is what
+    tells a failed preparation apart from an exception of the execution
+    step."""
+
+
+def _pip_temp_parent(project_root):
+    """The verified directory a pip unit creates its prepared files in, or
+    None when there is none: the project root cannot be resolved, the standard
+    temporary directory is the reviewed tree or lies under it
+    (`_isolation_temp_parent`), or deciding raised an OS-level error. Any
+    other exception propagates."""
+    real_root = _verified_real_root(project_root)
+    if real_root is None:
+        return None
+    try:
+        return _isolation_temp_parent(real_root)
+    except (IsolationError, OSError):
+        return None
+
+
 def _discard_prepared_file(path):
     """One removal attempt for a file whose scope ends with an exception
     already propagating: any removal error is discarded so the original
@@ -3106,15 +3148,16 @@ def _discard_prepared_file(path):
 
 
 @contextlib.contextmanager
-def prepared_requirements_file(group):
+def prepared_requirements_file(group, temp_parent):
     """C5: the scope of ONE prepared requirements file for one group, so that
     at most one prepared file exists at any time. On entry it creates one file for
     `group` (a sequence of requirement lines) with `tempfile.mkstemp` -- a
-    unique, unpredictable name with owner-only access -- in the system
-    temporary directory, which lies outside the project root (TM-6, A1),
-    writes the lines one per line, each LF-terminated, in UTF-8, and yields
-    the file's path. The path exists only for the pip-audit launch; it never
-    enters the scan result (NFR3, TM-3).
+    unique, unpredictable name with owner-only access -- directly in
+    `temp_parent`, the directory the caller has verified to lie outside the
+    project root (`_pip_temp_parent`; TM-6, A1), writes the lines one per
+    line, each LF-terminated, in UTF-8, and yields the file's path. The path
+    exists only for the pip-audit launch; it never enters the scan result
+    (NFR3, TM-3).
 
     On exit the file is removed, with these outcomes:
 
@@ -3127,15 +3170,31 @@ def prepared_requirements_file(group):
     - An exception is already propagating out of the scope (the execution
       step raised): the removal is attempted once, any removal error is
       discarded, and the original exception propagates unchanged.
-    - Creating or writing the file fails: no path is yielded, a file that
-      was already created is removed (one attempt, a removal error is
-      discarded), and the creation or write exception propagates unchanged.
+    - Creating, writing or closing the file raises an OS-level error: no path
+      is yielded, a file that was already created is removed (one attempt, a
+      removal error is discarded) and `_PreparedFileCreationFailed` is
+      raised. Any other exception while preparing gets the same cleanup and
+      propagates unchanged.
 
     Only the OS-level error family counts as a removal failure."""
-    fd, path = tempfile.mkstemp(prefix="pip-lockfile-", suffix=".txt")
+    path = None
+    creation_failed = False
     try:
+        fd, path = tempfile.mkstemp(prefix="pip-lockfile-", suffix=".txt", dir=temp_parent)
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
             f.write("".join(f"{line}\n" for line in group))
+    except OSError:
+        creation_failed = True
+        if path is not None:
+            _discard_prepared_file(path)
+    except BaseException:
+        if path is not None:
+            _discard_prepared_file(path)
+        raise
+    if creation_failed:
+        # Raised outside the handler, so no error text is chained to it.
+        raise _PreparedFileCreationFailed()
+    try:
         yield path
     except BaseException:
         _discard_prepared_file(path)
@@ -3638,60 +3697,87 @@ def _new_pip_audit():
     }
 
 
+def _add_reason(audit, reason):
+    """Adds `reason` to the unit's reasons once (first-seen order)."""
+    if reason not in audit["reasons"]:
+        audit["reasons"].append(reason)
+
+
 def _audit_prepared_groups(ecosystem, label, groups, project_root, executable_path, audit):
-    """The launch loop both pip routes share. Returns True when the loop ran
-    and False when the cap was exceeded.
+    """The launch loop both pip routes share. Returns True exactly when at
+    least one run was launched, False otherwise.
 
     More than `PIP_MAX_VERSION_GROUPS` groups: the fixed token
     `pip_version_groups_exceeded` is added to the unit's reasons once, no
-    prepared file is created, nothing is launched, the unit stays not
-    completed and the function returns False. The check uses only the length
-    of `groups` -- no file is read, no network is used, no process is started
-    (NFR2).
+    prepared file is created, nothing is launched and the unit stays not
+    completed. The check uses only the length of `groups` -- no file is read,
+    no network is used, no process is started (NFR2).
 
-    Otherwise the groups of `groups` in order,
-    one prepared-file scope (`prepared_requirements_file`) per group, one
-    pip-audit run per file through the `prepared_requirements` job form, each
-    completed run normalized with `label` -- the REVIEWED manifest or lockfile,
-    never a prepared file -- as the findings' file. Results are accumulated
-    into `audit`.
+    Otherwise the temporary directory of the unit is decided once
+    (`_pip_temp_parent`), then the unit's deadline of
+    `PIP_UNIT_DEADLINE_SECONDS` starts, and the groups of `groups` run in
+    order, one prepared-file scope (`prepared_requirements_file`) per group,
+    one pip-audit run per file through the `prepared_requirements` job form,
+    each completed run normalized with `label` -- the REVIEWED manifest or
+    lockfile, never a prepared file -- as the findings' file. Results are
+    accumulated into `audit`. Each run's job carries its own timeout: the
+    smaller of `SCAN_TIMEOUT_SECONDS` and the time left of the deadline.
 
     At most one prepared file exists at any time: a group's file is created,
     audited and removed before the next group's file is created (FR1). A run
     that does not complete adds its reason once (first-seen order) and the
     loop moves on to the next group.
 
-    When the removal of a group's file fails, the unit stops (FR2): no
-    further group is prepared and pip-audit is not launched again,
-    `PIP_PREPARED_FILE_REMOVAL_FAILED` joins the reasons (once) and the
-    completed flag becomes false; the findings, counts and reasons gathered
-    so far stay. The failed file stays on disk and is not retried (NFR1). The
-    reason is a fixed token: the result never carries a prepared file's path,
-    the temporary directory or the removal error's text (TM-3). The
-    completed flag is true exactly when at least one run completed and no
-    removal failed. A unit stopped by a failed removal still returns True:
-    at least one run was launched.
+    The unit stops early, keeping the findings, counts and reasons gathered
+    so far, with the completed flag false, in these cases:
 
-    An exception from the execution step, or from creating or writing a
-    prepared file, propagates after the scope's cleanup and adds no reason --
-    only untrusted FILE CONTENT is contained."""
+    - No usable temporary directory, or a group's file cannot be created or
+      written: `pip_prepared_file_creation_failed`.
+    - The deadline has passed before a group is prepared, or at the end of a
+      run that did not complete: `pip_unit_deadline_exceeded`. A run that
+      completed is never checked against the deadline afterwards.
+    - The removal of a group's file fails (FR2):
+      `PIP_PREPARED_FILE_REMOVAL_FAILED`. The failed file stays on disk and
+      is not retried (NFR1).
+
+    The reasons are fixed tokens: the result never carries a prepared file's
+    path, the temporary directory or an error's text (TM-3). Otherwise the
+    completed flag is true exactly when at least one run completed.
+
+    An exception from the execution step propagates after the scope's cleanup
+    and adds no reason, as does a non-OS-level exception from preparing a
+    file."""
     if len(groups) > PIP_MAX_VERSION_GROUPS:
         audit["reasons"].append(PIP_VERSION_GROUPS_EXCEEDED)
         return False
+    temp_parent = _pip_temp_parent(project_root)
+    if temp_parent is None:
+        _add_reason(audit, PIP_PREPARED_FILE_CREATION_FAILED)
+        audit["completed"] = False
+        return False
     normalizer = NORMALIZERS.get("pip")
+    started = _pip_deadline_clock()
+    launched = False
     for group in groups:
+        remaining = PIP_UNIT_DEADLINE_SECONDS - (_pip_deadline_clock() - started)
+        if remaining <= 0:
+            _add_reason(audit, PIP_UNIT_DEADLINE_EXCEEDED)
+            audit["completed"] = False
+            break
+        deadline_passed = False
         try:
-            with prepared_requirements_file(group) as prepared_file:
+            with prepared_requirements_file(group, temp_parent) as prepared_file:
                 job = build_scan_job(
                     ecosystem, label, project_root, executable_path, prepared_file=prepared_file
                 )
+                job["timeout"] = min(SCAN_TIMEOUT_SECONDS, remaining)
+                launched = True
                 outcome, payload = run_ecosystem_command(job)
                 reason = payload if outcome == OUTCOME_NOT_COMPLETED else None
                 if reason is None and normalizer is None:
                     reason = "pip_no_normalizer"
                 if reason is not None:
-                    if reason not in audit["reasons"]:
-                        audit["reasons"].append(reason)
+                    _add_reason(audit, reason)
                 else:
                     findings, skip_info = normalizer(ecosystem, payload, label, project_root)
                     audit["findings"].extend(findings)
@@ -3701,12 +3787,24 @@ def _audit_prepared_groups(ecosystem, label, groups, project_root, executable_pa
                             "directness_undetermined", 0
                         )
                     audit["completed"] = True
-        except _PreparedFileRemovalFailed:
-            if PIP_PREPARED_FILE_REMOVAL_FAILED not in audit["reasons"]:
-                audit["reasons"].append(PIP_PREPARED_FILE_REMOVAL_FAILED)
+                if (
+                    outcome == OUTCOME_NOT_COMPLETED
+                    and _pip_deadline_clock() - started >= PIP_UNIT_DEADLINE_SECONDS
+                ):
+                    deadline_passed = True
+                    _add_reason(audit, PIP_UNIT_DEADLINE_EXCEEDED)
+                    audit["completed"] = False
+        except _PreparedFileCreationFailed:
+            _add_reason(audit, PIP_PREPARED_FILE_CREATION_FAILED)
             audit["completed"] = False
-            return True
-    return True
+            break
+        except _PreparedFileRemovalFailed:
+            _add_reason(audit, PIP_PREPARED_FILE_REMOVAL_FAILED)
+            audit["completed"] = False
+            break
+        if deadline_passed:
+            break
+    return launched
 
 
 def _scan_pip_lockfile(ecosystem, lockfile, project_root, executable_path):
@@ -3716,9 +3814,9 @@ def _scan_pip_lockfile(ecosystem, lockfile, project_root, executable_path):
 
     - `reasons`: the not-completed reasons, de-duplicated, in first-seen
       order (an unconvertible lockfile, a declaration file that cannot be
-      resolved, the reasons of runs that did not complete -- D5 -- or
-      `pip_prepared_file_removal_failed` when a prepared file could not be
-      removed, which stops the unit).
+      resolved, the reasons of runs that did not complete -- D5 -- or one of
+      the reasons that stop the unit: `pip_prepared_file_removal_failed`,
+      `pip_prepared_file_creation_failed`, `pip_unit_deadline_exceeded`).
     - `findings`: the completed runs' findings, in run order.
     - `undetermined`: the undetermined-severity count summed over runs.
     - `directness_undetermined`: the undetermined-directness count summed
@@ -3726,8 +3824,8 @@ def _scan_pip_lockfile(ecosystem, lockfile, project_root, executable_path):
     - `excluded`: the number of lockfile entries left out of conversion --
       0 unless at least one run was launched (D3), so it stays 0 when the
       version-group cap is exceeded.
-    - `completed`: True when at least one run completed and no prepared
-      file failed to be removed.
+    - `completed`: True when at least one run completed and nothing stopped
+      the unit early.
 
     Conversion comes first, then the declaration check, and pip-audit is
     launched only after both pass (A4): a lockfile that cannot be converted
@@ -3780,16 +3878,18 @@ def _scan_pip_manifest(ecosystem, manifest_file, project_root, executable_path):
     4. Otherwise one run per group of pins, in group order, each on its own
        prepared file (at most one exists at any time). A run that does not
        complete adds its reason once and the other runs continue; the unit
-       completes when at least one run completed and no prepared file failed
-       to be removed. A failed removal adds
-       `pip_prepared_file_removal_failed` and stops the unit: no further
+       completes when at least one run completed and nothing stopped it. A
+       failed removal (`pip_prepared_file_removal_failed`), a failed
+       preparation (`pip_prepared_file_creation_failed`) or the passed unit
+       deadline (`pip_unit_deadline_exceeded`) stops the unit: no further
        group is launched.
     5. When at least one item was left out of the pins,
        `pip_manifest_entries_unpinnable` is added, whether or not the cap was
        exceeded; the findings are kept.
 
     Every reason is a fixed token: no package name, path or file text reaches
-    the result (NFR4). Only an exception from the execution step propagates."""
+    the result (NFR4). An OS-level preparation failure never propagates; an
+    exception from the execution step does."""
     audit = _new_pip_audit()
     if _pip_direct_names_from_pyproject(manifest_file) and tomllib is None:
         audit["reasons"].append(PIP_TOML_PARSER_UNAVAILABLE)
@@ -4356,6 +4456,13 @@ def run_scan(project_root, changed_files, registry_path):
       at any time. A pip unit has at most 4 version groups: a unit with more
       launches nothing, creates no prepared file and reports the fixed token
       `pip_version_groups_exceeded` (no count, name or path).
+      The prepared files are created only in a temporary directory verified
+      to lie outside the reviewed tree. A unit with no such directory, or
+      whose file cannot be created or written, stops with
+      `pip_prepared_file_creation_failed`; a unit whose launches reach the
+      deadline of 600 seconds stops with `pip_unit_deadline_exceeded`. Both
+      are fixed tokens, the findings gathered so far stay and the other units
+      are still scanned.
     - `skipped` is `true` exactly when ANY unit did not complete (tool
       absent, validation failure, unbindable project, or an execution
       outcome of `not_completed`) or a pip plan holds an unselected target
