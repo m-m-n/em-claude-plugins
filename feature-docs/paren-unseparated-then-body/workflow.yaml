@@ -128,9 +128,9 @@ workflow:
   status: completed
   completed_at_commit: e3e91f6acb2daf7d38cb9ebcc9fbe8d60441098c
 - id: verify
-  status: in_progress
-  result: null
-  round: 1
+  status: failed
+  result: fail
+  round: 2
   passed_ids:
   - TS-1
   - TS-2
@@ -177,20 +177,36 @@ workflow:
   - TS-43
   - TS-44
   - TS-45
-  - TS-46
   - TS-47
   - TS-48
-  - TS-49
-  - TS-50
   - AC-1
   - AC-2
   - AC-3
-  - AC-4
-  - AC-5
-  - AC-6
-  - SC-1
-  - SC-2
-  failed_items: []
+  failed_items:
+  - id: TS-46
+    category: security
+    note: 'Shared root cause after main was merged in: _LexPassResult has two boundary fields (body_bounds from this feature, bodies from main''s unseparated '']]'' body support), but the ''restart'' return in ending() inside _lex_pass() of em-workflow/hooks/destructive-guard.py passes 12 of the 13 positional values and omits bodies, so every pass that restarts raises TypeError. In tests/test_destructive_guard_paren_body.py, TestBoundaryRecord has 4 errors from it (test_a_restarted_pass_leaves_no_entry_of_the_abandoned_pass and 3 forms of test_the_whole_text_restart_reading_gives_the_same_boundaries). One more failure there is a separate cause: test_a_form_without_a_qualifying_closer_lists_none expects no boundary for the form word-split-by-continuation, ''if (true) th'' + backslash-newline + ''en git branch -D foo; fi'', and the merged lexer records offset 10; bash joins the two parts into the reserved word then.'
+  - id: TS-49
+    category: security
+    note: 'Shared root cause after main was merged in: _LexPassResult has two boundary fields (body_bounds from this feature, bodies from main''s unseparated '']]'' body support), but the ''restart'' return in ending() inside _lex_pass() of em-workflow/hooks/destructive-guard.py passes 12 of the 13 positional values and omits bodies, so every pass that restarts raises TypeError. Comparison of the main hook (d8e35bec1) with the integration hook over 2343 case-table commands: 34 changed. 27 are allow to deny rows of this feature with a body boundary. The other 7 hold no body boundary: 6 go from deny rm-recursive to ask internal-error, and heredoc-syntax-error E-10 goes from ask scan-budget-exceeded to ask internal-error.'
+  - id: TS-50
+    category: security
+    note: 'Shared root cause after main was merged in: _LexPassResult has two boundary fields (body_bounds from this feature, bodies from main''s unseparated '']]'' body support), but the ''restart'' return in ending() inside _lex_pass() of em-workflow/hooks/destructive-guard.py passes 12 of the 13 positional values and omits bodies, so every pass that restarts raises TypeError. Case runner: 2524 of 2530 pass; the 6 failing existing deny rows are e812ca2e1c631029 AC-7.5, two create-plan Q3-agreement-risk rows and e6478d6af2a50e57 R1.BT4, R1.BT5 and R1.BT6, all ask internal-error instead of deny. Unit suite: 445 modules, 6 fail: tests.test_destructive_guard_ lexer_agreement, unseparated_then_body, paren_body, command_substitution, env_route_tail and extglob_units. The other five pass on main. In paren_body, the case-table tests also fail because they pin the total row count (2291, now 2529) and treat every row after index 2247 as a row of this feature. IMPLEMENTATION.md D3 and NFR3 ask that the closers of this feature extend an existing boundary record of the base; the merged hook holds two parallel records, body_bounds and bodies.'
+  - id: AC-4
+    category: spec
+    note: The 44 rows of this feature sit at indexes 2247 to 2290 of 2529 in destructive-guard-cases.json, followed by 238 rows that came in with main, so they are not at the end of the table as FR4 and FR5 ask. The row contents and verdicts are correct.
+  - id: AC-5
+    category: security
+    note: Both suites fail; see TS-50.
+  - id: AC-6
+    category: security
+    note: Seven inputs without an unseparated body change verdict or rule ID; see TS-49.
+  - id: SC-1
+    category: spec
+    note: FR4 and FR5 row placement is not met; see AC-4.
+  - id: SC-2
+    category: security
+    note: TS-46, TS-49 and TS-50 fail.
 - id: retrospect
   status: completed
   completed_at_commit: 34b827085a52bc9c3dfd7caf1609702ca9b58bf2
@@ -443,8 +459,16 @@ requirements:
 batch:
   review_rework_count: 0
   verify_rework:
-    rounds: 0
-    failed_id_counts: {}
+    rounds: 1
+    failed_id_counts:
+      TS-46: 1
+      TS-49: 1
+      TS-50: 1
+      AC-4: 1
+      AC-5: 1
+      AC-6: 1
+      SC-1: 1
+      SC-2: 1
   infra_resume:
     rounds: 0
     cap: 2
