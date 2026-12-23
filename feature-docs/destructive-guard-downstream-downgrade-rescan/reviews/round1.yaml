@@ -1,0 +1,185 @@
+round: 1
+executed_at: '2026-12-23T10:14:15+09:00'
+scope:
+  review_mode: diff
+  base_commit: 6d6574c993ab78bee564130b9a3b8c4760de2fb0
+  head_commit: c4d51d58e06309551fef1d98fce09eb61ce72c5c
+  changed_files:
+  - em-workflow/hooks/destructive-guard.py
+  - em-workflow/hooks/tests/destructive-guard-cases.json
+  - test-docs/destructive-guard-downstream-downgrade-rescan/task0001.tests.yaml
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: architecture#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 72549daa6689609d
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 7422
+  title: DATA_COMMANDS に無いパイプ後段があると、受け手が差し替えられた本文に C5 の印が付かない
+  description: '事実として成り立つ。restored=True の判定でも、後段が DATA_COMMANDS に無い (`sort` など) と restored_pipeline_undetermined が真のまま残り、_decide_destination() は data を返さない。印が付かず、eval の中のチャンクにシンク語も無いので chunk_sink_fallback も偽になり、本文は再走査されずに allow になる。
+
+
+    ただし、この差分が作った欠陥ではない。base でも同じ判定で、SPEC.md の Scope Boundaries「未対応の検知漏れ」が、この形 (指摘 2046b6a1a7eb1384、medium、A2) を本 feature の対象外とし、判定を変えないと決めている。task0001.md の N-1 / N-2 も allow のままを期待値にしている。
+
+
+    成立には、受け手のコマンド名の差し替え、eval での分離、DATA_COMMANDS 外の後段が揃う必要がある。通常の利用で踏みやすい不具合ではないので、high の定義には当たらず medium に下げた。'
+  suggestion: この feature では直さない (SPEC の Scope Boundaries と FR3 に反する)。既知の指摘 2046b6a1a7eb1384 の続きとして別 feature で扱い、受け手の差し替えによる再走査を後段の語の判定から切り離すかどうかをそこで決める。
+  reproduction: 制限対象のエージェントが Bash ツールに渡せる入力に、SPEC.md に記載された `sort` の例がある。受け手の差し替えは外側のコマンドにあり、本文は `eval` の内側にある。`tool_input.command` から判定に入ると、内側にはシェル名がなく、再走査の印も付かないため、ガードはシェルが実行する本文の破壊的操作を許可する
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual; out of scope per SPEC Scope Boundaries (known finding 2046b6a1a7eb1384, already filed as a separate task)'
+- stable_id: 558e5f08d8616b0c
+  severity: medium
+  category: security
+  file: em-workflow/hooks/destructive-guard.py
+  line: 6863
+  title: _pipeline_downstream() の復元判定が、各段にヒアドキュメントを持つパイプで段数の二次になる
+  description: 'コードを読んで確認した。memo は問い合わせた開始位置の結果だけを保存し、走査中に通った段の結果は保存しない。各段がヒアドキュメントを持つ n 段のパイプでは、_heredoc_destinations() が段ごとに違う開始位置を問い合わせるため、復元後の語の判定は n(n-1)/2 回になる。
+
+
+    影響は限られる。二次の走査自体は base からあり、この差分は同じ走査の 1 段あたりの処理を定数分増やしただけで、新しい走査は足していない。同じ入力では、メモの無い _downstream_stages_safe() (7031 行) も base から二次で動く。10 秒の制限を超える入力規模は、レビュアーも評価者も測っていない。'
+  suggestion: 開始位置から前へ走査した後、通った段を末尾から逆順にたどり、直後の段の判定とその段の memo を合成して、各段の memo も埋める。シンク段と字句解析に失敗した段で止まる意味と、空の文を読み飛ばす意味は今のまま保つ。フック全体の二次をなくすには _downstream_stages_safe() にも同じ共有が要るが、そちらは既存の処理で、この feature の変更範囲の外にある。
+  reproduction: 制限対象のエージェントから Bash ツールの `tool_input.command` に、各段の `cat` がそれぞれ無害な短いヒアドキュメントを持つパイプを渡す場合が該当する。`_heredoc_destinations()` は段ごとに異なる開始位置を問い合わせるため、最初の本文で調べた後段を次の本文でも調べ直す。段数を倍にすると復元判定の回数は約4倍になる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual; orchestrator timing on base and head: 512 stages (11KB) judged in 0.19s on both'
+- stable_id: 558e5f08d8616b0c
+  severity: medium
+  category: spec
+  file: em-workflow/hooks/destructive-guard.py
+  line: 6863
+  title: _pipeline_downstream() の復元判定が、各段にヒアドキュメントを持つパイプで段数の二次になる
+  description: 'NFR2 の「追加する処理は入力長に対して線形の計算量にする」を、各段がヒアドキュメントを持つパイプでは満たさない。復元後の語の判定は n(n-1)/2 回で、レビュアーの数えた 64 段で 2,016 回、128 段で 8,128 回と一致する。
+
+
+    一方、NFR2 の後半「既存の判定と同じく文ごとに 1 回だけ求めて共有する」と、task0001.md の AC-6「既存の走査と memo の項目の中で求め、別の走査を足さない」は満たしている。計算量の次数は base から変わっておらず、増えたのは定数分だけになる。security#1 が同じ行で報告したものと同じ原因の指摘。'
+  suggestion: 各パイプの段の結果を末尾から合成し、走査で通った段の memo も一度に埋めて、文ごとに 1 回だけ求める。ordinary と restored の両方の結果が今と同じになることを、既存の全ケースで確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: 'medium severity: outside the auto-fix candidate gate (critical/high only) and not counted in residual; orchestrator timing on base and head: 512 stages (11KB) judged in 0.19s on both'
+evaluation:
+  round_summary: 'critical / high は残らず、medium が 3 件 (原因は 2 つ) になった。security#1 の high (7422 行) は、手順をコードで追って成り立つと確認したが、base からある検知漏れで、SPEC の Scope Boundaries が対象外と決めた既知の medium (2046b6a1a7eb1384) と同じ形なので medium に下げた。security#1 と spec#1 の 6863 行の指摘は同じ原因で、category の規則に合わせて 2 件に分けて残した。
+
+
+    確認はコードの読解と読み取り専用の git 操作だけで行い、フック、テスト、再現入力は実行していない。テストの合否と base との判定差分は、タスクの記録とレビュアーの報告によるもので、評価者は確かめていない。spec#1 は、一時作業ツリーが必要な 186 件を base との比較から外したと報告している。
+
+
+    perspective ごとの確認状況: comprehensive = corroborated (通常の読みの判定は変わらず、印の条件は先行 FR4 の格下げだけが原因の本文に限られる)。security = findings (報告された 2 件を確認し、評価者独自の指摘は無い)。architecture = corroborated (変更は既存の走査、memo、_StmtInfo の拡張に収まり、依存の追加は無い)。spec = findings (NFR2 の 1 件を確認した。追加された 25 ケースは AC-1〜AC-5 の全形と固定用の 2 件に対応し、コードの変更は NFR3 の 2 ファイルに収まる)。
+
+
+    agy の 4 本 (#0) は rate_limited でスキップされ、各 perspective は codex の 1 本ずつで確認された。cross_validation は true だが、同じ perspective を 2 つのモデルで突き合わせた結果は無い。レビュアー出力に指示の埋め込みは見つからなかった。'
+  recommended_action: complete
+  action_rationale: critical / high の残りが無い。7422 行の medium は SPEC が対象外と決めた既知の検知漏れで、この feature で直すと SPEC に反する。6863 行の medium は base からある二次の走査に定数分の処理を足したもので、判定の正しさには影響しない。どちらも記録して後続に回せる。NFR2 を文字どおり満たすなら、memo を末尾から埋める小さな修正で対応できる。
+dismissed_sites:
+- file: em-workflow/hooks/destructive-guard.py
+  line: 7422
+  run_id: security#1
+  reason: demoted
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-destructive-guard-downstream-downgrade-rescan-20261223T011415Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null
