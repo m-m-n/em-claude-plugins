@@ -1108,6 +1108,10 @@ class TestEnvironmentsAndPinsAreUnchanged(IsolationCase):
                     "GOWORK": "off",
                     "GOFLAGS": "-mod=readonly",
                     "GOPROXY": "https://proxy.golang.org,direct",
+                    # sca-go-no-build-exec: the go entry also pins these three.
+                    "CGO_ENABLED": "0",
+                    "GOTOOLCHAIN": "local",
+                    "GOPACKAGESDRIVER": "off",
                 },
             },
         )

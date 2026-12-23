@@ -281,6 +281,9 @@ class TestChildEnvironmentPins(unittest.TestCase):
                 "GOWORK": "off",
                 "GOFLAGS": "-mod=readonly",
                 "GOPROXY": GO_PROXY,
+                "CGO_ENABLED": "0",
+                "GOTOOLCHAIN": "local",
+                "GOPACKAGESDRIVER": "off",
             },
         )
 
@@ -290,6 +293,9 @@ class TestChildEnvironmentPins(unittest.TestCase):
             self.assertNotIn(value, env.values())
 
     def test_go_pin_table_holds_exactly_the_four_pins(self):
+        # The four pins sca-per-project-scan-binding set plus the three that
+        # sca-go-no-build-exec added: seven in all (the method name is kept so
+        # records that cite it still resolve).
         self.assertEqual(
             SCAN.ECOSYSTEM_ENV_PINS["go"],
             {
@@ -297,6 +303,9 @@ class TestChildEnvironmentPins(unittest.TestCase):
                 "GOWORK": "off",
                 "GOFLAGS": "-mod=readonly",
                 "GOPROXY": GO_PROXY,
+                "CGO_ENABLED": "0",
+                "GOTOOLCHAIN": "local",
+                "GOPACKAGESDRIVER": "off",
             },
         )
 

@@ -1,0 +1,26 @@
+schema_version: 2
+feature: sca-go-no-build-exec
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.01
+    confidence: 0.99
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.99
+      '2': 0.01
+      '3': 0.0
+  observed_at: '2026-12-12T20:06:13+09:00'
+decided_at: '2026-12-12T20:06:28+09:00'
+fallback_reason: 'fallback_matrix:jev_only_usable: Codex pre-survey unusable; the
+  final Jev call is skipped (agy exit 75: individual quota reached)'

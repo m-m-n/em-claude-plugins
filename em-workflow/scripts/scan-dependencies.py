@@ -1053,6 +1053,15 @@ CHILD_ENV_BASE_KEYS = ("PATH", "HOME", "TMPDIR", "TEMP", "TMP", "SYSTEMROOT", "U
 #            inside the bound project instead of an ancestor workspace.
 #            GOFLAGS=-mod=readonly stops go from rewriting go.mod / go.sum
 #            (and replaces whatever flags the caller's GOFLAGS carried).
+#            CGO_ENABLED=0 keeps package loading from running a C compiler on
+#            cgo sources and `#cgo` directives of the reviewed tree.
+#            GOTOOLCHAIN=local keeps the `go` / `toolchain` lines of the
+#            reviewed go.mod from making go download or switch to another
+#            toolchain; the local go is used. GOPACKAGESDRIVER=off loads
+#            packages through go list, never through a driver program named by
+#            the caller's environment or found on PATH. A go unit that cannot
+#            be loaded under these pins ends not_completed with an existing go
+#            token and is not retried.
 # Trusted configuration scope (FR11): HOME, the npm globalconfig, the
 # Cargo-home `audit.toml` and the advisory DB are managed by the reviewer and
 # cannot be changed by the PR author. This module disables or overrides none
@@ -1073,6 +1082,9 @@ ECOSYSTEM_ENV_PINS = {
         "GOWORK": "off",
         "GOFLAGS": "-mod=readonly",
         "GOPROXY": "https://proxy.golang.org,direct",
+        "CGO_ENABLED": "0",
+        "GOTOOLCHAIN": "local",
+        "GOPACKAGESDRIVER": "off",
     },
 }
 
