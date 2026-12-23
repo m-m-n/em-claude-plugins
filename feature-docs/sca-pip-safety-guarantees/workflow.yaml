@@ -127,7 +127,7 @@ workflow:
   - NFR6
   failed_items: []
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: Require the safe pip-audit flags in the registry's pip form
