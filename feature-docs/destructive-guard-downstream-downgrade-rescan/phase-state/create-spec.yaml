@@ -1,14 +1,28 @@
 schema_version: 1
 feature: destructive-guard-downstream-downgrade-rescan
 phase: create-spec
-status: initialized
+status: dispatching
 generation: 1
-base_revision: 1dcf0ffc6cdd2736d645fd5f3dff44650f0c87b9
-last_input_digest: null
-active_request_id: null
+base_revision: a1ec1e81f08379373769d4bf89872cfbedb89a83
+last_input_digest: sha256:653917be72ab76f45c8d633643c25dd6e7d11a5c12f0be6d5dc7577f1c2b21a8
+active_request_id: create-spec-run-0001
 packets: {}
 answers: {}
-worker_runs: []
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:653917be72ab76f45c8d633643c25dd6e7d11a5c12f0be6d5dc7577f1c2b21a8
+  output_digest: null
+  dispatch_digest_inputs:
+    .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/hooks/destructive-guard.py: sha256:3fd18e3d418c812c727fff11be06444c748f475111057e3b7f233ca80d0564d0
+    em-workflow/hooks/tests/destructive-guard-cases.json: sha256:e8cf9a5ffe44e41cf15981fcdb68b2fafb5c8a8c512974c3108f0ba7a13d9cd0
+    em-workflow/hooks/tests/run-destructive-guard.py: sha256:549787b206ffc786d8ece452d392129f3056442bdd12e1c949158f61f4894769
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    feature-docs/destructive-guard-sink-override-gaps/SPEC.md: sha256:cc955f55e05c8777fff801aa13046d8bab7ed2cfec8e9a924fcec839ec91cde6
+    feature-docs/destructive-guard-sink-override-gaps/reviews/round2.yaml: sha256:4c4373d81e44029248aaac17952dfc8e3c9005549b12fc3727ff413fe6299c2b
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
 artifacts: []
 patches: []
 progress_fingerprint: null
