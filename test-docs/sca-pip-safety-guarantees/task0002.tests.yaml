@@ -1,0 +1,68 @@
+task_id: task0002
+baseline_failures: []          # python3 test/run-tests.py before any change: all units passed
+final_failures: []             # python3 test/run-tests.py after the implementation and this record
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestTheTemporaryParent
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestTemporaryParent
+    red_confirmed: true
+    red_reason: "Run before the script change: the in-project override, environment variable, symbolic link and unresolvable root cases of both routes failed with AssertionError: 1 != 0 (the creation primitive was called); another_error_while_deciding failed with RuntimeError not raised. The two sibling-directory cases passed before the change and guard existing acceptance."
+  AC-2:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestPreparationFailures
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_a_creation_failure_on_the_first_group_stops_the_unit_and_launches_nothing
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATimeInAScan.test_a_failing_second_creation_finds_the_first_file_already_gone_and_stops_the_unit
+      - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_the_scope_removes_earlier_files_and_stops_the_unit_when_creating_a_later_one_fails
+      - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_a_creation_failure_does_not_enter_the_scope_and_leaves_nothing
+      - tests.test_sca_pip_lockfile_audit.TestTemporaryFiles.test_a_write_failure_does_not_enter_the_scope_and_removes_what_was_created
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestOnePreparedFileAtATime.test_a_failing_second_creation_finds_the_first_file_already_gone_and_stops_the_unit
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestPreparationFailures.test_the_other_unit_is_still_scanned_when_the_first_cannot_be_prepared
+    red_confirmed: true
+    red_reason: "Run before the script change: the creation and write failure cases failed with the raised OSError escaping (OSError: zqx-create, zqx-write, no space left, zqx-create-denied), and the scope cases with AttributeError: no attribute '_PreparedFileCreationFailed'."
+  AC-3:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestPreparationFailures.test_errors_of_the_execution_step_propagate_and_add_no_reason
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_a_write_failure_on_the_first_group_propagates_and_leaves_no_file
+      - tests.test_sca_pip_lockfile_audit.TestOnePreparedFileAtATime.test_a_write_failure_on_the_second_group_propagates_after_the_first_file_was_removed
+    red_confirmed: false
+    red_reason: "The propagation of execution-step and encoding errors existed before this change; these tests passed before the script was changed and guard that it stays."
+  AC-4:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestTheExecutionStepTimeout
+      - tests.test_sca_pip_lockfile_audit.TestTheUnitDeadline.test_the_deadline_and_the_new_reasons_are_module_constants
+      - tests.test_sca_pip_lockfile_audit.TestTheUnitDeadline.test_a_run_gets_the_smaller_of_the_scan_timeout_and_the_time_left
+      - tests.test_sca_pip_lockfile_audit.TestTheUnitDeadline.test_the_scan_timeout_is_read_at_the_time_of_the_run
+      - tests.test_sca_pip_lockfile_audit.TestTheUnitDeadline.test_two_units_of_one_scan_each_get_their_own_deadline
+    red_confirmed: true
+    red_reason: "Run before the script change: test_a_job_with_its_own_timeout_is_limited_to_it failed with AssertionError: 300 != 42; the constants test with AttributeError: no attribute 'PIP_UNIT_DEADLINE_SECONDS'; the controlled-clock cases with AttributeError on the missing clock. The job-without-timeout case passed before the change."
+  AC-5:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestTheUnitDeadline
+    red_confirmed: true
+    red_reason: "Run before the script change: every controlled-clock case failed with AttributeError (no deadline clock in the script)."
+  AC-6:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestPreparationFailures.test_a_lockfile_whose_first_group_cannot_be_prepared_has_no_excluded_note
+      - tests.test_sca_pip_lockfile_audit.TestPreparationFailures.test_an_over_cap_unit_with_a_parent_inside_the_project_reports_only_the_cap
+      - tests.test_sca_pip_lockfile_audit.TestPreparationFailures.test_a_creation_failure_of_the_first_group_launches_nothing
+      - tests.test_sca_pip_lockfile_audit.TestPreparationFailures.test_a_creation_failure_of_the_second_group_stops_after_one_launch
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestPreparationFailures.test_an_excluded_item_and_a_preparation_failure_report_both_reasons
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestPreparationFailures.test_an_over_cap_unit_with_a_parent_inside_the_project_reports_only_the_cap
+    red_confirmed: true
+    red_reason: "Run before the script change: the excluded-entry, excluded-item and launched-result cases failed with the raised OSError escaping. The two over-cap cases passed before the change and guard the existing cap."
+  AC-7:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestTheTemporaryParent
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestTemporaryParent
+      - tests.test_sca_pip_lockfile_audit.TestPreparationFailures.test_a_lockfile_whose_first_group_cannot_be_prepared_has_no_excluded_note
+      - tests.test_sca_pip_manifest_prepared_audit.TestManifestPreparationFailures.test_the_other_unit_is_still_scanned_when_the_first_cannot_be_prepared
+      - tests.test_sca_pip_lockfile_audit.TestTheUnitDeadline.test_two_units_of_one_scan_each_get_their_own_deadline
+      - tests.test_sca_pip_lockfile_audit.TestTheUnitDeadline.test_the_skip_of_a_cut_off_scan_is_exact_and_carries_no_untrusted_text
+    red_confirmed: true
+    red_reason: "Run before the script change: these scan cases failed (AssertionError: 1 != 0 for the refused parent, OSError escaping for preparation failures, AttributeError on the missing clock for the deadline)."
+  AC-8:
+    tests:
+      - tests.test_sca_pip_lockfile_audit.TestTheNewReasonsAreDocumented
+    red_confirmed: true
+    red_reason: "Run before the script change: test_the_docstrings_name_both_new_reasons failed with AssertionError: 'pip_prepared_file_creation_failed' not found in the docstring (all four functions, both tokens). The no-new-failure part is the final run of the whole suite."
