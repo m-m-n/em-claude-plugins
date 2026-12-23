@@ -20,3 +20,36 @@ records:
     s of the worst case. Counterargument considered: four slow but healthy runs over 600 s in total are
     cut off; no measured durations exist, so 600 is a balance. Condition adopted: each run''s timeout
     is the smaller of 300 s and the time left. The orchestrator judged and adopted this.'
+- question_id: create-plan.residual-temp-parent-probe
+  packet_id: null
+  answered_at: '2026-12-23T21:22:27+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - accept_and_record
+  freeform: null
+  normalized_answer: accept_and_record
+  resolution_note: 'gate: create-plan.residual-temp-parent-probe (no policy entry); option chosen: accept_and_record;
+    options not chosen: close_in_rule, close_for_pip_only. Codex consultation: no answer - agy exited
+    75 (usage limit) and codex exited 1 (usage limit). Opus escalation: ran and chose accept_and_record.
+    Key points: SPEC FR2 fixes the existing rule and the npm / cargo isolation is out of scope, so both
+    other options need a SPEC change; only the standard selection''s short-lived probe file could appear
+    in the tree, no audit input is written and nothing is launched; the current pip path has no pre-check
+    at all, so this is no regression; no real occurrence is known. Caveat: the SPEC Security Considerations
+    sentence that nothing is written under the project root, probe file included, is not fully met in
+    the two cases THREAT-MODEL.md (Rationale) names. The orchestrator judged and adopted this.'
+- question_id: create-plan.deadline-with-removal-failure
+  packet_id: null
+  answered_at: '2026-12-23T21:22:27+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - both_tokens
+  freeform: null
+  normalized_answer: both_tokens
+  resolution_note: 'gate: create-plan.deadline-with-removal-failure (no policy entry); option chosen:
+    both_tokens; options not chosen: removal_only. Codex consultation: no answer - agy exited 75 (usage
+    limit) and codex exited 1 (usage limit). Opus escalation: ran and chose both_tokens. Key points: FR6
+    requires the deadline token as soon as an uncompleted run ends past the deadline, and FR4 keeps the
+    failed-removal reason, with no exception between them; removal_only would hide the deadline overrun.
+    The run''s own reason stays as well. The orchestrator judged and adopted this.'
