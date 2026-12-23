@@ -123,7 +123,7 @@ tasks:
     - NFR4
     - NFR5
     - NFR6
-    status: in_progress
+    status: merged
     branch: em-workflow/sca-pip-safety-guarantees/task0001
   task0002:
     title: Contain pip preparation failures and bound a pip unit with a deadline
@@ -152,7 +152,7 @@ tasks:
     - NFR4
     - NFR5
     - NFR6
-    status: in_progress
+    status: failed
     branch: em-workflow/sca-pip-safety-guarantees/task0002
 review:
   status: pending
