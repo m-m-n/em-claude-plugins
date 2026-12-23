@@ -3,9 +3,9 @@ feature: destructive-guard-downstream-downgrade-rescan
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: a1ec1e81f08379373769d4bf89872cfbedb89a83
-last_input_digest: sha256:653917be72ab76f45c8d633643c25dd6e7d11a5c12f0be6d5dc7577f1c2b21a8
-active_request_id: create-spec-run-0001
+base_revision: 22d5e39cf56dc37c4aae289bbf690aeb752721a2
+last_input_digest: sha256:e5d3a22ee973be88029ed0310d292f0d0f392f891bc41fe1d950f0cf27b21e88
+active_request_id: create-spec-run-0002
 packets: {}
 answers: {}
 worker_runs:
@@ -24,6 +24,13 @@ worker_runs:
     feature-docs/destructive-guard-sink-override-gaps/reviews/round2.yaml: sha256:4c4373d81e44029248aaac17952dfc8e3c9005549b12fc3727ff413fe6299c2b
     test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
   self_write_set: []
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:e5d3a22ee973be88029ed0310d292f0d0f392f891bc41fe1d950f0cf27b21e88
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
 progress_fingerprint: null
