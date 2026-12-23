@@ -84,7 +84,7 @@ workflow:
   base_commit: 6d6574c993ab78bee564130b9a3b8c4760de2fb0
   completed_at_commit: aa827250c452813ca7a43e401f3e7ecc42327623
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
@@ -118,8 +118,12 @@ tasks:
     status: merged
     branch: em-workflow/destructive-guard-downstream-downgrade-rescan/task0001
 review:
-  status: pending
+  status: in_progress
   rounds_completed: 0
+  plan:
+    floor: [comprehensive, security, architecture, spec]
+    discretionary: []
+    cross_validation: true
 requirements:
   FR1:
     title: 先行 FR4 が格下げしたパイプ後段の本文に C5 の印を付ける
