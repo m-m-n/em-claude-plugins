@@ -39,8 +39,8 @@
 #   perspective's `cross_validation` chain that is available (an agy entry
 #   needs agy_available, a codex entry needs codex_available, per
 #   review-phase.md Phase R0; a claude entry is always available). The third
-#   entry, Claude(fable) or agy(claude-opus-5-5), runs as the cross-validation
-#   reviewer of a model other than Claude(opus) when the walk reaches it.
+#   entry of performance and spec, agy(claude-opus-5-5), runs as the
+#   cross-validation reviewer when the walk reaches it.
 # - A retryable skip advances along the chain in Phase R2b of
 #   references/review-phase.md; the rule for which entry comes next is not
 #   restated here.
@@ -48,11 +48,10 @@
 # requires_spec: perspective only runs when a SPEC.md is available.
 # cross_validation: ordered chain of {harness, model?, effort?} entries for
 #   this perspective. Every perspective has one, comprehensive included.
-#   Every chain holds three entries: an agy entry, then a codex entry, then
-#   a third entry that runs a Claude model (a claude entry with `fable`, or
-#   an agy entry with `claude-opus-5-5`). The trailing entries are other
-#   harnesses, so an agy rate-limit streak or a Codex rate limit still leaves
-#   every perspective with a reachable cross-model entry.
+#   Every chain holds an agy entry, then a codex entry.
+#   performance and spec hold a third entry, an agy entry with
+#   `claude-opus-5-5`. security, architecture and comprehensive end at the
+#   codex entry: when neither entry is available, the Claude(opus) run stands alone.
 
 version: 2
 
@@ -63,7 +62,6 @@ perspectives:
     cross_validation:
       - {harness: agy, model: gemini-4-carbon, effort: high}
       - {harness: codex, model: gpt-6.2-astra, effort: xhigh}
-      - {harness: claude, model: fable}
   - perspective: performance
     claude_skill: review-performance
     requires_spec: false
@@ -77,7 +75,6 @@ perspectives:
     cross_validation:
       - {harness: agy, model: gemini-4-carbon, effort: high}
       - {harness: codex, model: gpt-6.3-astra, effort: high}
-      - {harness: claude, model: fable}
   - perspective: spec
     claude_skill: review-spec
     requires_spec: true
@@ -91,4 +88,3 @@ perspectives:
     cross_validation:
       - {harness: agy, model: gemini-4-carbon, effort: high}
       - {harness: codex, model: gpt-6.3-astra, effort: high}
-      - {harness: claude, model: fable}

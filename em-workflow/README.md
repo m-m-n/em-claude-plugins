@@ -65,7 +65,7 @@ SDD・並列実装・多観点レビューを統合した開発ワークフロ�
 | implementation-planner | タスク分割 + domains / complexity / skills 割当。workflow patch を提案（workflow.yaml へ直接書き込まない） | plan-writing |
 | rework-planner | review findings / verify failed_items から追加タスクのみを計画。既存計画は書き換えず、workflow patch（`append_rework`）を提案 | — |
 | implementer | 1 タスク = 1 worktree。TDD 実装からマージ完了まで自走 | worktree-task-workflow, tdd-testing |
-| reviewer | 汎用 Claude レビュアー（`primary_chain` の Claude(fable) エントリとして model fable で起動するほか、観点の `primary_chain` が全滅したときだけ Claude(opus) のフォールバックとして起動） | — |
+| reviewer | 汎用 Claude レビュアー（観点の `primary_chain` が全滅したときだけ Claude(opus) のフォールバックとして起動） | — |
 | agy-reviewer | 汎用レビュアー（Antigravity CLI 経由で Gemini と Claude Opus を呼ぶ。観点の primary reviewer。`primary_chain` の agy エントリで使われる） | codex-prompting |
 | codex-reviewer | 汎用 GPT/Codex レビュアー（`primary_chain` の codex エントリで使われる） | codex-prompting |
 | review-editor | auto-fix 適用専用（Read/Edit のみの最小権限） | — |
@@ -86,20 +86,20 @@ SDD・並列実装・多観点レビューを統合した開発ワークフロ�
 
 選択された各観点には、その観点の `primary_chain`（`reviewers.yaml`）先頭から利用可能な最初のエントリを primary reviewer として 1 体だけ起動する。チェーンの全エントリが利用不可のときだけ、その観点は Claude 汎用レビュアーにフォールバックする。両者は排他 — フォールバックの Claude(opus) が、チェーンのエントリと並行に同一観点を二重実行することはない。レビュー入力が大きい（200,000 文字超）ときは、入力をファイル単位のシャードに分割し、シャードごとに専用のレビュアーを起動する。全観点の結果が確定した後、Opus 評価者サブエージェントが 1 体、ラウンド全体を横断評価する。評価結果（`recommended_action` を含む）は次アクション（auto-fix / もう1ラウンド / rework / 完了）の参考情報であり、決定は常にオーケストレーターが行う。
 
-`primary_chain` のエントリは 4 種類で、観点ごとに 3 エントリを並べる。agy（Antigravity CLI 経由の Gemini）、codex（Codex CLI 経由）、Claude(fable)（`em-workflow:reviewer` を model fable で起動する。可用性のプローブは無く、常に利用できる）、agy(claude-opus-5-5)（Antigravity CLI 経由の Claude Opus）。**観点ごとのモデル選択は em-workflow 側の責務**。`reviewers.yaml` が渡した `model` をレビュアーはそのまま `-m` に流す。agy エントリの `model` と `effort` も同じ経路で、ラッパーの `--model` と `--effort` に渡る。
+`primary_chain` のエントリは 3 種類で、観点ごとに 2〜3 エントリを並べる。agy（Antigravity CLI 経由の Gemini）、codex（Codex CLI 経由）、agy(claude-opus-5-5)（Antigravity CLI 経由の Claude Opus）。**観点ごとのモデル選択は em-workflow 側の責務**。`reviewers.yaml` が渡した `model` をレビュアーはそのまま `-m` に流す。agy エントリの `model` と `effort` も同じ経路で、ラッパーの `--model` と `--effort` に渡る。
 
 ### primary-reviewer チェーン表
 
 | 観点 | 1 段目 | 2 段目 | 3 段目 |
 |------|--------|--------|--------|
-| security | agy gemini-4-carbon/high | codex gpt-6.2-astra/xhigh | claude fable |
-| architecture | agy gemini-4-carbon/high | codex gpt-6.3-astra/high | claude fable |
-| comprehensive | agy gemini-4-carbon/high | codex gpt-6.3-astra/high | claude fable |
+| security | agy gemini-4-carbon/high | codex gpt-6.2-astra/xhigh | — |
+| architecture | agy gemini-4-carbon/high | codex gpt-6.3-astra/high | — |
+| comprehensive | agy gemini-4-carbon/high | codex gpt-6.3-astra/high | — |
 | performance | agy gemini-4-neon/xhigh | codex gpt-6.2-sol/xhigh | agy claude-opus-5-5/high |
 | spec | agy gemini-4-neon/xhigh | codex gpt-6.2-sol/xhigh | agy claude-opus-5-5/high |
 | license | agy gemini-4-neon/low | codex gpt-6.2-sol/low | agy claude-opus-5-5/low |
 
-R2b はスキップ理由が retryable なときだけチェーンを進める。`cyber_policy_refused` は次のエントリへ、`rate_limited` / `budget_exhausted` / `harness_unavailable` は**別ハーネス**の次エントリへ飛ぶ。1 回の walk でこの 3 つのどれかを返したハーネスは、同じ walk の残りではそのハーネスのエントリを呼ばず、ホップも数えない（agy の exit 75 は割り当ての使い切りと混雑を区別できないため、`rate_limited` もハーネス単位で除外する）。チェーンは 3 エントリなので、フォールバックは 1 観点につき 2 ホップで尽きる。入力を分割したときは、ホップ数はシャードごとに数える。
+R2b はスキップ理由が retryable なときだけチェーンを進める。`cyber_policy_refused` は次のエントリへ、`rate_limited` / `budget_exhausted` / `harness_unavailable` は**別ハーネス**の次エントリへ飛ぶ。1 回の walk でこの 3 つのどれかを返したハーネスは、同じ walk の残りではそのハーネスのエントリを呼ばず、ホップも数えない（agy の exit 75 は割り当ての使い切りと混雑を区別できないため、`rate_limited` もハーネス単位で除外する）。チェーンは最長 3 エントリなので、フォールバックは 1 観点につき多くても 2 ホップで尽きる。入力を分割したときは、ホップ数はシャードごとに数える。
 
 ## マージ戦略（worktree 並列）
 

@@ -14,8 +14,8 @@ Claude + cross-model parallel comparison.
   either an agy or codex entry (with a non-empty `model` and `effort`), or a
   claude entry whose `model` is `fable` and which carries no `effort`. A
   litellm entry is not valid (retire-muse-spark task0001).
-- AC-3: every perspective's chain is exactly the three-entry chain pinned
-  below, in that order.
+- AC-3: every perspective's chain is exactly the chain pinned below, in that
+  order.
 - AC-4: the `reviewers.yaml` header keeps the responsibility-split statement
   and the verbatim-`model` statement, states that ONE reviewer per selected
   perspective is dispatched from the front of the chain, and contains no
@@ -102,9 +102,9 @@ EXPECTED_REQUIRES_SPEC = {
     "license": "false",
 }
 
-# Every chain is three entries: an agy entry, a codex entry, then a third entry
-# that runs a Claude model -- `{harness: claude, model: fable}` or an agy
-# `claude-opus-5-5` entry.
+# Every chain is an agy entry, then a codex entry. performance, spec and license
+# hold a third entry, an agy `claude-opus-5-5` entry; security, architecture and
+# comprehensive end at the codex entry.
 #
 # Refreshed by feature-docs/review-perspective-model-effort/tasks/task0002.md
 # (FR1, FR2): every agy entry holds a `model` and an `effort`, pinned
@@ -119,7 +119,6 @@ EXPECTED_CHAINS = {
     "security": [
         {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
         {"harness": "codex", "model": "gpt-6.2-astra", "effort": "xhigh"},
-        {"harness": "claude", "model": "fable"},
     ],
     "performance": [
         {"harness": "agy", "model": "gemini-4-neon", "effort": "xhigh"},
@@ -129,7 +128,6 @@ EXPECTED_CHAINS = {
     "architecture": [
         {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
         {"harness": "codex", "model": "gpt-6.3-astra", "effort": "high"},
-        {"harness": "claude", "model": "fable"},
     ],
     "spec": [
         {"harness": "agy", "model": "gemini-4-neon", "effort": "xhigh"},
@@ -139,7 +137,6 @@ EXPECTED_CHAINS = {
     "comprehensive": [
         {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
         {"harness": "codex", "model": "gpt-6.3-astra", "effort": "high"},
-        {"harness": "claude", "model": "fable"},
     ],
     "license": [
         {"harness": "agy", "model": "gemini-4-neon", "effort": "low"},
@@ -150,7 +147,7 @@ EXPECTED_CHAINS = {
 
 # em-review's `cross_validation` chains (retire-muse-spark task0001, FR2).
 # em-review has no license perspective, and comprehensive carries the same
-# three entries as the other perspectives (it used to be an empty chain).
+# kinds of entry as security and architecture (it used to be an empty chain).
 # Written out as literals, never read back from the registry. This takes over
 # the role of the constant of the same name that
 # tests/test_contributor_tier_criteria.py held.
@@ -158,7 +155,6 @@ EM_REVIEW_EXPECTED_CHAINS = {
     "security": [
         {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
         {"harness": "codex", "model": "gpt-6.2-astra", "effort": "xhigh"},
-        {"harness": "claude", "model": "fable"},
     ],
     "performance": [
         {"harness": "agy", "model": "gemini-4-neon", "effort": "xhigh"},
@@ -168,7 +164,6 @@ EM_REVIEW_EXPECTED_CHAINS = {
     "architecture": [
         {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
         {"harness": "codex", "model": "gpt-6.3-astra", "effort": "high"},
-        {"harness": "claude", "model": "fable"},
     ],
     "spec": [
         {"harness": "agy", "model": "gemini-4-neon", "effort": "xhigh"},
@@ -178,7 +173,6 @@ EM_REVIEW_EXPECTED_CHAINS = {
     "comprehensive": [
         {"harness": "agy", "model": "gemini-4-carbon", "effort": "high"},
         {"harness": "codex", "model": "gpt-6.3-astra", "effort": "high"},
-        {"harness": "claude", "model": "fable"},
     ],
 }
 
@@ -422,7 +416,7 @@ class TestReviewersYamlPerspectiveStructure(unittest.TestCase):
 
     def test_chains_match_pinned_contract(self):
         # AC-3 (and retire-muse-spark AC-1): every perspective's chain is
-        # exactly the pinned three entries, in order and in content.
+        # exactly the pinned entries, in order and in content.
         for name, expected_chain in EXPECTED_CHAINS.items():
             with self.subTest(perspective=name):
                 self.assertEqual(self.by_name[name]["chain"], expected_chain)
@@ -571,7 +565,7 @@ class TestRegistryMatchersRejectForgedRegistries(unittest.TestCase):
 
     def test_pin_matcher_rejects_the_retired_chain_with_a_litellm_third_entry(self):
         def retire(chains):
-            chains["security"][2] = {"harness": "litellm", "model": "muse-spark"}
+            chains["security"].append({"harness": "litellm", "model": "muse-spark"})
 
         forged = self._forged(EXPECTED_CHAINS, retire)
         self.assertFalse(chains_match(forged, EXPECTED_CHAINS))
@@ -599,6 +593,15 @@ class TestRegistryMatchersRejectForgedRegistries(unittest.TestCase):
         forged = self._forged(EXPECTED_CHAINS, replace)
         self.assertFalse(chains_match(forged, EXPECTED_CHAINS))
 
+    def test_pin_matcher_rejects_a_claude_fable_entry_after_the_codex_entry(self):
+        for name in ("security", "architecture", "comprehensive"):
+            with self.subTest(perspective=name):
+                forged = self._forged(
+                    EXPECTED_CHAINS,
+                    lambda c: c[name].append({"harness": "claude", "model": "fable"}),
+                )
+                self.assertFalse(chains_match(forged, EXPECTED_CHAINS))
+
     # -- AC-2: em-review chains, comprehensive included -----------------------
 
     def test_em_review_pin_matcher_rejects_an_empty_comprehensive_chain(self):
@@ -623,7 +626,7 @@ class TestRegistryMatchersRejectForgedRegistries(unittest.TestCase):
 
     def _problems_for_third_entry(self, entry):
         chains = copy.deepcopy(EXPECTED_CHAINS)
-        chains["security"][2] = entry
+        chains["security"].append(entry)
         return registry_entry_problems(render_registry(chains))
 
     def test_shape_check_rejects_a_litellm_entry(self):
@@ -880,12 +883,12 @@ def header_states_claude_entry_rules(header):
 def header_describes_cross_validation_roles(header):
     """True iff the em-review header names Claude(opus) as the reviewer that
     runs for every selected perspective and names the third chain entry
-    (Claude(fable) / agy(claude-opus-5-5)) as the cross-validation reviewer,
-    and no longer calls comprehensive Claude-only."""
+    (agy(claude-opus-5-5)) as a cross-validation reviewer, no longer names
+    Claude(fable) as one, and no longer calls comprehensive Claude-only."""
     norm = norm_yaml_comment_block(header).lower()
     return (
         "claude(opus)" in norm
-        and "claude(fable)" in norm
+        and "claude(fable)" not in norm
         and "agy(claude-opus-5-5)" in norm
         and "claude-only" not in norm
     )
@@ -996,8 +999,15 @@ class TestReviewersYamlHeaderClaudeEntryProse(unittest.TestCase):
     def test_roles_matcher_rejects_the_retired_comprehensive_claude_only_text(self):
         forged = (
             "# cross_validation: ordered chain (empty = Claude-only by design).\n"
-            "# Claude(opus) runs for every perspective; Claude(fable) and\n"
-            "# agy(claude-opus-5-5) are the third entries.\n"
+            "# Claude(opus) runs for every perspective; agy(claude-opus-5-5)\n"
+            "# is the third entry.\n"
+        )
+        self.assertFalse(header_describes_cross_validation_roles(forged))
+
+    def test_roles_matcher_rejects_a_header_that_names_claude_fable(self):
+        forged = (
+            "# Claude(opus) runs for every perspective; the third entry is\n"
+            "# Claude(fable) or agy(claude-opus-5-5).\n"
         )
         self.assertFalse(header_describes_cross_validation_roles(forged))
 
