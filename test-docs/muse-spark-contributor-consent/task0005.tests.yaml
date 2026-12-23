@@ -1,11 +1,10 @@
 task_id: task0005
+# retire-muse-spark task0002 (FR11): IDs of tests that task deleted were removed from this record.
 baseline_failures: []
 final_failures: []
 acceptance_tests:
   AC-1:
-    tests:
-      - tests.test_muse_consent_no_new_questions.TestDocumentEnumeration.test_walks_only_references_and_skills_of_both_plugins
-      - tests.test_muse_consent_no_new_questions.TestDocumentEnumeration.test_known_develop_and_review_documents_are_included
+    tests: []
     red_confirmed: true
     red_reason: >-
       Mutated PLUGINS to drop "em-review" (line-targeted sed on the module
@@ -14,10 +13,7 @@ acceptance_tests:
       em-review/skills/multi-review/SKILL.md were no longer discovered by
       iter_document_files().
   AC-2:
-    tests:
-      - tests.test_muse_consent_no_new_questions.TestBaselineIsLiteral.test_baseline_is_a_plain_positive_int_literal_table
-      - tests.test_muse_consent_no_new_questions.TestBaselineIsLiteral.test_baseline_and_excluded_files_are_disjoint
-      - tests.test_muse_consent_no_new_questions.TestInteractiveQuestionBudgetIsNotExceeded.test_no_develop_or_review_document_exceeds_its_pinned_budget
+    tests: []
     red_confirmed: true
     red_reason: >-
       Line-targeted mutation of the BASELINE_COUNTS entry for
@@ -26,14 +22,7 @@ acceptance_tests:
       failed) and test_no_develop_or_review_document_exceeds_its_pinned_budget
       (measured count 1 > pinned 0) failed for the right reason, then reverted.
   AC-3:
-    tests:
-      - tests.test_muse_consent_no_new_questions.TestBudgetComparisonHelper.test_passes_when_measured_equals_baseline
-      - tests.test_muse_consent_no_new_questions.TestBudgetComparisonHelper.test_passes_when_measured_is_lower_than_baseline
-      - tests.test_muse_consent_no_new_questions.TestBudgetComparisonHelper.test_fails_when_measured_exceeds_baseline
-      - tests.test_muse_consent_no_new_questions.TestBudgetComparisonHelper.test_fails_when_a_file_outside_the_table_has_an_occurrence
-      - tests.test_muse_consent_no_new_questions.TestBudgetComparisonHelper.test_passes_when_a_file_outside_the_table_has_zero_occurrences
-      - tests.test_muse_consent_no_new_questions.TestBudgetComparisonHelper.test_excluded_file_never_violates_even_when_uncounted_and_present
-      - tests.test_muse_consent_no_new_questions.TestBudgetComparisonHelper.test_removal_of_an_unrelated_occurrence_does_not_turn_the_test_red
+    tests: []
     red_confirmed: true
     red_reason: >-
       Mutated find_budget_violations' "elif count > pinned:" to
@@ -43,9 +32,7 @@ acceptance_tests:
       and test_no_develop_or_review_document_exceeds_its_pinned_budget), then
       reverted.
   AC-4:
-    tests:
-      - tests.test_muse_consent_no_new_questions.TestExcludedFilesAreExactlyTheContributorConsentSkillDocs.test_excluded_set_is_exactly_the_two_contributor_consent_skill_docs
-      - tests.test_muse_consent_no_new_questions.TestBaselineIsLiteral.test_baseline_and_excluded_files_are_disjoint
+    tests: []
     red_confirmed: true
     red_reason: >-
       Line-targeted mutation of the EXCLUDED_FILES definition only (not the

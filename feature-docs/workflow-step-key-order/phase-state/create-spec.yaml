@@ -1,0 +1,99 @@
+schema_version: 1
+feature: workflow-step-key-order
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 62019af76e379dbe8dc995007a950bcc93d30d59
+last_input_digest: sha256:ea0df00356cdaa7529b840e27d85182f0b4b1e915077d5da3a2884c53bcdf5f6
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-21T23:20:00+09:00'
+    questions:
+    - question_id: requirement.fix-scope
+      status: answered
+    - question_id: design-step.decision
+      status: answered
+answers:
+  requirement.fix-scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-21T23:30:00+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - reader_only
+    freeform: null
+    normalized_answer: Fix only workflow-transition.py so it reads step entries in
+      any key order; no writer-side key-order rule in create-spec docs.
+    resolution_note: 'gate: create-spec.requirement-clarification; options: reader_and_writer
+      / reader_only / writer_only; choice: reader_only; Codex was not consulted (agy
+      and codex both over usage quota); the Opus escalation ran; its reasoning: the
+      reader fix alone meets the definition of done and resolves the incident; a writer
+      rule is an unenforced prose constraint and its claimed benefit for other line-based
+      readers is unverified (YAGNI); writer_only fails the definition of done. Orchestrator
+      check: queue_state_core implement_in_progress reads STEP_ID_RE but only needs
+      the implement step, which is id-first in the reported form.'
+  design-step.decision:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-21T23:30:00+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - skip
+    freeform: null
+    normalized_answer: Skip the design step (no UI).
+    resolution_note: 'gate: create-spec.design-step; policy decide_autonomously accepted
+      the analyst recommendation (skipped).'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:c56c5c76f4c223d7f012c109e32178e303195e5c54008e76592d0a3aa9d0d83c
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/phases/create-spec-phase.md: sha256:72cfcd7e1975721c7ab14625c3d9b41d295775296a66fe97240c544d6f161ed2
+    em-workflow/references/workflow-schema.md: sha256:973a30b30ae09499ae7931ff0ec0b35bd10a456800bcd993dfebc58079431263
+    em-workflow/scripts/workflow-transition.py: sha256:e873527b39d1f62490889f81c82873d55829d2a486022013fb5df23d33d7da72
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_workflow_transition.py: sha256:a205873c4e5cdbbce5ffe0840c16837d64886d6d88f23a6264ced1b1665a588f
+    tests/test_workflow_transition_ops.py: sha256:47266475b54393b27ee3fe019ac51d709558c57c260e0aa55cfda2d05c0c1bcf
+  self_write_set: []
+  output_digest: null
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:95279902a6a4b8e4ff55bcd893bb064546749692d0384f8c886ab6ce2f1881bc
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/hooks/queue_state_core.py: sha256:d7eac206e506f52059c4f56f6b18dc677cf8d8385dd4f597b8eb6f310702b279
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/phases/create-spec-phase.md: sha256:72cfcd7e1975721c7ab14625c3d9b41d295775296a66fe97240c544d6f161ed2
+    em-workflow/references/workflow-schema.md: sha256:973a30b30ae09499ae7931ff0ec0b35bd10a456800bcd993dfebc58079431263
+    em-workflow/scripts/workflow-transition.py: sha256:e873527b39d1f62490889f81c82873d55829d2a486022013fb5df23d33d7da72
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_workflow_transition.py: sha256:a205873c4e5cdbbce5ffe0840c16837d64886d6d88f23a6264ced1b1665a588f
+    tests/test_workflow_transition_ops.py: sha256:47266475b54393b27ee3fe019ac51d709558c57c260e0aa55cfda2d05c0c1bcf
+  self_write_set: []
+  output_digest: sha256:c614f1908000692c0fe0327433cd83dc90317e8abc92d83b5a201b03cd84b61f
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:ea0df00356cdaa7529b840e27d85182f0b4b1e915077d5da3a2884c53bcdf5f6
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set:
+  - feature-docs/workflow-step-key-order/REQUIREMENTS.md
+  - feature-docs/workflow-step-key-order/SPEC.md
+artifacts:
+- path: feature-docs/workflow-step-key-order/REQUIREMENTS.md
+  sha256: sha256:07edac3e0ec04579ce866c692fa2aadbbe0adda7f5a99b697606bac827f27021
+  produced_by: create-spec-run-0003
+- path: feature-docs/workflow-step-key-order/SPEC.md
+  sha256: sha256:3141d77d218ec7dfec485955a1269be6f705ad45c6da081a5fbdc3f9c9aa6a89
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

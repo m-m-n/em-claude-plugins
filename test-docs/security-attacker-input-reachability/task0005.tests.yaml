@@ -1,0 +1,185 @@
+task_id: task0005
+# baseline_failures: `python3 -m unittest discover -s tests` run in this worktree before any file was
+# changed: 21442 tests, 45 failures (subtests counted singly), 31 distinct test methods. All of them
+# are the stale parts this task refreshes: the pinned statement list of
+# tests/test_attacker_input_protocol.py (every forged-section test first requires the matcher to
+# accept the real text), the em-workflow protocol digest of
+# tests/test_cyber_policy_refused_skip_semantics.py and the Severity digest of
+# tests/test_reviewer_roles_protocol.py.
+baseline_failures:
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_dropped_supplier_decision_step_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_failing_finding_that_is_reported_at_a_severity_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_failing_finding_that_stays_exempt_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_failing_finding_that_still_meets_the_occurrence_condition_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_an_unnamed_condition_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_path_that_need_not_exist_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_supplier_that_may_already_hold_the_privileges_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_each_statement_is_checked
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_statements_in_another_order_are_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_the_condition_applying_to_every_finding_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_the_paragraph_holds_exactly_the_planned_statements
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_changed_count_of_parties_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_dropped_exemption_b_statement_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_dropped_relayed_input_rule_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_dropped_restricted_process_rule_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_dropped_same_privileges_limit_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_finding_without_an_attacker_that_loses_exemption_b_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_party_added_as_a_statement_of_its_own_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_party_added_to_the_two_not_counted_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_party_dropped_from_the_two_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_excluded_parties_alone_meeting_the_condition_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac4_a_dropped_undecided_statement_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac4_an_undecided_finding_that_is_dropped_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac4_an_undecided_path_that_is_treated_as_unreachable_is_rejected
+  - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac4_an_undecided_statement_with_an_extra_condition_is_rejected
+  - tests.test_cyber_policy_refused_skip_semantics.TestBaseCommitRestored.test_ac5_removing_the_bullet_and_old_count_words_give_the_base_file
+  - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_base_digest_matcher_rejects_an_edit_outside_the_new_bullet
+  - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_bullet_removed_is_rejected
+  - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_count_word_left_at_its_old_value_is_rejected
+  - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_non_retryable_statement_count_left_at_its_old_value_is_rejected
+  - tests.test_reviewer_roles_protocol.TestFrozenSectionsUnchanged.test_frozen_sections_hash_unchanged
+# final_failures: the same command re-executed after the implementation and after this record was
+# written: 21458 tests, OK. Nothing fails, so it is a subset of the baseline.
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_the_paragraph_holds_exactly_the_planned_statements
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_the_pinned_statements_are_the_sentences_of_the_real_paragraph
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_each_pinned_statement_is_whole_and_unique_in_the_paragraph
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_statements_in_another_order_are_rejected
+    red_confirmed: true
+    red_reason: >-
+      Watched test_ac2_the_paragraph_holds_exactly_the_planned_statements fail in the
+      baseline run against the stale list: "the paragraph does not state [exactly two
+      parties are not counted as attackers] exactly two parties are not counted as such a
+      party: a party that can commit to the repository, and a process that runs with the
+      same privileges as the user who runs the tool, only when what the attack gains does
+      not go beyond those user privileges". test_ac2_statements_in_another_order_are_rejected
+      failed in the baseline run for the same reason. The two other tests were added
+      after the baseline run and are not among the observed failures.
+  AC-2:
+    tests:
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_each_statement_is_checked
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_each_pinned_statement_dropped_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_the_condition_applying_to_every_finding_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_supplier_that_may_already_hold_the_privileges_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_dropped_supplier_decision_step_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_path_that_need_not_exist_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_an_unnamed_condition_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_failing_finding_that_still_meets_the_occurrence_condition_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_failing_finding_that_stays_exempt_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac2_a_failing_finding_that_is_reported_at_a_severity_is_rejected
+      - tests.test_attacker_input_protocol.TestForgeryHelpers.test_every_helper_asserts_its_target_is_present_in_the_real_text
+      - tests.test_attacker_input_protocol.TestForgeryHelpers.test_the_scoped_helpers_assert_presence_in_their_own_scope
+      - tests.test_attacker_input_protocol.TestForgeryHelpers.test_a_phrase_of_the_earlier_wording_is_a_missing_target
+      - tests.test_attacker_input_protocol.TestForgeryHelpers.test_drop_statement_removes_exactly_that_statement
+    red_confirmed: true
+    red_reason: >-
+      Watched test_ac2_each_statement_is_checked and the forged-section tests fail in the
+      baseline run, because every forged-section test first requires the matcher to accept
+      the real text and the stale list made it reject it. After the new tests were written
+      and before the forgery helpers were changed, test_every_helper_asserts_its_target_is_present_in_the_real_text
+      failed with 'AssertionError: "not present in the real" does not match "forgery phrase
+      ... not found in the paragraph"' (the old helpers named the target differently and
+      had no per-statement drop), and test_ac2_each_pinned_statement_dropped_is_rejected
+      and test_drop_statement_removes_exactly_that_statement errored once per statement
+      because the helper drop_statement did not exist yet.
+  AC-3:
+    tests:
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_dropped_parties_sentence_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_dropped_same_privileges_limit_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_weakened_limit_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_dropped_committer_beyond_privileges_rule_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_committer_beyond_privileges_that_is_excluded_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_dropped_restricted_process_rule_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_party_added_to_the_two_not_counted_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_party_added_as_a_statement_of_its_own_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_party_dropped_from_the_two_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_changed_count_of_parties_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_finding_without_an_attacker_that_loses_exemption_b_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_dropped_exemption_b_statement_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      Watched test_ac3_a_changed_count_of_parties_is_rejected,
+      test_ac3_a_party_added_to_the_two_not_counted_is_rejected,
+      test_ac3_a_dropped_same_privileges_limit_is_rejected and
+      test_ac3_a_dropped_exemption_b_statement_is_rejected fail in the baseline run with
+      "the paragraph does not state [exactly two parties are not counted as attackers]
+      ...": the stale list pinned the old one-sentence wording of the parties and their
+      limit, so the matcher rejected the real text. The tests that drop the parties
+      sentence, weaken the limit and drop or flip the committer rule were added after the
+      baseline run and are not among the observed failures.
+  AC-4:
+    tests:
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac4_a_dropped_supplier_rule_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_a_dropped_relayed_input_rule_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac4_a_dropped_only_excluded_parties_rule_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac4_only_excluded_parties_that_leave_the_finding_kept_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac3_excluded_parties_alone_meeting_the_condition_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac4_a_dropped_undecided_statement_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac4_an_undecided_finding_that_is_dropped_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac4_undecided_findings_turned_into_dropped_findings_are_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac4_an_undecided_path_that_is_treated_as_unreachable_is_rejected
+      - tests.test_attacker_input_protocol.TestParagraphStatements.test_ac4_an_undecided_statement_with_an_extra_condition_is_rejected
+    red_confirmed: true
+    red_reason: >-
+      Watched test_ac4_a_dropped_undecided_statement_is_rejected,
+      test_ac3_a_dropped_relayed_input_rule_is_rejected,
+      test_ac3_excluded_parties_alone_meeting_the_condition_is_rejected and
+      test_ac4_an_undecided_finding_that_is_dropped_is_rejected fail in the baseline run
+      with "the paragraph does not state [exactly two parties are not counted as
+      attackers] ..." raised while the matcher read the real text. The tests that drop the
+      only-excluded-parties rule and the supplier rules, and the two forgeries that turn
+      undecided findings into dropped findings, were added after the baseline run and are
+      not among the observed failures.
+  AC-5:
+    tests:
+      - tests.test_attacker_input_protocol.TestC2Placement.test_ac5_every_c2_phrase_is_in_the_severity_section_and_in_no_other_named_document
+      - tests.test_attacker_input_protocol.TestC2Placement.test_ac5_a_c2_phrase_missing_from_the_severity_section_is_rejected
+      - tests.test_attacker_input_protocol.TestC2Placement.test_ac5_a_c2_phrase_in_another_named_document_is_rejected
+      - tests.test_occurrence_condition_protocol.TestExemptions.test_ac3_section_states_the_exemptions
+      - tests.test_occurrence_condition_protocol.TestExemptions.test_ac3_exemption_a_without_the_qualifier_is_rejected
+      - tests.test_occurrence_condition_protocol.TestSectionShape.test_ac5_section_shape_is_as_planned
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_attacker_input_protocol.TestC2Placement and
+      tests.test_occurrence_condition_protocol checks detect the five C2 phrases in the
+      Severity section, their absence from the five other documents, and every pin and
+      forgery of the occurrence-condition module against the current protocol; no red
+      state occurred for this change. Neither the C2 constant nor the occurrence-condition
+      module was edited, and none of their tests failed in the baseline run.
+  AC-6:
+    tests:
+      - tests.test_reviewer_roles_protocol.TestFrozenSectionsUnchanged.test_frozen_sections_hash_unchanged
+      - tests.test_cyber_policy_refused_skip_semantics.TestBaseCommitRestored.test_ac5_removing_the_bullet_and_old_count_words_give_the_base_file
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_base_digest_matcher_rejects_an_edit_outside_the_new_bullet
+    red_confirmed: true
+    red_reason: >-
+      Watched the two digests fail in the baseline run: test_frozen_sections_hash_unchanged
+      reported "AC-2 (Severity): section byte content changed (expected sha256
+      cc7cf70c0ebc0d8e0d3f9fd7c228429bdc40ecc7822185dba1f682f5c3feb8d4, got
+      501caeb4915890a22837b34b3c59b2cccc5aeb0030f7e9b068d2e3da2b1d4014)", and
+      test_ac5_removing_the_bullet_and_old_count_words_give_the_base_file reported
+      "em-workflow: removing the bullet and restoring the count words gives sha256
+      31c6b4cb019aa61f5ba1c75a7f8e7b6cd6284cf9957ebd4b683ea302f26909a0, the base commit
+      has 7b193a86fc3ba69ec4b1d4dbfa472bfb83e0fb306bb82f473470981a6dfd8c47".
+      Before the refresh, the protocol text with exemption (a) restored and the
+      Attacker-supplied input paragraph removed was confirmed byte-identical to the
+      protocol at the implement base commit, so the only changes in the digested text
+      are those two. The added refresh comments, the kept refresh comments and the unchanged
+      em-review value have no executable check that can be made to fail.
+  AC-7:
+    tests:
+      - tests.test_attacker_input_protocol.TestOwnModuleStdlibOnly.test_ac7_only_standard_library_imports
+      - tests.test_occurrence_condition_protocol.TestOwnModuleStdlibOnly.test_ac7_only_standard_library_imports
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_attacker_input_protocol.TestOwnModuleStdlibOnly and
+      tests.test_occurrence_condition_protocol.TestOwnModuleStdlibOnly read the import
+      lines of their own modules and detect a non-standard-library import; no red state
+      occurred for this change, because no import was added. "No new failure compared
+      with base_commit" is the result of the full-suite run recorded in baseline_failures
+      and final_failures, not a test that can be made to fail first.

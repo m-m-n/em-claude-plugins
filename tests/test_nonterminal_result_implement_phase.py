@@ -62,7 +62,28 @@ I2C_HEADING = "### I.2.c: Failed handling"
 
 SSOT_PATH_CITATION = "references/batch-terminal-line.md"
 SSOT_HEADING_CITATION = "## Result on a non-terminal turn"
+# emit-batch-result-script/task0004 (FR6, FR7): the turn-end sentence names
+# the output of `scripts/emit-batch-result.py`; the stop point is chosen by
+# the first-match rule of `## Result on a non-terminal turn` (I.2.a) or is
+# `wake` (I.2.b).
+SCRIPT_CITATION = "scripts/emit-batch-result.py"
 NONTERMINAL_RESULT_TURN_RE = re.compile(
+    r"[Ii]n a `--batch` run,? .{0,200}?this (?:wake )?turn's final assistant "
+    r"message is the `scripts/emit-batch-result\.py` output with "
+    r".{0,250}?and nothing else"
+)
+I2A_STOP_POINT_PHRASE = (
+    "output with the stop point that the first-match rule of "
+    "`references/batch-terminal-line.md`'s `## Result on a non-terminal turn` "
+    "selects (`launch`, or `wake` for a wake turn that re-enters I.2.a), and "
+    "nothing else."
+)
+I2B_STOP_POINT_PHRASE = "output with stop point `wake` and nothing else:"
+# The retired shape (base commit of emit-batch-result-script): the turn's
+# final message "is the result `references/batch-terminal-line.md` defines
+# under `## Result on a non-terminal turn`". Kept to prove the retargeted
+# matcher rejects it and that neither region still says it.
+BASE_RESULT_SENTENCE_RE = re.compile(
     r"[Ii]n a `--batch` run,? .{0,200}?this (?:wake )?turn's final assistant "
     r"message is the result `references/batch-terminal-line\.md` defines "
     r"under `## Result on a non-terminal turn` and nothing else"
@@ -161,20 +182,47 @@ PRE_CHANGE_I3_BRANCH = (
     "steps 1/4/5 narration as above."
 )
 
-# Well-formed forged wording that carries the new citation.
-FORGED_I2A_END_THE_TURN = (
+# Wording of the two regions at the base commit of emit-batch-result-script
+# (the result defined by `## Result on a non-terminal turn`), verbatim.
+BASE_I2A_END_THE_TURN = (
     "**End the turn** after the launch-state commit, or after its omission when\n"
     "the write set is empty — no polling, no synchronous wait. In a `--batch`\n"
     "run, this turn's final assistant message is the result\n"
     "`references/batch-terminal-line.md` defines under\n"
     "`## Result on a non-terminal turn` and nothing else."
 )
-FORGED_I2B_BATCH_MODE_PARAGRAPH = (
+BASE_I2B_BATCH_MODE_PARAGRAPH = (
     "**Batch mode**: in a `--batch` run, this applies only when step 5 re-enters\n"
     "the launch phase (I.2.a) and ends the turn again — in that case, this wake\n"
     "turn's final assistant message is the result\n"
     "`references/batch-terminal-line.md` defines under\n"
     "`## Result on a non-terminal turn` and nothing else: step 1's reconcile\n"
+    "enumeration, step 4's cleanup listing and step 5's refill narration are\n"
+    "withheld from the main context, while the reconcile itself, the wake\n"
+    "commit in step 3, the journal it records against, the worktree cleanup in\n"
+    "step 4 and step 5's re-entry into I.2.a are unchanged. If instead every\n"
+    "task is now `merged` and step 5 proceeds to Step I.3, this turn has not\n"
+    "reached a terminal state and does not end here, so no non-terminal result\n"
+    "is emitted for this turn; execution continues into Step I.3 and beyond,\n"
+    "with output suppression still applying to this wake turn's own steps\n"
+    "1/4/5 narration as above."
+)
+
+# Well-formed forged wording that carries the new citation.
+FORGED_I2A_END_THE_TURN = (
+    "**End the turn** after the launch-state commit, or after its omission when\n"
+    "the write set is empty — no polling, no synchronous wait. In a `--batch`\n"
+    "run, this turn's final assistant message is the\n"
+    "`scripts/emit-batch-result.py` output with the stop point that the\n"
+    "first-match rule of `references/batch-terminal-line.md`'s\n"
+    "`## Result on a non-terminal turn` selects (`launch`, or `wake` for a wake\n"
+    "turn that re-enters I.2.a), and nothing else."
+)
+FORGED_I2B_BATCH_MODE_PARAGRAPH = (
+    "**Batch mode**: in a `--batch` run, this applies only when step 5 re-enters\n"
+    "the launch phase (I.2.a) and ends the turn again — in that case, this wake\n"
+    "turn's final assistant message is the `scripts/emit-batch-result.py` output\n"
+    "with stop point `wake` and nothing else: step 1's reconcile\n"
     "enumeration, step 4's cleanup listing and step 5's refill narration are\n"
     "withheld from the main context, while the reconcile itself, the wake\n"
     "commit in step 3, the journal it records against, the worktree cleanup in\n"
@@ -259,6 +307,25 @@ def _region_cites_result_once(region):
     )
 
 
+def _i2a_names_first_match_stop_point(region):
+    """AC-3 matcher (I.2.a): the `--batch` sentence names the script output
+    with the stop point chosen by the first-match rule of
+    `## Result on a non-terminal turn`."""
+    return I2A_STOP_POINT_PHRASE in _normalize_ws(region)
+
+
+def _i2b_names_stop_point_wake(region):
+    """AC-3 matcher (I.2.b): the batch paragraph names stop point `wake`."""
+    return I2B_STOP_POINT_PHRASE in _normalize_ws(region)
+
+
+def _cites_section_as_format_definition(region):
+    """AC-3 matcher: the region still says the turn's final message is the
+    result that `## Result on a non-terminal turn` defines (the retired
+    shape: the section as the definition of the result's format)."""
+    return bool(BASE_RESULT_SENTENCE_RE.search(_normalize_ws(region)))
+
+
 def _i3_branch_states_no_result(region):
     """AC-2 matcher: the I.3 branch states no non-terminal result is
     emitted for the turn because the turn does not end there."""
@@ -340,6 +407,40 @@ class TestAC1TurnEndSentences(unittest.TestCase):
         self.assertTrue(_region_cites_result_once(self.i2a))
         self.assertTrue(_region_cites_result_once(self.i2b))
 
+    def test_i2a_names_the_script_output_with_the_first_match_stop_point(self):
+        self.assertTrue(_i2a_names_first_match_stop_point(self.i2a), self.i2a)
+
+    def test_i2b_names_the_script_output_with_stop_point_wake(self):
+        self.assertTrue(_i2b_names_stop_point_wake(self.i2b), self.i2b)
+
+    def test_each_region_names_the_script(self):
+        for name, region in (("I.2.a", self.i2a), ("I.2.b", self.i2b)):
+            with self.subTest(region=name):
+                self.assertEqual(
+                    _normalize_ws(region).count(f"`{SCRIPT_CITATION}`"), 1
+                )
+
+    def test_neither_region_cites_the_section_as_the_format_definition(self):
+        for name, region in (("I.2.a", self.i2a), ("I.2.b", self.i2b)):
+            with self.subTest(region=name):
+                self.assertFalse(_cites_section_as_format_definition(region))
+                self.assertNotIn(
+                    "defines under `## Result on a non-terminal turn`",
+                    _normalize_ws(region),
+                )
+
+    def test_i2a_cites_the_section_only_as_the_first_match_rule(self):
+        normalized = _normalize_ws(self.i2a)
+        self.assertIn(
+            "the first-match rule of `references/batch-terminal-line.md`'s "
+            "`## Result on a non-terminal turn`",
+            normalized,
+        )
+        self.assertEqual(normalized.count(SSOT_HEADING_CITATION), 1)
+
+    def test_i2b_batch_paragraph_does_not_cite_the_section(self):
+        self.assertNotIn(SSOT_HEADING_CITATION, _normalize_ws(self.i2b))
+
 
 class TestCitationMatcherCanFail(unittest.TestCase):
     """Negative proof and non-vacuity guard for the AC-1 matchers."""
@@ -416,12 +517,62 @@ class TestCitationMatcherCanFail(unittest.TestCase):
         self.assertFalse(_region_cites_result_once(_i2a_region(forged)))
 
     def test_rejects_a_citation_without_the_heading_citation(self):
+        # Retargeted by emit-batch-result-script/task0004 (name kept): the
+        # I.2.a sentence must still name the first-match rule of the
+        # `## Result on a non-terminal turn` section as the place where the
+        # stop point is chosen.
         edited = FORGED_I2A_END_THE_TURN.replace(
-            "under\n`## Result on a non-terminal turn` ", ""
+            "the stop point that the\nfirst-match rule of "
+            "`references/batch-terminal-line.md`'s\n"
+            "`## Result on a non-terminal turn` selects (`launch`, or `wake` for a "
+            "wake\nturn that re-enters I.2.a)",
+            "the stop point",
         )
         self.assertNotEqual(edited, FORGED_I2A_END_THE_TURN)
         forged = _forged_document(edited, FORGED_I2B_BATCH_MODE_PARAGRAPH)
-        self.assertFalse(_region_cites_result_once(_i2a_region(forged)))
+        self.assertFalse(_i2a_names_first_match_stop_point(_i2a_region(forged)))
+
+    def test_base_wording_is_real_slice_of_the_same_anchors(self):
+        # Non-vacuity guard: the base wording carries the anchors of the live
+        # document, so a rejection below is about the retired sentence.
+        forged = _forged_document(BASE_I2A_END_THE_TURN, BASE_I2B_BATCH_MODE_PARAGRAPH)
+        live = _read()
+        for anchor, live_region, forged_region in (
+            (I2A_NON_VACUITY_ANCHOR, _i2a_region(live), _i2a_region(forged)),
+            (I2B_NON_VACUITY_ANCHOR, _i2b_region(live), _i2b_region(forged)),
+        ):
+            with self.subTest(anchor=anchor):
+                self.assertIn(anchor, _normalize_ws(live_region))
+                self.assertIn(anchor, _normalize_ws(forged_region))
+
+    def test_rejects_the_base_wording_in_either_region(self):
+        forged = _forged_document(BASE_I2A_END_THE_TURN, BASE_I2B_BATCH_MODE_PARAGRAPH)
+        for name, region in (
+            ("I.2.a", _i2a_region(forged)),
+            ("I.2.b", _i2b_region(forged)),
+        ):
+            with self.subTest(region=name):
+                self.assertEqual(_nonterminal_turn_citations(region), [])
+                self.assertFalse(_region_cites_result_once(region))
+                self.assertTrue(_cites_section_as_format_definition(region))
+        self.assertFalse(_i2a_names_first_match_stop_point(_i2a_region(forged)))
+        self.assertFalse(_i2b_names_stop_point_wake(_i2b_region(forged)))
+
+    def test_accepts_the_well_formed_forged_regions_for_the_stop_points(self):
+        forged = _forged_document(
+            FORGED_I2A_END_THE_TURN, FORGED_I2B_BATCH_MODE_PARAGRAPH
+        )
+        self.assertTrue(_i2a_names_first_match_stop_point(_i2a_region(forged)))
+        self.assertTrue(_i2b_names_stop_point_wake(_i2b_region(forged)))
+        self.assertFalse(_cites_section_as_format_definition(_i2a_region(forged)))
+        self.assertFalse(_cites_section_as_format_definition(_i2b_region(forged)))
+
+    def test_rejects_an_i2b_paragraph_without_stop_point_wake(self):
+        edited = FORGED_I2B_BATCH_MODE_PARAGRAPH.replace(
+            "with stop point `wake` and nothing else", "and nothing else"
+        )
+        self.assertNotEqual(edited, FORGED_I2B_BATCH_MODE_PARAGRAPH)
+        self.assertFalse(_i2b_names_stop_point_wake(edited))
 
     def test_accepts_well_formed_forged_regions(self):
         forged = _forged_document(
@@ -431,7 +582,10 @@ class TestCitationMatcherCanFail(unittest.TestCase):
         self.assertTrue(_region_cites_result_once(_i2b_region(forged)))
         self.assertIn(SSOT_PATH_CITATION, FORGED_I2A_END_THE_TURN.replace("\n", " "))
         self.assertIn(
-            SSOT_HEADING_CITATION, FORGED_I2B_BATCH_MODE_PARAGRAPH.replace("\n", " ")
+            SSOT_HEADING_CITATION, FORGED_I2A_END_THE_TURN.replace("\n", " ")
+        )
+        self.assertIn(
+            f"`{SCRIPT_CITATION}`", FORGED_I2B_BATCH_MODE_PARAGRAPH.replace("\n", " ")
         )
 
 

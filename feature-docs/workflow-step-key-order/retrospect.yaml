@@ -1,0 +1,34 @@
+feature: workflow-step-key-order
+collected_at: '2026-12-22T01:17:06+09:00'
+session_ids:
+- 01a29963-d5a1-73a6-b2c8-492c69ae2f89.jsonl
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: 'Codex の事前調査が使えず最終の Jev 呼び出しを省いたため、フォールバック規則で full にした（fallback_matrix:jev_only_usable）'
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.07
+        confidence: 0.93
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.93
+          '2': 0.07
+          '3': 0.0
+      observed_at: '2026-12-21T23:08:30+09:00'
+    pre_survey_estimate: null
+follow_up_drafts: []
+lessons_candidates: []

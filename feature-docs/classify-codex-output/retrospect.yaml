@@ -1,0 +1,42 @@
+feature: classify-codex-output
+collected_at: "2026-12-17T01:12:00+09:00"
+session_ids: [01a27a77-d99b-7070-a161-59be25281ff5.jsonl]
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings:
+    - stable_id: cad3c34808fb4d05
+      category: security
+      resolution_reason: "behaviour required by SPEC FR2 rule 2 and TM-2 and unchanged from the previous Step 6; the fix target (shared output schema) is outside this change"
+    - stable_id: ccb38d8053e742c3
+      category: security
+      resolution_reason: "order required by SPEC FR2 and TS-7; accepted as residual risk in THREAT-MODEL.md"
+  tier_decision:
+    tier: full
+    rationale: "最終読み（description_plus_code）は score 2.43（bucket 2: 0.57, bucket 3: 0.43）で、新規スクリプトと複数モジュールにまたがる変更と判定した"
+    bases:
+      - basis: description_only
+        score: {type: score, score: 2.26, confidence: 0.7, probabilities: {'0': 0.0, '1': 0.02, '2': 0.7, '3': 0.28}}
+        observed_at: "2026-12-15T22:58:00+09:00"
+      - basis: description_plus_code
+        score: {type: score, score: 2.43, confidence: 0.57, probabilities: {'0': 0.0, '1': 0.0, '2': 0.57, '3': 0.43}}
+        observed_at: "2026-12-15T23:06:00+09:00"
+    pre_survey_estimate:
+      changed_lines_approx: 2200
+      new_functions_needed: true
+      new_files_needed: true
+      new_dependencies_needed: false
+      covering_tests_exist: true
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 25
+      body_change_kind: new_logic
+      change_containment: multiple_modules
+      caller_and_dependency_count: 10
+      changes_external_contract: false
+      changes_behavior: false
+follow_up_drafts: []
+lessons_candidates: []

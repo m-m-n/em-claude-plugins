@@ -1,19 +1,30 @@
 """Tests for task0001 (feature-docs/tier-decision-staged-jev): the
 final-score evaluator and its threshold/fallback rules.
 
-Loads em-workflow/scripts/decide-tier.py via importlib.util and calls its
-functions directly for unit-level assertions -- the same technique
+Loads em-workflow/scripts/tier.py via importlib.util and calls its
+evaluator functions directly for unit-level assertions -- the same technique
 tests/test_check_plugin_invariants.py already uses for
 check-plugin-invariants.py -- rather than importing PyYAML in this test
-module (NFR7: test code imports no third-party package; decide-tier.py's
-own `import yaml` is a runtime dependency of the plugin, not a test
-dependency). CLI-contract tests drive the script as a subprocess, matching
+module (NFR7: test code imports no third-party package; tier.py's own
+`import yaml` is a runtime dependency of the plugin, not a test dependency).
+CLI-contract tests drive `tier.py decide` as a subprocess, matching
 test/README.md's convention for hook/script contract tests.
+
+tier-verify-retrospect-scripts task0001: the evaluator moved from
+decide-tier.py into tier.py, and its own command line (a rule-table path plus
+one JSON object on stdin) was dropped. Each command-line check below now runs
+through `tier.py decide`: the judgement-call and pre-survey outputs are
+written to a temporary directory so that the same final score reaches the
+evaluator, and the assertions stay exit 0, strict JSON, `full` on malformed
+input and no non-finite token. Where the old check read the evaluator's
+`observed` echo, it reads the same score from `bases`, and the old reason
+text for an empty input is replaced by the `jev_unusable` fallback that the
+same input now gives.
 
 Rule-table variants used by the rule-table-defect tests (AC-6) are built as
 in-memory dicts (or, for the custom-rule-table-path test, a temporary YAML
-file) and passed directly to `dt.decide()` / the CLI's optional rules-path
-argument -- the real `em-workflow/references/tier-rules.yaml` is never
+file) and passed directly to `dt.decide()` / the `--rules` option of
+`tier.py decide` -- the real `em-workflow/references/tier-rules.yaml` is never
 modified by a test (task plan Test Notes).
 
 Each raw-text matcher below is paired with a negative proof (a forged
@@ -32,7 +43,7 @@ Covers task0001 Acceptance Criteria
   offending bucket or the sum named in the reason; the CLI always exits 0
   and always emits strict JSON.
 - AC-3 (FR5; TS-6): the legacy `readings` input is rejected as invalid;
-  `readings_disagree` appears in neither `decide-tier.py` nor
+  `readings_disagree` appears in neither `tier.py` nor
   `tier-rules.yaml`; `fallback_matrix` has no row keyed on disagreement.
 - AC-4 (FR8; TS-7): `codex_available=false` forces full via
   `fallback_matrix:jev_only_usable`, never a `threshold_rows:` value, even
@@ -72,7 +83,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TIER_RULES_PATH = REPO_ROOT / "em-workflow" / "references" / "tier-rules.yaml"
-DECIDE_TIER_SCRIPT = REPO_ROOT / "em-workflow" / "scripts" / "decide-tier.py"
+DECIDE_TIER_SCRIPT = REPO_ROOT / "em-workflow" / "scripts" / "tier.py"
 THIS_TEST_FILE = Path(__file__).resolve()
 
 # Facility tokens the evaluator source must never contain (AC-6: "no
@@ -106,17 +117,61 @@ def load_decide_tier_module():
 dt = load_decide_tier_module()
 
 
-def run_cli(stdin_text, rules_path=None):
-    args = [sys.executable, str(DECIDE_TIER_SCRIPT)]
-    if rules_path is not None:
-        args.append(str(rules_path))
-    return subprocess.run(
-        args,
-        input=stdin_text,
-        capture_output=True,
-        text=True,
-        timeout=15,
-    )
+def _judgement_text(score):
+    return json.dumps({"answers": {"q1": score}})
+
+
+# A judgement-call output shaped like the judgement skill's success response
+# with one score answer, and a pre-survey object holding every required field;
+# the field names are copied from the rule table instead of restated here.
+_SCHEMA = dt._load_rules(TIER_RULES_PATH)["codex_output_schema"]
+DESCRIPTION_JUDGEMENT_TEXT = _judgement_text(
+    {"probabilities": {"0": 0.10, "1": 0.70, "2": 0.15, "3": 0.05}}
+)
+PRE_SURVEY_TEXT = json.dumps(
+    {
+        **{name: "observed" for name in _SCHEMA["fields"]},
+        **{name: "observed" for name in _SCHEMA["fact_fields"]},
+        "work_still_required": True,
+    }
+)
+
+
+def run_decide(description_text, final_text=None, rules_path=None):
+    """`tier.py decide` over output files written to a temporary directory:
+    the description call's output, a complete pre-survey and, when
+    `final_text` is given, the final call's output (the call that decides).
+    The child runs with the interpreter's no-bytecode flag and no stdin."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "description.out").write_text(description_text, encoding="utf-8")
+        (root / "pre-survey.out").write_text(PRE_SURVEY_TEXT, encoding="utf-8")
+        args = [
+            sys.executable,
+            "-B",
+            str(DECIDE_TIER_SCRIPT),
+            "decide",
+            "--description-status",
+            "0",
+            "--description-output",
+            str(root / "description.out"),
+            "--pre-survey-status",
+            "0",
+            "--pre-survey-output",
+            str(root / "pre-survey.out"),
+        ]
+        if final_text is not None:
+            (root / "final.out").write_text(final_text, encoding="utf-8")
+            args += ["--final-status", "0", "--final-output", str(root / "final.out")]
+        if rules_path is not None:
+            args += ["--rules", str(rules_path)]
+        return subprocess.run(
+            args,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
 
 
 def _strict_json_loads(text):
@@ -267,8 +322,10 @@ class TestAC2ProbabilityValidation(unittest.TestCase):
         ]
         for index, (payload, needle) in enumerate(cases):
             with self.subTest(case=index):
-                stdin_text = json.dumps(payload)
-                result = run_cli(stdin_text)
+                result = run_decide(
+                    DESCRIPTION_JUDGEMENT_TEXT,
+                    final_text=_judgement_text(payload["final_score"]),
+                )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 data = _strict_json_loads(result.stdout)
                 self.assertEqual(data["tier"], "full")
@@ -515,6 +572,9 @@ class TestAC6RuleTableShapeAndDefects(unittest.TestCase):
 
 
 class TestEvaluatorHasNoProcessNetworkOrModelFacility(unittest.TestCase):
+    """The facility-token check covers the whole of tier.py -- the evaluator
+    and the subcommands alike."""
+
     @classmethod
     def setUpClass(cls):
         cls.source = DECIDE_TIER_SCRIPT.read_text(encoding="utf-8")
@@ -589,37 +649,39 @@ class TestInputShapeValidation(unittest.TestCase):
 
 
 class TestCliDegradedInput(unittest.TestCase):
-    def test_empty_stdin_yields_full_with_zero_exit(self):
-        result = run_cli("")
+    def test_empty_output_yields_full_with_zero_exit(self):
+        result = run_decide("")
         self.assertEqual(result.returncode, 0, result.stderr)
-        data = json.loads(result.stdout)
+        data = _strict_json_loads(result.stdout)
         self.assertEqual(data["tier"], "full")
-        self.assertIn("empty", data["reason"].lower())
+        self.assertEqual(data["decided_by"], "fallback_matrix:jev_unusable")
 
     def test_malformed_json_yields_full_with_zero_exit(self):
-        result = run_cli("{not valid json")
+        result = run_decide("{not valid json")
         self.assertEqual(result.returncode, 0, result.stderr)
-        data = json.loads(result.stdout)
+        data = _strict_json_loads(result.stdout)
         self.assertEqual(data["tier"], "full")
 
     def test_non_object_json_yields_full_with_zero_exit(self):
-        result = run_cli("[1, 2, 3]")
+        result = run_decide("[1, 2, 3]")
         self.assertEqual(result.returncode, 0, result.stderr)
-        data = json.loads(result.stdout)
+        data = _strict_json_loads(result.stdout)
         self.assertEqual(data["tier"], "full")
 
     def test_well_formed_input_round_trips_through_the_cli(self):
         payload = build_payload(p0=0.85, p1=0.05, p2=0.05, p3=0.05)
-        result = run_cli(json.dumps(payload))
+        result = run_decide(
+            DESCRIPTION_JUDGEMENT_TEXT, final_text=_judgement_text(payload["final_score"])
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
-        data = json.loads(result.stdout)
+        data = _strict_json_loads(result.stdout)
         self.assertEqual(data["tier"], "minimal")
-        self.assertEqual(data["observed"]["final_score"], payload["final_score"])
+        self.assertEqual(data["bases"][-1]["score"], payload["final_score"])
 
     def test_cli_never_blocks_waiting_for_more_input(self):
-        # A 15s subprocess timeout with no matching completion would raise
+        # A 30s subprocess timeout with no matching completion would raise
         # TimeoutExpired; not raising proves no interactive read occurred.
-        result = run_cli("")
+        result = run_decide("")
         self.assertIsNotNone(result.returncode)
 
     def test_custom_rule_table_path_argument_is_honoured(self):
@@ -632,20 +694,29 @@ class TestCliDegradedInput(unittest.TestCase):
                 "    bucket0_floor: 0.01\n"
                 "  - id: full\n"
                 "    tier: full\n"
-                "probability_sum_tolerance: 0.02\n",
+                "probability_sum_tolerance: 0.02\n"
+                "codex_output_schema:\n"
+                "  fields: [work_still_required]\n"
+                "  fact_fields: {}\n",
                 encoding="utf-8",
             )
             payload = build_payload(p0=0.05, p1=0.05, p2=0.05, p3=0.85)
-            result = run_cli(json.dumps(payload), rules_path=custom_path)
+            result = run_decide(
+                DESCRIPTION_JUDGEMENT_TEXT,
+                final_text=_judgement_text(payload["final_score"]),
+                rules_path=custom_path,
+            )
             self.assertEqual(result.returncode, 0, result.stderr)
-            data = json.loads(result.stdout)
+            data = _strict_json_loads(result.stdout)
             self.assertEqual(data["tier"], "minimal")
 
     def test_non_vacuity_the_same_score_against_the_real_default_table_is_full(self):
         payload = build_payload(p0=0.05, p1=0.05, p2=0.05, p3=0.85)
-        result = run_cli(json.dumps(payload))
+        result = run_decide(
+            DESCRIPTION_JUDGEMENT_TEXT, final_text=_judgement_text(payload["final_score"])
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
-        data = json.loads(result.stdout)
+        data = _strict_json_loads(result.stdout)
         self.assertEqual(data["tier"], "full")
 
 

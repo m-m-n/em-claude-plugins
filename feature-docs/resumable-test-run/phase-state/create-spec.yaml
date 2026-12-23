@@ -1,0 +1,146 @@
+schema_version: 1
+feature: resumable-test-run
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 68fc1e6b748dd72b8cb7e98cde63b06ef3eb9050
+last_input_digest: sha256:8faa007f3ea4d69a3dff9bbb7b22bb6fa8d6334b4b7449a9ab0ef938172cc3c3
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-18T09:15:10+09:00'
+    questions:
+    - question_id: requirement.mechanism-placement
+      status: answered
+    - question_id: requirement.timeout-detection
+      status: answered
+    - question_id: requirement.resume-identity
+      status: answered
+    - question_id: design.step
+      status: answered
+answers:
+  requirement.mechanism-placement:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-18T09:15:10+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - repo_runner
+    freeform: null
+    normalized_answer: 'repo_runner: Codex: keeping the repository-specific unittest
+      splitting inside a repository runner script preserves merge step 10''s verbatim-execution
+      rule. Orchestrator concurs: em-workflow treats approved commands as opaque strings;
+      file-level splitting is unittest/repository specific.'
+    resolution_note: 'gate: create-spec.requirement-clarification; policy action codex_consultation
+      (record_as_assumption); harness chain: agy exited 75 (quota), codex (gpt-6.3-astra,
+      effort high) answered on turn 1; orchestrator judged the mapping and concurred;
+      Opus escalation not run'
+  requirement.timeout-detection:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-18T09:15:10+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - external_kill_marker
+    freeform: null
+    normalized_answer: 'external_kill_marker: Codex: an actual external kill is detectable
+      at the next launch; caveat: any other abnormal termination is treated the same.
+      Orchestrator concurs: the real incident was an external drain-timeout kill that
+      an internal limit cannot observe.'
+    resolution_note: 'gate: create-spec.requirement-clarification; policy action codex_consultation
+      (record_as_assumption); harness chain: agy exited 75 (quota), codex (gpt-6.3-astra,
+      effort high) answered on turn 1; orchestrator judged the mapping and concurred;
+      Opus escalation not run'
+  requirement.resume-identity:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-18T09:15:10+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - head_and_clean_tracked
+    freeform: null
+    normalized_answer: 'head_and_clean_tracked: Codex: during implementation the tested
+      content changes under the same HEAD, so reusing earlier passes would miss verification.
+      Orchestrator concurs; also adopts Codex''s note to keep the record under the
+      worktree''s own git dir (git rev-parse --git-dir) so merge''s worktree-state
+      check and commits never see it.'
+    resolution_note: 'gate: create-spec.requirement-clarification; policy action codex_consultation
+      (record_as_assumption); harness chain: agy exited 75 (quota), codex (gpt-6.3-astra,
+      effort high) answered on turn 1; orchestrator judged the mapping and concurred;
+      Opus escalation not run'
+  design.step:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-18T09:15:10+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: 'decide_autonomously: accept design_step_recommendation skip
+      (no UI or visual artifact)'
+    resolution_note: 'gate: create-spec.design-step; batch-policies.yaml select decide_autonomously'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: failed
+  input_digest: sha256:5fa7c3d3b200cc737936d00ad363141193a48b01bfeead69cc8f913a8115d157
+  output_digest: sha256:4cfe52de7977989a6344fb33919717c185b57330786165bf071b7300b2f6aae1
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/command-execution-protocol.md: sha256:bc7e3b968f31253bb90f0dafcbda2964c0a670c0b6671afadb534f7290341028
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/templates/design-tokens.yaml: sha256:ee02e7a3fb8574f782b42324ffe63b0c3f58d4247102d0d0b8482899993730ba
+    em-workflow/skills/develop/SKILL.md: sha256:a37343865d47f9e07d9ccd08ebe867bf09fcbd832b09620af894e7fce12f7093
+    em-workflow/skills/merge/SKILL.md: sha256:398dc2500d77e368b367c7539d0d3c225207ae0cf8ec7f4bb76c6ef227f88704
+    feature-docs/emit-batch-result-script/workflow.yaml: sha256:51ef46658e34877f470674822af235a8180cd37af8c05f4b4fba0b599a2b991c
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+- request_id: create-spec-run-0002
+  status: needs_user_input
+  input_digest: sha256:5fa7c3d3b200cc737936d00ad363141193a48b01bfeead69cc8f913a8115d157
+  output_digest: sha256:f61b35cfbb02e00e8dc685a67c17db29f124cf52330c9845c88638abbad1e476
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/command-execution-protocol.md: sha256:bc7e3b968f31253bb90f0dafcbda2964c0a670c0b6671afadb534f7290341028
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/templates/design-tokens.yaml: sha256:ee02e7a3fb8574f782b42324ffe63b0c3f58d4247102d0d0b8482899993730ba
+    em-workflow/skills/develop/SKILL.md: sha256:a37343865d47f9e07d9ccd08ebe867bf09fcbd832b09620af894e7fce12f7093
+    em-workflow/skills/merge/SKILL.md: sha256:398dc2500d77e368b367c7539d0d3c225207ae0cf8ec7f4bb76c6ef227f88704
+    feature-docs/emit-batch-result-script/workflow.yaml: sha256:51ef46658e34877f470674822af235a8180cd37af8c05f4b4fba0b599a2b991c
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:1b2a1fca871c1b02e8a28986dd136f4bc9276bbe7e40ed6f3968008e2ab4a172
+  output_digest: sha256:fd5dbb952f4371f63f3371defa2a6167c8f82f794799c405033572154e4eba21
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/command-execution-protocol.md: sha256:bc7e3b968f31253bb90f0dafcbda2964c0a670c0b6671afadb534f7290341028
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/templates/design-tokens.yaml: sha256:ee02e7a3fb8574f782b42324ffe63b0c3f58d4247102d0d0b8482899993730ba
+    em-workflow/skills/develop/SKILL.md: sha256:a37343865d47f9e07d9ccd08ebe867bf09fcbd832b09620af894e7fce12f7093
+    em-workflow/skills/merge/SKILL.md: sha256:398dc2500d77e368b367c7539d0d3c225207ae0cf8ec7f4bb76c6ef227f88704
+    feature-docs/emit-batch-result-script/workflow.yaml: sha256:51ef46658e34877f470674822af235a8180cd37af8c05f4b4fba0b599a2b991c
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+  self_write_set: []
+- request_id: create-spec-run-0004
+  status: completed
+  input_digest: sha256:8faa007f3ea4d69a3dff9bbb7b22bb6fa8d6334b4b7449a9ab0ef938172cc3c3
+  output_digest: sha256:57331547dc41bb261a7754689d5bf82ab4259c45f70d7b3906d7154ff7d2dc79
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set:
+  - feature-docs/resumable-test-run/REQUIREMENTS.md
+  - feature-docs/resumable-test-run/SPEC.md
+artifacts:
+- path: feature-docs/resumable-test-run/REQUIREMENTS.md
+  sha256: sha256:db5dae7073ac5c4ac7eac071474f34498d844dd95e072c81284f634783e1ef69
+  produced_by: create-spec-run-0004
+- path: feature-docs/resumable-test-run/SPEC.md
+  sha256: sha256:86c959408f752a9297f272c9c838e4ca84fca372c8f50ebacf83b7c3333b8c77
+  produced_by: create-spec-run-0004
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

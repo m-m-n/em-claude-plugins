@@ -1,0 +1,84 @@
+task_id: task0001
+baseline_failures:             # refreshed after the parent-side adoption (parent integration branch merged in): python3 -m unittest discover -s tests at that tree -> Ran 21867 tests, 1 failure. The first run before any change (Ran 21611 tests) was OK.
+  - tests.test_step_c_verify_failed_default.TestReviewPhaseCapNonRegression.test_review_cap_regression_markers_present
+final_failures: []             # re-executed after the re-implementation on the updated parent: python3 -m unittest discover -s tests -> Ran 21870 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_review_summary_status_write.TestPhaseR5BatchParagraphAfterCapRework.test_first_block_carries_no_defer_at_cap_text
+      - tests.test_review_summary_status_write.TestPhaseR5BatchParagraphAfterCapRework.test_first_block_states_a_residual_finding_is_never_deferred
+      - tests.test_step_c_verify_failed_default.TestReviewPhaseCapNonRegression.test_review_cap_regression_markers_present
+      - tests.test_batch_quiet_output_phase_wiring.TestAC4ReviewPhaseR5R6.test_r5_rework_cap_wording_retained
+      - tests.test_batch_quiet_output_phase_wiring.TestAC4ReviewPhaseR5R6.test_r5_auto_rework_defer_cap_counter_record_stated_unchanged
+      - tests.test_sca_axis_triage_timing.TestAC3DeterministicFinalRoundSignal.test_names_the_disposition_value_vocabulary
+      - tests.test_sca_axis_triage_timing.TestAC3DeterministicFinalRoundSignal.test_names_every_input
+      - tests.test_sca_axis_triage_timing.TestFilingInputExclusionAndDedup.test_matcher_holds_on_the_real_document
+      - tests.test_review_gate_abort_review_phase.TestPinnedDocumentRegions.test_blocks_are_placed_after_batch_paragraphs_and_before_r6
+      - tests.test_review_cap_rework_review_phase.TestBatchParagraph.test_batch_paragraph_states_every_requirement
+    red_confirmed: true
+    red_reason: "Run against the unedited review-phase.md (git status showed no change under em-workflow/), the rewritten assertions of the four TS-1 modules, the re-anchored gate abort ordering test and the new module failed: 143 failures (subtests included) in 287 tests across the six modules. Examples: test_first_block_carries_no_defer_at_cap_text -> AssertionError: Lists differ: ['cap 1', 'rework cap reached', 'resolution: deferred', 'complete the step'] != []; test_review_cap_regression_markers_present -> AssertionError: False is not true (no Rework cap stop label, no finding cap / total cap sentences, resolution: deferred still present); test_r5_rework_cap_wording_retained -> AssertionError: 'auto-rework with cap 1' unexpectedly found; test_names_the_disposition_value_vocabulary -> AssertionError: '`rework-pending`' not found; test_blocks_are_placed_after_batch_paragraphs_and_before_r6 -> AssertionError: False is not true. The new module re-run later against the base_commit text of the document (git show of the base file) failed 137 subtests in 60 tests."
+  AC-2:
+    tests:
+      - tests.test_review_cap_rework_review_phase.TestResidualDefinition.test_definition_states_every_requirement
+      - tests.test_review_cap_rework_review_phase.TestCompletionGate.test_gate_states_every_requirement
+      - tests.test_review_cap_rework_review_phase.TestCompletionGate.test_gate_keeps_none_of_the_base_batch_wording
+      - tests.test_review_cap_rework_review_phase.TestBaseCommitTextIsRejected.test_the_completion_gate_matcher_rejects_the_base_gate
+      - tests.test_review_phase_coverage_record.TestAC5GateAndDisclosureOnly.test_completion_gate_paragraph_is_unchanged
+      - tests.test_verify_resolution_record_docs.TestAC2R5WordingStays.test_completion_gate_paragraph_is_unchanged
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_completion_gate_paragraph_equals_the_base
+    red_confirmed: true
+    red_reason: "Against the unedited document test_definition_states_every_requirement failed (no paragraph starts with the residual_critical_high counting rule) and test_gate_states_every_requirement failed with AssertionError: Lists differ: ['interactive-acceptance-completes', 'interactive-offer', 'batch-no-acceptance-arm', 'batch-points-to-the-batch-paragraph'] != []; test_gate_keeps_none_of_the_base_batch_wording failed for 'recorded as `deferred` per', 'rather than offered interactively' and 'same rule'. The matcher's negative proof (test_the_completion_gate_matcher_rejects_the_base_gate) passes by construction: it feeds the embedded base_commit gate text. The three refreshed verbatim or digest pins failed once the gate was reworded and before they were refreshed."
+  AC-3:
+    tests:
+      - tests.test_review_cap_rework_review_phase.TestBatchParagraph.test_batch_paragraph_states_every_requirement
+      - tests.test_review_cap_rework_review_phase.TestBatchParagraph.test_batch_paragraph_carries_none_of_the_banned_phrases
+      - tests.test_review_cap_rework_review_phase.TestBatchParagraph.test_order_is_total_cap_finding_cap_flag_rework_pending_stop
+      - tests.test_review_cap_rework_review_phase.TestThreeNewBlocks.test_no_block_carries_a_banned_phrase
+      - tests.test_review_cap_rework_review_phase.TestThreeNewBlocks.test_phase_r5_no_longer_says_defer_at_cap_or_cap_one
+      - tests.test_review_cap_rework_review_phase.TestCapBoundaryRows.test_finding_cap_rows
+      - tests.test_review_cap_rework_review_phase.TestCapBoundaryRows.test_total_cap_rows
+      - tests.test_review_cap_rework_review_phase.TestCapBoundaryRowsFollowTheDocument.test_a_raised_finding_cap_moves_the_at_cap_row
+      - tests.test_review_cap_rework_review_phase.TestCapBoundaryRowsFollowTheDocument.test_a_raised_total_cap_moves_the_at_cap_row
+      - tests.test_review_cap_rework_review_phase.TestCapBoundaryRowsFollowTheDocument.test_a_strict_comparison_moves_the_at_cap_row
+    red_confirmed: true
+    red_reason: "Against the unedited document test_batch_paragraph_states_every_requirement and test_order_is_total_cap_finding_cap_flag_rework_pending_stop failed (AssertionError: False is not true), test_phase_r5_no_longer_says_defer_at_cap_or_cap_one failed (the base text still says 'auto-rework with cap 1'), and the boundary-row tests failed with AssertionError: unexpectedly None : the Rework cap stop block states no `finding cap: N` and `total cap: M` sentences. test_batch_paragraph_carries_none_of_the_banned_phrases and test_no_block_carries_a_banned_phrase are absence checks that first assert the sliced region is non-empty, so against the base document (where the slice ends at a label that does not exist) they fail on the empty slice; the banned phrases of the base text itself are rejected by TestBaseCommitTextIsRejected.test_the_batch_matchers_reject_the_base_paragraph, which passes by construction."
+  AC-4:
+    tests:
+      - tests.test_review_cap_rework_review_phase.TestThreeNewBlocks.test_each_label_occurs_exactly_once_in_phase_r5
+      - tests.test_review_cap_rework_review_phase.TestThreeNewBlocks.test_labels_open_a_paragraph
+      - tests.test_review_cap_rework_review_phase.TestThreeNewBlocks.test_blocks_sit_between_the_batch_paragraph_and_the_gate_abort
+      - tests.test_review_cap_rework_review_phase.TestThreeNewBlocks.test_rework_pending_stop_states_every_requirement
+      - tests.test_review_cap_rework_review_phase.TestThreeNewBlocks.test_pending_review_rework_states_every_requirement
+      - tests.test_review_cap_rework_review_phase.TestPhaseR0Entry.test_entry_states_every_requirement
+      - tests.test_review_cap_rework_review_phase.TestPhaseR0Entry.test_entry_sits_before_step_one
+      - tests.test_review_cap_rework_review_phase.TestPhaseR0Entry.test_r0_keeps_steps_one_to_seven
+    red_confirmed: true
+    red_reason: "Against the unedited document test_each_label_occurs_exactly_once_in_phase_r5 failed for all three labels (AssertionError: 0 != 1), test_entry_states_every_requirement failed with AssertionError: Lists differ: ['sets-pending-round', 'runs-pending-block', 'either-mode'] != [], and the block and placement tests failed on the missing labels. test_r0_keeps_steps_one_to_seven is a regression pin that holds at base_commit (R0 already has steps 1 to 7) and was not red."
+  AC-5:
+    tests:
+      - tests.test_review_cap_rework_review_phase.TestThreeNewBlocks.test_rework_cap_stop_states_every_requirement
+      - tests.test_review_cap_rework_review_phase.TestThreeNewBlocks.test_recovery_ai_step_precedes_the_human_step
+      - tests.test_review_cap_rework_review_phase.TestReworkCapRecord.test_last_root_key_of_the_example_is_rework_cap
+      - tests.test_review_cap_rework_review_phase.TestReworkCapRecord.test_rework_cap_paragraph_states_every_requirement
+      - tests.test_occurrence_condition_review_phase.TestAC5NothingElseChanges.test_keys_of_the_record_example_are_the_base_keys
+    red_confirmed: true
+    red_reason: "Against the unedited document test_last_root_key_of_the_example_is_rework_cap failed with AssertionError: 'triage_filing' != 'rework_cap', and test_rework_cap_stop_states_every_requirement, test_recovery_ai_step_precedes_the_human_step and test_rework_cap_paragraph_states_every_requirement failed because the block and the paragraph do not exist. The refreshed key-list pin in test_occurrence_condition_review_phase failed once the example gained the key and before it was refreshed."
+  AC-6:
+    tests:
+      - tests.test_review_cap_rework_review_phase.TestTriageFilingExclusionAndDedup.test_step1_states_the_exclusion_and_the_dedup
+      - tests.test_review_cap_rework_review_phase.TestTriageFilingExclusionAndDedup.test_step2_states_the_vocabulary_and_the_inputs
+      - tests.test_review_cap_rework_review_phase.TestTriageFilingExclusionAndDedup.test_step2_keeps_the_four_existing_input_phrases
+      - tests.test_sca_axis_triage_timing.TestFilingInputExclusionAndDedup.test_rework_bound_findings_are_left_out_of_the_filing_input
+      - tests.test_sca_axis_triage_timing.TestFilingInputExclusionAndDedup.test_a_stable_id_already_filed_in_this_launch_is_left_out
+      - tests.test_sca_axis_triage_timing.TestAC3DeterministicFinalRoundSignal.test_names_the_disposition_value_vocabulary
+      - tests.test_sca_axis_triage_timing.TestAC3DeterministicFinalRoundSignal.test_names_every_input
+      - tests.test_sca_axis_triage_timing.TestAC3DeterministicFinalRoundSignal.test_filing_runs_iff_not_another_round
+    red_confirmed: true
+    red_reason: "Against the unedited document test_names_the_disposition_value_vocabulary failed with AssertionError: '`rework-pending`' not found in the Phase R4 text, test_names_every_input failed on the two new input phrases, and the exclusion and dedup tests failed (test_rework_bound_findings_are_left_out_of_the_filing_input, test_a_stable_id_already_filed_in_this_launch_is_left_out, test_step1_states_the_exclusion_and_the_dedup). test_step2_keeps_the_four_existing_input_phrases and test_filing_runs_iff_not_another_round pin the phrases that must remain and held at base_commit."
+  AC-7:
+    tests:
+      - tests.test_merge_preflight
+      - tests.test_rework_synthesis_contract
+      - tests.test_marketplace_version_match
+    red_confirmed: false
+    red_reason: "A dedicated new module is out of scope: the criterion is the whole-suite gate (python3 -m unittest discover -s tests, compared with the baseline of Step 4a) plus a scope check of the diff (git diff --name-only against the base commit lists no merge-preflight.py, rework-task-synthesis.md, em-review/ file, plugin.json or marketplace.json). The existing tests.test_merge_preflight detects a changed unresolved_findings decision, tests.test_rework_synthesis_contract detects a changed rework-task-synthesis.md contract and tests.test_marketplace_version_match detects a plugin.json / marketplace.json version drift; no red state occurred for this change."

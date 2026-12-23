@@ -1,0 +1,138 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 21522 tests, OK
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 21622 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_the_limits_are_the_specified_values
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_the_module_defines_the_names_of_the_shared_components
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_input_of_exactly_the_byte_limit_is_accepted_and_one_more_byte_is_not
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_the_byte_limit_measures_the_utf8_encoding_of_text
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_input_that_is_not_utf8_is_refused
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_container_nesting_of_exactly_the_depth_limit_is_accepted
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_the_root_container_is_the_first_level
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_a_scalar_does_not_add_a_level
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_depth_is_the_level_of_the_reference_position_of_an_alias
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_exactly_the_node_limit_is_accepted_and_one_more_node_is_not
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_mapping_keys_are_counted_as_nodes
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_every_alias_occurrence_counts_as_a_node
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_expanded_nodes_of_shared_values_are_counted_in_the_walk
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_shared_values_within_the_limits_are_accepted
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_composition_stops_as_soon_as_the_node_limit_is_exceeded
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_nesting_is_refused_before_the_children_are_composed
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_very_deep_nesting_is_refused_as_a_bounded_yaml_error
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_the_result_equals_the_safe_load_of_the_library
+      - tests.test_bounded_yaml.TestLimitsOfTheModule.test_compose_limited_returns_the_root_node
+      - tests.test_bounded_yaml.TestSingleDocument.test_an_empty_stream_gives_none
+      - tests.test_bounded_yaml.TestSingleDocument.test_a_document_start_marker_with_one_document_is_accepted
+      - tests.test_bounded_yaml.TestSingleDocument.test_a_second_document_is_refused
+      - tests.test_bounded_yaml.TestSingleDocument.test_a_syntax_error_is_a_refusal
+      - tests.test_bounded_yaml.TestSingleDocument.test_a_tag_without_a_safe_constructor_is_a_refusal
+      - tests.test_bounded_yaml.TestSingleDocument.test_a_refusal_never_carries_input_text
+      - tests.test_bounded_yaml.TestSingleDocument.test_a_construction_failure_never_carries_input_text
+      - tests.test_bounded_yaml.TestBoundedRead.test_a_stream_of_exactly_the_byte_limit_is_returned_whole
+      - tests.test_bounded_yaml.TestBoundedRead.test_a_longer_stream_is_refused_after_one_byte_more_than_the_limit
+      - tests.test_bounded_yaml.TestBoundedRead.test_a_stream_one_byte_over_the_limit_is_refused
+      - tests.test_bounded_yaml.TestBoundedRead.test_a_short_and_an_empty_stream_are_returned
+      - tests.test_bounded_yaml.TestBoundedRead.test_an_open_file_is_read_up_to_the_limit_plus_one_byte
+      - tests.test_bounded_yaml.TestBoundedRead.test_a_text_stream_is_refused
+      - tests.test_bounded_yaml.TestNoConstructionOnRefusal.test_a_document_that_passes_is_constructed_once
+      - tests.test_bounded_yaml.TestNoConstructionOnRefusal.test_no_document_that_violates_a_check_is_constructed
+      - tests.test_bounded_yaml.TestNoConstructionOnRefusal.test_a_violation_placed_before_a_tag_without_a_constructor_is_a_refusal
+      - tests.test_bounded_yaml.TestAdversarialDocumentsAreRefusedWithinTheChildLimits.test_every_adversarial_document_is_refused_inside_the_limits
+      - tests.test_bounded_yaml.TestAdversarialDocumentsAreRefusedWithinTheChildLimits.test_a_wide_alias_is_refused_before_its_children_are_pushed
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/bounded_yaml.py existed, tests.test_bounded_yaml failed to load: FileNotFoundError: [Errno 2] No such file or directory: 'em-workflow/scripts/bounded_yaml.py' (raised by the module's load_by_path() at import, so none of its tests ran). Each listed check then passed once the module existed."
+  AC-2:
+    tests:
+      - tests.test_bounded_yaml.TestRecursiveAliasesAndMergeKeys.test_recursive_aliases_are_refused_before_construction
+      - tests.test_bounded_yaml.TestRecursiveAliasesAndMergeKeys.test_every_merge_key_is_refused_before_construction
+      - tests.test_bounded_yaml.TestRecursiveAliasesAndMergeKeys.test_a_quoted_merge_key_is_an_ordinary_string_key
+      - tests.test_bounded_yaml.TestRecursiveAliasesAndMergeKeys.test_a_shared_container_that_is_not_recursive_is_accepted
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac2_a_quoted_merge_key_is_an_ordinary_string_key
+      - tests.test_tier_upgrade.TestWorkflowIsReadThroughTheCommonModule.test_ac2_a_quoted_merge_key_is_an_ordinary_key_for_both
+      - tests.test_collect_retrospect.TestYamlIsReadThroughTheCommonModule.test_ac2_a_quoted_merge_key_is_an_ordinary_string_key
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac2_a_quoted_merge_key_is_an_ordinary_string_key
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/bounded_yaml.py existed, tests.test_bounded_yaml failed to load: FileNotFoundError: [Errno 2] No such file or directory: 'em-workflow/scripts/bounded_yaml.py' (raised by the module's load_by_path() at import, so none of its tests ran). For the per-path checks run against the base scripts: the upgrade, collect and verify-record merge-key and recursive-alias runs succeeded where a refusal was expected (stdout held a result, exit status 0 instead of 1). The quoted merge key test of each of the four per-script test modules passed against the base scripts too (a quoted '<<' was already an ordinary key), so those four are regression guards with no red state."
+  AC-3:
+    tests:
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac3_adversarial_documents_are_invalid_inside_the_child_limits
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac3_merge_keys_are_invalid
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac3_an_empty_record_file_and_a_second_document_are_invalid
+      - tests.test_tier_upgrade.TestWorkflowIsReadThroughTheCommonModule.test_ac3_adversarial_documents_are_unreadable_for_both_inside_the_child_limits
+      - tests.test_tier_upgrade.TestWorkflowIsReadThroughTheCommonModule.test_ac3_a_merge_key_is_unreadable_for_both_and_the_same_file_without_it_succeeds
+      - tests.test_tier_upgrade.TestWorkflowIsReadThroughTheCommonModule.test_ac3_both_agree_on_a_set_of_documents
+      - tests.test_collect_retrospect.TestYamlIsReadThroughTheCommonModule.test_ac3_adversarial_documents_are_refused_with_the_files_code
+      - tests.test_collect_retrospect.TestYamlIsReadThroughTheCommonModule.test_ac3_a_merge_key_is_refused_with_the_files_code
+      - tests.test_collect_retrospect.TestYamlIsReadThroughTheCommonModule.test_ac3_a_second_document_in_any_file_is_refused
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac3_adversarial_documents_are_refused_inside_the_child_limits
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac3_a_merge_key_is_refused
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac3_a_second_document_is_refused
+    red_confirmed: true
+    red_reason: "Run against the base scripts (the three scripts as at the base commit, no bounded_yaml.py), tier.py upgrade and upgrade-complete, collect-retrospect.py and verify-record.py failed these checks: a merge key was accepted (exit status 0 and a result on stdout instead of the path's code), the circular alias, the multi-level wide alias and the fan-out-2 alias were not refused with the path's code (collect: exit 0 or output instead of invalid-workflow, invalid-review-round or invalid-tier-record; verify-record: internal-error or exit 0 instead of workflow-invalid: --workflow), and the merge-key chain ran into the 20 second child limit (subprocess.TimeoutExpired reported as an error). The tier.py record path (test_ac3 of tests.test_tier_decide_record) and the second-document checks of collect-retrospect.py and verify-record.py passed against the base scripts: the base tier.py record read already refused merge keys and aliases past its own limits and every script already refused a second document, so those are regression guards with no red state."
+  AC-4:
+    tests:
+      - tests.test_tier_decide_record.TestRecordIsCheckedBeforeItIsWritten.test_ac4_japanese_text_over_one_mib_in_utf8_is_written_and_read_back
+      - tests.test_tier_decide_record.TestRecordIsCheckedBeforeItIsWritten.test_ac4_a_decision_over_the_node_limit_is_decision_invalid
+      - tests.test_tier_decide_record.TestRecordIsCheckedBeforeItIsWritten.test_ac4_a_decision_over_the_depth_limit_is_decision_invalid
+      - tests.test_tier_decide_record.TestRecordIsCheckedBeforeItIsWritten.test_ac4_a_decision_over_the_character_limit_is_decision_invalid
+      - tests.test_tier_decide_record.TestRecordIsCheckedBeforeItIsWritten.test_ac4_a_decision_whose_text_is_over_the_byte_limit_is_decision_invalid
+      - tests.test_tier_decide_record.TestRecordIsCheckedBeforeItIsWritten.test_ac4_the_failure_names_no_field
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac4_a_record_file_over_the_former_one_mib_read_limit_is_returned
+    red_confirmed: true
+    red_reason: "Run against the base tier.py: the over-limit decisions (RECORD_MAX_NODES, RECORD_MAX_DEPTH and RECORD_MAX_CHARACTERS) were written (exit status 0 instead of 1, decision-invalid expected), the Japanese round trip failed because the second call returned record-invalid (the base read limit is 1 MiB and the written file is over it), the same 1 MiB read-limit test failed with record-invalid, test_ac4_the_failure_names_no_field failed, and the byte-limit decision test could not run (FileNotFoundError for em-workflow/scripts/bounded_yaml.py)."
+  AC-5:
+    tests:
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_fan_out_two_aliases_over_many_levels_are_refused_with_the_file_untouched
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_shared_structure_within_the_limits_is_updated_within_the_time_limit
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_an_edit_whose_read_back_exceeds_a_limit_is_edit_failed
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_the_read_back_of_an_edited_text_holding_a_merge_key_is_edit_failed
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_the_read_back_of_text_over_a_limit_is_edit_failed
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_the_read_back_of_a_text_that_equals_the_expectation_passes
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac5_the_composition_that_plans_the_edits_refuses_what_the_module_refuses
+    red_confirmed: true
+    red_reason: "Run against the base verify-record.py with no bounded_yaml.py: the fan-out-2 workflow.yaml was not refused for --cap-status (exit 0 instead of workflow-invalid: --workflow) and ended in an error for the update (20 second child limit); test_ac5_the_read_back_of_an_edited_text_holding_a_merge_key_is_edit_failed failed with 'Failure not raised' (the base read-back expanded the merge key and accepted the text); the remaining checks failed with FileNotFoundError for em-workflow/scripts/bounded_yaml.py. test_ac5_the_read_back_of_a_text_that_equals_the_expectation_passes passed against the base script (an equal read-back was already accepted), so it is a regression guard with no red state."
+  AC-6:
+    tests:
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac6_a_record_file_exactly_at_the_byte_limit_is_accepted_and_one_more_byte_is_not
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac4_repeated_references_to_one_long_string_exceed_the_character_limit
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac4_shared_values_that_expand_beyond_the_node_limit_are_invalid
+      - tests.test_tier_decide_record.TestExistingRecordIsReadSafely.test_ac5_shared_values_within_the_limits_are_returned_unchanged
+      - tests.test_tier_upgrade.TestWorkflowIsReadThroughTheCommonModule.test_ac6_a_workflow_exactly_at_the_byte_limit_is_accepted_and_one_more_byte_is_not
+      - tests.test_tier_upgrade.TestWorkflowIsReadThroughTheCommonModule.test_ac6_a_workflow_exactly_at_the_depth_limit_is_accepted_and_one_more_level_is_not
+      - tests.test_tier_upgrade.TestWorkflowIsReadThroughTheCommonModule.test_ac6_a_workflow_exactly_at_the_node_limit_is_accepted_and_one_more_node_is_not
+      - tests.test_tier_upgrade.TestWorkflowIsReadThroughTheCommonModule.test_ac6_shared_values_that_expand_past_the_node_limit_are_unreadable_for_both
+      - tests.test_collect_retrospect.TestYamlIsReadThroughTheCommonModule.test_ac6_a_file_exactly_at_the_byte_limit_is_accepted_and_one_more_byte_is_not
+      - tests.test_collect_retrospect.TestYamlIsReadThroughTheCommonModule.test_ac6_a_file_exactly_at_the_depth_limit_is_accepted_and_one_more_level_is_not
+      - tests.test_collect_retrospect.TestYamlIsReadThroughTheCommonModule.test_ac6_a_file_exactly_at_the_node_limit_is_accepted_and_one_more_node_is_not
+      - tests.test_collect_retrospect.TestYamlIsReadThroughTheCommonModule.test_the_copy_byte_limit_still_refuses_a_value_that_expands_past_it
+      - tests.test_collect_retrospect.TestYamlIsReadThroughTheCommonModule.test_the_copy_byte_limit_still_accepts_a_value_within_it
+      - tests.test_collect_retrospect.TestYamlIsReadThroughTheCommonModule.test_the_expanded_size_check_still_refuses_a_document_that_is_too_large_in_all
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac6_a_file_exactly_at_the_byte_limit_is_accepted_and_one_more_byte_is_not
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac6_a_file_exactly_at_the_depth_limit_is_accepted_and_one_more_level_is_not
+      - tests.test_verify_record.TestWorkflowIsReadThroughTheCommonModule.test_ac6_a_file_exactly_at_the_node_limit_is_accepted_and_one_more_node_is_not
+      - tests.test_bounded_yaml.TestLoweredLimitsReachEveryPath.test_every_path_refuses_what_a_lowered_copy_refuses_and_the_original_accepts
+      - tests.test_bounded_yaml.TestLoweredLimitsReachEveryPath.test_the_lowered_copy_still_accepts_the_base_documents
+      - tests.test_bounded_yaml.TestLoweredLimitsReachEveryPath.test_the_scripts_hold_no_second_definition_of_the_common_limits
+      - tests.test_bounded_yaml.TestLoweredLimitsReachEveryPath.test_the_module_defines_each_limit_on_a_line_of_its_own
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/bounded_yaml.py existed, tests.test_bounded_yaml failed to load: FileNotFoundError: [Errno 2] No such file or directory: 'em-workflow/scripts/bounded_yaml.py' (raised by the module's load_by_path() at import, so none of its tests ran). Against the base scripts the boundary tests of tests.test_tier_upgrade, tests.test_collect_retrospect, tests.test_verify_record and the byte-limit test of tests.test_tier_decide_record errored with FileNotFoundError (the limits are read from the common module), and the upgrade-complete shared-values test errored the same way. The checks that pin limits that stay as they were passed against the base scripts and are regression guards with no red state: the three retention tests of tests.test_collect_retrospect (MAX_COPY_BYTES and check_expanded_size) and the RECORD_MAX_* checks and the in-limit shared-alias test of tests.test_tier_decide_record."
+  AC-7:
+    tests:
+      - tests.test_bounded_yaml.TestFailClosedLoading.test_every_path_fails_with_its_read_failure_code_and_writes_nothing
+      - tests.test_bounded_yaml.TestFailClosedLoading.test_the_copy_with_an_intact_module_accepts_the_same_documents
+      - tests.test_bounded_yaml.TestFailClosedLoading.test_the_save_time_check_of_tier_record_fails_closed_too
+      - tests.test_bounded_yaml.TestFailClosedLoading.test_the_review_round_and_tier_record_reads_of_collect_fail_with_their_own_codes
+      - tests.test_bounded_yaml.TestNoBytecode.test_no_path_leaves_a_new_file_under_em_workflow
+      - tests.test_bounded_yaml.TestNoBytecode.test_the_tier_record_save_check_leaves_no_new_file_either
+      - tests.test_bounded_yaml.TestImports.test_the_module_and_the_three_scripts_import_only_pyyaml_and_the_standard_library
+      - tests.test_bounded_yaml.TestImports.test_the_module_imports_pyyaml
+      - tests.test_bounded_yaml.TestImports.test_the_module_opens_no_file_prints_nothing_and_writes_nothing
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/bounded_yaml.py existed, tests.test_bounded_yaml failed to load: FileNotFoundError: [Errno 2] No such file or directory: 'em-workflow/scripts/bounded_yaml.py' (raised by the module's load_by_path() at import, so none of its tests ran). The checks of TestFailClosedLoading, TestNoBytecode and TestImports exist only in that module, so their red is the failed import; none of them was observed failing for its own behaviour against a base that has the module missing."
+  AC-8:
+    tests:
+      - tests.test_bounded_yaml.TestImports.test_every_test_module_of_the_feature_imports_only_the_standard_library
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/bounded_yaml.py existed, tests.test_bounded_yaml failed to load: FileNotFoundError: [Errno 2] No such file or directory: 'em-workflow/scripts/bounded_yaml.py' (raised by the module's load_by_path() at import, so none of its tests ran). The import check of test_every_test_module_of_the_feature_imports_only_the_standard_library lives in that module, so its red is the failed import. The remaining statements of AC-8 are the run of the five modules and of python3 -m unittest discover -s tests, recorded in final_failures."

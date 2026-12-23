@@ -48,6 +48,17 @@ Covers task0001 Acceptance Criteria
   six-site correspondence, and gives every new-wording matcher a negative
   proof against a captured pre-change sample plus a non-vacuity guard.
 
+Later change (workflow-transition-script/task0003): the six sites above no
+longer spell the capture, the refresh and the `commit-docs.sh` call by hand.
+Each runs its op through `workflow-transition.py` (`launch`, `complete`,
+`start`, `wake`, `gate-rejected`, `abort`; `routeback` passes
+`--on-exit4 stop`), which captures the tip from the branch ref, refreshes by
+branch name, writes and commits with the captured tip as the third argument.
+The pins below therefore follow the script form: the op invocation at each
+site, the third-argument statement, the capture-first statement, and the
+exit-4 cross-reference. The wording the earlier features pinned stays here as
+verbatim pre-change samples (negative proofs).
+
 This module reads only `em-workflow/references/implement-phase.md`. It does
 not import from, and is not imported by, any other test module.
 
@@ -76,37 +87,30 @@ STEP_I0_HEADING = "## Step I.0"
 # wording. Each constant is read by both its positive test and its
 # negative-proof test below -- the literal is never spelled twice.
 
-LAUNCH_TIP_CAPTURE = (
-    "LAUNCH_TIP=$(git -C {integration_worktree} rev-parse "
-    "em-workflow/{feature}/integration)"
-)
-LAUNCH_REFRESH_CMD = (
-    "git -C {integration_worktree} reset --hard "
-    "em-workflow/{feature}/integration"
+COMMON_CALL = "--feature {feature} --project-root {project_root}"
+LAUNCH_OP_CALL = (
+    f"python3 {{transition_script}} --op launch {COMMON_CALL} --tasks {{tasks}} "
+    "--selection-extent {selection_extent} --set-aside-failed {set_aside_failed}"
 )
 LAUNCH_TIP_WRITE_STATUS = "tasks.{T}.status = in_progress"
 LAUNCH_TIP_WRITE_BRANCH = "tasks.{T}.branch"
-LAUNCH_TIP_COMMIT_THIRD_ARG = '"$LAUNCH_TIP"'
+THIRD_ARGUMENT_STATEMENT = (
+    "with the captured tip as the third argument of `commit-docs.sh`, the "
+    "`expected_base_tip`"
+)
+CAPTURE_FIRST_STATEMENT = (
+    "Capture precedes refresh, and refresh always targets the branch NAME"
+)
 
-COMPLETION_TIP_CAPTURE = (
-    "COMPLETION_TIP=$(git -C {integration_worktree} rev-parse "
-    "em-workflow/{feature}/integration)"
-)
-COMPLETION_REFRESH_CMD = (
-    "git -C {integration_worktree} reset --hard "
-    "em-workflow/{feature}/integration"
-)
+COMPLETE_OP_CALL = f"python3 {{transition_script}} --op complete {COMMON_CALL}"
 COMPLETION_TIP_WRITE = "status = completed"
-COMPLETION_TIP_COMMIT_THIRD_ARG = '"$COMPLETION_TIP"'
 
-# The defective refresh: resets to the just-captured SHA rather than to the
-# branch name. The integration worktree is a linked worktree whose HEAD is
-# an attached symref to the branch, so `reset --hard` on a captured SHA
-# moves the BRANCH REF itself backward and can silently discard a
-# concurrent merge-task.sh merge commit landed between capture and refresh.
-# Resetting to the branch name instead moves the ref to where it already
-# points, so it can never rewind it. Used only as a negative anchor (must
-# NOT appear in either section).
+# The defective refresh: resets to a captured SHA rather than to the branch
+# name. The integration worktree is a linked worktree whose HEAD is an
+# attached symref to the branch, so `reset --hard` on a captured SHA moves
+# the BRANCH REF itself backward and can silently discard a concurrent
+# merge-task.sh merge commit landed between capture and refresh. Used only as
+# a negative anchor (must NOT appear in either section).
 LAUNCH_CAPTURED_SHA_REFRESH_CMD = (
     'git -C {integration_worktree} reset --hard "$LAUNCH_TIP"'
 )
@@ -116,16 +120,35 @@ COMPLETION_CAPTURED_SHA_REFRESH_CMD = (
 
 REFILL_STATEMENT_PHRASE = "ONCE per entry into Step I.2.a"
 REFILL_REENTRY_NAMED_PHRASE = "refill re-entry from Step I.2.b step 5"
-RECONCILE_TIP_NOT_REUSED_PHRASE = "$RECONCILE_TIP` is never reused"
+NO_EARLIER_CAPTURE_PHRASE = (
+    "The orchestrator passes no tip to any op, so no earlier capture can reach "
+    "this entry's commit"
+)
 
 # Pinned Step I.3 completion sentence, byte-for-byte including its internal
-# newline (task0001.md Design, "Site B").
+# punctuation: the `complete` op opening, the replacement of the sentence the
+# earlier feature pinned.
 PINNED_COMPLETION_SENTENCE = (
-    "When every task is `merged`: set `implement` step `status = completed`,\n"
-    '`completed_at_commit = $(git rev-parse "em-workflow/{feature}/integration")`.'
+    "When every task is `merged`, run the `complete` op:"
 )
 
 EXIT4_CROSS_REFERENCE_PHRASE = "exit-4 recovery: Branch & Worktree Model above"
+
+# The sentence the earlier feature (exit4-tip-argument) pinned, kept as a
+# verbatim pre-change sample.
+PRE_SCRIPT_COMPLETION_SENTENCE = (
+    "When every task is `merged`: set `implement` step `status = completed`,\n"
+    '`completed_at_commit = $(git rev-parse "em-workflow/{feature}/integration")`.'
+)
+PRE_SCRIPT_COMPLETION_TIP_CAPTURE = (
+    "COMPLETION_TIP=$(git -C {integration_worktree} rev-parse "
+    "em-workflow/{feature}/integration)"
+)
+PRE_SCRIPT_LAUNCH_TIP_CAPTURE = (
+    "LAUNCH_TIP=$(git -C {integration_worktree} rev-parse "
+    "em-workflow/{feature}/integration)"
+)
+PRE_SCRIPT_RECONCILE_STATEMENT = "$RECONCILE_TIP` is never reused"
 
 # --- pre-change wording samples, captured BEFORE this task's edit landed --
 # verbatim excerpts of em-workflow/references/implement-phase.md as it read
@@ -206,69 +229,61 @@ def _bare_git_commit_or_add_lines(text):
     return out
 
 
+def _fenced_or_inline_items(section):
+    """Fenced-block lines (layout indentation removed) and whitespace-
+    normalized inline code spans of SECTION."""
+    fence = re.compile(r"```[a-zA-Z0-9]*\n(.*?)```", re.DOTALL)
+    items = [
+        line.strip()
+        for m in fence.finditer(section)
+        for line in m.group(1).split("\n")
+        if line.strip()
+    ]
+    masked = fence.sub(lambda m: " " * len(m.group(0)), section)
+    items += [
+        _normalize_ws(m.group(1)).strip()
+        for m in re.finditer(r"`([^`]+)`", masked, re.DOTALL)
+    ]
+    return items
+
+
 class TestStepI2aLaunchTimeWriteHasTipArgument(unittest.TestCase):
-    """AC-1 / TS3: Step I.2.a's text contains, in order, the tip capture,
-    the refresh to that captured tip, the workflow.yaml write, and a
-    commit-docs.sh invocation whose third argument is the captured
-    variable."""
+    """AC-1 / TS3 (task0003 form): Step I.2.a runs the `launch` op, states the
+    workflow.yaml write, states the captured tip as the commit's third
+    argument, keeps the capture-first reasoning, and cross-references the
+    exit-4 recovery."""
 
     @classmethod
     def setUpClass(cls):
         cls.raw_section = _i2a_section(_read())
         cls.section = _normalize_ws(cls.raw_section)
 
-    def test_refresh_command_present(self):
-        self.assertIn(_normalize_ws(LAUNCH_REFRESH_CMD), self.section)
-
-    def test_tip_capture_present(self):
-        self.assertIn(_normalize_ws(LAUNCH_TIP_CAPTURE), self.section)
+    def test_launch_op_invocation_present(self):
+        self.assertIn(LAUNCH_OP_CALL, _fenced_or_inline_items(self.raw_section))
 
     def test_workflow_yaml_write_present(self):
         self.assertIn(LAUNCH_TIP_WRITE_STATUS, self.section)
         self.assertIn(LAUNCH_TIP_WRITE_BRANCH, self.section)
 
-    def test_commit_docs_invocation_with_captured_tip_present(self):
-        self.assertIn("commit-docs.sh", self.section)
-        self.assertIn(LAUNCH_TIP_COMMIT_THIRD_ARG, self.section)
+    def test_captured_tip_is_the_commit_third_argument(self):
+        self.assertIn(THIRD_ARGUMENT_STATEMENT, self.section)
 
-    def test_four_elements_are_in_strictly_increasing_order(self):
-        section = self.section
-        capture_idx = section.index(_normalize_ws(LAUNCH_TIP_CAPTURE))
-        capture_end = capture_idx + len(_normalize_ws(LAUNCH_TIP_CAPTURE))
-        # The capture and refresh now share the substring
-        # "em-workflow/{feature}/integration", so an unanchored .index()
-        # on the refresh command could match inside the capture line
-        # itself. Search starting just past the end of the capture match.
-        refresh_idx = section.index(_normalize_ws(LAUNCH_REFRESH_CMD), capture_end)
-        write_idx = section.index(LAUNCH_TIP_WRITE_STATUS, refresh_idx)
-        commit_idx = section.index(
-            "commit-docs.sh", write_idx
-        )
-        arg_idx = section.index(LAUNCH_TIP_COMMIT_THIRD_ARG, commit_idx)
-        self.assertLess(capture_idx, refresh_idx)
-        self.assertLess(refresh_idx, write_idx)
-        self.assertLess(write_idx, commit_idx)
-        self.assertLess(commit_idx, arg_idx)
+    def test_invocation_precedes_the_third_argument_statement_and_the_reasoning(self):
+        call_idx = self.section.index(LAUNCH_OP_CALL)
+        arg_idx = self.section.index(THIRD_ARGUMENT_STATEMENT, call_idx)
+        reasoning_idx = self.section.index(CAPTURE_FIRST_STATEMENT, arg_idx)
+        self.assertLess(call_idx, arg_idx)
+        self.assertLess(arg_idx, reasoning_idx)
 
-    def test_refresh_resets_to_the_branch_not_a_captured_sha(self):
-        # Regression lock: the integration worktree is a linked worktree
-        # whose HEAD is an attached symref to the branch, so `reset --hard`
-        # against a captured SHA moves the BRANCH REF itself backward and
-        # can silently discard a concurrent merge-task.sh merge commit
-        # landed between capture and refresh. Resetting to the branch name
-        # moves the ref to where it already points, so it can never rewind
-        # it -- that is the form that must be present here.
-        self.assertIn(_normalize_ws(LAUNCH_REFRESH_CMD), self.section)
-        self.assertNotIn(
-            _normalize_ws(LAUNCH_CAPTURED_SHA_REFRESH_CMD), self.section
-        )
+    def test_no_hand_written_capture_refresh_or_commit_remains(self):
+        self.assertNotIn("LAUNCH_TIP", self.section)
+        self.assertNotIn("reset --hard", self.section)
+        self.assertNotIn(_normalize_ws(LAUNCH_CAPTURED_SHA_REFRESH_CMD), self.section)
+        for item in _fenced_or_inline_items(self.raw_section):
+            self.assertFalse(item.startswith("commit-docs.sh "), item)
 
-    def test_ordering_stated_as_normative(self):
-        # "task-id order" already occurs pre-change in the launch-selection
-        # paragraph -- a bare substring check on "order" would pass without
-        # the new sequence existing at all, so this anchors on the specific
-        # normative-ordering phrase the new sequence introduces.
-        self.assertIn("in this normative order", self.section)
+    def test_capture_first_reasoning_stays(self):
+        self.assertIn(CAPTURE_FIRST_STATEMENT, self.section)
 
     def test_exit4_case_cross_references_branch_worktree_model(self):
         self.assertIn(EXIT4_CROSS_REFERENCE_PHRASE, self.section)
@@ -282,82 +297,52 @@ class TestStepI2aLaunchTimeWriteHasTipArgument(unittest.TestCase):
 
 
 class TestStepI3CompletionWriteHasTipArgument(unittest.TestCase):
-    """AC-2 / TS4: Step I.3's text contains the same four elements in the
-    same order for the implement-completed / completed-commit write, with
-    the same exit-4 cross-reference."""
+    """AC-2 / TS4 (task0003 form): Step I.3 runs the `complete` op for the
+    implement-completed / completed-commit write, states the captured tip as
+    the commit's third argument, and cross-references the exit-4 recovery."""
 
     @classmethod
     def setUpClass(cls):
         cls.raw_section = _i3_section(_read())
         cls.section = _normalize_ws(cls.raw_section)
 
-    def test_refresh_command_present(self):
-        self.assertIn(_normalize_ws(COMPLETION_REFRESH_CMD), self.section)
-
-    def test_tip_capture_present(self):
-        self.assertIn(_normalize_ws(COMPLETION_TIP_CAPTURE), self.section)
+    def test_complete_op_invocation_present(self):
+        self.assertIn(COMPLETE_OP_CALL, _fenced_or_inline_items(self.raw_section))
 
     def test_workflow_yaml_write_present(self):
-        # The write itself is stated by the pinned sentence (status =
-        # completed / completed_at_commit); the new sequence's own write
-        # step references it rather than re-stating the assignment.
         self.assertIn(COMPLETION_TIP_WRITE, self.section)
         self.assertIn("completed_at_commit", self.section)
 
-    def test_commit_docs_invocation_with_captured_tip_present(self):
-        self.assertIn("commit-docs.sh", self.section)
-        self.assertIn(COMPLETION_TIP_COMMIT_THIRD_ARG, self.section)
+    def test_captured_tip_is_the_commit_third_argument(self):
+        self.assertIn(THIRD_ARGUMENT_STATEMENT, self.section)
 
-    def test_four_elements_are_in_strictly_increasing_order(self):
-        section = self.section
-        capture_idx = section.index(_normalize_ws(COMPLETION_TIP_CAPTURE))
-        capture_end = capture_idx + len(_normalize_ws(COMPLETION_TIP_CAPTURE))
-        # The capture and refresh now share the substring
-        # "em-workflow/{feature}/integration"; search starting just past
-        # the end of the capture match so the refresh index cannot land
-        # inside the capture line itself.
-        refresh_idx = section.index(
-            _normalize_ws(COMPLETION_REFRESH_CMD), capture_end
-        )
-        # The pinned sentence's status=completed occurs BEFORE the new
-        # sequence (it is the write the new sequence's step 3 refers back
-        # to) -- so anchor the "write" element to the new sequence's own
-        # step-3 text, not to the pinned sentence itself.
-        write_idx = section.index("on the worktree just refreshed", refresh_idx)
-        commit_idx = section.index("commit-docs.sh", write_idx)
-        arg_idx = section.index(COMPLETION_TIP_COMMIT_THIRD_ARG, commit_idx)
-        self.assertLess(capture_idx, refresh_idx)
-        self.assertLess(refresh_idx, write_idx)
-        self.assertLess(write_idx, commit_idx)
-        self.assertLess(commit_idx, arg_idx)
+    def test_invocation_precedes_the_third_argument_statement(self):
+        call_idx = self.section.index(COMPLETE_OP_CALL)
+        arg_idx = self.section.index(THIRD_ARGUMENT_STATEMENT, call_idx)
+        self.assertLess(call_idx, arg_idx)
 
-    def test_refresh_resets_to_the_branch_not_a_captured_sha(self):
-        # Regression lock: same guard as Step I.2.a's, scoped to Step
-        # I.3's own section. See that test's docstring for why the
-        # branch-name form is the correct one here.
-        self.assertIn(_normalize_ws(COMPLETION_REFRESH_CMD), self.section)
+    def test_no_hand_written_capture_refresh_or_commit_remains(self):
+        self.assertNotIn("COMPLETION_TIP", self.section)
+        self.assertNotIn("reset --hard", self.section)
         self.assertNotIn(
             _normalize_ws(COMPLETION_CAPTURED_SHA_REFRESH_CMD), self.section
         )
-
-    def test_ordering_stated_as_normative(self):
-        self.assertIn("in this normative order", self.section)
+        for item in _fenced_or_inline_items(self.raw_section):
+            self.assertFalse(item.startswith("commit-docs.sh "), item)
 
     def test_exit4_case_cross_references_branch_worktree_model(self):
         self.assertIn(EXIT4_CROSS_REFERENCE_PHRASE, self.section)
 
-    def test_pinned_sentence_precedes_new_sequence(self):
+    def test_pinned_sentence_precedes_the_invocation(self):
         pinned_idx = self.section.index(_normalize_ws(PINNED_COMPLETION_SENTENCE))
-        capture_idx = self.section.index(_normalize_ws(COMPLETION_TIP_CAPTURE))
-        self.assertLess(pinned_idx, capture_idx)
+        call_idx = self.section.index(COMPLETE_OP_CALL)
+        self.assertLess(pinned_idx, call_idx)
 
 
 class TestStepI3PinnedCompletionSentenceByteIdentical(unittest.TestCase):
-    """AC-3: the completion sentence survives byte-for-byte, including its
-    internal newline, and every element the new sequence adds lies strictly
-    before or strictly after that span. Raw-text assertion -- never
-    normalized, since a normalized comparison would pass even if the
-    internal newline were lost (the exact regression this guards)."""
+    """AC-3 (task0003 form): the Step I.3 `complete` op sentence is present
+    byte-for-byte, it opens the section, and the elements the op adds lie
+    strictly after it. Raw-text assertion -- never normalized."""
 
     @classmethod
     def setUpClass(cls):
@@ -367,34 +352,33 @@ class TestStepI3PinnedCompletionSentenceByteIdentical(unittest.TestCase):
     def test_pinned_sentence_present_byte_for_byte(self):
         self.assertIn(PINNED_COMPLETION_SENTENCE, self.text)
 
-    def test_new_sequence_lies_strictly_after_the_pinned_span(self):
-        pinned_start = self.raw_section.index(PINNED_COMPLETION_SENTENCE)
-        pinned_end = pinned_start + len(PINNED_COMPLETION_SENTENCE)
-        # Every new element (refresh / capture / commit-docs.sh) must occur
-        # at or after the end of the pinned span.
-        refresh_idx = self.raw_section.index(
-            "git -C {integration_worktree} reset --hard", pinned_end
-        )
-        self.assertGreaterEqual(refresh_idx, pinned_end)
-        capture_idx = self.raw_section.index("COMPLETION_TIP=", pinned_end)
-        self.assertGreaterEqual(capture_idx, pinned_end)
-        commit_idx = self.raw_section.index("commit-docs.sh", pinned_end)
-        self.assertGreaterEqual(commit_idx, pinned_end)
+    def test_the_sentence_opens_the_section_body(self):
+        body = self.raw_section.split("\n\n", 1)[1]
+        self.assertTrue(body.startswith(PINNED_COMPLETION_SENTENCE), body[:120])
 
-    def test_there_is_no_other_way_sentence_follows_the_new_sequence(self):
+    def test_the_invocation_lies_strictly_after_the_pinned_span(self):
+        pinned_end = self.raw_section.index(PINNED_COMPLETION_SENTENCE) + len(
+            PINNED_COMPLETION_SENTENCE
+        )
+        call_idx = self.raw_section.index(
+            "python3 {transition_script} --op complete", pinned_end
+        )
+        self.assertGreaterEqual(call_idx, pinned_end)
+
+    def test_there_is_no_other_way_sentence_follows_the_op_text(self):
         section = self.raw_section
-        commit_idx = section.index("commit-docs.sh")
+        third_arg_idx = section.index("third argument of `commit-docs.sh`")
         no_other_way_idx = section.index(
             "There is no other way to complete this phase"
         )
-        self.assertLess(commit_idx, no_other_way_idx)
+        self.assertLess(third_arg_idx, no_other_way_idx)
 
 
 class TestRefillStatement(unittest.TestCase):
-    """AC-4 / TS5: the fresh-capture-on-every-entry statement names the
-    refill re-entry; every occurrence of RECONCILE_TIP inside the I.2.a
-    section lies within that statement and none is a commit-docs.sh third
-    argument."""
+    """AC-4 / TS5 (task0003 form): the fresh-capture-on-every-entry statement
+    names the refill re-entry, and states that the orchestrator passes no tip
+    to any op, so the wake op's capture (taken at Step I.2.b step 2, before
+    step 3's own commit advanced the tip) cannot reach this entry's commit."""
 
     @classmethod
     def setUpClass(cls):
@@ -407,81 +391,58 @@ class TestRefillStatement(unittest.TestCase):
     def test_refill_reentry_named(self):
         self.assertIn(REFILL_REENTRY_NAMED_PHRASE, self.section)
 
-    def test_reconcile_tip_never_reused_statement_present(self):
-        self.assertIn(RECONCILE_TIP_NOT_REUSED_PHRASE, self.section)
+    def test_no_earlier_capture_reaches_the_launch_commit(self):
+        self.assertIn(NO_EARLIER_CAPTURE_PHRASE, self.section)
 
-    def test_every_reconcile_tip_occurrence_is_inside_the_statement(self):
-        section = self.section
-        not_reused_idx = section.index(RECONCILE_TIP_NOT_REUSED_PHRASE)
-        # Locate the sentence boundaries around the not-reused statement:
-        # the statement starts at the nearest preceding sentence break
-        # (". ") or section start, and ends at the next ". " or section end.
-        occurrences = [
-            m.start() for m in re.finditer(r"RECONCILE_TIP", section)
-        ]
-        self.assertTrue(
-            occurrences, "RECONCILE_TIP must be named in the refill statement"
-        )
-        # Determine the statement span: from the start of the sentence
-        # containing "is never reused" to its terminating period.
-        sentence_start = section.rfind(". ", 0, not_reused_idx)
-        sentence_start = 0 if sentence_start == -1 else sentence_start + 2
-        # The statement may span multiple sentences (reason clause); take
-        # the whole remainder up to the next paragraph break as the
-        # permitted zone, then verify no commit-docs.sh third argument
-        # named RECONCILE_TIP appears anywhere in the section.
-        for idx in occurrences:
-            self.assertGreaterEqual(
-                idx,
-                sentence_start,
-                "RECONCILE_TIP occurs outside the not-reused statement",
-            )
+    def test_the_wake_capture_site_is_named_as_the_stale_one(self):
+        idx = self.section.index(NO_EARLIER_CAPTURE_PHRASE)
+        window = self.section[idx : idx + 300]
+        self.assertIn("the wake op's, taken at Step I.2.b step 2", window)
 
-    def test_reconcile_tip_never_passed_as_commit_docs_third_argument(self):
-        self.assertNotIn('"$RECONCILE_TIP"', self.raw_section)
+    def test_no_reconcile_tip_variable_remains_in_the_section(self):
+        self.assertNotIn("RECONCILE_TIP", self.raw_section)
 
 
 class TestSixSiteCorrespondence(unittest.TestCase):
-    """FR1 / NFR4 mechanical part: each of the six enumerated call sites'
-    own section contains a commit-docs.sh invocation carrying a third
-    argument; the route-back carve-out is the only site excluded."""
+    """FR1 / NFR4 mechanical part (task0003 form): each of the six
+    enumerated call sites' own section carries the invocation of the op that
+    performs its commit; the route-back carve-out is the one site that
+    passes `--on-exit4 stop`."""
 
     @classmethod
     def setUpClass(cls):
         cls.text = _read()
 
-    def _commit_docs_calls_with_third_arg(self, section):
-        # A commit-docs.sh invocation with 3 quoted arguments: script,
-        # message, tip.
-        pattern = re.compile(
-            r'commit-docs\.sh[^\n`]*"\$[A-Z_]+"'
-        )
-        return pattern.findall(_normalize_ws(section))
+    def _op_invocations(self, section, op):
+        return [
+            item
+            for item in _fenced_or_inline_items(section)
+            if item.startswith("python3 {transition_script} ")
+            and f" --op {op} " in item + " "
+        ]
 
     def test_step_i1_baseline_commit_has_tip_argument(self):
         idx = self.text.index("## Step I.1")
         end = self.text.index("## Step I.2", idx)
-        section = self.text[idx:end]
-        self.assertTrue(self._commit_docs_calls_with_third_arg(section))
+        self.assertTrue(self._op_invocations(self.text[idx:end], "start"))
 
     def test_step_i2a_launch_time_write_has_tip_argument(self):
-        section = _i2a_section(self.text)
-        self.assertTrue(self._commit_docs_calls_with_third_arg(section))
+        self.assertTrue(self._op_invocations(_i2a_section(self.text), "launch"))
 
     def test_step_i2b_wake_phase_commit_has_tip_argument(self):
         start = self.text.index(I2B_HEADING)
         end = self.text.index(I2C_HEADING, start)
-        section = self.text[start:end]
-        self.assertTrue(self._commit_docs_calls_with_third_arg(section))
+        self.assertTrue(self._op_invocations(self.text[start:end], "wake"))
 
     def test_step_i2c_rejected_path_terminal_commit_has_tip_argument(self):
         start = self.text.index(I2C_HEADING)
         end = self.text.index("### Supporting cast", start)
         section = self.text[start:end]
-        rejected_idx = section.index("When the gate does not hold")
+        rejected_idx = section.index("When `routeback.admissible` is false")
         abort_idx = section.index("- **abort phase**", rejected_idx)
-        rejected_section = section[rejected_idx:abort_idx]
-        self.assertTrue(self._commit_docs_calls_with_third_arg(rejected_section))
+        self.assertTrue(
+            self._op_invocations(section[rejected_idx:abort_idx], "gate-rejected")
+        )
 
     def test_step_i2c_abort_phase_terminal_commit_has_tip_argument(self):
         start = self.text.index(I2C_HEADING)
@@ -489,21 +450,22 @@ class TestSixSiteCorrespondence(unittest.TestCase):
         section = self.text[start:end]
         abort_idx = section.index("- **abort phase**")
         batch_idx = section.index("Batch mode (", abort_idx)
-        abort_section = section[abort_idx:batch_idx]
-        self.assertTrue(self._commit_docs_calls_with_third_arg(abort_section))
+        self.assertTrue(self._op_invocations(section[abort_idx:batch_idx], "abort"))
 
     def test_step_i3_completion_write_has_tip_argument(self):
-        section = _i3_section(self.text)
-        self.assertTrue(self._commit_docs_calls_with_third_arg(section))
+        self.assertTrue(self._op_invocations(_i3_section(self.text), "complete"))
 
     def test_step_i2c_routeback_commit_has_no_tip_argument_carve_out(self):
         start = self.text.index(I2C_HEADING)
-        end = self.text.index("When the gate does not hold", start)
+        end = self.text.index("When `routeback.admissible` is false", start)
         routeback_section = self.text[start:end]
-        self.assertIn("ROUTEBACK_TIP", routeback_section)
+        calls = self._op_invocations(routeback_section, "routeback")
+        self.assertTrue(calls)
+        for call in calls:
+            self.assertTrue(call.endswith(" --on-exit4 stop"), call)
         # The carve-out: this call site is documented as unreachable for
-        # exit 4, not as bound by the bounded recovery this task extends to
-        # the other five sites.
+        # exit 4, not as bound by the bounded recovery the other five sites
+        # use.
         self.assertIn("cannot occur at this call site", routeback_section)
 
 
@@ -564,18 +526,20 @@ class TestRegressionGuards(unittest.TestCase):
             self.text[idx : idx + len(STEP_I3_HEADING)], STEP_I3_HEADING
         )
 
-    def test_step_i2b_commit_literal_survives(self):
-        literal = (
-            '`commit-docs.sh {integration_worktree} "docs({feature}): '
-            "implement wake\n"
-            '   phase reconcile" "$RECONCILE_TIP"`'
-        )
-        self.assertIn(literal, self.text)
-
-    def test_step_i1_commit_literal_survives(self):
+    def test_step_i2b_commit_subject_survives(self):
+        start = self.text.index(I2B_HEADING)
+        end = self.text.index(I2C_HEADING, start)
         self.assertIn(
-            '"docs({feature}): implement phase start" "$BASE_COMMIT"`',
-            self.text,
+            "`docs({feature}): implement wake phase reconcile`",
+            _normalize_ws(self.text[start:end]),
+        )
+
+    def test_step_i1_commit_subject_survives(self):
+        idx = self.text.index("## Step I.1")
+        end = self.text.index("## Step I.2", idx)
+        self.assertIn(
+            "`docs({feature}): implement phase start`",
+            _normalize_ws(self.text[idx:end]),
         )
 
     def test_no_bare_git_commit_or_add_lines(self):
@@ -590,7 +554,7 @@ class TestRegressionGuards(unittest.TestCase):
                 "### Supporting cast"
             )
         ]
-        rejected_idx = section.index("When the gate does not hold")
+        rejected_idx = section.index("When `routeback.admissible` is false")
         after_rejected = section[rejected_idx:]
         self.assertNotIn("ROUTEBACK_TIP", after_rejected)
 
@@ -603,11 +567,11 @@ class TestValidationDetectsRegressions(unittest.TestCase):
 
     def test_i2a_matchers_fail_against_pre_change_sample(self):
         sample = _normalize_ws(SAMPLE_I2A_PRE_CHANGE)
-        self.assertNotIn(_normalize_ws(LAUNCH_TIP_CAPTURE), sample)
-        self.assertNotIn(_normalize_ws(LAUNCH_REFRESH_CMD), sample)
-        self.assertNotIn(LAUNCH_TIP_COMMIT_THIRD_ARG, sample)
+        self.assertNotIn(LAUNCH_OP_CALL, sample)
+        self.assertNotIn(THIRD_ARGUMENT_STATEMENT, sample)
+        self.assertNotIn(CAPTURE_FIRST_STATEMENT, sample)
         self.assertNotIn(REFILL_STATEMENT_PHRASE, sample)
-        self.assertNotIn(RECONCILE_TIP_NOT_REUSED_PHRASE, sample)
+        self.assertNotIn(NO_EARLIER_CAPTURE_PHRASE, sample)
 
     def test_i2a_sample_retains_branch_point_anchor(self):
         # Non-vacuity guard: the sample still contains a retained anchor,
@@ -621,14 +585,24 @@ class TestValidationDetectsRegressions(unittest.TestCase):
 
     def test_i3_matchers_fail_against_pre_change_sample(self):
         sample = _normalize_ws(SAMPLE_I3_PRE_CHANGE)
-        self.assertNotIn(_normalize_ws(COMPLETION_TIP_CAPTURE), sample)
-        self.assertNotIn(_normalize_ws(COMPLETION_REFRESH_CMD), sample)
-        self.assertNotIn(COMPLETION_TIP_COMMIT_THIRD_ARG, sample)
+        self.assertNotIn(COMPLETE_OP_CALL, sample)
+        self.assertNotIn(THIRD_ARGUMENT_STATEMENT, sample)
+        self.assertNotIn(PINNED_COMPLETION_SENTENCE, sample)
 
-    def test_i3_sample_retains_pinned_sentence_anchor(self):
+    def test_i3_sample_retains_the_earlier_pinned_sentence_anchor(self):
         # Non-vacuity guard.
-        sample = SAMPLE_I3_PRE_CHANGE
-        self.assertIn(PINNED_COMPLETION_SENTENCE, sample)
+        self.assertIn(PRE_SCRIPT_COMPLETION_SENTENCE, SAMPLE_I3_PRE_CHANGE)
+
+    def test_hand_written_capture_matchers_flag_the_pre_script_text(self):
+        # The text base_commit carried before the script: the hand-written
+        # captures the new matchers reject.
+        launch = _normalize_ws(PRE_SCRIPT_LAUNCH_TIP_CAPTURE)
+        completion = _normalize_ws(PRE_SCRIPT_COMPLETION_TIP_CAPTURE)
+        self.assertIn("LAUNCH_TIP", launch)
+        self.assertIn("COMPLETION_TIP", completion)
+        self.assertNotIn(LAUNCH_OP_CALL, launch)
+        self.assertNotIn(COMPLETE_OP_CALL, completion)
+        self.assertIn("RECONCILE_TIP", PRE_SCRIPT_RECONCILE_STATEMENT)
 
     def test_bare_commit_line_matcher_flags_an_unlocked_commit(self):
         sample = (

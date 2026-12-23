@@ -32,15 +32,12 @@ Covers task0001 Acceptance Criteria:
   `red_confirmed: false` criteria, and the pre-change phrase routing them to
   the report's `notes` is gone from Step 4c.
 - AC-4 (FR4): `test_r4_final_failures_recording_discipline` -- the
-  `final_failures` comment records the actually re-executed run; the re-run
-  may be skipped only when no file the suite reads changed at all, with
-  "not re-run; baseline inherited" written plus a reason and the report's
-  `notes` also stating no re-run happened; an unconfirmable skip condition
-  forces a re-run; the same run result is never presented as two
-  independent observations across `baseline_failures` and `final_failures`.
+  `final_failures` field records the final run, which is never skipped; the
+  same run result is never presented as two independent observations across
+  `baseline_failures` and `final_failures`.
 - AC-5 (FR5): `test_r5_mandatory_rerun_after_parent_side_adoption` -- Step 6
-  states the skip condition never applies after parent-side adoption, that
-  the suite is always re-run with both fields updated, and that this holds
+  states that after parent-side adoption the suite is always re-run with
+  both fields updated, and that this holds
   on every adoption in the conflict loop, not only the first.
 - AC-6 (FR6, NFR4): `TestOwnModuleStdlibOnly` -- this module imports only
   the standard library, per test/README.md's "no external dependencies"
@@ -370,22 +367,17 @@ class TestR3UnconfirmedRedsIsTheReportDestination(unittest.TestCase):
 
     def test_new_legitimate_notes_mentions_remain(self):
         # R3 only removes the false-red routing phrase; the R2
-        # no-redefinition mention and the R4 skipped-re-run mention of
-        # `notes` are legitimate and must stay (task plan R3).
+        # no-redefinition mention of `notes` is legitimate and must stay
+        # (task plan R3).
         self.assertIn(
             "must not be locally redefined in `notes` or in any other "
             "text",
             self.normalized,
         )
-        self.assertIn(
-            "the report's `notes` also states that no re-run was "
-            "performed",
-            self.normalized,
-        )
 
 
 class TestR4FinalFailuresRecordingDiscipline(unittest.TestCase):
-    """AC-4 / FR4: the `final_failures` comment's recording discipline."""
+    """AC-4 / FR4: the `final_failures` field's recording discipline."""
 
     @classmethod
     def setUpClass(cls):
@@ -393,21 +385,19 @@ class TestR4FinalFailuresRecordingDiscipline(unittest.TestCase):
 
     def test_required_phrases_present(self):
         for phrase in (
-            # New wording (absent before this task's edit):
-            "records the output of the run actually re-executed after "
-            "implementation",
-            "no file the suite reads",
-            "source, tests, and documents the tests read",
-            "not re-run; baseline inherited",
-            "the report's `notes` also states that no re-run was "
-            "performed",
-            "cannot be confirmed that the skip condition holds",
-            "a task that changed a document the tests read cannot skip",
+            "`final_failures` records the output of the final run described "
+            "below. When there is a test command and Step 3 allows it to "
+            "run, that run is never skipped.",
             "never written into both `baseline_failures` and "
             "`final_failures`",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, self.normalized)
+
+    def test_no_wording_lets_the_final_run_be_skipped(self):
+        for phrase in ("may be skipped", "not re-run", "skip condition"):
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, self.normalized)
 
     def test_tests_yaml_schema_keys_unchanged(self):
         # NFR1 (task plan Design): only the final_failures comment text
@@ -432,10 +422,7 @@ class TestR5MandatoryRerunAfterParentSideAdoption(unittest.TestCase):
 
     def test_required_phrases_present(self):
         for phrase in (
-            # New wording (absent before this task's edit):
-            "After parent-side adoption, the `final_failures` skip "
-            "condition never applies",
-            "the suite is always re-run",
+            "After parent-side adoption, the suite is always re-run",
             "both `baseline_failures` and `final_failures` are updated",
             "on every adoption within this conflict loop, not only the "
             "first",

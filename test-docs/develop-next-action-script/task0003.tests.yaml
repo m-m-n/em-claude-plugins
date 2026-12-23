@@ -1,0 +1,115 @@
+task_id: task0003
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_final_path_correction_docs.TestPlanPathBatchStopBinding.test_the_precedence_rule_paragraph_is_byte_identical
+      - tests.test_orphaned_infra_resume_batch_docs.TestAutomaticResumeClarification.test_the_step_needs_intervention_row_is_byte_identical_to_base
+      - tests.test_orphaned_infra_resume_batch_docs.TestAutomaticResumeClarification.test_the_live_paragraph_states_the_clarification_after_the_anchor
+      - tests.test_batch_stop_contract.TestSameRunFailedStopMapping.test_the_sentence_cites_next_action_for_the_cap
+      - tests.test_nonterminal_result_contract.TestPreservedText.test_every_pinned_region_is_unchanged
+    red_confirmed: true
+    red_reason: >-
+      With the refreshed pins in place and batch-terminal-line.md still citing
+      skills/develop/SKILL.md, the byte pin failed: AssertionError, the live
+      Precedence rule paragraph "...automatic resume
+      (`skills/develop/SKILL.md`)..." != the pinned "...automatic resume
+      (`scripts/next-action.py`)...". The step_needs_intervention row test
+      failed with "Lists differ: ['the step_needs_intervention row changed'] !=
+      []", the clarification test with "Lists differ:
+      ['the automatic-resume clarification is not directly after ...'] != []",
+      and the cap-citation test with "'its cap per `scripts/next-action.py`
+      (see the `step_needs_intervention` row above)' not found in <restriction
+      sentence>". The SHA-256 pin of the `## Stop reason codes` section in
+      test_nonterminal_result_contract (refreshed in place, a file outside
+      expected_files) failed with ": section:Stop reason codes changed" when
+      the module's own `_assert_preserved_text` was fed the base_commit text
+      of batch-terminal-line.md against the refreshed pin, and its previous pin
+      is reproduced exactly by putting the one moved citation back. The Stop
+      point coverage table and its Source column stay
+      guarded by the unchanged existing
+      TestStopContractStaysClosed.test_the_coverage_table_keeps_its_fourteen_rows_in_order,
+      which was green before and after (the diff of the document is also
+      limited to lines 186, 246 and 261).
+  AC-2:
+    tests:
+      - tests.test_batch_stop_contract.TestSpecChangeStopDecisionCitation.test_the_live_row_names_next_action_as_the_place_of_the_rule
+    red_confirmed: true
+    red_reason: >-
+      Before the edit to phase-state.md the new row matcher failed: "Lists
+      differ: [\"the row's last sentence does not name scripts/next-action.py\",
+      \"the row still names Step B's rule\", ...] != []". The byte identity of
+      base_commit's lines 353-387 has no test of its own; it was checked by
+      diffing those lines against base_commit (identical) and by the
+      one-line numstat of the document.
+  AC-3:
+    tests:
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowStatesTheResumeAndKeepsItsClauses.test_the_live_row_states_the_resume_and_keeps_every_clause
+      - tests.test_failed_kind_batch_docs.TestFailureStopsBulletNarrowed.test_cites_develop_skill_for_branch_and_cap
+      - tests.test_failed_kind_batch_docs.TestCapOwnershipCitationNamesEachOwner.test_cites_develop_skill_for_the_branch_and_consuming_judgment
+      - tests.test_failed_kind_schema.TestFullStructurePointers.test_batch_mapping_comment_names_next_action_as_the_judgment_owner
+      - tests.test_failed_kind_schema.TestBatchInfraResumeRecord.test_cites_develop_skill_as_judgment_owner_not_restated_here
+    red_confirmed: true
+    red_reason: >-
+      Before the edits to batch-mode.md and workflow-schema.md: the row test
+      failed with "missing \"The develop skill's automatic resume
+      (`scripts/next-action.py`) may then resume the run below its cap instead
+      of stopping.\"", the bullet test with "'scripts/next-action.py' not found
+      in <Failure stops bullet>", the owner-sentence test with "\"The branch and
+      the cap's consuming judgment are `scripts/next-action.py`'s to define\"
+      not found", and the two workflow-schema tests with "'judgment lives in
+      scripts/next-action.py' not found" and "'is defined once in
+      `scripts/next-action.py` and is not restated here' not found". The
+      retained verify_rework citation of SKILL.md 「verify フェーズ」 is pinned by
+      TestBatchInfraResumeRecord.test_keeps_the_verify_rework_citation_of_the_develop_skill,
+      which passed before and after (a retention guard, so it has no red).
+  AC-4:
+    tests:
+      - tests.test_orphaned_infra_resume_batch_docs.TestAutomaticResumeClarification.test_the_paragraph_cites_the_script_for_both_spans_and_not_the_skill
+      - tests.test_orphaned_infra_resume_batch_docs.TestRowStatesTheResumeAndKeepsItsClauses.test_the_resume_cites_the_develop_skill_and_the_retry_cites_the_step
+      - tests.test_batch_stop_contract.TestSpecChangeStopDecisionCitation.test_the_live_row_names_next_action_as_the_place_of_the_rule
+    red_confirmed: true
+    red_reason: >-
+      Before the doc edits the "names the script and no longer names
+      skills/develop/SKILL.md" assertions failed: the paragraph test failed on
+      the missing "When the develop skill's automatic resume
+      (`scripts/next-action.py`)", the row test failed on the missing
+      "`scripts/next-action.py`", and the spec_change row test failed on "the
+      row still names Step B's rule". The other SKILL.md citations are kept:
+      the spec_change row matcher requires exactly one remaining
+      `skills/develop/SKILL.md` (the tier-upgrade procedure), and the diff of
+      the four documents holds only the eight citation spans.
+  AC-5:
+    tests:
+      - tests.test_orphaned_infra_resume_batch_docs.TestWholeLiveTextIsSound.test_the_live_row_passes_every_row_matcher
+      - tests.test_orphaned_infra_resume_batch_docs.TestWholeLiveTextIsSound.test_the_live_paragraph_passes_every_paragraph_matcher
+      - tests.test_final_path_correction_docs.TestPlanPathBatchStopBinding.test_negative_the_pre_refresh_citation_spans_are_flagged
+    red_confirmed: true
+    red_reason: >-
+      The refreshed pins (updated in place, each negative proof kept, none
+      deleted or skipped) failed against the unedited documents:
+      TestWholeLiveTextIsSound.test_the_live_row_passes_every_row_matcher and
+      test_the_live_paragraph_passes_every_paragraph_matcher failed with
+      "Lists differ: [...] != []", and the new negative proof
+      test_negative_the_pre_refresh_citation_spans_are_flagged failed on
+      assertNotEqual(forged, self.text) because the document still held the
+      retired spans. After the edits all five listed modules pass (83, 187,
+      192, 57 and 49 tests plus the added ones).
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The outcome is "no Notion URL, no absolute path under the home directory,
+      no concrete version value, and no new failure of the whole suite against
+      base_commit". Searched tests/ by repository-relative path and by
+      basename (batch-terminal-line.md, phase-state.md, batch-mode.md,
+      workflow-schema.md): the tests that read these documents assert their
+      structure and wording, and none asserts the absence of these three kinds
+      of text in them (tests/test_reference_sweep.py sweeps old agent names,
+      tests/test_doc_redaction_guard.py exercises the hook on synthetic
+      payloads). No executable check of this criterion can fail for a missing
+      implementation: it is verified by grepping the diff for notion, home
+      paths and version-like values (none found) and by the full
+      `python3 -m unittest discover -s tests` run compared with the empty
+      baseline (20428 tests, OK before the change).

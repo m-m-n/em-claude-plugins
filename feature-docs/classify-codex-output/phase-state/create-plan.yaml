@@ -1,0 +1,92 @@
+schema_version: 1
+feature: classify-codex-output
+phase: create-plan
+status: completed
+generation: 1
+base_revision: 04c9524e59850184348a0e9af7deeea7346591de
+last_input_digest: sha256:77e305d8df3201a506e30dd90f4ab7a274b9b9c65d8a01ad6d0f1fec533a79e0
+active_request_id: null
+packets:
+  create-plan-q0001:
+    status: answered
+    issued_at: '2026-12-15T23:22:55+09:00'
+    questions:
+    - question_id: requirement.fr8.tbd-resolution
+      status: answered
+answers:
+  requirement.fr8.tbd-resolution:
+    packet_id: create-plan-q0001
+    answered_at: '2026-12-15T23:22:55+09:00'
+    source: batch-decision-table
+    answer_mode: select_or_freeform
+    selected_option_ids:
+    - assume
+    freeform: null
+    normalized_answer: FR8 は仮定を置いて進める（assumed）。両プラグインの agy-reviewer.md と run_agy_exec.py
+      は変更せず、agy 用のタスクも作らない。
+    resolution_note: batch-policies.yaml create-plan.tbd-resolution -> assume
+worker_runs:
+- request_id: create-plan-run-0001
+  status: needs_user_input
+  input_digest: sha256:c659df4e80825c268994ed26a2316b3532dd69254361c717573a807e69462b46
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:d4e98b058c36c746b0fe51b6bf337049f54234bcdf36315ec58c87ee7c878dd1
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/classify-codex-output/REQUIREMENTS.md: sha256:5c2d4d9e5773fe65b3007ca58ab8c838ce0a2842ae0b491ded405e6744db4445
+    feature-docs/classify-codex-output/SPEC.md: sha256:0948302ec0038e69d94fb465b79d760e8fc73508a4fbfd16b2c2353f1b283c3b
+    feature-docs/classify-codex-output/workflow.yaml: sha256:9d7f034ee6ba9f67737face8a5ca08bf00b43f2991c6ea33231309fa327988dd
+  output_digest: sha256:6f25f14097360e3a76381ff9d2b320a8629e63d9c8932a3796eca8f222dd43d5
+- request_id: create-plan-run-0002
+  status: completed
+  input_digest: sha256:77e305d8df3201a506e30dd90f4ab7a274b9b9c65d8a01ad6d0f1fec533a79e0
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:e3f275d0371d4093a8e7c2470bcad2b0d3d7d42a273545845f9709cf9ec31363
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:6943baf20f089b2ab7a6d0d6b4842a6b7075325a747827b9225304881e0b1278
+    em-workflow/references/workflow-schema.md: sha256:d4e98b058c36c746b0fe51b6bf337049f54234bcdf36315ec58c87ee7c878dd1
+    em-workflow/skills/plan-writing/SKILL.md: sha256:54870f0f6d53f97320ac3f6861f9dc16d1791dbb705b689a9d81041d5292760f
+    feature-docs/classify-codex-output/REQUIREMENTS.md: sha256:5c2d4d9e5773fe65b3007ca58ab8c838ce0a2842ae0b491ded405e6744db4445
+    feature-docs/classify-codex-output/SPEC.md: sha256:0948302ec0038e69d94fb465b79d760e8fc73508a4fbfd16b2c2353f1b283c3b
+    feature-docs/classify-codex-output/workflow.yaml: sha256:9d7f034ee6ba9f67737face8a5ca08bf00b43f2991c6ea33231309fa327988dd
+  output_digest: sha256:3573363384e2adf9214da04995d91db5c1d55d53180513f07c9c3436bb29dee5
+  self_write_set:
+  - feature-docs/classify-codex-output/IMPLEMENTATION.md
+  - feature-docs/classify-codex-output/THREAT-MODEL.md
+  - feature-docs/classify-codex-output/VERIFICATION.md
+  - feature-docs/classify-codex-output/tasks/task0001.md
+  - feature-docs/classify-codex-output/tasks/task0002.md
+artifacts:
+- path: feature-docs/classify-codex-output/IMPLEMENTATION.md
+  sha256: sha256:ddd28817e94733c9c79a8dc760ef71749df9c1931c1cb99b186b52288e13e217
+  produced_by: create-plan-run-0002
+- path: feature-docs/classify-codex-output/THREAT-MODEL.md
+  sha256: sha256:6c99e7b031214e28a9c7edf8fda6d04f64d6feb07600f1e004d751845c28c042
+  produced_by: create-plan-run-0002
+- path: feature-docs/classify-codex-output/VERIFICATION.md
+  sha256: sha256:62610fd9b5142af3130384f284b1a3f27c7de46486fdf58c6564abaf9804185e
+  produced_by: create-plan-run-0002
+- path: feature-docs/classify-codex-output/tasks/task0001.md
+  sha256: sha256:cc66a3a09e4107638ec3c2d036e0299f2719fd5c5741b0e5af45cdb95725cee6
+  produced_by: create-plan-run-0002
+- path: feature-docs/classify-codex-output/tasks/task0002.md
+  sha256: sha256:d17778ef884364f0d50c8bb4b0dff9b8879c0c6743423dcfd17a8d935918de99
+  produced_by: create-plan-run-0002
+other_feature_doc_fixes: []
+orchestrator_doc_edits: []
+patches:
+- patch_id: create-plan-p0001
+  status: applied
+  base_input_digest: sha256:77e305d8df3201a506e30dd90f4ab7a274b9b9c65d8a01ad6d0f1fec533a79e0
+  base_workflow_blob: 1891d48343b466dbaf9ebdaac7383dd918b926e1
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

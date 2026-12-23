@@ -124,10 +124,7 @@ acceptance_tests:
       the module's other 5 pre-existing TestI2bOrphanRecoveryOwningSection
       tests -- pass unchanged.
   AC-9:
-    tests:
-      - tests.test_plugin_version_parity.TestPluginManifestVersion.test_version_is_past_baseline
-      - tests.test_plugin_version_parity.TestMarketplaceEntryVersion.test_em_workflow_entry_version_is_past_baseline
-      - tests.test_plugin_version_parity.TestMarketplaceEntryVersion.test_em_workflow_entry_version_matches_plugin_manifest
+    tests: []
     red_confirmed: false
     red_reason: >-
       This pre-existing generic module only asserts parity and "past a

@@ -1,0 +1,193 @@
+schema_version: 2
+feature: plugin-version-test-consolidation
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.92
+    confidence: 0.72
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.18
+      '2': 0.72
+      '3': 0.1
+  observed_at: '2026-12-13T18:15:00+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 2.12
+    confidence: 0.72
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.08
+      '2': 0.72
+      '3': 0.2
+  observed_at: '2026-12-13T18:23:30+09:00'
+pre_survey_estimate:
+  added_test_cases_approx: 8
+  body_change_kind: new_logic
+  caller_and_dependency_count: 85
+  change_containment: multiple_modules
+  changed_lines_approx: 14250
+  changes_behavior: true
+  changes_external_contract: false
+  covering_tests_exist: true
+  files_expected:
+  - tests/test_assumptions_reversible_criteria_version_bump.py
+  - tests/test_batch_codex_autonomous_decisions_version_bump.py
+  - tests/test_batch_policy_option_id_version_bump.py
+  - tests/test_batch_quiet_output_version_bump.py
+  - tests/test_batch_stop_contract_version_bump.py
+  - tests/test_batch_structured_result_output_version_bump.py
+  - tests/test_codex_wrapper_fallback_removal_version_bump.py
+  - tests/test_destructive_guard_command_substitution_version_bump.py
+  - tests/test_exit4_tip_argument_version_bump.py
+  - tests/test_failed_kind_version_bump.py
+  - tests/test_goal_vs_spec_divergence_version_bump.py
+  - tests/test_heredoc_stdin_guard_version_bump.py
+  - tests/test_implement_guard_compatible_git_ops_version_bump.py
+  - tests/test_muse_consent_version_bump.py
+  - tests/test_recycled_task_id_carveout_version_bump.py
+  - tests/test_recycled_task_id_contract_version_bump.py
+  - tests/test_recycled_task_id_version_bump.py
+  - tests/test_resume_conditions_newline_rejection_version_bump.py
+  - tests/test_review_perspective_model_effort_version_bump.py
+  - tests/test_rework_contract_drift_version_bump.py
+  - tests/test_routeback_deferred_findings_version_bump.py
+  - tests/test_routeback_reset_scope_version_bump.py
+  - tests/test_routeback_residual_connections_version_bump.py
+  - tests/test_spec_file_set_completeness_version_bump.py
+  - tests/test_stale_launched_version_bump.py
+  - tests/test_stop_reason_coverage_version_bump.py
+  - tests/test_subagentstop_failed_event_version_bump.py
+  - tests/test_task_id_allocation_ssot_version_bump.py
+  - tests/test_task_tier_reduction_version_bump.py
+  - tests/test_threat_model_stride_version_bump.py
+  - tests/test_unattended_merge_manifest_version_bump.py
+  - tests/test_verify_rework_lineage_cap_version_bump.py
+  - tests/test_em_workflow_version.py
+  - tests/test_plugin_version_parity.py
+  - tests/test_abort_terminal_commit_precedence.py
+  - tests/test_codex_reviewer_temp_file_isolation.py
+  - tests/test_planner_designer_worktree_docs.py
+  - tests/test_reference_sweep.py
+  - tests/test_llm_led_review_user_docs.py
+  - tests/test_threat_model_planner_agent.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_sca_axis_skill_and_version.py
+  - tests/test_implement_routeback_gate.py
+  - tests/test_threat_model_review_phase.py
+  - tests/test_threat_model_reviewer_inputs.py
+  - tests/test_threat_model_template.py
+  - tests/test_plugin_version_consistency.py
+  - tests/test_exit4_ac2_test_id_drift.py
+  - test-docs/abort-docs-commit-precedence/task0001.tests.yaml
+  - test-docs/abort-docs-commit-precedence/task0002.tests.yaml
+  - test-docs/agent-separation/task0013.tests.yaml
+  - test-docs/assumptions-reversible-criteria/task0003.tests.yaml
+  - test-docs/batch-codex-autonomous-decisions/task0006.tests.yaml
+  - test-docs/batch-policy-option-id-consistency/task0003.tests.yaml
+  - test-docs/batch-quiet-output/task0004.tests.yaml
+  - test-docs/batch-quiet-output/task0005.tests.yaml
+  - test-docs/batch-quiet-output/task0006.tests.yaml
+  - test-docs/batch-stop-contract/task0003.tests.yaml
+  - test-docs/batch-structured-result-output/task0006.tests.yaml
+  - test-docs/batch-verify-rework-lineage-cap/task0005.tests.yaml
+  - test-docs/codex-wrapper-fallback-removal/task0004.tests.yaml
+  - test-docs/destructive-guard-command-substitution/task0002.tests.yaml
+  - test-docs/destructive-guard-heredoc-reset-hard/task0001.tests.yaml
+  - test-docs/destructive-guard-rm-holes/task0001.tests.yaml
+  - test-docs/destructive-guard-var-resolution/task0002.tests.yaml
+  - test-docs/develop-once-option/task0004.tests.yaml
+  - test-docs/exit4-ac2-test-id-drift/task0001.tests.yaml
+  - test-docs/exit4-recovery-scope/task0001.tests.yaml
+  - test-docs/exit4-tip-argument/task0002.tests.yaml
+  - test-docs/exit4-version-baseline-refresh/task0001.tests.yaml
+  - test-docs/failed-run-cleanup-guard/task0002.tests.yaml
+  - test-docs/goal-vs-spec-divergence/task0011.tests.yaml
+  - test-docs/heredoc-stdin-guard/task0001.tests.yaml
+  - test-docs/heredoc-stdin-guard/task0002.tests.yaml
+  - test-docs/implement-failed-kind/task0005.tests.yaml
+  - test-docs/implement-failed-kind/task0008.tests.yaml
+  - test-docs/implement-guard-compatible-git-ops/task0002.tests.yaml
+  - test-docs/llm-led-review/task0005.tests.yaml
+  - test-docs/loop-command-guard/task0001.tests.yaml
+  - test-docs/loop-command-guard/task0002.tests.yaml
+  - test-docs/muse-spark-contributor-consent/task0004.tests.yaml
+  - test-docs/orphan-recovery-plugin-root-path/task0002.tests.yaml
+  - test-docs/orphaned-implementer-recovery/task0004.tests.yaml
+  - test-docs/orphaned-implementer-recovery/task0005.tests.yaml
+  - test-docs/orphaned-implementer-recovery/task0006.tests.yaml
+  - test-docs/recycled-task-id-carveout/task0003.tests.yaml
+  - test-docs/recycled-task-id-consistency/task0002.tests.yaml
+  - test-docs/recycled-task-id-contract/task0002.tests.yaml
+  - test-docs/repo-suite-pinned-test-drift/task0001.tests.yaml
+  - test-docs/repo-suite-pinned-test-drift/task0003.tests.yaml
+  - test-docs/repo-suite-pinned-test-drift/task0004.tests.yaml
+  - test-docs/resume-conditions-newline-rejection/task0002.tests.yaml
+  - test-docs/review-perspective-model-effort/task0006.tests.yaml
+  - test-docs/review-sca-axis/task0006.tests.yaml
+  - test-docs/review-sca-axis/task0010.tests.yaml
+  - test-docs/rework-contract-drift/task0006.tests.yaml
+  - test-docs/rework-replan-artifact-digest/task0003.tests.yaml
+  - test-docs/routeback-admissibility-exits/task0001.tests.yaml
+  - test-docs/routeback-admissibility-exits/task0002.tests.yaml
+  - test-docs/routeback-deferred-findings/task0006.tests.yaml
+  - test-docs/routeback-gate-postcondition/task0002.tests.yaml
+  - test-docs/routeback-reset-scope-consistency/task0002.tests.yaml
+  - test-docs/routeback-residual-connections/task0001.tests.yaml
+  - test-docs/routeback-residual-connections/task0002.tests.yaml
+  - test-docs/routeback-ssot-drift/task0001.tests.yaml
+  - test-docs/spec-file-set-completeness/task0003.tests.yaml
+  - test-docs/stale-launched-retry-recovery/task0004.tests.yaml
+  - test-docs/stop-reason-coverage/task0004.tests.yaml
+  - test-docs/subagentstop-failed-event/task0003.tests.yaml
+  - test-docs/task-id-allocation-ssot/task0002.tests.yaml
+  - test-docs/task-tier-reduction/task0008.tests.yaml
+  - test-docs/tests-yaml-existing-test-search/task0001.tests.yaml
+  - test-docs/tests-yaml-test-id-resolution/task0001.tests.yaml
+  - test-docs/tests-yaml-test-id-resolution/task0003.tests.yaml
+  - test-docs/threat-model-stride/task0001.tests.yaml
+  - test-docs/threat-model-stride/task0002.tests.yaml
+  - test-docs/threat-model-stride/task0003.tests.yaml
+  - test-docs/threat-model-stride/task0004.tests.yaml
+  - test-docs/threat-model-stride/task0006.tests.yaml
+  - test-docs/tier-decision-staged-jev/task0005.tests.yaml
+  - test-docs/tip-capture-idiom-unification/task0002.tests.yaml
+  - test-docs/unattended-merge/task0009.tests.yaml
+  - test-docs/version-baseline-patch-tolerance/task0001.tests.yaml
+  - test-docs/version-bump-entry-count-guard/task0001.tests.yaml
+  - test-docs/version-bump-plugin-count-by-name/task0001.tests.yaml
+  - test-docs/version-bump-plugin-count-by-name/task0002.tests.yaml
+  - test-docs/version-bump-plugin-count-by-name/task0003.tests.yaml
+  new_dependencies_needed: false
+  new_files_needed: true
+  new_functions_needed: true
+  spillover_modules:
+  - tests/test_implement_routeback_gate.py
+  - tests/test_threat_model_review_phase.py
+  - tests/test_threat_model_reviewer_inputs.py
+  - tests/test_threat_model_template.py
+  - tests/test_exit4_ac2_test_id_drift.py
+  - tests/test_tests_yaml_id_resolution.py
+  - test-docs
+  test_change_kind: new_behavior_tests
+  work_still_required: true
+decided_at: '2026-12-13T18:23:41+09:00'

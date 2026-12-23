@@ -57,13 +57,23 @@ Every evaluation is bounded at GUARD_TIMEOUT_SECONDS. A case that runs past
 the limit is stopped, counted as a FAIL marked as a timeout, and the run goes
 on with the remaining cases, so a performance regression in the hook shows up
 as a FAIL instead of hanging the suite.
+
+A case is judged by a replay: the guard is compiled once, and each case runs it
+from the top as `__main__` in a forked child, so no state passes between cases.
+The first case of each expected decision is judged by a real launch of the
+guard instead, the way Claude Code starts it.
 """
 
 import json
 import os
+import select
+import signal
 import subprocess
 import sys
 import tempfile
+import time
+import traceback
+import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CASES = os.path.join(HERE, "destructive-guard-cases.json")
@@ -206,9 +216,22 @@ def build_merge_fixture():
     return tmp, root
 
 
-def verdict(command, batch=False, cwd=None):
-    """Run the guard over one command and return (decision, reason). CWD, when
-    given, is the payload's working directory."""
+# Hook path -> (source, code object), as last read by hook_code().
+_hook_code = {}
+
+
+def hook_code(path):
+    """The compiled hook. Compiled again only when the file's bytes changed."""
+    with open(path, "rb") as f:
+        source = f.read()
+    if _hook_code.get(path, (None,))[0] != source:
+        _hook_code[path] = source, compile(source, os.path.abspath(path), "exec")
+    return _hook_code[path][1]
+
+
+def guard_input(command, batch, cwd):
+    """The (payload, environment) the guard is judged with. CWD, when given, is
+    the payload's working directory."""
     env = dict(os.environ)
     env.pop("CLAUDE_BATCH", None)
     # The guard loads a sibling module; no run of it leaves bytecode behind.
@@ -218,10 +241,30 @@ def verdict(command, batch=False, cwd=None):
     payload = {"tool_name": "Bash", "tool_input": {"command": command}}
     if cwd is not None:
         payload["cwd"] = cwd
+    return json.dumps(payload), env
+
+
+def read_verdict(returncode, stdout, stderr):
+    """The (decision, reason) of a guard run that ended by itself."""
+    if returncode != 0:
+        return "(exit %d)" % returncode, stderr.strip()
+    if not stdout.strip():
+        return "(silent)", "フックが判定を出さずに終了した。"
+    out = json.loads(stdout)["hookSpecificOutput"]
+    return out["permissionDecision"], out["permissionDecisionReason"]
+
+
+def timed_out():
+    return TIMED_OUT, "%d 秒の制限時間を超えたため中断した。" % GUARD_TIMEOUT_SECONDS
+
+
+def launch_verdict(command, batch=False, cwd=None):
+    """Launch the guard over one command and return (decision, reason)."""
+    payload, env = guard_input(command, batch, cwd)
     try:
         proc = subprocess.run(
             [sys.executable, GUARD],
-            input=json.dumps(payload),
+            input=payload,
             capture_output=True,
             text=True,
             env=env,
@@ -229,13 +272,117 @@ def verdict(command, batch=False, cwd=None):
         )
     except subprocess.TimeoutExpired:
         # subprocess.run() has already killed and reaped the child.
-        return TIMED_OUT, "%d 秒の制限時間を超えたため中断した。" % GUARD_TIMEOUT_SECONDS
-    if proc.returncode != 0:
-        return "(exit %d)" % proc.returncode, (proc.stderr or "").strip()
-    if not proc.stdout.strip():
-        return "(silent)", "フックが判定を出さずに終了した。"
-    out = json.loads(proc.stdout)["hookSpecificOutput"]
-    return out["permissionDecision"], out["permissionDecisionReason"]
+        return timed_out()
+    return read_verdict(proc.returncode, proc.stdout, proc.stderr)
+
+
+def run_as_main(path, code, env):
+    """In the forked child: run the hook as a launch would, and return the
+    exit status."""
+    os.environ.clear()
+    os.environ.update(env)
+    sys.dont_write_bytecode = True
+    sys.stdin = open(0, encoding="utf-8", closefd=False)
+    sys.stdout = open(1, "w", encoding="utf-8", closefd=False)
+    sys.stderr = open(2, "w", encoding="utf-8", closefd=False)
+    sys.argv = [path]
+    sys.path.insert(0, os.path.dirname(os.path.realpath(path)))
+    main_module = types.ModuleType("__main__")
+    main_module.__file__ = os.path.join(os.getcwd(), path)
+    sys.modules["__main__"] = main_module
+    # The frames already on the stack do not count against the hook.
+    depth, frame = 0, sys._getframe()
+    while frame is not None:
+        depth, frame = depth + 1, frame.f_back
+    sys.setrecursionlimit(sys.getrecursionlimit() + depth)
+    status = 0
+    try:
+        exec(code, main_module.__dict__)
+    except SystemExit as exc:
+        if isinstance(exc.code, int):
+            status = exc.code & 0xFF
+        elif exc.code is not None:
+            print(exc.code, file=sys.stderr)
+            status = 1
+    except BaseException:
+        traceback.print_exc()
+        status = 1
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.flush()
+        except OSError:
+            pass
+    return status
+
+
+def verdict(command, batch=False, cwd=None):
+    """Replay the guard over one command and return (decision, reason)."""
+    payload, env = guard_input(command, batch, cwd)
+    try:
+        return read_verdict(*replay(GUARD, payload, env, GUARD_TIMEOUT_SECONDS))
+    except subprocess.TimeoutExpired:
+        return timed_out()
+
+
+def replay(path, payload, env, timeout):
+    """Run the hook file PATH from the top as `__main__` in a forked child, with
+    PAYLOAD on its standard input. Returns (exit status, stdout, stderr); raises
+    subprocess.TimeoutExpired when it takes longer than TIMEOUT seconds."""
+    code = hook_code(path)
+    sys.stdout.flush()
+    sys.stderr.flush()
+    with tempfile.TemporaryFile() as stdin:
+        stdin.write(payload.encode("utf-8"))
+        stdin.seek(0)
+        out_read, out_write = os.pipe()
+        err_read, err_write = os.pipe()
+        pid = os.fork()
+        if pid == 0:
+            status = 1
+            try:
+                os.dup2(stdin.fileno(), 0)
+                os.dup2(out_write, 1)
+                os.dup2(err_write, 2)
+                status = run_as_main(path, code, env)
+            finally:
+                os._exit(status)
+        os.close(out_write)
+        os.close(err_write)
+        return collect(pid, out_read, err_read, path, timeout)
+
+
+def collect(pid, out_read, err_read, path, timeout):
+    """Read the child's output until it ends, reap it and return its result.
+    A child past the limit is killed."""
+    deadline = time.monotonic() + timeout
+    output = {out_read: b"", err_read: b""}
+    unread = set(output)
+    status = None
+    try:
+        while unread:
+            ready = select.select(list(unread), [], [], max(0, deadline - time.monotonic()))[0]
+            if not ready:
+                raise subprocess.TimeoutExpired(path, timeout)
+            for fd in ready:
+                chunk = os.read(fd, 1 << 16)
+                output[fd] += chunk
+                if not chunk:
+                    unread.discard(fd)
+        while True:
+            reaped, wait_status = os.waitpid(pid, os.WNOHANG)
+            if reaped:
+                status = os.waitstatus_to_exitcode(wait_status)
+                break
+            if time.monotonic() >= deadline:
+                raise subprocess.TimeoutExpired(path, timeout)
+            time.sleep(0.0005)
+    finally:
+        os.close(out_read)
+        os.close(err_read)
+        if status is None:
+            os.kill(pid, signal.SIGKILL)
+            os.waitpid(pid, 0)
+    return status, output[out_read].decode("utf-8"), output[err_read].decode("utf-8")
 
 
 def timeout_marker(got):
@@ -264,13 +411,16 @@ def judge(cases, root):
     status. ROOT is the fixture repository's root, or None when no case uses
     the placeholder."""
     failed = []
+    launched = set()
 
     for case in cases:
         want, label, command = case[:3]
         cwd, batch, rule = case_options(case)
         if cwd is not None and root is not None:
             cwd = cwd.replace(MERGE_FIXTURE_PLACEHOLDER, root)
-        got, reason = verdict(command, batch=batch, cwd=cwd)
+        judge_case = verdict if want in launched else launch_verdict
+        launched.add(want)
+        got, reason = judge_case(command, batch=batch, cwd=cwd)
         got_rule = reason_id(reason)
         passed = got == want and (rule is None or got_rule == rule)
         if not passed:

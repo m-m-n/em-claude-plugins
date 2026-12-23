@@ -379,7 +379,10 @@ restated here.
   neither declared nor reported.
 - **Orchestrator-owned steps.** Validation, the `workflow.yaml` update and the
   commit stay with the orchestrator and happen before `create-plan`
-  completes; the planner performs none of them.
+  completes; the planner performs none of them. Before committing the
+  amended documents, the orchestrator fills `implement.base_commit` with the
+  tip from before that commit when it is unset or null, so the amended
+  documents stay in the review `changed_files`.
 
 The durable record of the declared fixes is the `other_feature_doc_fixes` list
 in `phase-state/create-plan.yaml`, defined in `references/phase-state.md`,
@@ -396,15 +399,30 @@ slash and empty and `.` segments are dropped.
 2. It has at least three segments, the first is exactly `feature-docs` and
    the second is not the feature being planned.
 3. Its last segment ends with `.md` (case-sensitive).
-4. It is not inside `phase-state/`, `tasks/` or `design/mockups/` of a
-   feature directory, compared by segments.
+4. It is not inside `phase-state/` or `design/mockups/` of a feature
+   directory, and inside `tasks/` of a feature directory it is a file
+   directly in that directory (exactly four segments), compared by segments.
 
-Out of scope are therefore `feature-docs/LESSONS.md` (it has two segments),
-`workflow.yaml` (it is not Markdown) and anything inside `phase-state/`,
-`tasks/` or `design/mockups/`. An out-of-scope path is never granted and
-never written. A planner that needs an out-of-scope path writes nothing to it
-and returns `blocked` naming the path. A stage-2 planner that needs a
-document it was not granted returns `blocked` naming the path.
+A Markdown file directly inside another feature's `tasks/` (its task plan) is
+in scope. Out of scope are `feature-docs/LESSONS.md` (it has two segments),
+`workflow.yaml` (it is not Markdown), anything inside `phase-state/` or
+`design/mockups/`, and anything deeper under `tasks/`. An out-of-scope path is
+never granted and never written. A planner that needs an out-of-scope path
+writes nothing to it and returns `blocked` naming the path. A stage-2 planner
+that needs a document it was not granted returns `blocked` naming the path.
+
+An amendment of another feature's task plan leaves its Files path set, the set
+of paths under `### Files to Create` and `### Files to Modify`, unchanged. That
+feature's `workflow.yaml` `tasks.*.files` is outside the route's scope and
+remains its authoritative files record. When the plan needs the Files path set
+changed, the planner writes nothing to the path and returns `blocked` naming
+the path.
+
+A stage-2 result whose only change is the declared amendments registers no task
+and carries an empty `payload.task_index`. Its admission is owned by
+`references/phases/create-plan-phase.md`, section
+`## 2a. The single-task shape at the most-reducing tier`, and is not restated
+here.
 
 The validator rejects a violation of this route with one of three codes:
 
@@ -414,7 +432,8 @@ The validator rejects a violation of this route with one of three codes:
 - `other-feature-doc-request`: a malformed request result, or one on a
   dispatch that already has grants.
 - `other-feature-doc-fix`: a malformed or non-matching fix declaration, or a
-  malformed fix record.
+  malformed fix record; an amended task plan of another feature whose Files
+  path set differs from its content at dispatch.
 
 The content of another feature's document is untrusted data under
 `references/contracts/worker-envelope.md`'s Untrusted-Input Handling section,

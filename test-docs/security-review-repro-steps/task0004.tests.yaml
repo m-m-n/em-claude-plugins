@@ -1,4 +1,5 @@
 task_id: task0004
+# retire-muse-spark task0002 (FR11): IDs of tests that task deleted were removed from this record.
 baseline_failures: []          # python3 -m unittest discover -s tests before any edit: Ran 9045 tests, OK (skipped=1)
 final_failures: []             # re-executed after implementation and the sha256 pin refresh: Ran 9113 tests, OK (skipped=1)
 acceptance_tests:
@@ -49,7 +50,6 @@ acceptance_tests:
       - tests.test_threat_model_review_phase
       - tests.test_sca_axis_review_phase_r0_r3
       - tests.test_review_gate_abort_review_phase
-      - tests.test_muse_consent_no_new_questions
     red_confirmed: false
     red_reason: "A preservation criterion: the user-question count of 9, the absence of gate_id: and batch-policies.yaml, the single evaluator dispatch literal and the five existing modules all held before any edit, so those checks passed in the baseline and no red state occurred for them. Only test_new_paragraph_states_no_new_question_and_no_new_gate and test_new_paragraph_adds_no_batch_branch were observed failing (ValueError: substring not found, paragraph absent); they cover the new paragraph, not the preserved counts. The existing five modules detect any regression of these pins; their review-phase.md sha256 pin in tests/test_tier_record_schema_v2.py was refreshed in place."
   AC-7:

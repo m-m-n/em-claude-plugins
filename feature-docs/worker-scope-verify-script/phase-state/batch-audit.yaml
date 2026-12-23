@@ -1,0 +1,12 @@
+schema_version: 1
+feature: worker-scope-verify-script
+records:
+- question_id: "implement.deviation-auto-addition"
+  packet_id: null
+  answered_at: "2026-12-19T21:12:25+09:00"
+  source: "batch-safe-default"
+  answer_mode: "freeform"
+  selected_option_ids: []
+  freeform: "declined"
+  normalized_answer: "declined"
+  resolution_note: "task_id: task0005; deviation: design departure from the plan's 'Rule sets' (snapshot records only untracked_ignore_files, not the repository exclude / global excludes content); declined for auto-addition: the deviation names no path being added, so the path part of the three evidence parts is missing; it surfaces as an ordinary deviation for review"

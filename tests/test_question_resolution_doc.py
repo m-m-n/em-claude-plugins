@@ -130,8 +130,8 @@ CWD_RELATIVE_PROHIBITION_PHRASE = (
     "the redirect target is never a path relative to the current directory"
 )
 BOTH_HARNESS_ENTRIES_PHRASE = (
-    "on either harness entry, including the turns after a "
-    "mid-consultation move from `agy` to `litellm`"
+    "on any harness entry, including the turns after a "
+    "mid-consultation move to a later entry"
 )
 # The launch sentence of step 2. It was "Run this Bash tool call with a
 # timeout of 600000 milliseconds." until the wrapper calls moved to
@@ -139,14 +139,17 @@ BOTH_HARNESS_ENTRIES_PHRASE = (
 # sentence so it keeps representing only the missing saved-output rule.
 TIMEOUT_SENTENCE = "Run this Bash tool call with `run_in_background: true`."
 
-# The step 2 invocation line and its `--litellm` values, which the rule must
-# never disturb (retention pin).
-INVOCATION_LINE = (
-    '`"${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" readonly '
+# The step 2 invocation lines of the two harness entries, which the rule must
+# never disturb (retention pin), and the flag no line may carry any more.
+AGY_INVOCATION_LINE = (
+    '`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py" '
     '-C "{project_root}" "$PROMPT"`'
 )
-LITELLM_CONTRIBUTOR_VALUE = "`--litellm muse-spark-contributor`"
-LITELLM_PLAIN_VALUE = "`--litellm muse-spark`"
+INVOCATION_LINE = (
+    '`"${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" readonly '
+    '-m gpt-6.3-astra --effort high -C "{project_root}" "$PROMPT"`'
+)
+RETIRED_FLAG = "--litellm"
 
 # Pre-fix step 2 text, copied from the base revision (the revision before the
 # saved-output rule existed), including the head of step 3 so the region
@@ -157,13 +160,10 @@ PRE_FIX_STEP2_TEXT = """\
 2. **Wrapper invocation.** Each turn calls the wrapper directly — never a
    Task-dispatched agent — in read-only mode with the project root, on the
    entry step 1 selected:
-   `"${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" readonly -C "{project_root}" "$PROMPT"`,
-   and for the `litellm` entry the same call with a `--litellm` flag
-   inserted before `-C`, chosen by the `contributor_consented` value step 1
-   fixed for this consultation: `--litellm muse-spark-contributor` when it
-   is true, which the wrapper expands to
-   `-p litellm -m muse-spark-contributor`, and `--litellm muse-spark` when
-   it is false, which the wrapper expands to `-p litellm -m muse-spark`.
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py" -C "{project_root}" "$PROMPT"`
+   for the `agy` entry, and
+   `"${CLAUDE_PLUGIN_ROOT}/scripts/run_codex_exec.sh" readonly -m gpt-6.3-astra --effort high -C "{project_root}" "$PROMPT"`
+   for the `codex` entry.
    Run this Bash tool call with `run_in_background: true`.
    A turn whose wrapper call exits non-zero — including the wrapper's own
    exit 124 (`CODEX_TIMEOUT`) — moves the consultation to the NEXT
@@ -231,8 +231,8 @@ def _states_project_root_and_cwd_prohibitions(region):
 
 
 def _rule_governs_both_harness_entries(region):
-    """The rule sits outside the `litellm`-only sentence: it is stated after
-    the timeout sentence and says it holds on either harness entry."""
+    """The rule sits outside the per-entry invocation sentences: it is stated
+    after the timeout sentence and says it holds on any harness entry."""
     timeout_end = region.find(TIMEOUT_SENTENCE)
     rule_start = region.find(SAVED_OUTPUT_CONDITION_PHRASE)
     return (
@@ -243,14 +243,14 @@ def _rule_governs_both_harness_entries(region):
 
 
 def _retains_invocation_form(region):
-    """AC-7 (b) matcher: the invocation line, both `--litellm` values and the
-    background launch sentence are still present verbatim."""
-    return all(
+    """AC-7 (b) matcher: both entries' invocation lines and the background
+    launch sentence are still present verbatim, and no `--litellm` flag is
+    carried (retire-muse-spark task0005)."""
+    return RETIRED_FLAG not in region and all(
         piece in region
         for piece in (
+            AGY_INVOCATION_LINE,
             INVOCATION_LINE,
-            LITELLM_CONTRIBUTOR_VALUE,
-            LITELLM_PLAIN_VALUE,
             TIMEOUT_SENTENCE,
         )
     )
@@ -1645,22 +1645,22 @@ class TestQuestionResolutionDoc(unittest.TestCase):
         # was added, since the rule names the scratchpad in prose.
         region = _wrapper_invocation_region(self.text)
         pre_fix_region = _wrapper_invocation_region(PRE_FIX_STEP2_TEXT)
+        # The agy and codex entries each have their own invocation line.
         self.assertEqual(
             sorted(_shell_variable_tokens(pre_fix_region)),
-            ["$PROMPT", "${CLAUDE_PLUGIN_ROOT}"],
+            ["$PROMPT", "$PROMPT", "${CLAUDE_PLUGIN_ROOT}", "${CLAUDE_PLUGIN_ROOT}"],
         )
         self.assertEqual(
             sorted(_shell_variable_tokens(region)),
-            # The agy entry has its own invocation line beside the litellm one.
-            sorted(_shell_variable_tokens(pre_fix_region) * 2),
+            sorted(_shell_variable_tokens(pre_fix_region)),
         )
 
-    def test_ac7_step2_retains_invocation_line_litellm_values_and_timeout(self):
+    def test_ac7_step2_retains_invocation_lines_and_timeout(self):
         region = _wrapper_invocation_region(self.text)
+        self.assertIn(AGY_INVOCATION_LINE, region)
         self.assertIn(INVOCATION_LINE, region)
-        self.assertIn(LITELLM_CONTRIBUTOR_VALUE, region)
-        self.assertIn(LITELLM_PLAIN_VALUE, region)
         self.assertIn(TIMEOUT_SENTENCE, region)
+        self.assertNotIn(RETIRED_FLAG, region)
         self.assertTrue(_retains_invocation_form(region))
 
     def test_ac7_step2_carries_no_forbidden_token(self):
@@ -2025,9 +2025,9 @@ class TestWrapperOutputPlacementMatchers(unittest.TestCase):
         rule = (
             "When the output of a `run_agy_exec.py` or `run_codex_exec.sh` "
             "call (stdout or stderr) is saved to a file, that file is placed in the session scratchpad "
-            "directory. This holds on every turn, on either harness entry, "
-            "including the turns after a mid-consultation move from `agy` to "
-            "`litellm`. The file is never written under `{project_root}`, and "
+            "directory. This holds on every turn, on any harness entry, "
+            "including the turns after a mid-consultation move to a later "
+            "entry. The file is never written under `{project_root}`, and "
             "the redirect target is never a path relative to the current "
             "directory."
         )
@@ -2080,9 +2080,20 @@ class TestWrapperOutputPlacementMatchers(unittest.TestCase):
         )
         self.assertFalse(_retains_invocation_form(forged))
 
-    def test_ac7_retention_matcher_fails_when_a_litellm_value_is_dropped(self):
+    def test_ac7_retention_matcher_fails_when_an_entry_invocation_is_dropped(self):
         forged = self.pre_fix_region.replace(
-            "`--litellm muse-spark-contributor`", "`--litellm other`"
+            "-m gpt-6.3-astra --effort high ", ""
+        )
+        self.assertNotEqual(forged, self.pre_fix_region)
+        self.assertFalse(_retains_invocation_form(forged))
+        forged = self.pre_fix_region.replace("run_agy_exec.py", "run_other.py")
+        self.assertNotEqual(forged, self.pre_fix_region)
+        self.assertFalse(_retains_invocation_form(forged))
+
+    def test_ac7_retention_matcher_fails_when_a_litellm_flag_is_put_back(self):
+        forged = self.pre_fix_region + (
+            " For the `litellm` entry the same call with a `--litellm` flag"
+            " inserted before `-C`."
         )
         self.assertFalse(_retains_invocation_form(forged))
 

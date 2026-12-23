@@ -1,0 +1,90 @@
+task_id: task0009
+baseline_failures: []          # full suite (23315 tests) ran green before this task started
+final_failures: []             # full suite re-run after the implementation and this record: no failure
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify_hash_batching.TestHashProcessCount.test_ac1_processes_follow_the_chunk_count_not_the_path_count
+      - tests.test_scope_verify_hash_batching.TestHashProcessCount.test_ac1_chunks_that_divide_evenly_start_no_extra_process
+      - tests.test_scope_verify_hash_batching.TestHashProcessCount.test_ac1_paths_within_one_chunk_share_one_process
+      - tests.test_scope_verify_hash_batching.TestHashProcessCount.test_ac1_default_chunk_size_keeps_the_command_line_well_below_the_limit
+      - tests.test_scope_verify_hash_batching.TestHashProcessCount.test_ac1_every_chunk_holds_at_most_the_chunk_size
+    red_confirmed: true
+    red_reason: >-
+      Observed against the unmodified one-process-per-path script, with the
+      git invocations recorded at the subprocess level. The 7-file case with
+      chunk size 3 failed with "AssertionError: 3 != 7" (seven
+      `hash-object --no-filters -- <one path>` processes); the 6-file case
+      failed with "2 != 6"; the 5-file case in one default chunk failed with
+      "1 != 5"; the default-chunk-size test errored with "AttributeError:
+      module 'scope_verify_under_test' has no attribute 'HASH_CHUNK_SIZE'".
+      test_ac1_every_chunk_holds_at_most_the_chunk_size passed before the
+      implementation (one path per process also satisfies "at most 3") and is
+      only a companion guard.
+  AC-2:
+    tests:
+      - tests.test_scope_verify_hash_batching.TestBatchedEntriesEqualOneByOne.test_ac2_entries_equal_one_by_one_hashing_across_chunk_boundaries
+      - tests.test_scope_verify_hash_batching.TestBatchedEntriesEqualOneByOne.test_ac2_entries_equal_one_by_one_hashing_with_the_default_chunk
+      - tests.test_scope_verify_hash_batching.TestBatchedEntriesEqualOneByOne.test_ac2_executable_regular_file_keeps_its_mode_and_blob_id
+      - tests.test_scope_verify_hash_batching.TestBatchedEntriesEqualOneByOne.test_ac2_entries_are_ascending_by_path_whatever_the_chunking
+      - tests.test_scope_verify.TestChangeSet.test_ac3_mode_only_change_is_modified_with_the_same_blob
+      - tests.test_scope_verify.TestChangeSet.test_ac3_executable_bit_decides_mode_of_a_new_file
+      - tests.test_scope_verify.TestChangeSet.test_ac3_file_to_symlink_hashes_the_link_text
+      - tests.test_scope_verify.TestChangeSet.test_ac3_symlink_to_file_entry
+    red_confirmed: false
+    red_reason: >-
+      The equality claim cannot be observed failing first: the pre-change
+      one-process-per-path code is the reference the entries are compared
+      with, so every entry value already matched. The existing
+      TestChangeSet cases detect wrong blob ids, modes and file types for
+      regular files, executable files and symlinks; no red state occurred for
+      the equality itself. Two of the new tests (the chunk-boundary case and
+      the chunk-size-1 ordering case) did fail before the implementation, but
+      only on the process-count assertion they carry ("10 not less than or
+      equal to 4" and "7 != 10"), not on an entry value; the default-chunk
+      and executable-file cases were green before.
+  AC-3:
+    tests:
+      - tests.test_scope_verify_hash_batching.TestSymlinkBlobIds.test_ac3_sha1_symlink_blob_ids_need_no_hashing_process
+      - tests.test_scope_verify_hash_batching.TestSymlinkBlobIds.test_ac3_sha256_symlink_blob_ids_need_no_hashing_process
+      - tests.test_scope_verify_hash_batching.TestSymlinkBlobIds.test_ac3_symlinks_do_not_ride_in_a_regular_file_chunk
+    red_confirmed: true
+    red_reason: >-
+      Observed against the unmodified script. The SHA-1 and the SHA-256
+      (git 2.53, `git init --object-format=sha256`) cases failed with
+      "AssertionError: Lists differ: [] != [['hash-object', '--no-filters',
+      '--stdin'], ...]" (three content-hashing processes for three symlinks);
+      test_ac3_symlinks_do_not_ride_in_a_regular_file_chunk failed with
+      "'--stdin' unexpectedly found in ['hash-object', '--no-filters',
+      '--stdin']". The SHA-256 test is skipped with a stated reason when the
+      installed git cannot create a SHA-256 repository.
+  AC-4:
+    tests:
+      - tests.test_scope_verify_hash_batching.TestOnlyCandidatePathsAreHashed.test_ac4_untouched_files_are_never_hashed
+      - tests.test_scope_verify_hash_batching.TestOnlyCandidatePathsAreHashed.test_ac4_odd_names_are_hashed_as_paths_in_every_chunk_position
+      - tests.test_scope_verify.TestCandidateOnlyCost.test_nfr2_only_candidate_paths_are_hashed
+      - tests.test_scope_verify.TestPathsAsData.test_ac7_special_file_names_are_paths
+      - tests.test_scope_verify.TestPathsAsData.test_ac7_special_names_of_tracked_files_are_paths
+    red_confirmed: false
+    red_reason: >-
+      The criterion keeps behavior that already held: the existing
+      test_nfr2_only_candidate_paths_are_hashed and the TestPathsAsData cases
+      detect hashing of a non-candidate path and a path read as an option or
+      pathspec; no red state occurred for this change. The new
+      test_ac4_untouched_files_are_never_hashed was green before. The new
+      test_ac4_odd_names_are_hashed_as_paths_in_every_chunk_position failed
+      before the implementation only on its chunk-count assertion
+      ("AssertionError: 4 != 7"); its path and entry assertions held.
+  AC-5:
+    tests:
+      - tests.test_scope_verify_hash_batching.TestRunsLeaveTheRepositoryUnchanged.test_ac5_batched_compare_changes_no_file_index_or_ref
+      - tests.test_scope_verify_hash_batching.TestRunsLeaveTheRepositoryUnchanged.test_ac5_default_compare_changes_no_file_index_or_ref
+      - tests.test_scope_verify.TestNoMutation.test_ac7_compare_ok_changes_nothing
+      - tests.test_scope_verify.TestNoMutation.test_ac7_compare_with_violations_changes_nothing
+    red_confirmed: false
+    red_reason: >-
+      The criterion keeps behavior that already held: the existing
+      TestNoMutation cases detect any change to the worktree files, the index
+      file bytes or a ref after a compare run; the one-process-per-path code
+      mutated nothing either, so the two new batched-run cases were green
+      before the implementation; no red state occurred for this change.

@@ -16,7 +16,7 @@ Covers the task0004 Acceptance Criteria
   judgment. Neither `no realistic occurrence` nor the term "occurrence
   condition" appears before the `## Phase R5` heading, and the accountability
   floor covers critical and high only.
-- AC-3 (TM-4, TS-10): Phase R0 step 8 and the round-context suppression of
+- AC-3 (TM-4, TS-10): Phase R0 step 7 and the round-context suppression of
   Phase R3b read back `not reproduced` only, and Phase R5 states that the new
   reason is not read back into `round_context`.
 - AC-4 (TS-6): the document names the protocol's `## Severity` section and the
@@ -32,7 +32,7 @@ Each check has forged documents below. A forged document is made from the real
 text by a replacement that must hit, so it is never identical to the real
 text. Every check first accepts the real text, then rejects the forgery.
 
-The sections are cut apart on purpose: Phase R0 step 8, the round-context
+The sections are cut apart on purpose: Phase R0 step 7, the round-context
 suppression, the accountability floor, the evaluator-failure degradation,
 Phase R4 and Phase R5 are read separately, so text in one cannot satisfy a
 check of another.
@@ -97,15 +97,39 @@ R1_HEADING_LINE = "## Phase R1: Perspective selection (two layers)"
 # finding, the line mapping of the held site and the skip of every merged
 # finding. The construction (the text before the `## Phase R5` heading) is
 # unchanged.
+# Refreshed by task0002 of retire-muse-spark (FR3, FR4, FR6, FR7): the prefix
+# digest below is taken after Phase R0 lost the litellm probe step (the later
+# steps were renumbered, so Phase R0 step 8 is step 7), Phase R2 and Phase R2b
+# stated the claude fable entry and the harness exclusion rule and dropped the
+# litellm and contributor-consent text, and Phase R3 stated the fable source.
+# The construction (the text before the `## Phase R5` heading) is unchanged.
 # Refreshed when the agy harness was added.
+# Refreshed by task0002 of review-deleted-paths (FR1, FR2, FR4-FR7): the prefix
+# digest below is taken after Phase R0 steps 2 and 3, Phase R2, Phase R3a,
+# Phase R3b steps 1 and 7 and Phase R4 stated the `deleted_files` list. The
+# construction (the text before the `## Phase R5` heading) is unchanged.
+# Refreshed by task0004 of review-deleted-paths (FR2, FR4, FR5): the prefix
+# digest below is taken after Phase R0 step 3 stated both review commands with
+# `--no-renames` and that the command compares the baseline with the working
+# tree at the time it runs, and cited review-protocol.md and
+# review-evaluation-contract.md for a deleted path whose diff is missing or
+# holds content other than the deletion. The digest also covers the edits
+# review round 1 made before the `## Phase R5` heading after the line above.
+# The construction (the text before the `## Phase R5` heading) is unchanged.
+# Refreshed by review-cap-same-feature-rework task0001 (FR5, FR6, FR7): the
+# prefix digest below is taken after Phase R0 gained its entry paragraph and
+# Phase R4's triage filing gained the exclusion, the per-launch dedup and the
+# `rework-pending` and `rework-cap` dispositions; the completion gate digest
+# is taken after the gate was reworded for the new residual count. The
+# construction of both is unchanged; the Phase R6 digest is unchanged.
 BASE_PREFIX_SHA256 = (
-    "a6ce8fb652e5c2d564fff98e80fbbcf018563d1b4cd335f734e37ce52ccf8c3d"
+    "cce04547fce54e7a7806410812d3031a538e75523bee0ef3876e7015dbe88607"
 )
 BASE_R6_SHA256 = (
     "ee129c51ec691898a96e3a8cfe3addcbb6732eef2be05af8994f082e8414809d"
 )
 BASE_COMPLETION_GATE_SHA256 = (
-    "7831b69d543db0c6e233ea59bc021067585f785f75c87d4f1d46026f15ac586c"
+    "2446987708d4b03f2282e0fbf5e9c2fb08c3edb3f767e1997a4160961f13c8b5"
 )
 
 # Counts at the base commit.
@@ -118,9 +142,12 @@ BASE_BATCH_MODE_COUNT = 3
 # The keys of the record example of Phase R5, in order, at the base commit.
 # Refreshed by task0001 of review-dismissal-report-match (FR7): the
 # `dismissed_sites` entry gained the key `report_matched` after `reason`.
+# Refreshed by task0002 of review-deleted-paths (FR6): `scope` gained the key
+# `deleted_files` directly after `changed_files`.
 BASE_EXAMPLE_KEYS = (
     "round", "executed_at", "scope", "review_mode", "base_commit",
-    "head_commit", "changed_files", "plan", "floor", "discretionary",
+    "head_commit", "changed_files", "deleted_files", "plan", "floor",
+    "discretionary",
     "perspective", "reason", "cross_validation", "perspective_runs", "run_id",
     "perspective", "role", "source", "model", "effort", "status",
     "skip_reason", "run_id", "perspective", "role", "source", "model",
@@ -138,6 +165,9 @@ BASE_EXAMPLE_KEYS = (
     "filed", "appended", "duplicates_suppressed", "report_path",
     "failed_package", "failure_reason", "malformed_findings",
     "listing_dropped_count", "unattempted_packages",
+    # Refreshed by review-cap-same-feature-rework task0001 (FR1, FR4): the
+    # record example gained the last root key `rework_cap`.
+    "rework_cap",
 )
 
 # review-r6-dismissed-site-listing FR1/FR2: the Phase R6 sentence that names
@@ -261,7 +291,10 @@ def _paragraph_from(text, lead):
 
 
 def r0_step8(text):
-    start = text.find("8. Load prior rounds")
+    # Updated by task0002 of retire-muse-spark (FR6, FR11): the litellm probe
+    # step was removed from Phase R0, so the step is now step 7 (the function
+    # name is kept so the records that list the tests keep resolving).
+    start = text.find("7. Load prior rounds")
     end = _heading_start(text, R1_HEADING_LINE)
     if start == -1 or end == -1 or end < start:
         return ""
@@ -447,7 +480,7 @@ def accountability_floor_is_critical_high_only(text):
 
 
 def step8_reads_back_not_reproduced_only(text):
-    """AC-3: Phase R0 step 8 builds entries from `not reproduced` alone."""
+    """AC-3: Phase R0 step 7 builds entries from `not reproduced` alone."""
     step8 = _norm(r0_step8(text))
     if not step8:
         return False
@@ -472,11 +505,11 @@ def suppression_reads_back_not_reproduced_only(text):
 
 def r5_says_new_reason_is_not_read_back(text):
     """AC-3: a sentence of Phase R5 says the new reason is not read back into
-    `round_context` and that step 8 and the suppression keep reading
+    `round_context` and that step 7 and the suppression keep reading
     `not reproduced` only."""
     return any(
         "is not read back into `round_context`" in s
-        and "Phase R0 step 8" in s
+        and "Phase R0 step 7" in s
         and "the round-context suppression of Phase R3b" in s
         and "keep reading `not reproduced` only" in s
         for s in _sentences_with(r5_prose(text), REASON)
@@ -590,7 +623,7 @@ class TestAC1RecordsTheReasonAtEverySeverity(unittest.TestCase):
         self.assertIn(
             "The `dismissed_sites` entries may carry the `reason` "
             "`not reproduced` (a confirmed non-reproduction by the "
-            "evaluator); Phase R0 step 8 reads those back into "
+            "evaluator); Phase R0 step 7 reads those back into "
             "`round_context` in later rounds.",
             prose,
         )
@@ -938,7 +971,7 @@ class TestAC3ForgedDocumentsAreRejected(unittest.TestCase):
         self.assertTrue(r5_says_new_reason_is_not_read_back(self.text))
         forged = _forge_ws(
             self.text,
-            "Phase R0 step 8 and the round-context suppression of Phase R3b",
+            "Phase R0 step 7 and the round-context suppression of Phase R3b",
             "the later rounds",
         )
         self.assertFalse(r5_says_new_reason_is_not_read_back(forged))
@@ -1066,7 +1099,7 @@ class TestAC5NothingElseChanges(unittest.TestCase):
         self.assertGreater(len(prefix_before_r5(self.text)), 50000)
         self.assertGreater(len(r6_section(self.text)), 1000)
         self.assertGreater(len(completion_gate(self.text)), 400)
-        self.assertEqual(len(BASE_EXAMPLE_KEYS), 86)
+        self.assertEqual(len(BASE_EXAMPLE_KEYS), 88)
 
 
 class TestAC5ForgedDocumentsAreRejected(unittest.TestCase):

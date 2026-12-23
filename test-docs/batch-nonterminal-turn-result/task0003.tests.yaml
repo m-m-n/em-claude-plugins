@@ -53,7 +53,6 @@ acceptance_tests:
       - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_paragraph_does_not_contain_the_region_l_opening
       - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_label_contains_neither_label_other_modules_slice_on
       - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_paragraph_does_not_repeat_a_pinned_selection_sentence
-      - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_in_flight_sentence_stays_unique_in_the_i2a_region
       - tests.test_resume_launched_reconcile.TestAC3ResumeReconcileParagraph.test_no_other_resume_label_in_i2a_changed_the_slicing_labels
       - tests.test_resume_launched_reconcile.TestParagraphLocatorCanFail.test_returns_none_for_the_pre_change_i2a
       - tests.test_resume_launched_reconcile.TestParagraphLocatorCanFail.test_pre_change_anchors_are_in_the_live_document
@@ -61,7 +60,6 @@ acceptance_tests:
       - tests.test_resume_launched_reconcile.TestElementMatchersCanFail.test_each_matcher_rejects_a_paragraph_without_its_element
       - tests.test_resume_launched_reconcile.TestElementMatchersCanFail.test_each_matcher_accepts_the_forged_paragraph
       - tests.test_resume_launched_reconcile.TestElementMatchersCanFail.test_matchers_reject_the_pre_change_i2a_tail
-      - tests.test_prelaunch_inprogress_pending_launched.TestByteIdenticalItems.test_in_flight_sentence_is_byte_identical
     red_confirmed: true
     red_reason: "Run against the base document: AssertionError 'I.2.a has no **Resume reconcile** paragraph' for every test of TestAC3ResumeReconcileParagraph (test_each_element_is_stated, test_paragraph_sits_immediately_before_the_for_each_selected_task_paragraph and the rest), raised from the per-test setUp that asserts the locator found the paragraph. The locator and element-matcher self-tests are negative proofs over forged text, so they were green before the edit by design. The Region P pins in tests.test_prelaunch_inprogress_pending_launched were green before and stay green: the new paragraph repeats none of the sentences they count"
   AC-4:
@@ -100,7 +98,6 @@ acceptance_tests:
       - tests.test_prelaunch_failed_launch_state.TestAC6OnlyRegionLChanges.test_branch_worktree_model_is_byte_identical_to_the_base_revision
       - tests.test_routeback_record_carve_out.TestProtectedTextIsUnchanged.test_branch_worktree_model_is_byte_identical_to_base
       - tests.test_routeback_record_carve_out.TestProtectedTextIsUnchanged.test_hook_classification_table_is_byte_identical_to_base
-      - tests.test_routeback_record_carve_out.TestI2cRecordItem.test_removing_the_record_item_restores_the_base_i2c_text
       - tests.test_routeback_record_carve_out.TestI2cRecordItem.test_exit4_recovery_bullet_is_byte_identical_to_base
     red_confirmed: false
     red_reason: "A dedicated new module is out of scope, but the existing modules named in tests detect each region's byte-identity by digest of the raw slice (the Step I.2 introduction, the Branch & Worktree Model, I.2.c, the exit-4 bullet and the hook table); no red state occurred for this change, because this task edits none of those regions and the digests passed before and after"

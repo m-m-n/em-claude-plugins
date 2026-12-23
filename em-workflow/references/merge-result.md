@@ -19,9 +19,9 @@ result`) rather than nothing.
 ## Result format
 
 The layout, quoting and escaping of the result are those of
-`references/batch-terminal-line.md`: see its `## Result format` and
-`## Escaping` sections. This document does not restate them. It states only
-what differs: the key set and the vocabularies.
+`scripts/emit-batch-result.py`, whose module docstring states them. This
+document does not restate them. It states only what differs: the key set and
+the vocabularies.
 
 The result carries exactly these eight keys, each written once, in this fixed
 order:
@@ -111,10 +111,10 @@ The set below is closed: no other code is written. `reason` is empty for
   carry (no space, no control character, no double quote, no backslash).
 - `worktree_removed` — `true` or `false`.
 - `detail` — a single line, possibly empty. Before escaping, every control
-  character that `references/batch-terminal-line.md`'s `## Escaping`
-  writes as a `\uXXXX` sequence, every CR, LF and TAB, and every unpaired
-  surrogate is replaced with a space, runs of spaces collapse to one, and the
-  ends are trimmed. A `detail` of at most 1000 characters (Unicode code points)
+  character that `scripts/emit-batch-result.py` writes as a `\uXXXX`
+  sequence, every CR, LF and TAB, and every unpaired surrogate is replaced
+  with a space, runs of spaces collapse to one, and the ends are trimmed.
+  A `detail` of at most 1000 characters (Unicode code points)
   is kept whole; a longer one is cut to its first 997 characters followed by
   `...`. The redaction of `## Confidentiality` is applied first, so the cap
   counts the redacted text.

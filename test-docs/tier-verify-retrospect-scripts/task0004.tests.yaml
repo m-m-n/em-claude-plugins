@@ -1,0 +1,193 @@
+task_id: task0004
+# python3 -m unittest discover -s tests, run before any file was touched:
+# Ran 20932 tests, OK. No failure was inherited.
+baseline_failures: []
+# python3 -m unittest discover -s tests, re-run after the implementation, the
+# test changes and the record repairs below.
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_develop_tier_script_calls.TestPresenceChecks.test_every_region_carries_its_phrases
+      - tests.test_develop_tier_script_calls.TestPresenceChecksCanFail.test_removing_any_phrase_fails_the_check
+      - tests.test_develop_tier_script_calls.TestAbsentText.test_procedure_no_longer_names_decide_tier_py
+      - tests.test_develop_tier_script_calls.TestAbsentText.test_procedure_no_longer_states_the_usability_rules
+      - tests.test_develop_tier_script_calls.TestAbsenceDetectorsCanFire.test_non_vacuity_the_detectors_see_the_pre_change_text
+      - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_step6_reruns_decide_with_final_output_and_adopts_tier
+      - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_usability_rules_are_not_restated_in_the_section
+      - tests.test_develop_tier_staged_procedure.TestAC5EvaluatorPayloadAndRecord.test_states_resume_reuse
+    red_confirmed: true
+    red_reason: >-
+      Run against the base SKILL.md with the new and changed tests in place:
+      test_every_region_carries_its_phrases failed for step1_record_without_decision
+      (no `tier.py" record --feature-dir` call, no "`--decision` を付けずに実行する",
+      no "`record` が null なら次へ進む") and for step6_decide_rerun_and_adoption;
+      test_procedure_no_longer_names_decide_tier_py failed with "True is not false"
+      because step 6 still cited `scripts/decide-tier.py`;
+      test_procedure_no_longer_states_the_usability_rules and
+      TestAC3UsabilityConsequences.test_usability_rules_are_not_restated_in_the_section
+      failed because step 6 still carried "終了ステータスが非 0 の場合" and
+      "何も引かない tier"; test_step6_reruns_decide_with_final_output_and_adopts_tier
+      failed with "False is not true" (no `--final-status`). test_states_resume_reuse
+      pins the kept "判定をやり直さず" text and was green before the change.
+  AC-2:
+    tests:
+      - tests.test_develop_tier_script_calls.TestPresenceChecks.test_every_region_carries_its_phrases
+      - tests.test_develop_tier_script_calls.TestOrdering.test_script_calls_follow_the_procedure_order
+      - tests.test_develop_tier_script_calls.TestOrdering.test_step4_runs_before_the_final_call_step
+      - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_final_call_runs_only_on_need_final_call
+      - tests.test_develop_tier_staged_procedure.TestAC4NoWorkStop.test_no_work_stop_precedes_final_call_and_any_workflow_step
+      - tests.test_tier_decision_step_a.TestAC4NoWorkStop.test_ends_run_before_any_workflow_step
+      - tests.test_tier_decision_step_a.TestAC4NoWorkStop.test_result_carries_stopped_state_and_no_step_sentinel
+      - tests.test_tier_decision_step_a.TestAC4NoWorkStop.test_resume_guidance_nonempty_says_no_resumption_needed
+      - tests.test_tier_decision_step_a.TestAC4NoWorkStop.test_presurvey_rationale_carried_in_recovery_text
+      - tests.test_tier_decision_step_a.TestAC4NoWorkStop.test_underscored_reason_code_absent_from_whole_skill_file
+      - tests.test_tier_worktree_bootstrap.TestAC2NoWorkStopCreatesNothing.test_no_work_stop_states_no_branch_or_worktree_created
+      - tests.test_no_work_required_stop.TestSingleSourceDiscipline.test_code_literal_absent_from_develop_skill
+    red_confirmed: true
+    red_reason: >-
+      Run against the base SKILL.md: test_every_region_carries_its_phrases failed
+      for step4_decide_and_no_work_stop (no `tier.py" decide`, no
+      `--description-status`, no `--pre-survey-status`, no "`outcome` が `no_work`
+      のときは") and for step5_final_call_on_need_final_call (no "4. の decide が
+      `need_final_call` を返した場合に限り"); test_script_calls_follow_the_procedure_order
+      failed because the base has no script calls to order;
+      test_final_call_runs_only_on_need_final_call failed with "False is not true".
+      The remaining listed tests pin the stop text step 4 keeps (stop state,
+      sentinel, guidance, stop-point name, no branch or worktree, reason-code
+      literal absent) and were green before the change; they stay green after
+      it, which is the "kept" half of the criterion.
+  AC-3:
+    tests:
+      - tests.test_develop_tier_script_calls.TestPresenceChecks.test_every_region_carries_its_phrases
+      - tests.test_develop_tier_script_calls.TestAbsentText.test_step8_no_longer_carries_the_field_rules
+      - tests.test_develop_tier_script_calls.TestOrdering.test_step8_runs_record_before_the_commit
+      - tests.test_develop_tier_script_calls.TestOrdering.test_step8_forbidden_content_reaction_sits_between_record_and_commit
+      - tests.test_develop_tier_staged_procedure.TestAC5EvaluatorPayloadAndRecord.test_step8_records_through_the_script_and_keeps_no_field_rule
+      - tests.test_develop_tier_staged_procedure.TestAC5MatchersCanFail.test_record_matcher_fails_when_a_field_rule_returns_to_step8
+      - tests.test_tier_worktree_bootstrap.TestAC1Ordering.test_persistence_step_targets_worktree_absolute_path
+      - tests.test_tier_confidence_transcription_rule.TestStep8CitesTable.test_ac4_item_cites_the_table_for_confidence_transcription
+    red_confirmed: true
+    red_reason: >-
+      Run against the base SKILL.md: test_every_region_carries_its_phrases failed
+      for step8_record_and_commit (no `tier.py" record --feature-dir ... --decision`
+      call, no "decide の標準出力", no "integration worktree の外に置き、コミットしない")
+      and for step8_forbidden_content_reaction (no "`tier.py record` が
+      `forbidden-content` で失敗したとき", no "同じ引数でもう一度 `tier.py record` を実行する");
+      test_step8_no_longer_carries_the_field_rules failed because step 8 still
+      listed `schema_version` / `bases` / `pre_survey_estimate` / `decided_at` /
+      `fallback_reason` rules; test_step8_records_through_the_script_and_keeps_no_field_rule
+      failed with "False is not true"; test_step8_runs_record_before_the_commit
+      and test_step8_forbidden_content_reaction_sits_between_record_and_commit
+      failed because the base step 8 has no record call to order. The
+      negative-proof test (a field rule put back into step 8) fails its matcher
+      on the base text too, so it was green before the change. The last two
+      listed tests pin the absolute worktree path, the same-worktree commit and
+      the kept confidence-transcription pointer, which step 8 keeps; they were
+      green before the change.
+  AC-4:
+    tests:
+      - tests.test_develop_tier_script_calls.TestOrdering.test_numbered_bold_labels_of_steps_1_to_8_are_present_in_order
+      - tests.test_develop_tier_script_calls.TestOrdering.test_each_label_appears_exactly_once
+      - tests.test_develop_tier_script_calls.TestPresenceChecks.test_every_region_carries_its_phrases
+      - tests.test_agy_reviewer_docs.TestNonReviewRoutes.test_pre_survey_call_runs_in_the_background
+      - tests.test_agy_reviewer_docs.TestNonReviewRoutes.test_pre_survey_walks_agy_then_codex
+      - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_unusable_first_call_still_lets_presurvey_run
+      - tests.test_develop_tier_staged_procedure.TestAC2FinalCallInput.test_states_final_call_input_components
+      - tests.test_develop_tier_staged_procedure.TestAC2FinalCallInput.test_both_jev_calls_cite_question_set
+      - tests.test_tier_decision_step_a.TestAC6StandaloneParityAndNoGate.test_introduces_no_gate_id_or_user_question
+    red_confirmed: true
+    red_reason: >-
+      Run against the base SKILL.md: test_pre_survey_call_runs_in_the_background
+      failed with "'`[exited with code N]` の行は decide が除く' not found in '3. **Codex
+      事前調査**: ..." (the base step 3 told the orchestrator to strip that line
+      itself); test_every_region_carries_its_phrases failed for the step 2 phrase
+      "この呼び出しの終了ステータスと出力ファイルは 4. の decide に渡すために控える" and
+      the step 3 phrase "`[exited with code N]` の行は decide が除く";
+      test_unusable_first_call_still_lets_presurvey_run failed because step 6
+      still repeated "2. が使用不可であっても、3. の Codex 事前調査はそのまま実行する".
+      The labels, the agy-then-codex order, the final call input, the
+      question_set citations and the closing no-gate statement are kept text:
+      test_numbered_bold_labels_of_steps_1_to_8_are_present_in_order,
+      test_each_label_appears_exactly_once and the other listed tests were
+      green before the change and stay green.
+  AC-5:
+    tests:
+      - tests.test_develop_tier_script_calls.TestPhaseStatePersistenceSection.test_names_tier_py_record_as_the_writer
+      - tests.test_develop_tier_script_calls.TestPhaseStatePersistenceSection.test_example_field_table_and_v1_compatibility_text_are_unchanged
+      - tests.test_develop_tier_script_calls.TestPhaseStatePersistenceSection.test_negative_proof_removing_a_writer_phrase_fails
+      - tests.test_tier_record_schema_v2.TestSchemaVersion2Defined.test_every_top_level_member_documented
+      - tests.test_tier_record_schema_v2.TestSchemaVersion1ResumeCompatibility.test_states_v1_record_remains_valid_reused_as_is
+      - tests.test_tier_record_schema_v2.TestSchemaVersion1ResumeCompatibility.test_states_no_re_decision_and_no_rewriting
+      - tests.test_tier_decision_step_a.TestAC3Persistence.test_phase_state_states_resume_reuses_it
+    red_confirmed: true
+    red_reason: >-
+      Run against the base phase-state.md: test_names_tier_py_record_as_the_writer
+      failed with "False is not true" (the section did not name
+      `scripts/tier.py record`), and test_negative_proof_removing_a_writer_phrase_fails
+      failed for each of the three writer phrases because the base section
+      carried none of them to remove. The unchanged-text half (example, field
+      table, schema_version 1 compatibility, resume reuse) is pinned by
+      test_example_field_table_and_v1_compatibility_text_are_unchanged and the
+      tests.test_tier_record_schema_v2 / tests.test_tier_decision_step_a tests
+      above; those were green before the change and stay green.
+  AC-6:
+    tests:
+      - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_final_call_runs_only_on_need_final_call
+      - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_step6_reruns_decide_with_final_output_and_adopts_tier
+      - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_step6_attributes_usability_and_fallback_rules_to_the_script
+      - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_unusable_first_call_still_lets_presurvey_run
+      - tests.test_develop_tier_staged_procedure.TestAC3UsabilityConsequences.test_usability_rules_are_not_restated_in_the_section
+      - tests.test_develop_tier_staged_procedure.TestAC3MatchersCanFail.test_non_vacuity_real_step6_passes_every_matcher
+      - tests.test_develop_tier_staged_procedure.TestAC5EvaluatorPayloadAndRecord.test_decide_receives_single_final_output
+      - tests.test_develop_tier_staged_procedure.TestAC5EvaluatorPayloadAndRecord.test_step8_records_through_the_script_and_keeps_no_field_rule
+      - tests.test_tier_decision_step_a.TestAC2AvailabilityAndThresholds.test_cites_rules_file_for_availability
+      - tests.test_tier_decision_step_a.TestAC2AvailabilityAndThresholds.test_unresolved_conditions_are_delegated_to_the_script
+      - tests.test_tier_decision_record.TestStagedProcedureAttributesToEvaluatorContract.test_attributes_remaining_decision_logic_to_the_script_and_the_rule_table
+      - tests.test_agy_reviewer_docs.TestNonReviewRoutes.test_pre_survey_call_runs_in_the_background
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_task_tier_reduction_task0013_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_task_tier_reduction_task0014_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_tier_decision_staged_jev_task0003_tests_yaml
+    red_confirmed: true
+    red_reason: >-
+      Every changed assertion above was run against the base SKILL.md and
+      failed: test_final_call_runs_only_on_need_final_call,
+      test_step6_reruns_decide_with_final_output_and_adopts_tier,
+      test_step6_attributes_usability_and_fallback_rules_to_the_script,
+      test_unusable_first_call_still_lets_presurvey_run (the base step 6 still
+      repeated the pre-survey rule), test_usability_rules_are_not_restated_in_the_section,
+      test_non_vacuity_real_step6_passes_every_matcher,
+      test_decide_receives_single_final_output,
+      test_step8_records_through_the_script_and_keeps_no_field_rule,
+      test_cites_rules_file_for_availability,
+      test_unresolved_conditions_are_delegated_to_the_script,
+      test_attributes_remaining_decision_logic_to_the_script_and_the_rule_table
+      and test_pre_survey_call_runs_in_the_background, each with "False is not
+      true" or "not found in ..." against the base text. Renaming the
+      replaced tests made three other records fail the record check
+      (tests.test_tests_yaml_id_resolution, "attribute not found" for the old
+      IDs in test-docs/task-tier-reduction/task0013.tests.yaml,
+      test-docs/task-tier-reduction/task0014.tests.yaml and
+      test-docs/tier-decision-staged-jev/task0003.tests.yaml); the three
+      record tests above failed first and pass after those IDs were repaired.
+      The full suite, python3 -m unittest discover -s tests, shows no failure
+      against a baseline of none.
+notes: >-
+  The four modules tests.test_tier_confidence_transcription_rule,
+  tests.test_tier_worktree_bootstrap, tests.test_tier_record_schema_v2 and
+  tests.test_no_work_required_stop asserted no replaced text (their step 4 and
+  step 8 anchors, the absolute worktree path, the same-worktree commit
+  statement, the confidence-transcription pointer and the phase-state.md
+  wording are all kept), so none of their assertions changed; they run green
+  against the new documents. The old tests that were replaced:
+  test_presurvey_unusable_skips_final_call_and_yields_full,
+  test_either_jev_call_nonzero_exit_yields_full, test_codex_usability_criteria_named
+  (-> the TestAC3UsabilityConsequences tests above),
+  test_evaluator_payload_is_single_final_score_plus_flags and
+  test_records_schema_version_2_with_presence_rules (-> the two
+  TestAC5EvaluatorPayloadAndRecord tests above),
+  test_unresolved_conditions_give_removes_nothing_tier and
+  test_attributes_remaining_decision_logic_to_the_evaluators_input_contract.
+  The statements they pinned (usability rules, evaluator payload, step 8 field
+  rules, decide-tier.py) now live in tier.py and its tests (task0001); the
+  field rules stay pinned in phase-state.md by tests.test_tier_record_schema_v2.

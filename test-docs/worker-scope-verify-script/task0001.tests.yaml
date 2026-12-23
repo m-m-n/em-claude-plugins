@@ -1,0 +1,129 @@
+task_id: task0001
+baseline_failures: []          # full suite (22906 tests) was green before this task started
+final_failures: []             # full suite re-run after the implementation and this record: no failure
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify.TestSnapshotCleanCheck.test_ac1_clean_worktree_prints_snapshot_and_digest
+      - tests.test_scope_verify.TestSnapshotCleanCheck.test_ac1_staged_change_refuses
+      - tests.test_scope_verify.TestSnapshotCleanCheck.test_ac1_uncommitted_tracked_change_refuses
+      - tests.test_scope_verify.TestSnapshotCleanCheck.test_ac1_untracked_file_refuses
+      - tests.test_scope_verify.TestSnapshotCleanCheck.test_ac1_every_offending_path_is_listed
+      - tests.test_scope_verify.TestSnapshotCleanCheck.test_ac1_ignored_file_alone_does_not_refuse
+      - tests.test_scope_verify.TestSnapshotCleanCheck.test_ac1_ignored_file_does_not_hide_an_offender
+    red_confirmed: true
+    red_reason: >-
+      Observed with em-workflow/scripts/scope-verify.py absent: the clean-worktree
+      test failed with "AssertionError: 0 != 2" (python3 reported "can't open
+      file ... scope-verify.py: [Errno 2] No such file or directory"), and the
+      refusal tests failed with "AssertionError: 1 != 2" because the missing
+      script exits 2 instead of 1.
+  AC-2:
+    tests:
+      - tests.test_scope_verify.TestSnapshotContainment.test_ac2_absolute_target_and_root_are_refused
+      - tests.test_scope_verify.TestSnapshotContainment.test_ac2_parent_segment_in_target_and_root_is_refused
+      - tests.test_scope_verify.TestSnapshotContainment.test_ac2_symlink_at_the_path_is_refused
+      - tests.test_scope_verify.TestSnapshotContainment.test_ac2_symlink_at_a_segment_beneath_the_root_is_refused
+      - tests.test_scope_verify.TestSnapshotContainment.test_ac2_symlink_to_outside_the_project_root_is_refused
+      - tests.test_scope_verify.TestSnapshotContainment.test_ac2_case_only_collision_between_targets_is_refused
+      - tests.test_scope_verify.TestSnapshotContainment.test_ac2_case_only_collision_between_target_and_root_is_refused
+      - tests.test_scope_verify.TestSnapshotContainment.test_ac2_case_only_collision_between_roots_is_refused
+    red_confirmed: true
+    red_reason: >-
+      Observed with the script absent: every one of these tests failed with
+      "AssertionError: 1 != 2" (the snapshot subcommand did not exist, python3
+      exited 2 on the missing file).
+  AC-3:
+    tests:
+      - tests.test_scope_verify.TestChangeSet.test_ac3_modified_tracked_file_entry
+      - tests.test_scope_verify.TestChangeSet.test_ac3_new_untracked_file_is_created
+      - tests.test_scope_verify.TestChangeSet.test_ac3_deleted_file_entry
+      - tests.test_scope_verify.TestChangeSet.test_ac3_mode_only_change_is_modified_with_the_same_blob
+      - tests.test_scope_verify.TestChangeSet.test_ac3_file_to_symlink_hashes_the_link_text
+      - tests.test_scope_verify.TestChangeSet.test_ac3_symlink_to_file_entry
+      - tests.test_scope_verify.TestChangeSet.test_ac3_symlink_deletion_entry
+      - tests.test_scope_verify.TestChangeSet.test_ac3_link_text_change_gives_a_new_blob
+      - tests.test_scope_verify.TestChangeSet.test_ac3_branch_advance_adds_no_entry_and_sets_head_moved
+    red_confirmed: true
+    red_reason: >-
+      Observed with the script absent: each test failed in its setup step with
+      "AssertionError: snapshot failed: b'' ... can't open file
+      ... scope-verify.py: [Errno 2] No such file or directory" (the tests
+      take a real snapshot before changing the worktree, then compare).
+  AC-4:
+    tests:
+      - tests.test_scope_verify.TestScopeJudgment.test_ac4_permitted_modification_and_created_files_are_accepted
+      - tests.test_scope_verify.TestScopeJudgment.test_ac4_changed_non_target_existing_file_is_a_violation
+      - tests.test_scope_verify.TestScopeJudgment.test_ac4_new_file_outside_every_root_is_a_violation
+      - tests.test_scope_verify.TestScopeJudgment.test_ac4_path_equal_to_a_root_is_a_violation
+      - tests.test_scope_verify.TestScopeJudgment.test_ac4_sibling_beside_a_root_is_a_violation
+      - tests.test_scope_verify.TestScopeJudgment.test_ac4_deletion_of_a_target_is_a_violation
+      - tests.test_scope_verify.TestScopeJudgment.test_ac4_changed_preserve_target_is_a_violation
+      - tests.test_scope_verify.TestScopeJudgment.test_ac4_changed_but_undeclared_path_is_a_violation
+      - tests.test_scope_verify.TestScopeJudgment.test_ac4_declared_but_unchanged_path_is_a_violation
+      - tests.test_scope_verify.TestScopeJudgment.test_ac4_regenerate_whose_source_did_not_change_is_a_violation
+      - tests.test_scope_verify.TestScopeJudgment.test_ac4_amend_other_feature_missing_from_the_fixes_is_a_violation
+      - tests.test_scope_verify.TestScopeJudgment.test_ac4_amend_other_feature_listed_in_the_fixes_is_accepted
+    red_confirmed: true
+    red_reason: >-
+      Observed with the script absent: each test failed in its setup step with
+      "AssertionError: snapshot failed: b'' ... can't open file
+      ... scope-verify.py: [Errno 2] No such file or directory".
+  AC-5:
+    tests:
+      - tests.test_scope_verify.TestPathHardening.test_ac5_changed_path_with_a_symlink_at_its_final_segment
+      - tests.test_scope_verify.TestPathHardening.test_ac5_changed_path_beneath_a_symlinked_parent
+      - tests.test_scope_verify.TestPathHardening.test_ac5_declared_path_holding_nul
+      - tests.test_scope_verify.TestPathHardening.test_ac5_declared_path_with_a_parent_segment
+      - tests.test_scope_verify.TestPathHardening.test_ac5_absolute_declared_path_outside_the_root
+      - tests.test_scope_verify.TestPathHardening.test_ac5_new_file_differing_only_by_case_from_a_sibling
+    red_confirmed: true
+    red_reason: >-
+      Observed with the script absent: each test failed in its setup step with
+      "AssertionError: snapshot failed: b'' ... can't open file
+      ... scope-verify.py: [Errno 2] No such file or directory".
+  AC-6:
+    tests:
+      - tests.test_scope_verify.TestExtendOnlyYaml.test_ac6_added_top_level_key_is_accepted
+      - tests.test_scope_verify.TestExtendOnlyYaml.test_ac6_added_key_beneath_a_map_is_accepted
+      - tests.test_scope_verify.TestExtendOnlyYaml.test_ac6_removed_key_is_a_violation
+      - tests.test_scope_verify.TestExtendOnlyYaml.test_ac6_changed_value_is_a_violation
+      - tests.test_scope_verify.TestExtendOnlyYaml.test_ac6_new_content_that_is_not_a_map_is_a_violation
+      - tests.test_scope_verify.TestExtendOnlyYaml.test_ac6_new_content_with_an_alias_is_a_violation
+      - tests.test_scope_verify.TestExtendOnlyYaml.test_ac6_new_content_with_a_merge_key_is_a_violation
+      - tests.test_scope_verify.TestExtendOnlyTaskMd.test_ac6_append_without_a_heading_is_accepted
+      - tests.test_scope_verify.TestExtendOnlyTaskMd.test_ac6_changed_prefix_is_a_violation
+      - tests.test_scope_verify.TestExtendOnlyTaskMd.test_ac6_appended_heading_lines_are_violations
+    red_confirmed: true
+    red_reason: >-
+      Observed with the script absent: each test failed in its setup step with
+      "AssertionError: snapshot failed: b'' ... can't open file
+      ... scope-verify.py: [Errno 2] No such file or directory" (the
+      extend_only baseline is recorded by the snapshot subcommand).
+  AC-7:
+    tests:
+      - tests.test_scope_verify.TestNoMutation.test_ac7_snapshot_ok_changes_nothing
+      - tests.test_scope_verify.TestNoMutation.test_ac7_snapshot_refusal_changes_nothing
+      - tests.test_scope_verify.TestNoMutation.test_ac7_compare_ok_changes_nothing
+      - tests.test_scope_verify.TestNoMutation.test_ac7_compare_with_violations_changes_nothing
+      - tests.test_scope_verify.TestNoMutation.test_ac7_compare_after_branch_advance_changes_nothing
+      - tests.test_scope_verify.TestNoMutation.test_ac7_compare_exit_2_changes_nothing
+      - tests.test_scope_verify.TestDigestIntegrity.test_ac7_digest_mismatch_is_exit_2_with_nothing_on_stdout
+      - tests.test_scope_verify.TestDigestIntegrity.test_ac7_missing_digest_is_exit_2_with_nothing_on_stdout
+      - tests.test_scope_verify.TestPathsAsData.test_ac7_special_file_names_are_paths
+      - tests.test_scope_verify.TestPathsAsData.test_ac7_special_names_of_tracked_files_are_paths
+      - tests.test_scope_verify.TestInputErrors.test_ac7_usage_errors_exit_2_with_a_reason
+      - tests.test_scope_verify.TestInputErrors.test_ac7_policy_document_errors
+      - tests.test_scope_verify.TestInputErrors.test_ac7_compare_document_errors
+      - tests.test_scope_verify.TestCandidateOnlyCost.test_nfr2_only_candidate_paths_are_hashed
+      - tests.test_scope_verify.TestCandidateOnlyCost.test_nfr2_nothing_is_hashed_when_nothing_changed
+      - tests.test_scope_verify.TestCandidateOnlyCost.test_nfr2_the_pinned_sha_not_the_live_head_is_diffed
+    red_confirmed: true
+    red_reason: >-
+      Observed with the script absent: the no-mutation, digest and NFR2 tests
+      failed in their setup step with "AssertionError: snapshot failed: b''
+      ... can't open file ... scope-verify.py: [Errno 2] No such file or
+      directory" or "AssertionError: 0 != 2"; the usage and input-error tests
+      failed with "AssertionError: False is not true : stderr carries a reason
+      prefixed with the program name", because python3's own message for the
+      missing file does not start with "scope-verify: ".

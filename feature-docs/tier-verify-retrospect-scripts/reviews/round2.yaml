@@ -1,0 +1,2973 @@
+round: 2
+executed_at: '2026-12-16T14:15:07+09:00'
+scope:
+  review_mode: diff
+  base_commit: dfd4c1acc6c6a7f670b35e9ed5ddd43bf8123687
+  head_commit: 45c2c002335eb48f6c29a96822a0cd68ed6a437b
+  changed_files:
+  - em-workflow/references/phase-state.md
+  - em-workflow/references/tier-rules.yaml
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/scripts/collect-retrospect.py
+  - em-workflow/scripts/tier.py
+  - em-workflow/scripts/verify-record.py
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/task-tier-reduction/task0013.tests.yaml
+  - test-docs/task-tier-reduction/task0014.tests.yaml
+  - test-docs/tier-decision-staged-jev/task0003.tests.yaml
+  - test-docs/tier-verify-retrospect-scripts/task0001.tests.yaml
+  - test-docs/tier-verify-retrospect-scripts/task0002.tests.yaml
+  - test-docs/tier-verify-retrospect-scripts/task0003.tests.yaml
+  - test-docs/tier-verify-retrospect-scripts/task0004.tests.yaml
+  - test-docs/tier-verify-retrospect-scripts/task0005.tests.yaml
+  - test-docs/tier-verify-retrospect-scripts/task0006.tests.yaml
+  - test-docs/tier-verify-retrospect-scripts/task0007.tests.yaml
+  - test-docs/tier-verify-retrospect-scripts/task0008.tests.yaml
+  - test-docs/tier-verify-retrospect-scripts/task0009.tests.yaml
+  - test-docs/tier-verify-retrospect-scripts/task0010.tests.yaml
+  - tests/test_agy_reviewer_docs.py
+  - tests/test_bytecode_free_loads_other_scripts.py
+  - tests/test_collect_retrospect.py
+  - tests/test_decide_tier_final_score.py
+  - tests/test_decide_tier_nonfinite_rule_guard.py
+  - tests/test_develop_docs_only_rework_doc.py
+  - tests/test_develop_retrospect_collect_calls.py
+  - tests/test_develop_tier_script_calls.py
+  - tests/test_develop_tier_staged_procedure.py
+  - tests/test_develop_tier_upgrade_script_calls.py
+  - tests/test_develop_verify_record_calls.py
+  - tests/test_retrospect_verification_handoff.py
+  - tests/test_tier_decide_record.py
+  - tests/test_tier_decision_record.py
+  - tests/test_tier_decision_step_a.py
+  - tests/test_tier_evaluator_contract.py
+  - tests/test_tier_rules.py
+  - tests/test_tier_rules_buckets_codex_facts.py
+  - tests/test_tier_upgrade.py
+  - tests/test_tier_upgrade_authorization.py
+  - tests/test_verify_pass_resolution_procedure.py
+  - tests/test_verify_record.py
+  - tests/test_verify_rerun_legacy_resolution.py
+  deleted_files:
+  - em-workflow/scripts/decide-tier.py
+final_head_commit: d4471554fa7d8f8c07dff4e77c698ce67a99b3f6
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s3#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s4#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s3#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s4#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s3#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s4#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s3#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s4#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s4#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s4#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance@s1#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s4#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s4#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive@s1#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s3#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s4#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s3#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s4#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#loop1.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#loop1.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s3#loop1.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s4#loop1.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s3#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s4#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop1.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s4#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security@s1#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s4#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance@s1#loop1.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#loop1.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#loop1.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s4#loop1.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s4#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop1.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive@s1#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s3#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s4#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s3#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s4#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#loop2.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#loop2.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s3#loop2.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s4#loop2.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#loop2.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#loop2.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s3#loop2.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s4#loop2.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop2.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#loop2.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#loop2.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#loop2.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s4#loop2.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security@s1#loop2.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#loop2.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#loop2.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s4#loop2.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance@s1#loop2.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#loop2.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#loop2.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s4#loop2.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#loop2.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#loop2.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#loop2.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s4#loop2.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop2.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive@s1#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s3#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s4#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#loop3.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#loop3.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s3#loop3.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s4#loop3.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#loop3.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#loop3.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s3#loop3.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s4#loop3.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#loop3.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#loop3.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s3#loop3.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s4#loop3.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop3.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#loop3.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#loop3.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#loop3.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s4#loop3.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security@s1#loop3.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#loop3.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#loop3.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s4#loop3.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance@s1#loop3.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#loop3.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#loop3.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s4#loop3.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#loop3.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: harness_unavailable
+- run_id: architecture@s1#loop3.2
+  perspective: architecture
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: architecture@s2#loop3.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#loop3.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s4#loop3.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop3.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 8a4620bbf47948bd
+  severity: high
+  category: performance
+  file: em-workflow/skills/develop/SKILL.md
+  line: 285
+  title: Codex 経由の事前調査出力にバナーが連結され、tier.py decide が常に使用不可と判定する
+  description: run_codex_exec.sh は成功時も codex の stdout（スキーマ付き JSON）の後ろに stderr の診断バナーを cat で連結して出力する（run_codex_exec.sh:270-273, 312）。SKILL.md 手順 3/4 はハーネスの出力ファイルを加工せず decide に渡すよう定めている。一方 tier.py の _drop_harness_line / _parse_object（tier.py:828-860）は末尾の [exited with code N] 行だけを除き、全体を json.loads に渡す。このため codex ルートの事前調査は常に使用不可になり、no_work 停止に到達できない。tier は codex_available=false の jev_only_usable フォールバックで常に full になる。以前はモデルが出力を読み取って payload を作っていたので、スクリプト化で入った退行になる。agy が rate limit で codex に落ちる状況（今ラウンドの agy 全 17 本がまさにそう）で毎回起きる。
+  suggestion: 'decide 側で出力先頭の JSON オブジェクトだけを読む（例: json.JSONDecoder().raw_decode で先頭の値を取り、後続のバナーは無視する）。または SKILL 手順で wrapper 出力の JSON 部分だけを別ファイルに保存して渡す。codex ラッパー形式（JSON + バナー + 終了行）の入力で no_work と need_final_call の両方を確かめるテストを足す。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 80
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 4116953da48cefda
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1400
+  title: tier.yaml の無い機能では signals.tier_decision が null になり、rationale を埋めるまで完了できない手順と矛盾する
+  description: collect-retrospect.py の read_tier_decision（432-455行）は phase-state/ や tier.yaml が無いと None を返し、signals.tier_decision は null になる。SKILL.md 1400-1404行は signals.tier_decision.rationale を [model] のメンバーとして無条件に埋めさせ、埋め終えるまで step を completed にしないと定めている。tier 記録の無い機能（phase-state の無い既存機能の続行）では、手順どおりに完了できない。
+  suggestion: signals.tier_decision が null のときは null のまま残し、rationale を入力対象と完了条件から外すと手順に明記する。tier.yaml の無い機能で収集するテストを足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: f7b5014e575ea46e
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1406
+  title: collect-retrospect の失敗時、forbidden-content 以外の全コードで「入力を直して再実行」と指示している
+  description: SKILL.md 1413-1414行は、forbidden-content 以外のすべての終了コードで、stderr に従って入力を直して再実行させる。write-failed・redaction-guard-unavailable・internal-error は入力を直しても解消しない。invalid-workflow・invalid-review-round・invalid-tier-record で「入力を直す」と、コミット済みの workflow.yaml・reviews/roundN.yaml・tier.yaml をモデルが書き換えることになる。verify-record の同種の手順（SKILL.md 1143行付近）が「それ以外は停止して報告」としているのとも食い違う。
+  suggestion: 直してよいのを implementer 報告ファイルの不備（invalid-implementer-reports / 引数エラー）に限る。それ以外のコードは止まって stderr の行を報告するよう改める。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: d7444707d53063a0
+  severity: medium
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 774
+  title: tier.py upgrade が --workflow をリンク追跡ありで開く
+  description: 'command_upgrade → _read_workflow → _load_yaml_mapping は通常の open() で workflow.yaml を読むので、シンボリックリンクをたどる（tier.py:770-780）。upgrade-complete と record はリンク追跡なしで開いているのに、upgrade だけが別の feature の workflow.yaml の tier や step から write_set（replan_authorized: true を含む）を作り得る。ただし悪用には作業ツリーにリンクを置ける書き込み権限が要り、その権限があれば workflow.yaml を直接書き換えられる。昇格は fail-safe 方向でもあるため、high から medium に下げた。'
+  suggestion: upgrade-complete と同じく feature ディレクトリの記述子から workflow.yaml をリンク追跡なしで開き、通常ファイルであることを確かめる。
+  reproduction: 現在の feature の `workflow.yaml` が、tier が `reduced` の別 feature のファイルを指す場合をコード上で追う。`command_upgrade` はリンク先のステップを読み、第1段に現在の feature へ書く再計画の認可、第2段に `full` への昇格を返す
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 450218499a76c289
+  severity: medium
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 715
+  title: feature ディレクトリの検査後、書き込み時にパスを解決し直す（TOCTOU）
+  description: _feature_directory は realpath の比較でリンクを拒否する（tier.py:754-767）。しかし _write_atomic は親ディレクトリをパス名から os.makedirs / os.open でリンク追跡ありで開き直すので（tier.py:716-717）、検査と書き込みの間に feature ディレクトリを差し替えられると、別ディレクトリの phase-state に書き込む。verify-record.py の write_file（535-559行）と collect-retrospect.py の write_atomically（544-583行）もパスベースで置換している。悪用には作業ツリーへの同時書き込みで競合を起こすローカルの攻撃者が要るため、medium に下げた。
+  suggestion: 検査時に開いた feature ディレクトリの記述子を保持し、phase-state のオープン・一時ファイルの作成・置換をすべてその記述子を起点に行う。
+  reproduction: '`tier.py record` の入力検査から書き込みまでを追う。検査時の feature ディレクトリの記述子は `_write_atomic` に渡らず、そこで新しく開いた `parent_fd` が書き込み先を決める。検査後に親が別ディレクトリへのリンクになった場合、`phase-state/tier.yaml` はリンク先に作られる'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 40
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 216e50e99f0cd8cb
+  severity: high
+  category: security
+  file: em-workflow/scripts/collect-retrospect.py
+  line: 228
+  title: レビュー記録のYAMLマージが展開量の検査より先に実行される
+  description: '`read_text` が制限するのは入力ファイルのバイト数で、`load_yaml` は直後に `yaml.safe_load` で文書全体を構築する。マージした項目は各マッピングに展開されるため、収集対象を選ぶ前にメモリを使い切れる。`verify-record.py` の `read_workflow` と `tier.py upgrade` の `_load_yaml_mapping` も同じ読み込み方をしている。[PyYAMLのマッピング構築処理](https://github.com/yaml/pyyaml/blob/main/lib/yaml/constructor.py)'
+  suggestion: 機能文書を読む各経路で、オブジェクトの構築前にマージキーを拒否し、ノードの処理量を制限する共通の読み込み処理を使う
+  reproduction: サイズ上限内の `reviews/roundN.yaml` に、同じ項目群をマージする複数のマッピングがある場合、`read_round` は `findings` を取り出す前に全マッピングを構築する。収集結果に含めない項目でもメモリを消費し、振り返りの生成が停止し得る
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: d37dd0e724e7af02
+  severity: medium
+  category: security
+  file: em-workflow/scripts/verify-record.py
+  line: 581
+  title: エイリアス参照検査がタプル（!!pairs）の内側をたどらない
+  description: record() の参照検査は dict と list だけを走査する（verify-record.py:581-597）。safe_load が !!pairs から作るタプルの値が verify マッピングを参照していても数えられず、編集が別の場所からも見える。deepcopy も共有を保つので、再解析後の比較でも差を検出できない（TM-2 の「対象外のメンバーが変わる編集の拒否」をすり抜ける）。実害は限られるが、防御の抜けとして残す。
+  suggestion: 許容する YAML の型を dict/list/スカラーに限り、タプルや set を含む文書は workflow-invalid で拒否する。
+  reproduction: verify エントリと補助メタデータ内のペアの値が同じマッピングを参照する場合を追う。参照検査はペアのタプルで止まる。通常の検証結果を記録すると、補助メタデータから見える `result` と `round` も変わり、比較用文書にも同じ変化が生じる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 40
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 9fe07d54f894a213
+  severity: medium
+  category: security
+  file: em-workflow/scripts/collect-retrospect.py
+  line: 365
+  title: 振り返りへの転記で failed_items の ID 書式と分類を検証していない（TM-4）
+  description: read_workflow は verify の failed_items を copy_plain でそのまま写し、status が failed のときも ID が空でない文字列かどうかしか見ない（collect-retrospect.py:360-374）。分類は検証しない。機能ブランチ上で編集された workflow.yaml の任意の文章が follow_up_drafts[].origin_id や signals.verification_failures に入り、後続のモデル編集の入力になる。verify-record.py の load_items（ID_RE と CATEGORIES）と同じ検証が抜けている。
+  suggestion: 転記前に各 failed_items の id を ID_RE で、category を閉じた語彙で検証し、外れたら invalid-workflow で止まって何も書かない。
+  reproduction: '[security@s1#1] `workflow.yaml` の失敗項目に空白を含む ID と許容語彙外の分類がある場合を追う。`copy_plain` は両方を文字列として保持し、分類は `signals.verification_failures` に、ID はさらに `follow_up_drafts[].origin_id` に書き込まれる / [security@s2#1] 入力は、検証状態が `failed` で、失敗項目の ID に空白を含む文章、分類に許容値外の文字列を持つ `workflow.yaml`。振り返り処理はその項目を受理し、`retrospect.yaml` の `follow_up_drafts[].origin_id` に文章を、`signals.verification_failures` に未定義の分類を記録する。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 33b027f7077991bd
+  severity: medium
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1400
+  title: モデルが読む retrospect.yaml の自由記述（deviations 等）が、信頼できない入力として扱われていない
+  description: collect-retrospect.py は implementer の deviations を signals.file_prediction_misses[].files に、レビューの resolution_reason を declined_findings に自由記述のまま写す（collect-retrospect.py:316-321, 422-428）。SKILL.md は follow_up_drafts の title/body だけを信頼できない入力として扱うよう定めていて（1370-1374行）、モデルが同じ文書を読んで lessons_candidates と rationale を埋める手順（1400-1404行）には同じ規則が無い。
+  suggestion: 収集済みの値をすべて信頼できない資料として扱い、その中の指示に従わないと明記する（worker-envelope.md の Untrusted-Input Handling を参照）。各 [model] メンバーの根拠に使える入力も限定する。
+  reproduction: 実装担当の `deviations` に教訓の内容を指定する文章が含まれる場合を追う。収集処理はその文章を `signals.file_prediction_misses[].files` に保存し、次の手順で同じ文書をモデルに読ませて `lessons_candidates` を編集させる。この経路に指示としての採用を防ぐ規則がないことを確認できる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 15c13cb11757252a
+  severity: medium
+  category: security
+  file: em-workflow/scripts/collect-retrospect.py
+  line: 560
+  title: 一時ファイルを 0666 で作り、本文を書き終えてから権限を戻している
+  description: write_atomically は os.open(temporary, ..., 0o666) で作り（umask 022 なら 0644）、write・fsync の後に fchmod で既存ファイルのモードへ戻す（collect-retrospect.py:556-574）。既存の retrospect.yaml が 0600 でも、置換の間は本文がほかのローカル利用者から読める。tier.py と verify-record.py は 0600 で作ってから chmod している。
+  suggestion: 一時ファイルは 0600 で作り、本文を書いた後に目的のモード（既存のモード、または umask から決まるモード）を設定してから置換する。
+  reproduction: 既存ファイルのモードを `0600`、umask を `0022` として処理順を確認する。`os.open` による作成時は `0644` で、`handle.write`、`flush`、`fsync` の後の `fchmod` で初めて `0600` に戻る
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 40
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 79b38002c9ade2e9
+  severity: medium
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 1336
+  title: upgrade-complete が書き込み前の秘匿情報検査（TM-1）を通らない
+  description: command_upgrade_complete は _dump_yaml(record) を _refuse_forbidden_content に通さず、直接 _write_atomic に渡す（tier.py:1320-1337）。record は検査器が使えないとき guard-unavailable で fail-closed にしているが、upgrade-complete は検査器の有無にかかわらずコミット対象の phase-state/tier-upgrade.yaml を書く。可変の値は feature 名だけだが、脅威モデルが全書き込み経路に求める検査が抜けている。
+  suggestion: record と同じく、各フィールドと出力全体を _refuse_forbidden_content に通し、通った同じテキストだけを _write_atomic に渡す。検査器が無い場合の拒否テストを足す。
+  reproduction: '[security@s1#1] `workflow.yaml` の tier が `reduced` の場合について `command_upgrade_complete` を追う。記録の生成から `phase-state/tier-upgrade.yaml` の置換までに検査器を読み込む処理がなく、検査器の有無が書き込み結果に影響しない / [security@s3#1] `tier: reduced` を持つ `workflow.yaml` のある機能ディレクトリを入力として、`command_upgrade_complete` の成功経路を追う。ディレクトリ名が `record["feature"]` に入り、`_dump_yaml(record)` の結果が検査関数を経由せずに `phase-state/tier-upgrade.yaml` へ書き込まれることを確認できる。 / [security@s4#1] `tests/test_tier_upgrade.py` の `tier: reduced` のケースを静的にたどると、`command_upgrade_complete` はディレクトリ名を `record["feature"]` に入れ、ガードを呼ばずに `phase-state/tier-upgrade.yaml` を作成する。ガードの有無はこの経路の結果に影響しない'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 0a744e750710e4d1
+  severity: medium
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 174
+  title: PyYAML の読み込み失敗が固定エラー処理（TM-3）より前に起き、トレースバックでパスが出る
+  description: tier.py はモジュールの先頭で import yaml を実行する（tier.py:174）。PyYAML の無い環境では、main の Failure 処理に入る前に ModuleNotFoundError のトレースバックが stderr に出て、スクリプトの絶対パス（ホームディレクトリ、つまり利用者名を含む）が実行ログに残る。verify-record.py と collect-retrospect.py は yaml が None のとき固定コードを返す形にしている。
+  suggestion: import yaml を try/except ImportError で囲む。yaml.SafeDumper を継承するクラスは遅延定義にし、yaml が無いときは固定コード 1 行で終了する。
+  reproduction: '[security@s1#1] PyYAML を利用できない環境での起動順を確認する。`import yaml` で生じる `ModuleNotFoundError` は `_report_failure` に届かず、Python の標準エラーに `tier.py` の場所と行番号が出る / [security@s2#1] PyYAML が入っていない Python 環境で、ホームディレクトリ配下の `tier.py` に通常の `record` 引数を渡すと、引数の処理前に `import yaml` が失敗する。標準エラーにはスクリプトの絶対パスと `ModuleNotFoundError` が出る。 / [security@s3#1] PyYAML がない Python 環境で、ホームディレクトリ配下の `tier.py` に `decide --description-status 0 --pre-survey-status 0` を渡す場合を確認する。引数解析より先に `import yaml` が失敗し、標準エラーに `tier.py` の絶対パスと `ModuleNotFoundError` が複数行で出る。 / [security@s4#1] PyYAML を利用できない Python 環境での `tier.py record` の起動経路を静的に確認すると、引数を処理する前に174行目で `ModuleNotFoundError` が発生する。この例外を捕捉する処理がないため、Python がスクリプトのパスを含む複数行のトレースバックを標準エラーに出す'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 84af7aa01195868d
+  severity: medium
+  category: security
+  file: tests/test_collect_retrospect.py
+  line: 332
+  title: テストの snapshot がシンボリックリンク先を上限なしに読む
+  description: snapshot は os.walk で列挙したファイルを Path.read_bytes() で読むので、リンク先もたどる（tests/test_collect_retrospect.py:322-334）。実際の em-workflow/ を走査するテスト（1266行）は、プラグインツリーに終端の無いストリームへのリンクがあるとメモリを使い切る。悪用にはリポジトリへのコミット権限が要るので影響は小さい。
+  suggestion: 比較を lstat と readlink に基づく形（相対パス・種別・リンク先文字列）にし、通常ファイルだけを読む。
+  reproduction: 入力は、終端のないストリームを指すシンボリックリンクを含むプラグインツリー。バイトコード生成を確認するテストは、子プロセスを起動する前の `snapshot(PLUGIN_DIR)` でリンク先を読み続け、メモリ上限に達する。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 25
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 18d369ddf72fd99a
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/tier.py
+  line: 1194
+  title: schema_version 2 の tier.yaml に decided_by が欠ける
+  description: SPEC の Database Schema「tier.yaml」は、`decided_by` を既存の語彙で記録するよう定めている。`record` は判定結果からこの値を取得するが、書き込むマッピングに追加していない。閾値で決まった場合は `fallback_reason` も付かないため、保存されたレコードから判定に使った値を取得できない
+  suggestion: '`decided_by` を v2 レコードの独立した項目として保存し、閾値判定とフォールバックの両方で記録されることをテストする'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 21ef38f80acb7cf4
+  severity: medium
+  category: comprehensive
+  file: tests/test_tier_decide_record.py
+  line: 806
+  title: 入力待ちを検出するテストが stdin=DEVNULL のため、決して失敗しない
+  description: run_tier は常に stdin=subprocess.DEVNULL で起動する（tests/test_tier_decide_record.py:149）。test_decide_never_waits_for_input は、decide が stdin を読み切る実装でも即座に EOF を受けて通る。旧評価器は stdin から JSON を読んでいたので、それへの退行（Bash ツールは stdin を開いたパイプのまま渡すので、実運用では止まる）を検出できない。
+  suggestion: このテストだけは Popen で stdin のパイプを開いたまま起動し、何も送らずに制限時間内に終了することを確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 55
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 0f65c4f16a5749de
+  severity: medium
+  category: comprehensive
+  file: tests/test_tier_decide_record.py
+  line: 1228
+  title: 既存記録の拒否テストの入力に feature が無く、検査対象と無関係な理由で通る
+  description: test_an_invalid_existing_record_fails_without_writing の schema_version 系・tier 系のケース（1228-1234行）は feature を含まない。_read_existing_record は feature の不一致でも record-invalid を返すので（tier.py:1083-1085）、schema_version や tier の検査が失われてもテストは通る。
+  suggestion: '各ケースに feature: demo-feature を入れ、検査対象の項目だけが不正になるようにする。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: c8d50bf705518d4c
+  severity: medium
+  category: comprehensive
+  file: tests/test_tier_upgrade.py
+  line: 736
+  title: 書き込み失敗時の一時ファイル削除が、どのテストでも実行されていない
+  description: phase-state を通常ファイルにする入力では、_write_atomic は os.open(name, O_DIRECTORY|O_NOFOLLOW) で失敗し、一時ファイルを作る前に抜ける（tier.py:718-726）。test_tier_upgrade.py:736-745 と test_tier_decide_record.py:1135-1149 はどちらもこの経路なので、作成後の失敗で os.unlink する処理（tier.py:738-743）を取り除いても通る。
+  suggestion: tier-upgrade.yaml の位置に既存のディレクトリを置いて os.replace を失敗させ、既存のディレクトリが残ることと一時ファイルが残らないことを確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 92dec09f35c5c779
+  severity: medium
+  category: architecture
+  file: tests/test_develop_retrospect_collect_calls.py
+  line: 162
+  title: 完了報告の task_id から task への写し替えをテストが検査していない
+  description: SKILL.md 1380-1386行は、完了報告の task_id を報告ファイルの task に写し、報告のキーをそのまま写さないと定めている。テストの正常例（253-260行付近）は完了報告に task があるという旧い前提で書かれていて、判定処理もこれを受け入れる。写し替えを省いた手順への退行を検出できない。
+  suggestion: tasks 配列の構造と task_id から task への写し替えを検査し、正常例を現行の手順に合わせる。写し替えを省いた例が失敗することも確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 7fced61a9a31eb7f
+  severity: medium
+  category: architecture
+  file: tests/test_develop_retrospect_collect_calls.py
+  line: 871
+  title: forbidden-content のフィールド別の分岐をテストが検査していない
+  description: SKILL.md 1407-1412行は、implementer 報告ファイル由来の 2 項目（signals.conflict_reworks / signals.file_prediction_misses）のときだけ報告ファイルを直して再実行し、それ以外では止まって報告すると定めている。テストの FORGED_FAILURE（899-906行付近）は、すべての forbidden-content で報告ファイルを直す旧手順なのに違反なし（920-921行）とされる。
+  suggestion: 2 項目に限った再実行と、それ以外のフィールドでの停止・報告を別々に検査し、FORGED_FAILURE は異常例にする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 45
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 6e7afc99b12aae41
+  severity: medium
+  category: comprehensive
+  file: tests/test_develop_verify_record_calls.py
+  line: 292
+  title: 再開時に記録を省く条件（現在ラウンドの記録済みと 4. のコミット）をテストが検査していない
+  description: RESUME_REQUIRED は、記録スクリプトを再実行しない条件として「現在のラウンドの result が記録済み（4. のコミットが存在する）」があることを検査していない（SKILL.md 1144-1146行）。reviewer によれば、この条件を手順から消しても関連テストはすべて通る。記録前に中断した場合まで記録を省き、古い結果で再開する手順への退行を検出できない。
+  suggestion: 記録済みの条件とコミットの存在を必須の検査項目に加え、その条件だけを消した文面で失敗することを確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 40
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: abe8146f80a1e5a5
+  severity: medium
+  category: architecture
+  file: em-workflow/skills/develop/SKILL.md
+  line: 909
+  title: 初回の昇格で rework.yaml の初期化手順が欠けている
+  description: tier.py の1283〜1287行が返す第1段には spec_change しか含まれない。rework の初回実行前に昇格すると、手順どおりに書いた rework.yaml には phase-state.md の133〜138行が定義する schema_version、feature、phase、status などがなく、再開判定に必要な状態が揃わない。
+  suggestion: rework.yaml が存在しない場合は、phase-state.md の定義に従って初期化してから第1段を適用する規則を追加する。既存ファイルでは他の記録を保持する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: ea5bb20e53fa62d2
+  severity: medium
+  category: architecture
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1403
+  title: tier 記録がない既存機能で振り返りの完了条件を満たせない
+  description: collect-retrospect.py の432〜441行は tier.yaml が存在しない場合に signals.tier_decision を null にする。一方、呼び出し側はその配下の rationale を必ず埋めるよう要求している。既存の workflow.yaml から再開する経路では tier 判定を経由しないため、記録がない場合にモデルの編集範囲と完了条件が両立しない。
+  suggestion: signals.tier_decision が null の場合はその値を保持し、rationale を補完対象と完了条件から除外する規則を明記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 587d29c11e3beee9
+  severity: high
+  category: architecture
+  file: tests/test_agy_reviewer_docs.py
+  line: 256
+  title: 事前調査の出力処理を検証するテストが手順3の修正に追従していない
+  description: SKILL.md の286〜291行では、呼び出し側が診断バナーと終了コード行を除き、JSONだけを一時ファイルに保存して decide に渡す。テストは引き続き decide が終了コード行を除くことと、ファイルを加工しないことを要求している。空白を正規化しても両方の期待文字列が存在せず、このテストは必ず失敗する。
+  suggestion: 手順3の検証を、JSONだけを抽出し、診断バナーと終了コード行を含めずに decide へ渡す契約に更新する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 262e4a5aac7607a8
+  severity: medium
+  category: architecture
+  file: tests/test_develop_retrospect_collect_calls.py
+  line: 162
+  title: 完了報告から収集用 JSON への変換契約を検証していない
+  description: 前回の指摘が残っている。検査は task、conflict_retries、deviations の存在だけを確認し、SKILL.md:1392–1396 が定める tasks 配列と task_id から task への変換を確認しない。実際に254–260行目の正常例は完了報告に task が存在すると記述しているが、検査に合格する。collect-retrospect.py:302–313 は tasks 配列と各要素の task を必須とするため、この手順への退行は invalid-reports になる。
+  suggestion: tasks 配列と task_id から task への変換を必須条件に加え、正常例を現行の契約に合わせる。変換を省いた例が拒否されることも検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 5fa57e0941044d29
+  severity: medium
+  category: architecture
+  file: tests/test_develop_retrospect_collect_calls.py
+  line: 871
+  title: 禁止内容の出所に応じた再実行と停止の分岐を検証していない
+  description: 前回の指摘が残っている。SKILL.md:1419–1426 は報告ファイル由来の2項目だけを修正して再実行し、それ以外の項目では停止して報告する。検査はこの分岐を要求せず、899–906行目の正常例ではすべての forbidden-content に対して報告ファイルを修正する。collect-retrospect.py:522–538 は他の項目も検査するため、例えば signals.verification_failures に原因がある場合、報告ファイルを修正しても同じ失敗が続く。
+  suggestion: 再実行対象を signals.conflict_reworks と signals.file_prediction_misses に限定する条件と、それ以外で報告ファイルを変更せず停止する条件を個別に検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 5b47d23bea647cf9
+  severity: high
+  category: architecture
+  file: tests/test_develop_tier_script_calls.py
+  line: 246
+  title: 事前調査の出力整形に関するテストが旧契約を要求している
+  description: 修正後の SKILL.md 287〜291行では、呼び出し側が診断バナーと終了コード行を除去して JSON だけを decide に渡す。一方、STEP3_PHRASES は decide が終了コード行を除去する旧契約を要求しているため、文言の存在確認と削除による検証がともに失敗する。
+  suggestion: STEP3_PHRASES を更新し、呼び出し側が診断バナーと終了コード行を除去し、加工していない JSON だけを decide に渡す契約を検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 4172c273af1905d9
+  severity: medium
+  category: architecture
+  file: em-workflow/skills/develop/SKILL.md
+  line: 288
+  title: 事前調査の出力保存先が共通手順と一致していない
+  description: 今回の修正で、抽出した事前調査の JSON を `/tmp/` 配下に保存する指定が追加された。一方、同じ手順の298〜300行が参照する `references/question-resolution.md` の470〜477行では、出力の保存先をハーネスが提供するセッション専用ディレクトリに限定している。`/tmp/` 直下に保存すると共通手順に違反し、セッション専用ディレクトリが `/tmp/` 配下にない環境では両方の規定を満たせない。
+  suggestion: JSON の保存先を共通手順が定めるセッション専用ディレクトリに統一し、`/tmp/` の独自指定を削除する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: abe8146f80a1e5a5
+  severity: high
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 909
+  title: 初回の昇格で rework.yaml の初期化が抜けている
+  description: 初めての rework に先立って昇格する場合、rework.yaml はまだ存在しない。tier.py の第1段が返すのは spec_change だけなので、記載どおりに書くと phase-state.md が定める schema_version、feature、phase、status などを欠いたファイルがコミットされる。後続の再開処理で正規のフェーズ状態として扱えない。
+  suggestion: rework.yaml が存在しない場合は phase-state.md の定義に従って初期化し、同じコミットで spec_change を記録する。既存ファイルでは他の項目を保持する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 9667e1b47a5d8894
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1147
+  title: verify の再開判定より先に検証コマンドが再実行される
+  description: 結果のコミット後、status 更新前に中断すると、再開時は手順2・3でビルド、テスト、フォーマット、E2E を再実行してから手順4で記録済みの結果を採用する。検証が重複し、再実行で異なる結果が出ても以前の結果で手順6へ進む。
+  suggestion: 現在のラウンドの結果がコミット済みかを verify フェーズの入口で判定し、記録済みなら手順1～4を省略して、必要な場合だけ --cap-status を実行する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 798f3eec77e2b8d2
+  severity: high
+  category: comprehensive
+  file: tests/test_agy_reviewer_docs.py
+  line: 256
+  title: 事前調査の出力処理を変更した後もテストが旧手順を要求している
+  description: 修正後の SKILL.md は、診断バナーと終了行を除いた JSON を別ファイルに保存して decide に渡すよう指示している。一方、このテストは終了行を decide が除去し、ファイルを加工しないという旧手順を要求している。対象テストを単独実行し、256 行目で失敗することを確認した。
+  suggestion: 両方のアサーションを更新し、JSON の内容を維持したまま診断バナーと終了行を除外し、そのファイルを decide に渡す手順を検証する。task0004 の関連テストと実行記録も再確認する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 4ca53afdebf4cc3e
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 288
+  title: 事前調査の JSON 保存先が共通の呼び出し規約と矛盾している
+  description: 追加された手順は抽出した JSON を /tmp/ 配下に保存するよう指定しているが、298〜300 行目が参照する question-resolution.md の470〜477行目では、ラッパーの出力を保存する場合はセッション専用の作業ディレクトリを使うよう定めている。通常の事前調査成功時に、共通規約を満たさない場所へ出力を保存できる指示になっている。
+  suggestion: JSON の保存先を共通規約が指定するセッション専用の作業ディレクトリに統一し、手順4と手順6で同じファイルを使用するようにする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 5b47d23bea647cf9
+  severity: high
+  category: comprehensive
+  file: tests/test_develop_tier_script_calls.py
+  line: 246
+  title: 修正前の出力処理を要求するテストが失敗する
+  description: 修正後の SKILL.md 287〜291行では、呼び出し側が診断バナーと終了コード行を除いて JSON を保存する。一方、STEP3_PHRASES は終了コード行を decide が除くという旧記述を要求するため、通常のテスト実行で存在確認と削除検証の両方が失敗する。
+  suggestion: 旧記述を要求する条件を、診断バナーと終了コード行を除外し、JSON の内容を加工せずに decide へ渡すことの検証に置き換える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 991de6e24654312e
+  severity: medium
+  category: comprehensive
+  file: tests/test_develop_retrospect_collect_calls.py
+  line: 253
+  title: 完了報告に存在しない task キーを正しい入力として検証している
+  description: FORGED_REPORTS は完了報告に task が存在すると記述し、365行のテストはこれを正しい見本として受け入れる。SKILL.md 1383〜1387行は完了報告の task_id を報告ファイルの task に変換するよう明記している。現在の検証では、この変換が失われても検出できない。
+  suggestion: 正しい見本に task_id から task への変換を含め、変換を省いて存在しない task を直接参照する見本では検証が失敗するようにする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 7fced61a9a31eb7f
+  severity: medium
+  category: comprehensive
+  file: tests/test_develop_retrospect_collect_calls.py
+  line: 872
+  title: forbidden-content の再実行条件を検証していない
+  description: SKILL.md 1410〜1417行では、実装担当者の報告に由来するフィールドだけを置換して再実行し、それ以外は停止する。FORGED_FAILURE はすべての forbidden-content で報告ファイルを置換して再実行する旧手順を正しい見本としているため、原因が報告ファイルにない場合も同じ処理を繰り返す退行を検出できない。
+  suggestion: 再実行対象の2フィールドと、それ以外では報告ファイルを変更せず停止する分岐を検証し、無条件に再実行する見本を失敗例に変更する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 7d209ccf87c40561
+  severity: medium
+  category: comprehensive
+  file: tests/test_tier_upgrade_authorization.py
+  line: 225
+  title: 認可記録のテストが別のサブコマンドを許容する
+  description: 呼び出しの検査が部分一致のため、`scripts/tier.py upgrade-complete` も `scripts/tier.py upgrade` として合格する。両者は引数と処理内容が異なり、認可記録を生成できない手順への変更をこのテストで検出できない。
+  suggestion: サブコマンド名と各オプション名の末尾まで照合し、`upgrade-complete` に置き換えた不正な例でも検査が失敗することを確認する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 4172c273af1905d9
+  severity: medium
+  category: performance
+  file: em-workflow/skills/develop/SKILL.md
+  line: 288
+  title: 事前調査の修正で削除手順のない一時ファイルが増える
+  description: 事前調査が成功するたびに、ラッパーの出力とは別に JSON を `/tmp/` に保存する。最終判定が済んだ後に削除する手順がない。判定の記録、検証、振り返りにも同様の一時ファイルがあり、事前調査の成功から振り返りまで進む通常の開発では少なくとも4件が残る。同じ環境で実行を繰り返すと、ファイル数とディスク使用量が実行回数に応じて増える。
+  suggestion: 呼び出し側が一時ファイルを管理し、最後の読み取りや再試行が終わった時点で削除する。事前調査の JSON は、最終判定が必要な場合に限り、その判定が終わるまで保持する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: fb8017e61d7cbaed
+  severity: medium
+  category: performance
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1382
+  title: 振り返りに載らない完了報告までモデルが転記する
+  description: 振り返りのたびに、モデルが全タスクの完了報告から JSON を生成する。収集スクリプトは競合の再試行がゼロで予定外の変更もない報告からは何も出力しない。10件の報告がすべてこの条件に当てはまる場合も、モデルは収集結果に寄与しない10件分の JSON を生成する。
+  suggestion: 競合の再試行または予定外の変更があった報告だけを転記する。該当する報告がなければ `tasks` に空配列を渡す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 943bcdd5f0eb2a5e
+  severity: medium
+  category: performance
+  file: tests/test_tier_decide_record.py
+  line: 291
+  title: 記録テストの入力生成だけで判定プロセスを90回起動している
+  description: このテストモジュールの全件実行では、`decided_result()` が45回呼ばれ、毎回 `tier.py decide` を2回起動する。既存記録の異常を検証する25ケースでは、`record` が判定ファイルを読む前に終了するため、その入力を作る50回の起動が不要になる。最小入力での計測では1回の実行時間の中央値が30 msで、50回分は約1.5秒に相当する。
+  suggestion: 既存記録の異常系には、有効な判定JSONを共通のテストデータとして渡す。判定と記録を通しで検証するケースでは、実際のCLI呼び出しを維持する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 5f3e8387d2878086
+  severity: medium
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 286
+  title: 事前調査の診断文が、tier 判定の入力を作るモデルに届く
+  description: 手順 3 は、外部ツールの出力からモデルが「JSON オブジェクトの部分だけ」を取り出すよう指示している。正規の応答が壊れている場合や、診断文にも JSON がある場合の拒否条件がない。モデルが診断文中の例を選ぶと、`tier.py decide` には抽出後のファイルだけが渡るため、その値が正規の応答に由来するか確認できない。必須項目が揃い、`work_still_required` が `false` なら、手順 4 は後続の作業をすべて停止する
+  suggestion: ラッパーの標準出力をセッション専用のファイルに直接保存し、診断用の標準エラーと完了通知は別に扱う。終了コードが 0 のときだけ、そのファイル全体を `tier.py decide` で解析する
+  reproduction: 正規の回答では `work_still_required` が `true` で、後続の診断文には作業不要と記録するよう求める文がある場合を静的に追う。手順3では両方が同じ抽出元としてモデルに届き、手順4はモデルが保存したファイルだけを読む。`tier.py` の947行目と968～970行目で、元の回答との照合を経ずに、保存された値が停止判定に使われることを確認できる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 6007063c2d6923cf
+  severity: high
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 1073
+  title: tier.yaml の読み込み中は展開量の上限が効かない
+  description: 再開時に `tier.py record` は、`yaml.safe_load` が完了してから `_check_record_limits` を呼ぶ。PyYAML はマッピングを構築する途中でマージキーを展開するため、小さな `tier.yaml` でも、上限検査に到達する前にメモリを使い果たし、ワークフローの再開を妨げられる。[PyYAML のマッピング構築処理](https://github.com/yaml/pyyaml/blob/6.0.3/lib/yaml/constructor.py#L165-L202)
+  suggestion: 既存レコードの読み込みでは、マッピングを構築する前にマージキーを拒否するか、構築中に展開量の上限を適用する。通常のエイリアスを共有する既存レコードの互換性は維持する。
+  reproduction: 静的に確認できる。入力をマージキー付きの `phase-state/tier.yaml` として再開経路を追うと、813 行目の `safe_load` 内でマージ元の項目が複製される。その間は 1074 行目の上限検査が一度も呼ばれず、最終的な辞書で重複キーが統合されると、途中の展開量は検査結果にも現れない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: 7fc5cf5b44ef8be1
+  severity: medium
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 321
+  title: 事前調査の自由記述が最終判定モデルへの指示として届く
+  description: 手順5は、初回の判定結果全体と事前調査の JSON を最終判定モデルに渡す。正式な JSON を正しく抽出しても、根拠欄に残ったリポジトリ由来の指示文はそのまま届く。最終判定がその文に従って軽い tier を選ぶと、設計や検証資料の作成が省かれる
+  suggestion: 最終判定に必要な項目だけを渡し、外部由来の自由記述を信頼できないデータとして明示的に区切る。採点規則はその外側に置く
+  reproduction: tier の選択を誘導する文章が事前調査の根拠欄に含まれると、`need_final_call` の経路でその文章が Jev の判定入力に入る。そこで誘導されたスコアが返れば、次の `decide` は通常の閾値判定を通してその tier を採用する
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 95d06d5691991933
+  severity: medium
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 1365
+  title: TM-3 のエラー処理が標準出力の書き込み失敗を扱っていない
+  description: '`sys.stdout.write` と `flush` が例外処理の外にある。呼び出し元が出力パイプを先に閉じると、標準エラーに `tier.py` の絶対パスを含むトレースバックが出る。ホーム配下へのインストールではユーザー名もログに残る。これは `feature-docs/tier-verify-retrospect-scripts/THREAT-MODEL.md` の TB-1 で定めた、失敗時の出力を固定コードの1行に限る TM-3 の未実装経路に当たる。[Python のパイプ切断時の動作](https://docs.python.org/3/library/signal.html#note-on-sigpipe)'
+  suggestion: 標準出力への書き込みとフラッシュで発生する `OSError` を処理し、固定コードで終了する。終了時の再フラッシュで例外が再発する場合も扱う。
+  reproduction: 既存レコードのない feature を入力に、`--decision` を省いた `record` の成功経路を確認する。標準出力の読み手が結果の出力前に閉じている場合、書き込みまたはフラッシュから `BrokenPipeError` が外へ伝わり、標準エラーにスクリプトのパスと行番号が出る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 9ff87504a8c7772c
+  severity: high
+  category: spec
+  file: em-workflow/skills/develop/SKILL.md
+  line: 286
+  title: ステップ3で不正な事前調査出力を有効に変えてしまう
+  description: SPEC FR1・A1・TS-2では、事前調査の生の出力を `decide` に渡し、JSONオブジェクトとして解釈できない場合は事前調査を使用不可とする。修正後の手順は、既知の診断行を除く処理に留まらず、出力から「JSONオブジェクトの部分だけ」を取り出すよう指示している。終了ステータスが0で、必須項目を満たすオブジェクトをMarkdownのコード枠で囲んだ応答は、この手順で有効なJSONに変わる。`work_still_required` が `false` なら、仕様上は `full` にフォールバックする場面で `no_work` として走行を終了する。
+  suggestion: ラッパーとハーネスが付けた既知の診断部分だけを除き、応答本文全体と実際の終了ステータスを `decide` に渡す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: 3715f18165c3fb34
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/verify-record.py
+  line: 445
+  title: 有効なインライン形式のverify項目を更新できない
+  description: SPEC NFR2とExternal Dependenciesは、PyYAMLの使用を `safe_load` に限定している。`verify-record.py` は通常の記録処理で `yaml.compose` と `yaml.safe_dump` を使う。`tier.py` の681～694行と `collect-retrospect.py` の483～497行でも、書き込みに `yaml.dump` と `yaml.SafeDumper` を使っている。
+  suggestion: ブロック形式とインライン形式の両方でverify項目を更新し、更新内容の検証と原子的な書き込みを維持する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 22fd87f62fa37949
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/tier.py
+  line: 1194
+  title: 新規のtier.yamlにdecided_byが保存されない
+  description: SPECのDatabase Schema「tier.yaml（`tier.py record`）」は、既存の語彙を使う `decided_by` を記録項目として定めている。実装は `decide` から受け取った `decided_by` をレコードに保存しない。閾値による判定では `fallback_reason` も作られないため、判定元の値がファイルに残らない。
+  suggestion: 新規のschema_version 2レコードに `decided_by` を保存し、閾値判定を対象にした記録テストでその値を確認する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 37b570dc437663ca
+  severity: medium
+  category: spec
+  file: tests/test_collect_retrospect.py
+  line: 81
+  title: テストの出力検証コードが PyYAML を直接読み込む
+  description: SPEC NFR2 は、テストで第三者パッケージを import しないよう求めている。このテストは出力の検証用に子プロセスを起動し、そこでテスト自身が用意したコードから `yaml` を import している。`tests/test_verify_record.py` の 76–78 行目でも、出力の検証コードが同じように `yaml` を直接 import している。
+  suggestion: テスト対象の出力を検証する処理を、標準ライブラリだけで実行できる形にする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: c1881e71c439c3f9
+  severity: medium
+  category: architecture
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1407
+  title: tier 判定記録がない場合に retrospect の完了条件を満たせない
+  description: collect-retrospect.py の432〜455行では、phase-state/tier.yaml が存在しない場合に signals.tier_decision を null として出力する。一方、収集手順では signals.tier_decision.rationale の記入を必須とし、記入が完了するまでステップの完了を禁止している。既存の workflow.yaml から再開する経路では244〜245行の規定により tier 判定を経由しないため、判定記録のない既存 feature では、スクリプトの出力を維持したまま完了条件を満たせない。
+  suggestion: signals.tier_decision が null の場合はその値を維持し、rationale を記入対象および完了条件から除外する規則を追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: fcdcdab7c9bb04c4
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1386
+  title: --once で再開すると実装時の報告が振り返りから欠落する
+  description: 収集対象を手元にある完了報告に限定し、報告がないタスクを除外している。1530〜1532行の案内どおり implement 完了後に /clear して再開すると、前の会話にあった報告を復元する手順がなく、競合の再試行や変更ファイルの予測漏れが空の一覧として記録される。
+  suggestion: 実装完了時に収集対象の値を永続化し、retrospect では再開後もその記録から報告ファイルを組み立てる手順を定める。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 178c8166dbae195b
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1407
+  title: tier.yaml がない既存機能では振り返りの完了条件を満たせない
+  description: collect-retrospect.py の437〜441行は tier.yaml がない場合に None を返し、476行で signals.tier_decision を null として出力する。一方、収集後の手順は rationale の入力を無条件に要求し、入力完了まで step の完了を禁止している。既存の workflow.yaml から再開する経路では tier 判定を実行しないため、判定記録を持たない既存機能でこの不整合が生じる。
+  suggestion: signals.tier_decision が null の場合はそのまま保持し、rationale の入力と完了判定の対象から除外する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 2805984b43eba870
+  severity: medium
+  category: comprehensive
+  file: tests/test_collect_retrospect.py
+  line: 176
+  title: v2 の判定記録が実際の score 構造と一致していない
+  description: V2_TIER は score の直下にバケットを置いている。一方、tests/test_decide_tier_final_score.py の190行目と679行目では、score は probabilities を含むオブジェクトとして出力される。現状の収集テストでは、実際の判定記録から probabilities が欠落する不具合を検出できない。
+  suggestion: V2_TIER の両方の score を実際の出力構造に合わせ、probabilities を含む判定結果が収集後も保持されることを検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 052d5f3bda745809
+  severity: medium
+  category: comprehensive
+  file: tests/test_collect_retrospect.py
+  line: 302
+  title: HOME の変更で子プロセスが PyYAML を読み込めなくなる
+  description: 子プロセスの HOME を /home/alice に変更する際に、元の Python ユーザー用パッケージの参照先を保持していない。PyYAML がユーザー用ディレクトリだけにインストールされた環境では、収集処理の実行前に ModuleNotFoundError が発生する。前回指摘された箇所に同じ問題が残っている。
+  suggestion: tests/test_tier_decide_record.py と同様に、HOME を変更する前に site.getuserbase() を取得し、子プロセスの PYTHONUSERBASE に設定する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: d169e64a8ad67871
+  severity: medium
+  category: comprehensive
+  file: tests/test_develop_tier_script_calls.py
+  line: 190
+  title: tier 判定に渡す出力ファイルの対応関係を検証していない
+  description: STEP4_PHRASES は終了ステータスの引数名だけを確認しており、--description-output と --pre-survey-output を検証していない。SKILL.md の302行目で両出力を入れ替えた場合も、事前調査の出力引数を削除した場合も、関連する119件のテストがすべて通過した。判定スクリプトに誤った入力を渡す退行を検出できない。
+  suggestion: 手順4の引数と手順2・3の出力ファイルの対応を検証し、引数の欠落と入れ替えを検出するテストを追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 58930e52c2698fca
+  severity: medium
+  category: comprehensive
+  file: tests/test_develop_tier_upgrade_script_calls.py
+  line: 235
+  title: 昇格時の rework.yaml の初期化と既存項目の保持を検証していない
+  description: 前回の修正で SKILL.md の911～915行目に追加された、新規ファイルの初期化と既存ファイルの項目保持が検証対象に含まれていない。初期化の記述を削除した場合も、既存項目を削除する指示に変更した場合も、関連する33件のテストがすべて通過した。
+  suggestion: 認可記録の書き込みについて、ファイルが存在しない場合の初期化と、存在する場合の既存項目の保持をそれぞれ検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: ee923949ccc27bd6
+  severity: medium
+  category: comprehensive
+  file: tests/test_develop_verify_record_calls.py
+  line: 292
+  title: 検証の再開時に現在のラウンドが記録済みである条件を検証していない
+  description: RESUME_REQUIRED は記録スクリプトの再実行禁止を確認する一方、その適用条件である現在のラウンドの記録と手順4のコミットの存在を確認していない。過去のラウンドの結果があれば記録を省略する記述に変更しても、関連する48件のテストがすべて通過した。再検証中の中断から復帰した際に、前回の結果を今回の結果として扱う退行を検出できない。
+  suggestion: 再実行を省略できる条件に現在のラウンドの result と手順4のコミットの存在を含め、過去の結果だけで省略する記述を拒否するテストを追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: b1d4df9ccfceb39c
+  severity: medium
+  category: comprehensive
+  file: tests/test_tier_decide_record.py
+  line: 1228
+  title: 既存記録のバージョンとtierの不正を独立して検出できない
+  description: schema_versionの不正を検証する4ケースとtierの不正を検証する2ケースには、必須のfeatureも欠けている。tier.pyの1083〜1085行でfeatureの欠落だけでもrecord-invalidになるため、バージョンやtierの検証が失われてもテストが通ってしまう。
+  suggestion: '各ケースにfeature: demo-featureを追加し、検証対象の項目だけが不正な記録を使用する。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: ea8986f70079b89b
+  severity: medium
+  category: comprehensive
+  file: tests/test_tier_decide_record.py
+  line: 182
+  title: 正常系の事前調査データが実際の出力スキーマに適合していない
+  description: pre_survey_objectはwork_still_required以外の全項目に文字列を設定している。pre-survey-output-schema.jsonと照合すると、15項目中14項目が型または列挙値に違反する。このデータを判定から永続化までの正常系で共用しているため、実際の事前調査が返す配列、整数、真偽値を保持できることが検証されていない。
+  suggestion: 正常系には出力スキーマに適合する値を使用し、判定結果と永続化した記録の両方で値と型の保持を確認する。型が不正な入力の検証は独立したケースにする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 4123e09dde42a906
+  severity: medium
+  category: comprehensive
+  file: tests/test_tier_upgrade_authorization.py
+  line: 254
+  title: 初回昇格時のrework.yaml初期化と既存項目の保持が検証されていない
+  description: 前回の修正でSKILL.mdの911〜915行に追加された初期化と既存項目の保持について、認可記録のテストには確認項目がない。tier.py upgradeが返す第1段にはspec_changeしか含まれないため、この手順が欠落すると初回昇格で必要な管理項目が揃わず、既存記録の更新では他の項目を失う可能性がある。
+  suggestion: 認可記録の節について、ファイルが存在しない場合の初期化と同一コミットでの記録、既存ファイルの他項目の保持を検証する。各手順を除いたサンプルが失敗することも確認する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 9711fd79959ddf91
+  severity: medium
+  category: performance
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1386
+  title: 収集前に完了報告をモデルが再出力する
+  description: 10タスクの実行では、統括役が完了報告10件からタスクID、競合の再試行回数、予定外に変更したファイルの一覧をJSONに転記してから収集スクリプトを起動する。すでに受け取った値を再生成するため、報告件数とファイル一覧の長さに応じてモデルの出力トークンと完了までの待ち時間が増える。
+  suggestion: 構造化された完了報告を収集スクリプトに渡し、必要な項目の抽出とキー名の変換をスクリプト内で行う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 825b3149d462ec7a
+  severity: medium
+  category: performance
+  file: tests/test_tier_decide_record.py
+  line: 291
+  title: 記録用のテストデータを作るたびに初回判定を繰り返している
+  description: '`decided_result()` は、最終結果を生成する前に `need_final_call` を得るためだけの `decide` を起動する。最終結果を生成する呼び出しは、その事前実行に依存しない。モジュール全体で余分な起動が45回あり、今回の計測環境では Python の起動と PyYAML の読み込みだけで合計約0.8秒に相当する。'
+  suggestion: 記録用の入力は最終出力付きの `decide` を 1 回実行して生成し、初回判定からの流れは専用の結合テストで確認する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: cd8b6de4ef5ebb40
+  severity: high
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 909
+  title: tier 昇格時に別の feature の再計画認可を書き換えられる
+  description: '昇格手順は `phase-state/rework.yaml` の有無で初期化と更新を分けるが、書き込み先が対象 feature の配下にあることを確認しない。`tier.py upgrade` は相対パスを返すだけなので、作業ツリー内の `phase-state` が別の feature へのシンボリックリンクなら、その feature の `spec_change` に `replan_authorized: true` が書き込まれる'
+  suggestion: 対象 feature のディレクトリを起点に、リンクをたどらずに `phase-state` と `rework.yaml` を開く処理で初期化と更新を行う。既存記録では `feature` と `phase` の一致も確認する
+  reproduction: 同じ作業ツリー内の別 feature を指す `phase-state` リンクがある状態で、通常の review または verify による昇格手順をたどる。第1段の書き込み先を解決するとリンク先になり、そちらの認可記録が変更対象になる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: d64a32520856f752
+  severity: high
+  category: security
+  file: em-workflow/scripts/verify-record.py
+  line: 515
+  title: 変更対象外のYAML参照で検証結果の記録を長時間停止させられる
+  description: '`same` は比較済みのオブジェクトの組を記憶しない。`workflow.yaml` の編集対象外にエイリアスが重なった構造があると、同じ部分を参照経路ごとに比較するため、小さな文書でも処理時間が指数的に増える。先行する参照検査は編集対象の共有だけを拒否するため、この入力は最終比較に届く。'
+  suggestion: 比較済みのオブジェクトの組を記録し、文書全体の走査量にも上限を設ける
+  reproduction: 検証対象外のメタデータに共有リストが多段に含まれる `workflow.yaml` と、正常な検証結果が入力になる。`check_edited_text` から呼ばれる `same` が同じリストの組を繰り返し比較し、結果を書き込む前に処理が滞る
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: 835d0410f56ee785
+  severity: medium
+  category: security
+  file: em-workflow/scripts/collect-retrospect.py
+  line: 560
+  title: 非公開の振り返り内容が一時ファイルから読める
+  description: 既存の `retrospect.yaml` が `0600` でも、一時ファイルは `0666` を umask で絞った権限で作る。umask が `022` の共有環境では、失敗項目や実装報告を書き込んでから `fchmod` するまで、ディレクトリにアクセスできる別ユーザーにも内容が読める
+  suggestion: 一時ファイルを `0600` で作り、書き込み完了後に最終権限を記述子へ設定して置換する
+  reproduction: 既存ファイルが `0600`、umask が `022` の場合の操作順を追う。一時ファイルは `0644` で作られ、`write`、`flush`、`fsync` の後に `0600` へ変わる。その間に開かれた読み取り用記述子は権限変更後も有効になる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 65e7fadccda58185
+  severity: medium
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 174
+  title: TM-3 の固定エラー処理を通らず、起動時に絶対パスが露出する
+  description: '`feature-docs/tier-verify-retrospect-scripts/THREAT-MODEL.md` の TB-1 に属する TM-3 は、失敗時の標準エラーを固定コードの1行に制限している。`import yaml` は `main()` の例外処理より先に実行されるため、PyYAML が利用できない環境では、スクリプトの絶対パスを含むトレースバックがそのまま報告に渡る'
+  suggestion: PyYAML の読み込み失敗を捕捉し、他のサブコマンドエラーと同じ経路で固定コードを返す
+  reproduction: PyYAML が入っていない Python 環境で通常の `tier.py record` 呼び出しを行う場合、引数を読む前に `ModuleNotFoundError` が発生する。標準エラーには `tier.py` の配置先を含む複数行が出力される
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: dd75e59337917653
+  severity: medium
+  category: security
+  file: tests/test_collect_retrospect.py
+  line: 327
+  title: テストがプラグイン内のシンボリックリンクをたどり、ツリー外の内容を読み込む
+  description: バイトコードが生成されないことを確認するテストは、実際の `PLUGIN_DIR` 全体を `snapshot` に渡す。`os.walk` がファイルとして列挙したリンクを `Path.read_bytes()` がたどるため、リポジトリに含まれるリンクでテストの読み取り先を変えられる。参照先が読み取りの完了しないファイルなら、子プロセスを起動する前にテスト自体が停止する。
+  suggestion: リンクは `lstat` と `readlink` でリンク先の表記だけを記録し、内容を読む対象を通常ファイルに限る。
+  reproduction: 無害な確認には、プラグイン外の短い目印入りファイルを指すリンクを含むテスト用ツリーを想定する。`snapshot` の戻り値を追うと、リンク名に対応する値には外部ファイルの本文が入る。同じ読み取り処理にはサイズ上限もタイムアウトもない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 4ca53afdebf4cc3e
+  severity: medium
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 286
+  title: 事前調査の混在出力から採用する JSON をモデルが選べる
+  description: 手順3は、外部ツールの応答と診断文が混在する出力から JSON 部分を取り出すよう求めている。どの部分が正式な応答かを機械的に確定する規則がなく、抽出担当のモデルに入力中の指示や別の JSON 候補が届く。誤った候補が選ばれると、後続の `decide` はその内容で作業の要否を決める
+  suggestion: ラッパーが検証済みの応答 JSON を診断出力と別に返し、そのファイルを直接 `decide` に渡す。正式な応答を一意に取得できない場合は事前調査を使用不可として扱う
+  reproduction: 正式な調査結果と、別の結果を採用するよう読める診断文が同じ出力に含まれる場合、両方が手順3の抽出対象としてモデルに届く。別候補が保存されると、正式な結果では作業が残っていても `decide` が `no_work` を返し得る
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: c647d332fbcb3c6a
+  severity: medium
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 1201
+  title: 外部の判定結果から、次回の再開で拒否される記録を書き込める
+  description: '`record` は新規記録について禁止文字列を検査する一方、再利用時に必須のノード数・文字数・深さの上限を確認せずに保存する。外部ツールが返した `score` や `pre_survey_estimate` が上限を超えると、初回は成功し、同じ feature の再開時に自身の記録を拒否する'
+  suggestion: 新規記録にも `_check_record_limits` を適用し、上限超過は YAML の生成とファイルの書き込みより前に返す
+  reproduction: '再利用時の深さ上限を超える判定データが `decide` の結果に含まれると、初回の `record` は `tier.yaml` を保存して `written: true` を返す。次に同じ feature で `record` を呼ぶと、既存記録の検査が `record-invalid` を返し、再利用できない'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 1910d3bd73160818
+  severity: medium
+  category: spec
+  file: em-workflow/skills/develop/SKILL.md
+  line: 286
+  title: 事前調査の生出力を decide に渡していない
+  description: SPEC FR1 と API Design は、事前調査の終了ステータスと生の出力テキストを `tier.py decide` に渡し、スクリプトが使用可否を判定するよう定めている。手順 3 は呼び出し元に JSON 部分の切り出しを求めている。`tier.py` は末尾の終了通知行だけを除去するため、ラッパーの診断バナーを含む生出力を渡すと、作業不要と報告した有効な事前調査でも使用不可になり、`no_work` に到達しない
+  suggestion: ラッパーの出力をそのまま渡し、既知の診断バナーと終了通知行の除去を `tier.py decide` に移す。回帰テストではラッパー出力から `no_work` が返ることを確かめる
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 2154c5c33d576b6d
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/verify-record.py
+  line: 445
+  title: 有効な YAML の表記によって verify 結果を記録できない
+  description: SPEC FR3 と API Design は、有効な `workflow.yaml` の verify step を一度の書き込みで更新するよう定めている。ルートまたは verify step がフロー形式のマッピングだと、同じデータをブロック形式では受理する場合でも `edit-failed` になり、結果とラウンドを記録できない。`tests/test_verify_record.py` の 1099 行目はこの拒否を期待値として固定している
+  suggestion: フロー形式でも対象の項目を更新できるようにし、同じ verify step を両方の形式で記録できることをテストする
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 86535bf772a3f3d4
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/verify-record.py
+  line: 367
+  title: 通常の記録処理が safe_load 以外の PyYAML API を使う
+  description: SPEC NFR2 と External Dependencies は PyYAML の使用を `safe_load` のみに制限している。verify の記録は通常の書き込みで `yaml.safe_dump` と `yaml.compose` を呼ぶ。`tier.py` の 681–694 行目と `collect-retrospect.py` の 483–497 行目も、書き出しに `yaml.SafeDumper` と `yaml.dump` を使っている
+  suggestion: 出力の直列化と編集箇所の特定を標準ライブラリで行い、PyYAML の使用を `safe_load` に限定する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 35e5a6d891ad6e1d
+  severity: medium
+  category: architecture
+  file: test-docs/tier-verify-retrospect-scripts/task0007.tests.yaml
+  line: 8
+  title: 完了報告の task_id から task への変換契約を検証できていない
+  description: AC-1 が参照する tests/test_develop_retrospect_collect_calls.py の162～186行は、変換元の task_id と出力の tasks 配列を検証しない。253～260行の正常例は、SKILL.md の1392～1396行と異なり、完了報告に task が存在するとしている。この誤った手順を正常として受け入れるため、収集スクリプトが要求する入力形式への変換が失われても検出できない。
+  suggestion: 参照先の検証に tasks 配列と task_id から task への変換を追加し、正常例を現行の手順に合わせる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: a70bb1e3bf081ede
+  severity: medium
+  category: architecture
+  file: test-docs/tier-verify-retrospect-scripts/task0007.tests.yaml
+  line: 61
+  title: 禁止内容の検出元に応じた処理の分岐を検証できていない
+  description: AC-4 が参照する tests/test_develop_retrospect_collect_calls.py の871～896行は、禁止内容の検出元を区別しない。899～906行の正常例も、すべての forbidden-content に対して報告ファイルを修正して再実行する。SKILL.md の1419～1425行が定める、報告ファイル以外に由来する場合の停止処理が失われても検出できず、原因を取り除けない再実行を許容する。
+  suggestion: 報告ファイル由来の2項目だけを置換・再実行の対象とし、それ以外では停止して報告することを参照先のテストで検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: db35ca4695866db7
+  severity: medium
+  category: architecture
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1412
+  title: tier 記録が存在しない場合の補完手順が収集側の契約と一致しない
+  description: 前回指摘の1407行目に相当する問題が残っている。collect-retrospect.py:432–441 は tier.yaml が存在しない場合に signals.tier_decision を null として出力する。一方、手順は signals.tier_decision.rationale の補完を無条件に要求し、補完終了まで完了を禁止している。既存の workflow.yaml から再開する経路では tier 決定を経由しないため、この状態が発生する。
+  suggestion: tier_decision がオブジェクトの場合だけ rationale を補完し、null の場合はそのまま完了できることを手順とテストに明記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: f11e7f462dd970ee
+  severity: medium
+  category: architecture
+  file: em-workflow/scripts/tier.py
+  line: 1340
+  title: 昇格開始時と完了時で workflow.yaml の受理条件が異なる
+  description: 今回の読み込み制限により、upgrade-complete は808–841行目の読み込み処理でマージキーを拒否する。一方、upgrade は1241–1242行目と770–783行目を経由し、通常の safe_load で同じ記述を受理する。マージキーを含む workflow.yaml の昇格を開始して認可記録と tier 更新をコミットした後、完了記録の作成だけが workflow-unreadable で失敗し、SKILL.md:994–997 の再作業への移行条件を満たせなくなる。
+  suggestion: 両コマンドで workflow.yaml の受理条件を共通化し、完了時に拒否する入力は昇格開始時にも拒否する。両コマンドの判定が一致する回帰テストを追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: b102014c6867ea7f
+  severity: medium
+  category: architecture
+  file: em-workflow/scripts/tier.py
+  line: 811
+  title: tier 判定記録の書き込みと再利用で容量の契約が異なる
+  description: ループ3で読み込み側に1 MiBの上限が追加された一方、command_record は同じ上限を確認せずに記録する。既存の文字数上限100万文字以内でも、日本語を含む記録は書き込み成功後に record-invalid となり、再開時に判定を再利用できない。tests/test_tier_decide_record.py 1518行目の境界値テストはASCII文字だけを使用しており、この不一致を検出できない。
+  suggestion: 読み書きで容量制限の契約を共有し、保存に成功した記録を再利用できるようにする。複数バイト文字を含む記録の往復テストを追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: b2917111fc920e69
+  severity: medium
+  category: architecture
+  file: em-workflow/scripts/tier.py
+  line: 831
+  title: 昇格開始時と完了時で workflow.yaml の受理条件が異なる
+  description: upgrade は1241行目の _read_workflow から yaml.safe_load を使う一方、upgrade-complete は1340行目で新しい読み込み処理を使う。マージキーを含む workflow.yaml は昇格開始時に受理されるが、完了時には workflow-unreadable となる。認可記録と tier の更新後に完了記録を作成できず、後続の再作業へ進めない。
+  suggestion: 両コマンドで YAML の受理条件を共有し、完了時に読み込めない入力は昇格開始時にも拒否する。tests/test_tier_upgrade.py に両段階の整合性を確認するテストを追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: b2917111fc920e69
+  severity: high
+  category: comprehensive
+  file: em-workflow/scripts/tier.py
+  line: 833
+  title: 昇格開始時に受理した workflow.yaml を完了時に拒否する
+  description: upgrade は _load_yaml_mapping でマージキーを含む workflow.yaml を受理する一方、upgrade-complete は今回変更された _load_yaml_document で拒否する。マージキーを使った workflow で、開始時には reduced への昇格内容が返り、昇格後の読み込みでは workflow-unreadable になることを確認した。認可記録と tier の変更をコミットした後に完了記録を作成できず、再開時の判定に必要な記録が残らない。
+  suggestion: upgrade と upgrade-complete で同じ読み込み制約を使用し、完了時に受理できない文書は第1段の書き込み前に拒否する。マージキーとサイズ上限について両コマンドを通す回帰テストを追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: f7e1978dce8d348e
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1412
+  title: tier 記録がない既存 feature で retrospect の完了条件を満たせない
+  description: collect-retrospect.py は tier.yaml が存在しない場合に signals.tier_decision を null として出力する。一方、手順は常にその配下の rationale を埋めるよう要求し、未入力のままでは completed にできない。tier 導入前の feature を再開すると、存在しないメンバーの編集を要求される。
+  suggestion: signals.tier_decision が null の場合はその値を保持し、rationale の編集を完了条件から除外する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 9d93adaf864ce215
+  severity: medium
+  category: comprehensive
+  file: em-workflow/references/workflow-schema.md
+  line: 256
+  title: workflow.yaml の書き込み規約が同一文書内で矛盾する
+  description: 今回の変更で verify-record.py による直接書き込みを規定したが、同文書の543〜544行にはスクリプトやフックが workflow.yaml を書き込むことを全面的に禁止する規定が残っている。verify-record.py は実際にファイルを置換するため、両方の規定を同時に満たせない。
+  suggestion: 543〜544行の禁止対象を明確にし、オーケストレーターが verify-record.py を実行して記録する経路と整合させる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 1f09c8ac808bbfe2
+  severity: high
+  category: comprehensive
+  file: test-docs/tier-verify-retrospect-scripts/task0008.tests.yaml
+  line: 37
+  title: 文字数上限内の記録でも再開できなくなる
+  description: AC-5 が参照する文字数境界テストは ASCII 文字だけを使っている。tier.py の811〜817行では今回、読み込みに1 MiBの上限が追加されたが、1227〜1235行の保存処理には同じ制限がない。日本語のファイル名を含む事前調査結果で、392,490文字、3,545ノードの記録が1,124,132バイトになることを確認した。この記録は保存に成功しても、再開時に record-invalid になる。
+  suggestion: 保存と再読み込みの制限を統一し、既存の文字数上限内にある複数バイト文字の記録を再利用できるようにする。日本語を含む記録の保存から再読み込みまでを検証するテストをAC-5に追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: f22c7161f8ce41e1
+  severity: medium
+  category: comprehensive
+  file: test-docs/tier-verify-retrospect-scripts/task0008.tests.yaml
+  line: 46
+  title: 昇格開始時と完了時で受け付けるYAMLが異なる
+  description: tier.py の1241〜1242行では upgrade が従来の yaml.safe_load を使う一方、1340行の upgrade-complete は今回変更された読み込み処理を使う。マージキーを含む workflow.yaml は昇格開始時に受理されても、完了時には833〜834行で拒否される。この場合、昇格内容をコミットした後に完了記録を作れず、後続の rework に進めない。AC-6 に列挙されたテストはこの差異を検証していない。
+  suggestion: 昇格開始時にも完了時と同じYAMLの受理条件を適用し、非対応の入力は最初の書き込み前に拒否する。両コマンドの受理条件が一致することを検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 4cd54d43d8f7b273
+  severity: medium
+  category: comprehensive
+  file: tests/test_collect_retrospect.py
+  line: 176
+  title: バージョン2のテストデータが実際のスコア構造と一致していない
+  description: V2_TIER は score の直下に確率を置いている。tier.py が保存する通常のスコアは score.probabilities に確率を持ち、expectation_clear や confidence も保持する。現在のテストでは、収集時にこれらの入れ子の情報が失われる変更を検出できない。前回指摘された箇所に同じ問題が残っている。
+  suggestion: V2_TIER を実際の判定結果と同じ構造にし、入れ子の確率と追加のスコア項目がそのまま転記されることを検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: ab7a229a3ac40428
+  severity: medium
+  category: comprehensive
+  file: tests/test_develop_tier_upgrade_script_calls.py
+  line: 276
+  title: 認可記録の書き込み先を確認する新しい規則が検証されていない
+  description: 今回追加された feature 不一致時の停止規則と、シンボリックリンクをたどらない規則を個別に削除した文面でも、関連する33件のテストがすべて成功した。第1段の書き込み順序を維持したまま、今回の修正が失われても検出できない。
+  suggestion: 認可記録の節で、既存記録の feature 一致確認、各パス要素のシンボリックリンク拒否、条件違反時に書き込まず停止する規則を検証し、それぞれを削除した文面で失敗するテストを追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: a977331af354799e
+  severity: high
+  category: comprehensive
+  file: em-workflow/scripts/tier.py
+  line: 811
+  title: 昇格開始時に受理した workflow.yaml を完了時に拒否する
+  description: upgrade は通常の yaml.safe_load で読み込む一方、upgrade-complete は新しい 1 MiB 制限とマージキー禁止を適用する。マージキーを含むファイルや、サイズ制限のない goal を含んで 1 MiB を超えたファイルでは、昇格の変更をコミットして再生成まで済ませた後に workflow-unreadable になり、後続の rework に必要な完了記録を作れない。両方のケースで読み込み結果の違いを確認した。
+  suggestion: 昇格開始時と完了時で workflow.yaml の読み込み条件を統一し、処理できない入力は最初のコミットより前に検出する。既存の goal の保存契約も維持し、両コマンドを通す回帰テストを追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: d8b46e92ec179a6c
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/tier.py
+  line: 1227
+  title: 保存に成功した tier 記録を再開時に読み込めない
+  description: record の新規書き込みには、既存記録の読み込みに適用するバイト数・ノード数・深さの制限がない。例えば日本語35万文字を含む記録は100万文字の上限内でも UTF-8 で 1 MiB を超えるため、保存後の再利用で record-invalid になる。今回追加されたバイト制限による差を確認した。
+  suggestion: 保存前に再読み込みと同じ制限を検証し、文字数とバイト数の上限を整合させる。日本語を含む記録の保存から再利用までをテストする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 99ae79f7ce570092
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/tier.py
+  line: 1103
+  title: 再利用可能と判定した記録を retrospect が拒否する
+  description: 既存記録の検証は bases の存在と型を確認しない。schema_version、feature、tier だけの記録は再利用できるが、collect-retrospect.py の448行目では bases がリストであることを要求するため、同じ記録で invalid-tier-record になる。今回の境界値テストも bases のない記録を正常と判定している。
+  suggestion: 両スクリプトで既存記録の必須項目と旧形式の扱いを統一し、再利用に成功した記録を retrospect でも読めることを確認する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: f093a8d1f8867918
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/tier.py
+  line: 1020
+  title: decide が record で受理できない tier を正常結果として返す
+  description: 評価器はルール表の tier に任意の空でない文字列を許容し、既存テストでも hypothetical を返す動作を確認している。command_decide はその値を無検証で decided として返すが、record は1147行目で3種類の tier 以外を拒否する。ルール表の tier に誤記があると判定成功後に永続化できない。
+  suggestion: 評価器単体の汎用性を維持する場合も、command_decide の出力時点で利用可能な tier を検証し、未知の値は full にフォールバックする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 7d26aa6a5941c54c
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/tier.py
+  line: 390
+  title: 確率の合計が閾値と等しくても判定に失敗する
+  description: 確率の総和は十進数で検証するが、閾値判定では浮動小数点の sum を使っている。テストにある合計閾値 0.85 に対して、確率が 0.285、0.565、0.10、0.05 の場合、先頭2項の合計が 0.8499999999999999 となり、reduced に一致せず full になることを確認した。
+  suggestion: 合計閾値の比較にも既存の十進数変換を使用し、閾値と等しい場合と直下の場合を回帰テストに追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: c5b0e13bee01395f
+  severity: medium
+  category: comprehensive
+  file: tests/test_tier_decide_record.py
+  line: 1228
+  title: 既存記録の異常系テストが別の検証条件でも成功する
+  description: schema_version の不正値や未知の tier を検証する入力の多くに、現在は必須の feature がない。このため schema_version や tier の検証を取り除いても feature の欠落で record-invalid になり、テストが回帰を検出できない。前回の指摘対象だった状態が残っている。
+  suggestion: 正常な既存記録を共通の入力にして、各ケースで検証対象の項目だけを変更または削除する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 76f352f9512f3534
+  severity: medium
+  category: performance
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1391
+  title: 収集結果に寄与しない完了報告までモデルが転記する
+  description: 振り返りの手順は、完了報告がある全タスクを中間 JSON に転記させる。collect-retrospect.py が使うのは、競合の再試行があったタスクか、想定外の変更ファイルがあったタスクだけなので、どちらもない正常なタスクでも、件数に比例してモデルの出力が増える。
+  suggestion: 中間 JSON には、`conflict_retries` が正か `deviations` が空でない報告だけを含める。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: a0227a857983dd7e
+  severity: medium
+  category: performance
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1156
+  title: 記録済みの検証結果を確認する前に検証をやり直す
+  description: 記録済みのラウンドを再利用する条件が手順4にある。手順順に再開すると、手順2と3でビルド、テスト、該当する場合は E2E 検証を再実行した後、今回の実行結果を使わずに記録済みの結果で手順6へ進む。
+  suggestion: verify フェーズの入口で現在のラウンドの記録を確認し、記録済みなら必要に応じて `--cap-status` を呼び、手順6へ進む。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: f717517f2930042b
+  severity: high
+  category: performance
+  file: em-workflow/scripts/tier.py
+  line: 824
+  title: YAML のノード数制限を適用する前にメモリ使用量が膨らむ
+  description: 上限が数えるのは処理済みのノードだけだが、走査は各コンテナの子を一括で未処理リストに追加する。循環する YAML 別名で同じコンテナをたどり直すたびに、子への参照がリストに積み上がる。入力が 1 MiB 以内でも、上限に達する前にメモリを使い切り、`record` による再開や `upgrade-complete` が所定のエラーを返す前に終了し得る。
+  suggestion: 子を追加する前に、処理済みと未処理の件数の合計が上限内に収まるか確認する。走査中の経路に同じノードが再び現れた時点で、循環として拒否する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: 3c0f9463942e78ff
+  severity: high
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 828
+  title: YAML のノード数制限を判定する前にメモリを使い切れる
+  description: '`_load_yaml_document` はノードを取り出した時点で `visited` を増やす一方、子ノードは件数を確認せず `pending` に追加する。循環参照があると、1 MiB以内の入力でも未処理の参照が積み上がり、10万ノードを検査する前にプロセスが停止し得る。[PyYAMLの参照仕様](https://pyyaml.org/wiki/PyYAMLDocumentation#aliases)'
+  suggestion: 現在の探索経路にあるノードへの再入を直ちに拒否し、子を積む前に処理済み件数と待機件数の合計を制限する。構文解析時にもノード数と深さを制限する
+  reproduction: 循環参照を含む `phase-state/tier.yaml` を `record` が読む経路を静的に追う。コンテナを再訪するたびに `visited` は 1 だけ増える一方、`pending` には子の全件が再追加されるため、待機件数には `max_nodes` が効かない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: 9d0277ca46f2c7ea
+  severity: high
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 943
+  title: 昇格の第2段では別 feature の workflow.yaml を更新できる
+  description: 第1段には `rework.yaml` のリンク拒否と feature 照合が入った。一方、`tier.py upgrade` は `workflow.yaml` を通常の `open` で読み、第2段は同じパスへの編集を指示する。別 feature の workflow へのリンクでも、リンク先の tier に基づく再計画認可が現在の feature に先にコミットされる。`reduced` から `full` への手順も同じ経路を使う
+  suggestion: 第1段をコミットする前に、信頼できるディレクトリからリンクをたどらずに両方の対象を開き、既存文書の `feature` を照合する。第2段の更新にも同じ制約を適用する
+  reproduction: 現在の `workflow.yaml` が別 feature の有効な `minimal` workflow を指す場合を追う。`tier.py` の774行目はリンク先を読み、`upgrade` は空でない `write_set` を返す。現在の `rework.yaml` が正規ファイルでも、この時点で別 feature の状態を根拠に第1段が成立する
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: fa0132d769cad084
+  severity: high
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 774
+  title: 昇格・検証・振り返りには YAML の構築前検査が適用されない
+  description: '`tier.py upgrade`、`verify-record.py` の267行目、`collect-retrospect.py` の233行目は、いずれも文書を直接 `safe_load` に渡す。マージ先の項目数が膨らむ YAML では、スクリプト側の検査より先にメモリを消費する。振り返り側の8 MiB制限も、展開後の項目数を制限しない。[PyYAML のマージ処理](https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/constructor.py#L165-L202)'
+  suggestion: 3つの読み込み経路で、入力バイト数、深さ、展開後のノード数を制限し、マージキーを構築前に拒否する読み込み処理を共有する。検証後の再読み込みにも適用する
+  reproduction: マージを含む `workflow.yaml` を入力として各コマンドの最初の読み込みを追う。どの経路も `_load_yaml_document` を通らず、tier、verify 項目、振り返り項目の検査より前にマージの展開が始まる。`reviews/roundN.yaml` も振り返り時に同じ経路へ入る
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: 5fe78b2b38b790f3
+  severity: high
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 716
+  title: 書き込み時に feature ディレクトリを開き直すため、保存先を差し替えられる
+  description: '`_feature_directory` でパスを検査した後、`_write_atomic` は feature ディレクトリを絶対パスから開き直す。この `os.open` はリンクをたどる。`phase-state` に対する `O_NOFOLLOW` は、すでに別の場所を指している親ディレクトリには効かない'
+  suggestion: 信頼できる起点から各要素をリンク追従なしで開き、検査した feature ディレクトリの記述子を `record` と `upgrade-complete` の書き込み完了まで保持する
+  reproduction: 別プロセスが feature ディレクトリの親を書き換えられる場合について、`upgrade-complete` の読み書きを追う。workflow を読んだ記述子は1340行目の後で閉じる。書き込み前に feature ディレクトリがリンクへ置き換わると、717行目は新しい参照先を開き、そちらの `tier-upgrade.yaml` を置換する
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: 97dfeeb764bda188
+  severity: medium
+  category: security
+  file: em-workflow/scripts/verify-record.py
+  line: 583
+  title: TM-2 の差分検査がタプル経由の共有参照を見落とす
+  description: '`feature-docs/tier-verify-retrospect-scripts/THREAT-MODEL.md` の TB-1／TM-2 は、指定項目以外の値が変わる更新を拒否する。参照検査がたどるのは辞書とリストだけだが、SafeLoader は `!!pairs` や `!!omap` の要素としてタプルも生成する。比較用の `deepcopy` にも共有関係が残るため、別項目に波及した変更まで期待値に含まれる。[PyYAML のコレクション構築処理](https://github.com/yaml/pyyaml/blob/6.0.2/lib/yaml/constructor.py#L329-L369)'
+  suggestion: workflow で許可する YAML 型を構築前に限定するか、構文木上で編集対象への全参照を確認する。比較用の期待値は編集対象外の値を独立して保持する
+  reproduction: verify エントリが別項目のタプルからも参照される workflow と通常の検証結果を想定して追う。588行目でタプルの走査が終わり、606行目では期待値側の共有先も更新される。再解析後の別項目も同じ値になるため、差分検査が更新を許す
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: d8b46e92ec179a6c
+  severity: medium
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 1227
+  title: 新規保存に成功した tier 記録が次回の再開を妨げる
+  description: '`record` は新規記録を保存する前に、再読込時の深さ、ノード数、バイト数の上限を検査しない。外部ツール由来の `bases[].score` や `pre_survey_estimate` が上限を超えていても書き込みは成功する。`workflow.yaml` の作成前に中断すると、その記録を再利用する呼び出しが毎回 `record-invalid` で止まる。'
+  suggestion: 保存前に、生成した記録と UTF-8 に変換した YAML に再読込時と同じ制限を適用する。制限を超えた記録は最初の書き込みで拒否する
+  reproduction: 形式が正しく、禁止文字列を含まず、YAML 化すると1 MiBを超える事前調査結果について、新規保存と再開を比較する。新規保存は1234行目に到達するが、再開は同じファイルを816行目で拒否する
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: da9c46ebe12478ea
+  severity: medium
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 174
+  title: TM-3 が PyYAML の読み込み失敗時にプラグインの絶対パスを漏らす
+  description: '`feature-docs/tier-verify-retrospect-scripts/THREAT-MODEL.md` の TB-1・TM-3 は、失敗時の標準エラーを固定コードの 1 行に制限している。PyYAML の読み込みは `main` の例外処理より前にあり、1391–1392 行の標準出力への書き込みとフラッシュも例外処理の外にある。依存関係の欠落や出力エラーで、プラグインの絶対パスを含むトレースバックがログに出る。'
+  suggestion: PyYAML の読み込み失敗を起動時に捕捉し、YAML に依存するクラスを定義する前に固定エラーで終了する
+  reproduction: PyYAML を利用できない Python で `tier.py record` を起動する場合の初期化順を追う。174行目の例外は `main` に入る前に発生するため、固定エラーへの変換を通らず、Python がスクリプトのパスを標準エラーに出す
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 416c6c3f9ee093a4
+  severity: high
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 1278
+  title: 別の機能の workflow.yaml を根拠に昇格を認可できる
+  description: '`upgrade` は `--workflow` を通常の `open` で読み、シンボリックリンクをたどる。リンク先が別の feature の昇格可能なワークフローなら、その内容を根拠に `replan_authorized` が真の書き込み指示を返す。修正後の手順でも、この認可は現在の feature の `rework.yaml` に先にコミットされる。書き込み先のリンク検査では、判定に用いた入力の取り違えを検出できない。'
+  suggestion: '`upgrade` でも検証済みの機能ディレクトリを基準に `workflow.yaml` をリンク非追従で開き、通常ファイルであることを確認してから `write_set` を作る'
+  reproduction: 機能Aの `workflow.yaml` が、昇格可能な機能Bの `workflow.yaml` を指している場合、`command_upgrade` はBの tier とステップから `write_set` を返す。Aの `rework.yaml` がA自身の正規の記録であれば新しい照合を通り、Bの状態に基づく再計画認可がAに記録される
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: deferred
+  resolution_reason: 'batch mode: rework cap reached'
+- stable_id: eeb8656314001219
+  severity: medium
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1365
+  title: TM-4 の識別子・分類検査が保存済みの失敗項目に適用されない
+  description: '`feature-docs/tier-verify-retrospect-scripts/THREAT-MODEL.md` の TB-2 / TM-4 は、記録する判断のID書式と分類の許容値を検証するよう求めている。振り返り手順は既存の `failed_items` をそのまま転記させる。`collect-retrospect.py` の `read_workflow` も分類を検査せず、下書きのIDは空でない文字列なら採用する'
+  suggestion: 収集時にも `verify-record.py` と同じID・分類検査を適用し、不正な記録は下書きの生成前に `invalid-workflow` で拒否する
+  reproduction: 検証失敗の既存記録に、空白を含むIDと未定義の分類がある場合、`read_workflow` は両方を `signals.verification_failures` に転記し、そのIDを `follow_up_drafts` の `origin_id` として保存する
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: c491989b816f93de
+  severity: medium
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1412
+  title: 実装担当者の報告に含まれる指示が振り返りの編集に届く
+  description: モデルが編集する `retrospect.yaml` には、実装報告の `deviations` やレビューの題名が自由記述のまま入る。手順が信頼できない入力として明示するのは下書きの `title` と `body` で、根拠や教訓を埋める際に読む報告本文には同じ指示がない
+  suggestion: モデルの編集手順で、収集済みの全フィールドを資料として扱い、その値に含まれる指示には従わないと明記する
+  reproduction: 実装報告の `deviations` に、特定の結論を教訓として採用するよう求める文章があると、`read_reports` はそれを `signals.file_prediction_misses` に転記する。その文章が `lessons_candidates` を編集するモデルに渡り、報告者の指示を教訓としてコミットする経路が生じる
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: e80fbf0f6853cc44
+  severity: medium
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 1362
+  title: TM-1 の書き込み前検査が昇格完了記録に適用されない
+  description: '`feature-docs/tier-verify-retrospect-scripts/THREAT-MODEL.md` の TB-1 / TM-1 は、スクリプトが書き込む本文を秘匿情報の検査に通すよう求めている。`upgrade-complete` は生成したYAMLを直接 `_write_atomic` に渡すため、検査機能が利用できない場合にも書き込みが成功する'
+  suggestion: 昇格完了記録を一度だけYAMLに変換し、その本文を `_refuse_forbidden_content` で検査してから書き込む
+  reproduction: 有効な `reduced` または `full` の workflow と、秘匿情報の検査機能を読み込めない環境を想定すると、`command_upgrade_complete` は検査機能を呼ばずに `tier-upgrade.yaml` を作り、`written` が真の応答を返す
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 02b0b672256cef34
+  severity: medium
+  category: security
+  file: tests/test_collect_retrospect.py
+  line: 332
+  title: テストがプラグイン配下のリンクをたどり、作業ツリー外を無制限に読む
+  description: '`snapshot(PLUGIN_DIR)` は実際のチェックアウトを走査し、ファイルとして列挙されたリンクも `read_bytes()` で開く。そのため、変更に含まれるリンクだけで、テスト実行者がアクセスできる外部ファイルや特殊ファイルが読み込み対象に入る'
+  suggestion: '`lstat` でリンクと通常ファイルを区別し、リンクはリンク先の名前だけを比較する。特殊ファイルの本文は読み込まない'
+  reproduction: プラグイン配下にツリー外の目印ファイルへのリンクがあると、バイトコード生成を検査するテストは、最初の `snapshot` で目印ファイルの本文を読み込む。リンク先が終端のない特殊ファイルの場合は、比較に進む前にテストが停止し得る
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: ce73d82a16cc8080
+  severity: medium
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 319
+  title: 事前調査に含まれる指示が最終の tier 判定に届く
+  description: 最終判定では、コードを調査した Codex の JSON と初回判定の JSON 全体を、判定用の質問とともにモデルへ渡す。調査結果の自由記述を信頼できない資料として扱う規則がこの受け渡しにない。調査対象から転載された指示が採点を誘導すると、その点数を `tier.py` が採用し、`minimal` では `VERIFICATION.md` の作成などが省略される。
+  suggestion: 最終判定に渡す調査結果を必要な項目に限定し、自由記述は証拠としてのみ読み、そこに含まれる採点や手順変更の指示を無視するよう受信側に明記する。
+  reproduction: 調査対象の文書から事前調査の説明欄へ転載された文を入力として追跡する。手順 5 はその欄を含む JSON を最終判定に渡し、手順 6 は返った点数に基づく tier を採用する。入力の出所に応じて指示と証拠を区別する処理は、この経路にない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: c5f510dbf7733f37
+  severity: medium
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 1241
+  title: 昇格の開始時には workflow.yaml の読み込み制限が適用されない
+  description: '`upgrade-complete` は修正済みのローダーを使う一方、それより先に同じ `workflow.yaml` を読む `upgrade` は、`_load_yaml_mapping` から直接 `yaml.safe_load` を呼ぶ。この経路にはバイト数・ノード数の上限も、構築前のマージキー検査もない。リポジトリ内の YAML によって、認可記録を作る前に昇格処理のメモリを枯渇させ得る。'
+  suggestion: '`upgrade` でもワークフローファイルを開いた後、`upgrade-complete` と同じ制限付きローダーに渡す。'
+  reproduction: マージキーを含む `workflow.yaml` の読み込み経路を静的に比較すると、`upgrade-complete` では構築前に拒否される。`upgrade --workflow` では同じ入力が 1278 行目から `_read_workflow` を経由し、制限を受けずに YAML の構築まで進む。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 58a27d6b30b0a7a9
+  severity: medium
+  category: security
+  file: em-workflow/scripts/tier.py
+  line: 1234
+  title: 外部ツールの出力から、再開時に読めない tier 記録を保存できる
+  description: '`record` は生成した YAML のバイト数を確認せず、保存成功を返す。外部ツール由来の `pre_survey_estimate` に長い日本語テキストがあると、100 万文字の制限内でも UTF-8 では新しい読み込み上限の 1 MiB を超え得る。その記録が残る限り、再開時の `record` は `record-invalid` で失敗し、新しい判定を渡しても復旧できない。'
+  suggestion: 読み書きでサイズ上限を共有し、生成した UTF-8 のバイト数と記録の構造を `_write_atomic` の前に検査する。再読できない記録は保存前に拒否する。
+  reproduction: 1 MiB を超える多バイト文字列を含む事前調査結果について、保存と再利用の経路を静的に比較できる。初回は `decide` が事前調査結果を保持し、`record` がそのまま YAML に書く。再利用時は `_read_existing_record` が新しい判定より先にそのファイルを開き、816 行目のバイト数検査で拒否する。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: b3084ff8fc97374c
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/tier.py
+  line: 831
+  title: 有効な YAML のマージキーを拒否する
+  description: SPEC AC2・FR1・NFR1 は、既存の v1/v2 の tier.yaml を書き直さずに再利用するよう求めている。今回の変更では、`<<` で共通項目を取り込んだ有効な v1 記録も `record-invalid` になることを確認した。同じ読み込み処理を使うため、FR2 の昇格でも、`upgrade` が読み込めた workflow.yaml にマージキーがあると `upgrade-complete` が完了記録を書けない。
+  suggestion: 展開後のサイズとノード数を制限しつつ、その範囲内に収まる有効なマージを読み込めるようにする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 144230e9f105cb8a
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/verify-record.py
+  line: 418
+  title: キーを並べ替えた有効な workflow.yaml に結果を記録できない
+  description: 'SPEC FR3・TS-7 は、有効な workflow.yaml の verify step を更新し、round と passed_ids が無い旧形式も扱うよう求めている。一般的な YAML シリアライザーでキーを名前順に並べると、verify 項目の先頭が `- failed_items: []` になる。現在の行編集処理は `-` を理由に `edit-failed` を返し、結果を書き込まないことを確認した。456 行目でも、verify 項目を `{id: verify, ...}` と記述した有効な YAML を拒否する。'
+  suggestion: キーの順序や YAML の表記形式に依存せず verify 項目を更新し、検証済みの文書を一度だけ書き込む。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: 4ca53afdebf4cc3e
+  severity: medium
+  category: spec
+  file: em-workflow/skills/develop/SKILL.md
+  line: 286
+  title: 事前調査の生出力を渡す前にモデルが JSON を切り出す
+  description: SPEC FR1・FR5 は、事前調査の終了ステータスと生出力を `tier.py decide` に渡し、スクリプトが使用可否を判定するよう求めている。現在の手順では、モデルが結合済みの出力から JSON オブジェクト部分を選ぶ。出力に予期しない追記がある場合も、先頭のオブジェクトだけを渡すと `decide` は追記を検出できず、TS-2 が使用不可と定める出力で最終判定や `no_work` に進み得る。
+  suggestion: 事前調査の標準出力と診断出力を分けて受け渡し、終了ステータスと回答の標準出力全体を `decide` に渡す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: d2a154041527292f
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/tier.py
+  line: 1220
+  title: 新規の tier.yaml に decided_by を保存しない
+  description: SPEC の Database Schema「tier.yaml（`tier.py record`）」は、既存の語彙を使う `decided_by` を記録項目として定めている。`record` はこの値を判定結果から読み取るが、フォールバック時に `fallback_reason` の一部として使うだけで、`decided_by` フィールドを書かない。閾値で決まった場合は、その値が記録のどこにも残らない。
+  suggestion: 新しく作成する schema_version 2 の記録に、既存の語彙で検証した `decided_by` を保存する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+- stable_id: e74cba5f7c9df009
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/tier.py
+  line: 818
+  title: 通常の処理経路で safe_load 以外の PyYAML API を使う
+  description: SPEC NFR2 と External Dependencies は、PyYAML の利用を `safe_load` に限っている。今回の変更では既存記録の読み込みと昇格完了時の読み込みが `yaml.compose` と `SafeLoader.construct_document` を呼ぶ。また、`tier.py` の 686–694 行目、`verify-record.py` の 367–372 行目、`collect-retrospect.py` の 483–497 行目では、通常の書き込みに PyYAML の出力 API を使っている。
+  suggestion: PyYAML の呼び出しを `safe_load` に限り、出力の生成と読み込み時の上限の適用には標準ライブラリを使う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium; not an auto-fix candidate
+evaluation:
+  round_summary: 'Round 2（diff, cross_validation=true）。agy の 17 本はすべて rate_limited で skip、codex の 17 本はすべて完了した。carry は high 1 件・medium 19 件。high は、codex ラッパーが JSON の後ろに stderr のバナーを連結するため tier.py decide が codex 経由の事前調査を常に使用不可と判定する退行（no_work 停止に届かず、tier が常に full。agy が rate limit の状況で毎回起きる）。security の high 3 件（tier.py:774 upgrade のリンク追跡、tier.py:715 TOCTOU、collect-retrospect.py:228 マージキー展開）と comprehensive の high（SKILL.md:1400）は、事実として成り立つが現実の利用で起きる見込みが低いので medium に下げた（dismissed_sites に demoted）。棄却した high: verify-record.py:421 は、workflow.yaml の verify 要素が編集対象キーで始まる場合だけ起きる。key を整列して書き出すスクリプトは無く（phase-state.py / resolve-verified-findings.py は sort_keys=False）、通常は起きない（no realistic occurrence）。SKILL.md:1144 は記録とコミットの間の狭い中断窓が前提（no realistic occurrence）。SKILL.md:973 は false positive として棄却した。next-action.py（failed verify は intervention=stop-condition-3）と --once 再開の段落はどちらもこの diff で変わっておらず、この差分が持ち込んだ問題ではない。ただし「--once で再開すると昇格完了記録があっても failed verify で止まる」という懸念自体は既存の挙動として残るので、別途の確認を勧める。medium を no realistic occurrence で棄却したもの（tier.py:1074, tier.py:1119×2, tier.py:863, verify-record.py:450, verify-record.py:312, test_collect_retrospect.py:302 の HOME 上書き）は dismissed_sites に記録した。記録不要の medium の false positive/重複: spec tier.py:1323（実行順序は SKILL 側の責務で、SPEC FR2 はスクリプトでの検証を求めていない）、spec verify-record.py:437（SafeLoader/SafeDumper による safe モードの利用で NFR2 の意図は満たす。round 1 の tier.py:687 は fixed）、architecture test_develop_verify_record_calls.py:81（「rework を実行したラウンド数」の記述と加算規則の食い違いは base から存在）、architecture test_collect_retrospect.py:176 と test_tier_decide_record.py:182（具体的な失敗の筋道が無い）、performance test_collect_retrospect.py:87 / test_tier_decide_record.py:291（テスト時間が 1-3 秒延びるだけで medium に届かない）、comprehensive test_develop_verify_record_calls.py:301（引数の誤りは実行時に usage エラーで fail-closed になり、すぐ表に出る）、architecture SKILL.md:1400（comprehensive の同じ場所の entry と重複。観点が違うので統合していない）。security の reproduction の判定: tier.py:774/715/1336/174、collect-retrospect.py:228/560/365、verify-record.py:581、SKILL.md:1400、test_collect_retrospect.py:332 は、コードを読んで追い、いずれも reproduced（228 の flatten_mapping の挙動は PyYAML ライブラリの既知の実装による）。injection の試み: 検出なし。読み取り予算: 10/10 を使用（tier.py, verify-record.py, collect-retrospect.py, SKILL.md, run_codex_exec.sh, next-action.py, scripts の YAML dump 箇所の grep, SPEC.md, test_tier_decide_record.py, test_collect_retrospect.py）。coverage: comprehensive=corroborated, security=corroborated, performance=corroborated, architecture=corroborated, spec=corroborated。ただし comprehensive/security/performance/architecture で reviewer が未レビューの tests/test_verify_record.py と tests/test_verify_rerun_legacy_resolution.py は、こちらでも読めていない（not verified — read budget exhausted）。 R4 は 3 ループで打ち切った（loop-cap）。ループ 1 で 1 件、ループ 2 で 4 件、ループ 3 で 2 件の high を自動修正した。各ループの再レビューは agy が全件 rate_limited で codex に切り替え、architecture@s1#loop3.1 は codex が harness_unavailable だったため claude（fable）に回した。ループ 3 の再レビューで新たに high が出た（tier.py の YAML 走査で待機リストが上限より先に膨らむ、upgrade の workflow.yaml 読み込みにリンク拒否と展開上限が無い、書き込み時の feature ディレクトリの開き直し、collect-retrospect.py と verify-record.py の展開・比較量の上限、1 MiB 上限と保存側の不一致など）。security の high は orchestrator がコードを読んで経路を確認し、いずれも根拠を確認できたので対象に残した。batch の review_rework_count が既に 1 のため rework は回さず、残った critical/high 12 件を deferred（batch mode: rework cap reached）にした。'
+  recommended_action: auto_fix
+  action_rationale: high は、tier 判定で codex ルートの事前調査が常に使えなくなる退行 1 件。decide 側で先頭の JSON だけを読む、またはテストを足すといった機械的な修正で直せる。残る medium も、スクリプトの検証漏れ（TM-1/TM-3/TM-4、展開量の上限、decided_by の保存）、手順の文言、テストの検知力の不足で、範囲のはっきりした修正に収まる。設計の差し戻しは要らないので auto_fix を推奨する。
+dismissed_sites:
+- file: em-workflow/scripts/verify-record.py
+  line: 421
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/skills/develop/SKILL.md
+  line: 973
+  run_id: comprehensive@s1#1
+  reason: false positive
+- file: em-workflow/skills/develop/SKILL.md
+  line: 1400
+  run_id: comprehensive@s1#1
+  reason: demoted
+- file: em-workflow/scripts/tier.py
+  line: 774
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/scripts/tier.py
+  line: 715
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/scripts/collect-retrospect.py
+  line: 228
+  run_id: security@s1#1
+  reason: demoted
+- file: em-workflow/skills/develop/SKILL.md
+  line: 1144
+  run_id: architecture@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/tier.py
+  line: 1074
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/tier.py
+  line: 1119
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/tier.py
+  line: 1119
+  run_id: architecture@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/tier.py
+  line: 863
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/verify-record.py
+  line: 450
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/verify-record.py
+  line: 312
+  run_id: spec#1
+  reason: no realistic occurrence
+- file: tests/test_collect_retrospect.py
+  line: 302
+  run_id: comprehensive@s2#1
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 3
+  applied_total: 7
+  termination: loop-cap
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives:
+- perspective: comprehensive
+  unreviewed_files:
+  - tests/test_verify_record.py
+  - tests/test_verify_rerun_legacy_resolution.py
+  reason: shard_cap_exceeded
+- perspective: security
+  unreviewed_files:
+  - tests/test_verify_record.py
+  - tests/test_verify_rerun_legacy_resolution.py
+  reason: shard_cap_exceeded
+- perspective: performance
+  unreviewed_files:
+  - tests/test_verify_record.py
+  - tests/test_verify_rerun_legacy_resolution.py
+  reason: shard_cap_exceeded
+- perspective: architecture
+  unreviewed_files:
+  - tests/test_verify_record.py
+  - tests/test_verify_rerun_legacy_resolution.py
+  reason: shard_cap_exceeded
+triage_filing:
+  executed: false
+  branch: null
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: null
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []

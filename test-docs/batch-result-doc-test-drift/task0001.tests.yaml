@@ -1,0 +1,124 @@
+task_id: task0001
+baseline_failures: []          # run of `python3 -m unittest discover -s tests` before any edit: 22906 tests, OK
+final_failures: []             # re-executed after SKILL.md and the three test modules were edited and this record was written
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_develop_once_option.TestStopListNamesNextActionResults.test_batch_note_follows_item_8_unchanged
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteAfterStopList.test_note_states_wait_turn_ends_with_only_the_nonterminal_result
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteAfterStopList.test_note_opens_with_the_pinned_phrase_and_no_longer_cites_the_ssot
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteAfterStopList.test_note_does_not_name_the_marker_line
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteAfterStopList.test_note_keeps_the_pointer_to_the_non_boundary_note
+      - tests.test_nonterminal_result_develop_skill.TestNoSc3LiteralInSkillMd.test_edited_passages_state_neither_keys_nor_values
+      - tests.test_nonterminal_result_develop_skill.TestNoSc3LiteralInSkillMd.test_whole_file_contains_no_sc3_literal
+    red_confirmed: true
+    red_reason: >-
+      With the three test modules edited and SKILL.md unedited (the note still
+      fixed stop point `wait`), test_batch_note_follows_item_8_unchanged failed
+      with an AssertionError (the pinned six-line note was not found in
+      SKILL.md); test_note_states_wait_turn_ends_with_only_the_nonterminal_result
+      failed with "False is not true : expected the batch note to say that stop
+      condition 5's wait turn (both forms) ends with only the output of
+      emit-batch-result.py, with the stop point chosen by the first-match rule
+      of the SSOT's `## Result on a non-terminal turn`";
+      test_note_opens_with_the_pinned_phrase_and_no_longer_cites_the_ssot
+      errored with "ValueError: substring not found" (the note had no stop
+      point clause after "stop point は"). The other tests of this list stayed
+      green before and after: they pin what the note keeps (the pointer, no
+      marker line) and what it never holds (keys, literals).
+  AC-2:
+    tests:
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteAfterStopList.test_note_states_wait_turn_ends_with_only_the_nonterminal_result
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteMatcherCanFail.test_forged_notes_are_well_formed_and_found
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteMatcherCanFail.test_matcher_rejects_the_fixed_wait_note
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteMatcherCanFail.test_matcher_rejects_pre_change_note
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteMatcherCanFail.test_matcher_rejects_base_commit_note
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteMatcherCanFail.test_matcher_rejects_note_without_the_script
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteMatcherCanFail.test_matcher_rejects_note_without_the_wait_stop_point
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteMatcherCanFail.test_matcher_rejects_note_with_the_fixed_wait_stop_point_put_back
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteMatcherCanFail.test_matcher_rejects_note_missing_one_half_of_the_citation
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteMatcherCanFail.test_matcher_rejects_note_naming_the_marker_line
+      - tests.test_nonterminal_result_develop_skill.TestBatchNoteMatcherCanFail.test_matcher_rejects_note_without_exclusivity
+    red_confirmed: true
+    red_reason: >-
+      Against the unedited SKILL.md, the matcher's acceptance of the live note
+      failed: test_note_states_wait_turn_ends_with_only_the_nonterminal_result
+      reported "False is not true", and test_forged_notes_are_well_formed_and_found
+      failed at its first assertion that the matcher accepts the live note
+      ("AssertionError: False is not true"). The rejection tests of this list
+      (the forgeries are built from real wording, not from SKILL.md) were
+      green in that run, so only the two acceptance tests carry the observed
+      red; the rejection tests pass against the new matcher with a
+      non-vacuity guard on each forgery.
+  AC-3:
+    tests:
+      - tests.test_develop_once_option.TestStopListNamesNextActionResults.test_batch_note_follows_item_8_unchanged
+      - tests.test_develop_once_option.TestStopListNamesNextActionResults.test_base_commit_batch_note_is_replaced_by_the_script_note
+      - tests.test_develop_once_option.TestStopListNamesNextActionResults.test_fixed_wait_note_is_a_well_formed_forgery_of_the_live_note
+    red_confirmed: true
+    red_reason: >-
+      Against the unedited SKILL.md, test_batch_note_follows_item_8_unchanged
+      failed with an AssertionError (the re-pinned note, byte for byte, was not
+      in SKILL.md), and test_base_commit_batch_note_is_replaced_by_the_script_note
+      failed with "AssertionError: '...stop point `wait`。...' unexpectedly
+      found in" SKILL.md (the fixed-wait note text was still present).
+      test_fixed_wait_note_is_a_well_formed_forgery_of_the_live_note is the
+      non-vacuity guard of that absence check and was green throughout.
+  AC-4:
+    tests:
+      - tests.test_nonterminal_result_develop_skill.TestItems1To8Unchanged.test_items_1_to_8_digest_matches_the_base_revision
+      - tests.test_nonterminal_result_develop_skill.TestItems1To8Unchanged.test_digest_changes_on_a_one_character_edit
+      - tests.test_spec_change_verify_pending.TestAC4SkillItem6.test_ac4_stop_condition_list_is_byte_identical_to_the_base_revision
+      - tests.test_spec_change_verify_pending.TestAC5NegativeProofs.test_ac5_digest_changes_when_the_stop_list_is_edited
+    red_confirmed: true
+    red_reason: >-
+      Against the unedited SKILL.md with the recomputed stop-list digest in
+      place, test_ac4_stop_condition_list_is_byte_identical_to_the_base_revision
+      and test_ac5_digest_changes_when_the_stop_list_is_edited both failed with
+      "AssertionError: '285e1a9d...' != 'b45f38b0...'" (the old block's digest
+      against the new one). The items 1-8 digest tests of
+      tests/test_nonterminal_result_develop_skill.py were green before and
+      after, as required: that constant is unchanged.
+  AC-5:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The criterion states the order of work (tests changed first and failing,
+      then SKILL.md edited) and is shown by this record: the red_reason of
+      AC-1 to AC-4 holds the failures observed against the unedited SKILL.md.
+      No executable check can fail for an ordering of work; a search of tests/
+      by the path test-docs/batch-result-doc-test-drift/task0001.tests.yaml
+      and by the basename task0001.tests.yaml found no existing test that
+      reads this record apart from the record-wide ID resolution check
+      (tests/test_tests_yaml_id_resolution.py), which checks that IDs resolve,
+      not the order of work.
+  AC-6:
+    tests:
+      - tests.test_develop_skill_rewiring.TestRewrittenRegionsLiteralDiscipline.test_item_5_batch_note_non_boundary_note_and_ending_note_cite_the_script_output
+      - tests.test_develop_skill_rewiring.TestRewrittenRegionsLiteralDiscipline.test_item_5_batch_note_and_non_boundary_note_name_no_terminal_line_key
+      - tests.test_batch_quiet_output_skill_wiring.TestStopCondition5MarkerOnly.test_section_states_marker_line_only
+      - tests.test_batch_quiet_output_skill_wiring.TestStopCondition5MarkerOnly.test_section_covers_both_wait_forms
+      - tests.test_batch_quiet_output_skill_wiring.TestStopCondition5MarkerOnly.test_section_restates_no_forbidden_literal
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests/test_develop_skill_rewiring.py and
+      tests/test_batch_quiet_output_skill_wiring.py detect that the batch note
+      still names the script output and no terminal-line key and keeps both
+      wait forms; no red state occurred for this change (both modules passed
+      unmodified before and after the SKILL.md edit). That no test class or
+      method of the three edited modules was renamed or removed was checked by
+      comparing the class and method names at the base commit with the edited
+      files (nothing removed, four methods added).
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The outcome is the whole-suite result, `python3 -m unittest discover -s
+      tests`, compared with the baseline: no test failed before the edit and
+      none fails after it, and a search of the added lines finds no Notion URL
+      and no home-directory path. A whole-suite comparison has no single test
+      ID, and nothing in the suite can be made to fail for it before the
+      change. The record-wide ID resolution check
+      (tests/test_tests_yaml_id_resolution.py) and the redaction checks run as
+      part of that suite.

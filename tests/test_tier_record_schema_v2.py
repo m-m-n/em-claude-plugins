@@ -543,9 +543,36 @@ class TestRetrospectTierDecisionBlock(unittest.TestCase):
 # judged on each finding, and Phase R4's candidate gate passage and batch
 # paragraph stated the approval condition per finding, the line mapping of the
 # held site and the skip of every merged finding.
+# Refreshed by task0002 of retire-muse-spark (FR3, FR4, FR6, FR7): Phase R0
+# lost the litellm probe step and the steps after it were renumbered, Phase R2
+# gained the `{harness: claude, model: fable}` entry and lost the litellm
+# entry and the Contributor-tier section, Phase R2b lost the litellm and
+# contributor-consent text and gained the harness exclusion rule, and the
+# source identity, dedupe and record example text gained the fable source.
+# (feature-docs/retire-muse-spark/tasks/task0002.md)
 # Refreshed when the agy harness was added.
+# Refreshed by task0002 of review-deleted-paths (FR1, FR2, FR4-FR7): Phase R0
+# steps 2 and 3, Phase R2, Phase R3a, Phase R3b steps 1 and 7, Phase R4 and
+# Phase R5 stated the `deleted_files` list.
+# Refreshed by task0004 of review-deleted-paths (FR2, FR4, FR5): Phase R0 step 3
+# states both review commands with `--no-renames` and that the command compares
+# the baseline with the working tree at the time it runs, and cites
+# review-protocol.md and review-evaluation-contract.md for a deleted path whose
+# diff is missing or holds content other than the deletion. The digest also
+# covers the edits review round 1 made to the document after the line above.
+# Refreshed by task0002 of rework-review-expected-status (FR2): Phase R5's
+# interactive rework path, batch paragraph and spec-change gate abort block
+# state that the `review.status = pending` write targets the `review:` summary
+# block and leaves the review step in `workflow[]` at `in_progress`.
+# Refreshed by review-cap-same-feature-rework task0001 (FR1, FR3-FR7): Phase R0
+# gained its entry paragraph, Phase R4's triage filing gained the exclusion,
+# the per-launch dedup and the `rework-pending` and `rework-cap` dispositions,
+# and Phase R5 gained the `rework_cap` root key and paragraph, the residual
+# count definition, the reworded completion gate, the batch decision order and
+# the Rework-pending stop, Pending review rework and Rework cap stop blocks.
+# Refreshed by the review-cap-same-feature-rework review fix: the Pending review rework paragraph gained the removal on the Section 10 SPEC.md-change transition.
 REVIEW_PHASE_SHA256 = (
-    "7fbce5771105bc9f59387ea8b7f4c86640ca3d37205f769c19ad1b83f8394955"
+    "a91891ebc41997d1488946b5924d62ffece4505c653deea81f379b14c662b107"
 )
 REVIEW_RULES_SHA256 = (
     "56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931"

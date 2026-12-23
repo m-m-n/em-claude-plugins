@@ -96,13 +96,7 @@ acceptance_tests:
       existing NFR2 anchor and the three stop-point keys) rather than an
       empty or unrelated string.
   AC-7:
-    tests:
-      - tests.test_abort_terminal_commit_precedence.TestVersionBump.test_plugin_manifest_version_is_well_formed_and_at_least_0_2_2
-      - tests.test_abort_terminal_commit_precedence.TestVersionBump.test_marketplace_em_workflow_entry_version_is_well_formed_at_least_0_2_2_and_agrees_with_manifest
-      - tests.test_plugin_version_parity
-      - tests.test_codex_wrapper_fallback_removal_version_bump.TestSpecificVersionValues.test_em_workflow_manifest_and_entry_agree_on_the_current_version
-      - tests.test_stop_reason_coverage_version_bump.TestPluginManifestVersion.test_version_is_well_formed_and_at_least_0_2_1
-      - tests.test_stop_reason_coverage_version_bump.TestMarketplaceEntryVersion.test_entry_version_is_well_formed_and_at_least_0_2_1
+    tests: []
     red_confirmed: true
     red_reason: >-
       Before this task's manifest edit, both files read 0.2.1: the two new

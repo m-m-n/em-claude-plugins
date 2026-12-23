@@ -141,7 +141,10 @@ COMPREHENSIVE_EXAMPLES = (
 
 # codex-reviewer.md: Step 4 and its four block bullets.
 STEP4_HEADING = "## Step 4: Build the Codex prompt (XML blocks per codex-prompting)"
-TEMP_FILE_HEADING = "## Temp-file discipline (only if writing a file to disk)"
+# Refreshed by feature-docs/classify-codex-output/tasks/task0001.md (FR5, FR9):
+# the temp-file discipline section left both codex-reviewer.md files, so Step 4
+# now ends at the Step 5 heading. The extracted Step 4 text is unchanged.
+STEP5_HEADING = "## Step 5: Execute Codex"
 TASK_BULLET = "- `<task>`"
 CONTRACT_BULLET = "- `<structured_output_contract>`"
 GROUNDING_BULLET = "- `<grounding_rules>`"
@@ -253,7 +256,7 @@ def _appended(item_text, base, label):
 def _codex_bullets(text):
     """Step 4 of codex-reviewer.md cut into its four block bullets, keyed by
     bullet marker, plus the whole Step 4 text under the key 'step4'."""
-    step4 = _extract(text, STEP4_HEADING, TEMP_FILE_HEADING, "Step 4")
+    step4 = _extract(text, STEP4_HEADING, STEP5_HEADING, "Step 4")
     starts = []
     for marker in CODEX_BULLET_MARKERS:
         if step4.count(marker) != 1:

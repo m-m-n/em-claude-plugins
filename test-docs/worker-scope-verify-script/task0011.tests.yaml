@@ -1,0 +1,102 @@
+task_id: task0011
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests on the committed state (no inherited uncommitted change) -> Ran 23355 tests, OK
+final_failures: []             # re-executed after the implementation and after this record: python3 -m unittest discover -s tests -> Ran 23443 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_phase_state_upsert_many.TestAC1RecordingIsWrittenOnceThenNoop.test_ac1_a_noop_run_replaces_nothing
+      - tests.test_phase_state_upsert_many.TestAC1RecordingIsWrittenOnceThenNoop.test_ac1_a_partly_stored_list_writes_the_missing_records
+      - tests.test_phase_state_upsert_many.TestAC1RecordingIsWrittenOnceThenNoop.test_ac1_a_run_without_written_artifacts_records_only_the_run
+      - tests.test_phase_state_upsert_many.TestAC1RecordingIsWrittenOnceThenNoop.test_ac1_artifact_records_and_the_completing_run_record_are_written
+      - tests.test_phase_state_upsert_many.TestAC1RecordingIsWrittenOnceThenNoop.test_ac1_the_records_are_applied_in_list_order
+      - tests.test_phase_state_upsert_many.TestAC1RecordingIsWrittenOnceThenNoop.test_ac1_the_same_document_again_is_noop_and_the_bytes_do_not_change
+      - tests.test_phase_state_upsert_many.TestAC1RecordingIsWrittenOnceThenNoop.test_ac1_the_whole_list_is_one_file_replacement
+      - tests.test_phase_state_upsert_many.TestAC1RecordingIsWrittenOnceThenNoop.test_ac1_the_written_file_is_accepted_by_the_validator
+    red_confirmed: true
+    red_reason: "Run before the implementation: all eight tests failed. The subprocess tests failed with AssertionError: 2 != 0 : phase-state: invalid arguments (usage: phase-state.py upsert --file F --record J) because the upsert-many subcommand did not exist; test_ac1_the_whole_list_is_one_file_replacement errored because the module had no upsert_many function."
+  AC-2:
+    tests:
+      - tests.test_phase_state_upsert_many.TestAC2OneBadRecordStoresNothing.test_ac2_a_duplicate_artifact_identity_with_other_content_stores_nothing
+      - tests.test_phase_state_upsert_many.TestAC2OneBadRecordStoresNothing.test_ac2_a_final_candidate_the_validator_rejects_stores_nothing
+      - tests.test_phase_state_upsert_many.TestAC2OneBadRecordStoresNothing.test_ac2_a_later_worker_run_record_that_diverges_stores_no_earlier_record
+      - tests.test_phase_state_upsert_many.TestAC2OneBadRecordStoresNothing.test_ac2_a_noop_list_over_a_rejected_document_is_protocol_error
+      - tests.test_phase_state_upsert_many.TestAC2OneBadRecordStoresNothing.test_ac2_a_protocol_error_replaces_nothing
+      - tests.test_phase_state_upsert_many.TestAC2OneBadRecordStoresNothing.test_ac2_a_record_of_a_deviating_shape_stores_nothing
+      - tests.test_phase_state_upsert_many.TestAC2OneBadRecordStoresNothing.test_ac2_a_second_self_write_set_that_differs_stores_nothing
+      - tests.test_phase_state_upsert_many.TestAC2OneBadRecordStoresNothing.test_ac2_a_section_of_the_wrong_type_stores_nothing
+      - tests.test_phase_state_upsert_many.TestAC2OneBadRecordStoresNothing.test_ac2_a_status_transition_the_table_does_not_allow_stores_nothing
+      - tests.test_phase_state_upsert_many.TestAC2OneBadRecordStoresNothing.test_ac2_a_stored_document_the_validator_rejects_is_never_settled
+      - tests.test_phase_state_upsert_many.TestAC2OneBadRecordStoresNothing.test_ac2_an_artifact_that_contradicts_a_stored_one_stores_nothing
+      - tests.test_phase_state_upsert_many.TestAC2OneBadRecordStoresNothing.test_ac2_the_file_bytes_stay_the_same_after_every_bad_list
+    red_confirmed: true
+    red_reason: "Run before the implementation: all twelve tests failed or errored. Every list was answered by the old script with exit 2 and the usage text (AssertionError: 2 != 0 : phase-state: invalid arguments ...), so no protocol_error result was ever printed; test_ac2_a_protocol_error_replaces_nothing errored because module.upsert_many did not exist."
+  AC-3:
+    tests:
+      - tests.test_phase_state_upsert_many.TestAC3RecordsDocument.test_ac3_a_document_of_the_wrong_shape_is_protocol_error
+      - tests.test_phase_state_upsert_many.TestAC3RecordsDocument.test_ac3_a_language_object_tag_exits_1_and_constructs_nothing
+      - tests.test_phase_state_upsert_many.TestAC3RecordsDocument.test_ac3_a_phase_state_file_that_cannot_be_read_exits_1
+      - tests.test_phase_state_upsert_many.TestAC3RecordsDocument.test_ac3_a_phase_state_path_off_the_shape_exits_1
+      - tests.test_phase_state_upsert_many.TestAC3RecordsDocument.test_ac3_a_records_file_that_is_missing_or_not_json_exits_1
+      - tests.test_phase_state_upsert_many.TestAC3RecordsDocument.test_ac3_a_single_record_document_is_not_a_records_document
+      - tests.test_phase_state_upsert_many.TestAC3RecordsDocument.test_ac3_a_symbolic_link_in_the_phase_state_path_exits_1
+      - tests.test_phase_state_upsert_many.TestAC3RecordsDocument.test_ac3_a_valid_document_is_the_control
+      - tests.test_phase_state_upsert_many.TestAC3RecordsDocument.test_ac3_an_argument_error_exits_2_with_empty_stdout_and_the_file_untouched
+      - tests.test_phase_state_upsert_many.TestAC3RecordsDocument.test_ac3_no_document_or_file_text_appears_on_stdout_or_stderr
+      - tests.test_phase_state_upsert_many.TestAC3RecordsDocument.test_ac3_the_full_command_line_is_the_control
+      - tests.test_phase_state_upsert_many.TestNoSideEffects.test_no_git_command_runs
+    red_confirmed: true
+    red_reason: "Run before the implementation: test_ac3_a_document_of_the_wrong_shape_is_protocol_error failed for every shape (the old script exited 2 where the test expects exit 0 and protocol_error), test_ac3_a_records_file_that_is_missing_or_not_json_exits_1, test_ac3_a_phase_state_file_that_cannot_be_read_exits_1, test_ac3_a_language_object_tag_exits_1_and_constructs_nothing, test_ac3_a_phase_state_path_off_the_shape_exits_1 and test_ac3_a_symbolic_link_in_the_phase_state_path_exits_1 failed with exit 2 where exit 1 is expected, and test_ac3_the_full_command_line_is_the_control, test_ac3_a_valid_document_is_the_control and test_no_git_command_runs failed with AssertionError: 2 != 0. test_ac3_an_argument_error_exits_2_with_empty_stdout_and_the_file_untouched already passed before the implementation (an unknown subcommand and every malformed option line already exit 2 with empty stdout and an untouched file); it is the no-regression side of the criterion."
+  AC-4:
+    tests:
+      - tests.test_phase_state_upsert
+      - tests.test_phase_state_upsert_many.TestAC4UpsertIsUnchangedAndManyAgreesWithIt.test_ac4_a_one_record_list_agrees_with_upsert_on_the_result_and_the_bytes
+      - tests.test_phase_state_upsert_many.TestAC4UpsertIsUnchangedAndManyAgreesWithIt.test_ac4_the_parity_table_covers_all_three_results
+      - tests.test_phase_state_upsert_many.TestAC4UpsertIsUnchangedAndManyAgreesWithIt.test_ac4_two_upserts_and_one_upsert_many_end_in_the_same_state
+      - tests.test_phase_state_upsert_many.TestAC4UpsertIsUnchangedAndManyAgreesWithIt.test_ac4_upsert_still_refuses_a_records_document_as_its_record
+      - tests.test_phase_state_upsert_many.TestAC4UpsertIsUnchangedAndManyAgreesWithIt.test_ac4_upsert_still_takes_record_and_refuses_records
+    red_confirmed: false
+    red_reason: "The behavior pre-existed (upsert is unchanged and the criterion is a no-change guarantee), so no red state is possible for it; a dedicated new module is out of scope, but the existing tests.test_phase_state_upsert (unchanged by this task) detects the identity, idempotency, status-transition and exit-code behavior of upsert; no red state occurred for this change. The new tests that compare upsert-many with upsert failed before the implementation (test_ac4_a_one_record_list_agrees_with_upsert_on_the_result_and_the_bytes and test_ac4_two_upserts_and_one_upsert_many_end_in_the_same_state, AssertionError: 2 != 0 from the missing subcommand); the three tests that only call upsert already passed before the implementation."
+  AC-5:
+    tests:
+      - tests.test_recording_write_sites_docs.TestAC5BothSitesHandleTheFailureTheSameWay.test_both_sites_cite_the_label_the_reference_defines
+      - tests.test_recording_write_sites_docs.TestAC5BothSitesHandleTheFailureTheSameWay.test_both_sites_name_the_two_failures_the_rule_covers
+      - tests.test_recording_write_sites_docs.TestAC5BothSitesHandleTheFailureTheSameWay.test_neither_site_holds_a_per_record_upsert_of_the_recording
+      - tests.test_recording_write_sites_docs.TestAC5CreatePlanSection8.test_the_bullet_runs_exactly_one_upsert_many_call
+      - tests.test_recording_write_sites_docs.TestAC5CreatePlanSection8.test_the_failed_recording_write_is_handled_by_citing_the_reference_rule
+      - tests.test_recording_write_sites_docs.TestAC5CreatePlanSection8.test_the_records_are_the_records_member_of_one_document_outside_the_worktree
+      - tests.test_recording_write_sites_docs.TestAC5CreatePlanSection8.test_the_rule_is_cited_and_not_restated
+      - tests.test_recording_write_sites_docs.TestAC5CreatePlanSection8.test_the_whole_document_runs_the_call_once_and_no_per_record_upsert
+      - tests.test_recording_write_sites_docs.TestAC5DesignStep5.test_step_5_keeps_the_status_commit_after_the_recording
+      - tests.test_recording_write_sites_docs.TestAC5DesignStep5.test_step_5_runs_exactly_one_upsert_many_call
+      - tests.test_recording_write_sites_docs.TestAC5DesignStep5.test_the_failed_recording_write_is_handled_by_citing_the_reference_rule
+      - tests.test_recording_write_sites_docs.TestAC5DesignStep5.test_the_records_are_the_records_member_of_one_document_outside_the_worktree
+      - tests.test_recording_write_sites_docs.TestAC5DesignStep5.test_the_rule_is_cited_and_not_restated
+      - tests.test_recording_write_sites_docs.TestAC5DesignStep5.test_the_whole_skill_runs_the_call_once_and_no_per_record_upsert
+    red_confirmed: true
+    red_reason: "Run before the documents were edited: test_the_bullet_runs_exactly_one_upsert_many_call and test_step_5_runs_exactly_one_upsert_many_call failed (the sites held no phase-state.py upsert-many call), test_neither_site_holds_a_per_record_upsert_of_the_recording failed for both sites (the sites ran phase-state.py upsert once per record), test_the_failed_recording_write_is_handled_by_citing_the_reference_rule failed at both sites (no sentence names protocol_error and Failed recording write), and test_the_rule_is_cited_and_not_restated of the design step failed for the old wording that ends in the write boundary and the rewrite of all records. The tests that only check what both sites keep (the found slice, the layer 5 write shared with self_write_set, the ok verdict with both failure fields null) and the forged-text probes already passed before the edit and are the no-regression side of the criterion."
+  AC-6:
+    tests:
+      - tests.test_recording_write_sites_docs.TestAC6ReferenceDocumentsUpsertMany.test_a_non_zero_exit_leaves_the_file_untouched_with_the_upsert_exit_codes
+      - tests.test_recording_write_sites_docs.TestAC6ReferenceDocumentsUpsertMany.test_a_protocol_error_stores_no_record_and_leaves_the_file_untouched
+      - tests.test_recording_write_sites_docs.TestAC6ReferenceDocumentsUpsertMany.test_any_other_shape_of_the_records_document_is_a_protocol_error
+      - tests.test_recording_write_sites_docs.TestAC6ReferenceDocumentsUpsertMany.test_it_sits_beside_the_upsert_command_and_before_the_rules
+      - tests.test_recording_write_sites_docs.TestAC6ReferenceDocumentsUpsertMany.test_the_file_is_replaced_once_atomically_and_only_for_written
+      - tests.test_recording_write_sites_docs.TestAC6ReferenceDocumentsUpsertMany.test_the_final_candidate_is_validated_once
+      - tests.test_recording_write_sites_docs.TestAC6ReferenceDocumentsUpsertMany.test_the_invocation_is_one_fenced_python3_line
+      - tests.test_recording_write_sites_docs.TestAC6ReferenceDocumentsUpsertMany.test_the_records_are_applied_in_list_order_to_one_candidate
+      - tests.test_recording_write_sites_docs.TestAC6ReferenceDocumentsUpsertMany.test_the_records_document_is_an_object_with_one_non_empty_list_member
+      - tests.test_recording_write_sites_docs.TestAC6ReferenceDocumentsUpsertMany.test_the_records_file_is_written_outside_the_worktree_and_only_its_path_is_passed
+      - tests.test_recording_write_sites_docs.TestAC6ReferenceDocumentsUpsertMany.test_the_region_is_found
+      - tests.test_recording_write_sites_docs.TestAC6ReferenceDocumentsUpsertMany.test_the_three_results_are_named_with_their_meaning
+      - tests.test_recording_write_sites_docs.TestAC6TheFailedRecordingWriteRuleIsStatedOnce.test_exactly_one_paragraph_carries_the_rule_label
+      - tests.test_recording_write_sites_docs.TestAC6TheFailedRecordingWriteRuleIsStatedOnce.test_the_orchestrator_stops_the_phase_with_a_report_and_a_resume_follows_the_table
+      - tests.test_recording_write_sites_docs.TestAC6TheFailedRecordingWriteRuleIsStatedOnce.test_the_rule_names_both_failures_of_the_one_call
+      - tests.test_recording_write_sites_docs.TestAC6TheFailedRecordingWriteRuleIsStatedOnce.test_the_rule_records_nothing_separately
+      - tests.test_recording_write_sites_docs.TestAC6TheFailedRecordingWriteRuleIsStatedOnce.test_the_rule_sits_in_the_idempotency_section_before_the_rules
+      - tests.test_recording_write_sites_docs.TestAC6TheFailedRecordingWriteRuleIsStatedOnce.test_the_run_stays_dispatched
+      - tests.test_recording_write_sites_docs.TestAC6TheFailedRecordingWriteRuleIsStatedOnce.test_the_wording_of_the_rule_occurs_once_in_the_reference
+      - tests.test_check_plugin_invariants.TestRepositoryLevelInvariant.test_checker_exits_cleanly_against_the_repository_root
+      - tests.test_phase_state_transition_script_docs.TestUntrustedTextAndGuards.test_ac5_every_invocation_line_gets_neither_ask_nor_deny_from_either_guard
+      - tests.test_phase_state_doc
+    red_confirmed: true
+    red_reason: "Run before the references/phase-state.md edit: test_the_region_is_found failed (the upsert-many paragraphs were missing), test_the_invocation_is_one_fenced_python3_line, test_it_sits_beside_the_upsert_command_and_before_the_rules and the sentence tests of the upsert-many region failed with AssertionError: no sentence contains all of (...), and test_exactly_one_paragraph_carries_the_rule_label, test_the_rule_records_nothing_separately and test_the_run_stays_dispatched failed because the Failed recording write paragraph did not exist (AssertionError: 0 != 1 for the wording count). The plugin invariants check (check-plugin-invariants.py exits 0 on this worktree, all nine checks PASS) and the existing document tests tests.test_phase_state_doc and tests.test_check_plugin_invariants pass before and after, as the no-regression side. tests.test_phase_state_transition_script_docs.TestUntrustedTextAndGuards.test_ac5_every_invocation_line_gets_neither_ask_nor_deny_from_either_guard failed after the reference edit with 'a placeholder remains in ... upsert-many --file ... --records {records_file}' until its sample-placeholder table gained {records_file}; that is the one edit of an existing test that the new command forced."

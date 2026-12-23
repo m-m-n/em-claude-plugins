@@ -1,0 +1,64 @@
+task_id: task0004
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests, run in the worktree before any edit -> Ran 20932 tests, OK
+final_failures: []             # re-executed after the implementation and after this record: python3 -m unittest discover -s tests -> no failure, no error (the baseline was empty)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_launch_prompt_script_docs.TestAC1LaunchPromptParagraph
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestOpDrivenSites.test_the_launch_prompt_site_holds_one_abort_invocation_with_decision
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestOpDrivenSites.test_the_launch_prompt_site_without_its_abort_invocation_fails
+      - tests.test_final_path_correction_docs.TestPlanPathCheckParagraph
+      - tests.test_final_path_correction_docs.TestPlanPathCheckAbort
+    red_confirmed: true
+    red_reason: "Run against the unedited document (the pre-edit text of Step I.2.a was supplied to the tests in-process from git show HEAD, nothing was written): tests.test_launch_prompt_script_docs.TestAC1LaunchPromptParagraph failed in setUpClass with AssertionError: anchor missing: '**Launch prompt**'; tests.test_final_path_correction_docs.TestPlanPathCheckParagraph and TestPlanPathCheckAbort failed in setUpClass with AssertionError: Launch prompt paragraphs in Step I.2.a: 0, expected 1; the two TestOpDrivenSites tests for the launch-prompt site failed because the site anchor '**Launch prompt**' does not occur."
+  AC-2:
+    tests:
+      - tests.test_launch_prompt_script_docs.TestAC2RemovedProseAndTerminalFacts
+      - tests.test_canonical_worktree_path_docs.TestAC2PayloadMovedToTheScript
+      - tests.test_final_path_correction_docs.TestPlanPathLineIsTheScripts
+      - tests.test_assignment_payload_untrusted_section.TestAC1PayloadBlockLeftTheDocument
+      - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingLiveDocument
+      - tests.test_implement_phase_transition_script_docs.TestAC1SitesInvokeTheScript
+    red_confirmed: true
+    red_reason: "Run against the unedited document (supplied in-process from git show HEAD): tests.test_launch_prompt_script_docs.TestAC2RemovedProseAndTerminalFacts failed in setUpClass with AssertionError: anchor missing: '**Launch prompt**'; TestPlanPathLineIsTheScripts.test_the_live_step_i2a_holds_none_of_the_prose_the_script_owns failed listing 'Step I.2.a still holds' for the payload intro, '# Task assignment', '## Untrusted data', task_plan_path, tests_yaml_path, tasks.{T}.plan, is_safe_relative_path, path_segments, realpath, symlink, 'Unicode general category Cc' and the three removed labels; TestAC1PayloadBlockLeftTheDocument.test_the_live_document_holds_no_payload_block failed with the payload block and header line still present; TestAC1SitesInvokeTheScript failed for the launch-prompt site (8 errors)."
+  AC-3:
+    tests:
+      - tests.test_launch_prompt_script_docs.TestAC3FailClosedStatements
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument
+    red_confirmed: true
+    red_reason: "Run against the unedited document (supplied in-process from git show HEAD): tests.test_launch_prompt_script_docs.TestAC3FailClosedStatements failed in setUpClass with AssertionError: anchor missing: '**Launch prompt**'; tests.test_canonical_worktree_path_docs.TestControlCharStopLiveDocument.test_ac3_live_check_stops_before_any_launch_prompt failed with 'expected exactly one Launch prompt paragraph, found 0'."
+  AC-4:
+    tests:
+      - tests.test_launch_prompt_script_docs.TestAC4UnchangedParagraphsAndCitations
+      - tests.test_final_path_correction_docs.TestPlanPathSection2a
+      - tests.test_final_path_correction_docs.TestPlanPathBatchStopBinding
+      - tests.test_implement_entry_docs.TestAC2GateProbeAndData
+    red_confirmed: false
+    red_reason: "The criterion is that four paragraphs, batch-terminal-line.md and create-plan-phase.md stay byte-identical and that the two named checks are still cited; a pin of unchanged text passes before and after, so no executable red exists for the byte-identity pins (they were checked against the base revision text and pass on both). Only the ordering pin could be observed: against the unedited document test_the_ordering_anchors_of_the_launch_region_occur_in_order failed ('Launch prompt label not found after the previous anchor') and test_negative_proof_the_gate_before_the_launch_prompt_is_flagged failed, and the two citation-count pins of tests.test_implement_entry_docs.TestAC2GateProbeAndData failed (Step I.0 step 4 occurs 7 times before the edit, 8 after)."
+  AC-5:
+    tests:
+      - tests.test_launch_prompt_script_docs.TestAC5CallLineAndExpansion
+      - tests.test_launch_prompt_script_docs.TestAC5ExpandedLinesPassTheGuards
+    red_confirmed: true
+    red_reason: "Run against the unedited document (supplied in-process from git show HEAD): both classes failed in setUpClass with AssertionError: anchor missing: '**Launch prompt**', so no call line was found to expand."
+  AC-6:
+    tests:
+      - tests.test_launch_prompt_script_docs.TestAC6DataAndNoForcedOperation
+    red_confirmed: true
+    red_reason: "Run against the unedited document (supplied in-process from git show HEAD): the class failed in setUpClass with AssertionError: anchor missing: '**Launch prompt**'."
+  AC-7:
+    tests:
+      - tests.test_canonical_worktree_path_docs.TestAC1ProducerCanonicalizes
+      - tests.test_canonical_worktree_path_docs.TestControlCharStopForgedCopies
+      - tests.test_canonical_worktree_path_docs.TestControlCharTerminalHandlingForgedCopies
+      - tests.test_assignment_payload_untrusted_section.TestNegativeProofHandOver
+      - tests.test_assignment_payload_untrusted_section.TestAC5NoOrderingAnchorPhrases
+      - tests.test_final_path_correction_docs.TestPlanPathBackslashBindingPins
+      - tests.test_final_path_correction_docs.TestPlanPathCheckWording
+      - tests.test_implement_phase_transition_script_docs.TestAC1SitesInvokeTheScript
+      - tests.test_protocol_git_ops_pass_destructive_guard.TestOpDrivenSites
+      - tests.test_partial_artifact_retry_resume_guard_doc_contract.TestAC1Placement
+      - tests.test_implement_phase_task_set_aside_docs.TestAC1CleanReattemptBullet
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution
+    red_confirmed: true
+    red_reason: "Run against the unedited document (supplied in-process from git show HEAD, nothing written), the re-pinned modules failed as follows: test_launch_prompt_script_docs 8 of 12 collected items (6 setUpClass errors, 2 failures); test_canonical_worktree_path_docs 57 of 72 (50 failures, 7 errors); test_assignment_payload_untrusted_section 8 of 53 (5 failures, 3 errors); test_final_path_correction_docs 11 of 158 (8 failures, 3 setUpClass errors); test_implement_phase_transition_script_docs 8 errors of 83; test_protocol_git_ops_pass_destructive_guard 6 of 48 (5 failures, 1 error); test_partial_artifact_retry_resume_guard_doc_contract 4 failures of 50 and test_implement_phase_task_set_aside_docs 2 failures of 129 (their end anchor now is the approval-gate opening, so the old paragraphs fall inside the Resume guard slice); test_implement_entry_docs 2 failures of 67. test_write_rejection_parent_docs and test_queue_state_script_docs (end anchor only) report no failure against the unedited document and the edited one. The records of other features that named removed tests were re-pointed at their re-pinned counterparts, and tests.test_tests_yaml_id_resolution passes."

@@ -1,0 +1,67 @@
+task_id: task0009
+# python3 -m unittest discover -s tests, run before any file was touched:
+# Ran 20560 tests, FAILED (failures=2). The two failures are the
+# tests.test_tests_yaml_id_resolution.TestRecordResolution records this task
+# repairs.
+baseline_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+# python3 -m unittest discover -s tests, re-run after the two records were
+# repaired: no failure.
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+    red_confirmed: true
+    red_reason: >-
+      Run with neither record edited, `python3 -m unittest
+      tests.test_tests_yaml_id_resolution` failed both tests. The task0002
+      record reported 8 errors, for example "AC-1:
+      tests.test_codex_wrapper_timeout_alignment.TestConfigTimeoutIsWrapperValue.test_em_workflow_config_timeout_is_540:
+      attribute not found: ... has no attribute
+      'test_em_workflow_config_timeout_is_540'" and "has no attribute
+      'TestBashToolTimeoutDeclaredAtEachInvocationSite'". The task0003 record
+      reported 2 errors, both "has no attribute
+      'TestBashToolTimeoutDeclaredAtEachInvocationSite'". Both went green after
+      the IDs were replaced.
+  AC-2:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+    red_confirmed: true
+    red_reason: >-
+      Same pre-edit run as AC-1: the old IDs did not resolve, so both record
+      tests failed. These tests check that every ID resolves; they do not
+      compare the new IDs with the plan's table. The old-to-new mapping and the
+      untouched IDs were checked by reading `git diff` against the table.
+  AC-3:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      No executable check covers the shape of the diff against base_commit
+      (only the ID replacements and one comment line per replaced tests key).
+      The tests directory was searched for the two records by repository-
+      relative path and by basename (task0002.tests.yaml, task0003.tests.yaml):
+      the hits are fixtures and path strings in other modules, and the only
+      test that reads the real records is
+      tests.test_tests_yaml_id_resolution, which checks ID resolution and does
+      not look at comments or at lines outside the tests lists. The diff was
+      checked by reading `git diff` for the two records.
+  AC-4:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      No executable check covers "no other record and nothing under tests/
+      changed". It was checked with `git diff --stat` against base_commit
+      (before this record was added): only the two records changed.
+  AC-5:
+    tests: []
+    red_confirmed: true
+    red_reason: >-
+      The outcome is the whole-suite run. Before any edit,
+      `python3 -m unittest discover -s tests` ended "Ran 20560 tests ... FAILED
+      (failures=2)", the two AC-1 tests. After the edit and this record were
+      written, the same command ended "Ran 20561 tests ... OK"
+      (final_failures is empty).

@@ -75,13 +75,13 @@ Site = collections.namedtuple(
 # The loaded script, the loader, and what a probe check replaces for one call.
 # "cache" is the module-level memo a memoizing loader fills on first use.
 SITES = (
-    Site(1, "test_tier_evaluator_contract.py", "decide-tier.py",
+    Site(1, "test_tier_evaluator_contract.py", "tier.py",
          "load_decide_tier_module", CONSTANT, "DECIDE_TIER_SCRIPT", None),
-    Site(2, "test_tier_rules_buckets_codex_facts.py", "decide-tier.py",
+    Site(2, "test_tier_rules_buckets_codex_facts.py", "tier.py",
          "load_decide_tier_module", CONSTANT, "DECIDE_TIER_SCRIPT", None),
-    Site(3, "test_decide_tier_final_score.py", "decide-tier.py",
+    Site(3, "test_decide_tier_final_score.py", "tier.py",
          "load_decide_tier_module", CONSTANT, "DECIDE_TIER_SCRIPT", None),
-    Site(4, "test_tier_rules.py", "decide-tier.py",
+    Site(4, "test_tier_rules.py", "tier.py",
          "load_decide_tier_module", CONSTANT, "DECIDE_TIER_SCRIPT", None),
     Site(5, "test_check_plugin_invariants.py", "check-plugin-invariants.py",
          "load_script_module", CONSTANT, "SCRIPT_PATH", None),

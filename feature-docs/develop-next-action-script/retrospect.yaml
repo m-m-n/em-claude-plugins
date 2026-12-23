@@ -1,0 +1,36 @@
+feature: develop-next-action-script
+collected_at: "2026-12-15T21:19:19+09:00"
+session_ids: [01a279a3-a266-7583-8ef3-1530236b2ce2.jsonl]
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses:
+    - task: task0003
+      files: [tests/test_nonterminal_result_contract.py]
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: "description_plus_code の最終読みでバケット 2 が 0.9（新しいロジック・複数モジュール・外部契約の変更）"
+    bases:
+      - basis: description_only
+        score: {"0": 0.0, "1": 0.03, "2": 0.68, "3": 0.29}
+        observed_at: "2026-12-14T22:58:00+09:00"
+      - basis: description_plus_code
+        score: {"0": 0.0, "1": 0.0, "2": 0.9, "3": 0.1}
+        observed_at: "2026-12-14T23:10:00+09:00"
+    pre_survey_estimate:
+      changed_lines_approx: 1800
+      new_functions_needed: true
+      new_files_needed: true
+      new_dependencies_needed: false
+      body_change_kind: new_logic
+      change_containment: multiple_modules
+      changes_external_contract: true
+      changes_behavior: false
+follow_up_drafts: []
+lessons_candidates:
+  - "review round 1 は agy の 7 run がすべて rate_limited で skip し、codex の run だけで cross_validation を行った"
+  - "implement で task0002 が merged event 無しに一度 failed と記録され、その後 merged になった"
+  - "review の medium 8 件は unresolved のまま残った（--history の create-spec 扱い 2268a20cbfd334c1、自動再開ブロックの stop の文面 71b85f01de116482 など）"

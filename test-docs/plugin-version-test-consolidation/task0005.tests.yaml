@@ -1,0 +1,109 @@
+task_id: task0005
+# 4a: python3 -m unittest discover -s tests on the task branch before any change -> Ran 19804 tests, FAILED
+# (failures=2, skipped=1). Both failures are the two records that main fixed (PR #238); the merge of main brings
+# the fix.
+baseline_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+# Re-executed after the merge of main, the removals and this record: python3 -m unittest discover -s tests ->
+# zero failures and zero errors. Neither baseline failure remains.
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The shape of the merge commit (one merge commit, its second parent
+      the pinned commit of main, commit 5633abd2c an ancestor of it, the
+      merge-base of the final commit and that commit being that commit) is
+      read from git history with git rev-list --parents and git merge-base,
+      so no executable check can fail for it. Searching tests/ by the path
+      and by the file name of the files this task changed found no test that
+      reads the history of this branch, so no existing test covers the
+      criterion.
+  AC-2:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The absence of the 34 modules and of
+      tests/test_exit4_ac2_test_id_drift.py, and the absence of any import,
+      load or read of them under tests/, is an inspection of the file tree
+      and of the string constants and imports of every module under tests/.
+      Searching tests/ by the path and by the file name of the three modules
+      that came back from main (test_batch_structured_result_output_version_bump,
+      test_review_perspective_model_effort_version_bump,
+      test_task_tier_reduction_version_bump) found no test that reads them,
+      so no existing test covers the criterion.
+  AC-3:
+    tests:
+      - tests.test_amend_other_feature_action.TestPinsAreRefreshed.test_ac5_the_action_set_pin_holds_the_seven_actions
+      - tests.test_amend_other_feature_action.TestPinsAreRefreshed.test_ac5_each_pin_file_carries_a_comment_naming_this_task
+    red_confirmed: false
+    red_reason: >-
+      The comparison of the test IDs the loader collects now with those at
+      the merged commit of main is an inspection and has no executable red:
+      removing a class has no check that can fail first. A dedicated new
+      module is out of scope, but the existing
+      tests.test_amend_other_feature_action loads
+      tests/test_threat_model_planner_contract.py by path and detects that
+      the retained pins (the action set and the comment naming that task)
+      are still in the module after the removal of its version class; no
+      red state occurred for this change.
+  AC-4:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      Whether a module that main added or changed still holds a check of a
+      plugin version, and the comparison of its test IDs with those at the
+      merged commit of main, is an inspection of the module and of the
+      loader's IDs; no executable check can fail for it. Searching tests/ by
+      the path and by the file name of tests/test_retire_muse_spark_user_docs.py,
+      the one module with such a check, found no test that reads it, so no
+      existing test covers the criterion.
+  AC-5:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_orphan_recovery_plugin_root_path_task0002_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_repo_suite_pinned_test_drift_task0004_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_retire_muse_spark_task0008_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_task_tier_reduction_task0008_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_version_bump_plugin_count_by_name_task0003_tests_yaml
+    red_confirmed: true
+    red_reason: >-
+      With the three modules, the four threat-model classes and the plugin
+      version classes of test_retire_muse_spark_user_docs removed, and these
+      five records still at the content of the merged commit of main,
+      running tests.test_tests_yaml_id_resolution.TestRecordResolution ran
+      799 tests and reported FAIL for each of these five record tests
+      (failures=5), each reporting a removed ID as "attribute not found".
+      After the record
+      edit all 799 passed. The byte-level part of the criterion (the two
+      records main fixed are identical to the merged commit, and every other
+      record differs only by removed item lines and tests: [] rewrites) is a
+      git diff inspection with no executable red.
+  AC-6:
+    tests:
+      - tests.test_marketplace_version_match.TestRepositoryVersionMatch.test_every_listed_plugin_manifest_version_equals_its_marketplace_version
+    red_confirmed: false
+    red_reason: >-
+      The byte comparison of every plugin.json, the marketplace.json and
+      tests/test_plugin_version_bump_workflow.py with the merged commit of
+      main is a git diff inspection and has no executable red. A dedicated
+      new module is out of scope, but the existing
+      tests.test_marketplace_version_match detects a plugin.json whose
+      version no longer equals its marketplace entry, which a hand edit of
+      one of the two files would cause; no red state occurred for this
+      change.
+  AC-7:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+    red_confirmed: true
+    red_reason: >-
+      Before any change, python3 -m unittest discover -s tests on the task
+      branch ran 19804 tests and failed these two record tests. The first
+      reported "attribute not found: tests.test_codex_wrapper_timeout_alignment
+      has no attribute 'TestBashToolTimeoutDeclaredAtEachInvocationSite'",
+      and the second reported eight errors of the same kind for the
+      test_codex_wrapper_timeout_alignment classes. After the merge of main,
+      which holds the fix of both records, both pass, and the full suite
+      reports zero failures and zero errors.

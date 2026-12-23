@@ -1,0 +1,12 @@
+schema_version: 1
+feature: pip-audit-prep-unlink-failure
+records:
+  - question_id: create-spec.requirement-clarification
+    packet_id: null
+    answered_at: "2026-12-21T08:20:00+09:00"
+    source: batch-codex-consultation
+    answer_mode: freeform
+    selected_option_ids: []
+    freeform: "one prepared file per group (create, launch, remove, next); single-group context manager with the loop in _audit_prepared_groups; removal OSError except FileNotFoundError is a failure; a failure on the last group still makes the unit not completed; reason token pip_prepared_file_removal_failed"
+    normalized_answer: "one prepared file per group; single-group context manager; OSError except FileNotFoundError counts as removal failure; last-group failure still not completed; token pip_prepared_file_removal_failed"
+    resolution_note: "gate: create-spec.requirement-clarification (orchestrator-opened after requirements-analyst found that all prepared files are created up front). Options: Q1 restructure to one file per group (chosen) vs keep up-front creation and only detect unlink failure (not chosen: cannot satisfy at most one file); Q2 single-group context manager (chosen) vs per-path generator (not chosen); Q3 any OSError except FileNotFoundError (chosen, Codex) vs any OSError incl. FileNotFoundError (analyst A-2, not chosen: a missing file already satisfies at most one); Q4 last-group failure marks unit not completed (chosen); Q5 token pip_prepared_file_removal_failed (chosen, Codex) vs pip_prepared_file_unremovable (analyst A-1, not chosen). Codex consulted: yes (codex entry; agy exited 75). Opus escalation: not run."

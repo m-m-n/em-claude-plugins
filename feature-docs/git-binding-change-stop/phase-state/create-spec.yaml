@@ -1,0 +1,139 @@
+schema_version: 1
+feature: git-binding-change-stop
+phase: create-spec
+status: completed
+generation: 1
+base_revision: b53e0b30a9c29997f8aa4c6f03445a15f8446d4d
+last_input_digest: sha256:6ba8a50f0cafaab05d573fa5c43a74932d3d94413ba57bf0b4a99975bbf15a2d
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-20T21:42:16+09:00'
+    questions:
+    - question_id: requirement.binding-change.signal
+      status: answered
+    - question_id: requirement.binding-change.qualifying
+      status: answered
+    - question_id: requirement.binding-change.cleanup
+      status: answered
+    - question_id: design.step.recommendation
+      status: answered
+answers:
+  requirement.binding-change.signal:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T21:42:16+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - stdout_member
+    freeform: null
+    normalized_answer: stdout_member
+    resolution_note: 'Codex chose stdout_member over the analyst''s recommended dedicated
+      exit code: a dedicated exit code leaves stdout empty, so no change set reaches
+      the cleanup; worker-return.py already validates compare''s exit 0/1 JSON and
+      can return a dedicated verdict ahead of stale/adoption. Adopted; recorded as
+      an assumption.'
+  requirement.binding-change.qualifying:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T21:42:16+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - config_files_content_only
+    freeform: null
+    normalized_answer: config_files_content_only
+    resolution_note: 'Codex: git_binding also covers hooks, exclude rules and replace
+      refs, so cleaning up on any difference is unsafe. Codex also noted _compute_changes
+      reads the current core.ignorecase; where a config-content change makes the change
+      set unreliable, the existing exit 2 stays. Adopted; recorded as an assumption.'
+  requirement.binding-change.cleanup:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T21:42:16+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - compare_change_set_all_rollback
+    freeform: null
+    normalized_answer: compare_change_set_all_rollback
+    resolution_note: 'Codex: written_artifacts alone misses undeclared changes; use
+      compare''s change set against the pinned HEAD and the existing violations/rollback
+      removal step, then mark the run failed, reset active_request_id and commit.
+      Adopted; recorded as an assumption.'
+  design.step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-20T21:42:16+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: decide_autonomously
+    resolution_note: 'batch-policies.yaml create-spec.design-step: decide_autonomously
+      (design step skipped per analyst recommendation).'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:e5c0d10f05ee77c51575308f0ed522c2f975fe0c0fbee40ba9a1d31323cb162d
+  output_digest: sha256:fbbaa5a21bcf0d28612da28a8701bd447dae29c99bfcdc8bd38ee2d4d0dc3e9d
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/batch-mode.md: sha256:aa40cb8298278e44a75a1de0e5b46776c512b4efa42cf5bd4e077565011b1fcf
+    em-workflow/references/batch-terminal-line.md: sha256:c8773a2a2c007a1e05ba9691ac6d96986859c2bf0e5d38ed580b0d4ff5a64796
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/phase-state.md: sha256:eab4468a245869c3709e61ebbc998e48c500bb1168c47714a199925d58c122f3
+    em-workflow/references/phases/create-plan-phase.md: sha256:b1c50e87ec830ef45f3d9db1ef1cc8de87877fbbc0fe42bfcae683e1535a8896
+    em-workflow/references/phases/create-spec-phase.md: sha256:de4b3ba4dbd936af8fcd3a0652aa98d6bf47fc1d7125f61e515f81c42660c4b5
+    em-workflow/scripts/emit-batch-result.py: sha256:5070b54928a8f55cf07b64e73906f8dfc1a3fc36a2e480eeffdda68f9274da3e
+    em-workflow/scripts/next-action.py: sha256:cca77de8350412fa5fa9c894dcf4e2a013aaae0f7559a61339331a51eae3cd50
+    em-workflow/scripts/scope-verify.py: sha256:b51bda4233a382c6a4703f0ecf1e930db618efd5a26560dfd508dc77ecce81d7
+    em-workflow/scripts/worker-return.py: sha256:5b15fcba18ac6cf38ca46866641c6d9b4078c3c690e438806e3a5b3d5b65084c
+    em-workflow/skills/develop/SKILL.md: sha256:6570fa30d4fecc4b36d4058709da1793073bd46065a69c901c0f6b558f135d27
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_emit_batch_result.py: sha256:2a6eb0bed9e54cc03085152959d2ac0f090dfdcbcc2486809a8c39de53263bb3
+    tests/test_next_action_stop_point_coverage.py: sha256:cb4772dfc7a02c122fbc1e41a05892017c914f87db262f31c1bdcf6f12bf8209
+    tests/test_stop_reason_catch_all.py: sha256:b69a261d0b2941813d4a621199e9f7527e44a1f79709f57c377c3ecf70b8c917
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:825fca5c7199f000c690a36ec275f6aad8da87ffe9dcf527b7c956b0d9020e72
+  output_digest: sha256:2cc7d776394ae1ec7db7c9819da5050e3bf390e88314e2390f688add11c2bc38
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/batch-mode.md: sha256:aa40cb8298278e44a75a1de0e5b46776c512b4efa42cf5bd4e077565011b1fcf
+    em-workflow/references/batch-terminal-line.md: sha256:c8773a2a2c007a1e05ba9691ac6d96986859c2bf0e5d38ed580b0d4ff5a64796
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/phase-state.md: sha256:eab4468a245869c3709e61ebbc998e48c500bb1168c47714a199925d58c122f3
+    em-workflow/references/phases/create-plan-phase.md: sha256:b1c50e87ec830ef45f3d9db1ef1cc8de87877fbbc0fe42bfcae683e1535a8896
+    em-workflow/references/phases/create-spec-phase.md: sha256:de4b3ba4dbd936af8fcd3a0652aa98d6bf47fc1d7125f61e515f81c42660c4b5
+    em-workflow/scripts/emit-batch-result.py: sha256:5070b54928a8f55cf07b64e73906f8dfc1a3fc36a2e480eeffdda68f9274da3e
+    em-workflow/scripts/next-action.py: sha256:cca77de8350412fa5fa9c894dcf4e2a013aaae0f7559a61339331a51eae3cd50
+    em-workflow/scripts/scope-verify.py: sha256:b51bda4233a382c6a4703f0ecf1e930db618efd5a26560dfd508dc77ecce81d7
+    em-workflow/scripts/worker-return.py: sha256:5b15fcba18ac6cf38ca46866641c6d9b4078c3c690e438806e3a5b3d5b65084c
+    em-workflow/skills/develop/SKILL.md: sha256:6570fa30d4fecc4b36d4058709da1793073bd46065a69c901c0f6b558f135d27
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_emit_batch_result.py: sha256:2a6eb0bed9e54cc03085152959d2ac0f090dfdcbcc2486809a8c39de53263bb3
+    tests/test_next_action_stop_point_coverage.py: sha256:cb4772dfc7a02c122fbc1e41a05892017c914f87db262f31c1bdcf6f12bf8209
+    tests/test_stop_reason_catch_all.py: sha256:b69a261d0b2941813d4a621199e9f7527e44a1f79709f57c377c3ecf70b8c917
+  self_write_set: []
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:6ba8a50f0cafaab05d573fa5c43a74932d3d94413ba57bf0b4a99975bbf15a2d
+  output_digest: sha256:2353319c7fa5f657686600e89eb8b8450d02ef063a1bc6f1ce5b7aac94b23a72
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set: []
+artifacts:
+- path: feature-docs/git-binding-change-stop/REQUIREMENTS.md
+  sha256: sha256:96bf866caec6c21d53c9f2e604cdbb2a699e3dbc5a2c3ffd1542bd0601e23499
+  produced_by: create-spec-run-0003
+- path: feature-docs/git-binding-change-stop/SPEC.md
+  sha256: sha256:63c0746e42003a48b86b6b5f1ac2c7a38b2b96041f98dc98c619b26c826444b2
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

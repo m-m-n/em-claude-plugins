@@ -5,7 +5,7 @@ result in the round record, and carries only a matched entry to a later round.
 
 Covers the Acceptance Criteria of
 feature-docs/review-dismissal-report-match/tasks/task0001.md over
-`em-workflow/references/review-phase.md` (Phase R0 step 8, Phase R3b and
+`em-workflow/references/review-phase.md` (Phase R0 step 7, Phase R3b and
 Phase R5):
 
 - AC-1: the match paragraph of Phase R3b stands between the round-context
@@ -24,7 +24,7 @@ Phase R5):
 - AC-4: only the orchestrator sets `report_matched`; an evaluator-supplied
   value is discarded; an unmatched entry is dropped from the persisted list and
   from the floor's match set and disclosed in `dismissed_sites_dropped`.
-- AC-5: Phase R0 step 8 carries an entry only when it also carries the marker.
+- AC-5: Phase R0 step 7 carries an entry only when it also carries the marker.
 - AC-6: on either trigger of the evaluator-failure degradation no match runs
   and both lists are recorded empty.
 - AC-7: the record example gains exactly one key, `report_matched`, after
@@ -56,7 +56,7 @@ compared on whitespace-normalized text.
 
 The scenario helpers do not hard-code the rule under test. They read from the
 document text which statements the match paragraph, the degradation paragraph
-and Phase R0 step 8 make, and the flow applies only the rules it finds. A
+and Phase R0 step 7 make, and the flow applies only the rules it finds. A
 document that states none of them (the old-text fixture) therefore gives the
 flow of the text before the change.
 """
@@ -114,7 +114,11 @@ SUPPRESSION_LEAD = "**Round-context suppression**"
 FLOOR_LEAD = "**Evaluator accountability floor**"
 DEGRADATION_LEAD = "**Evaluator-failure degradation**"
 
-STEP8_START = "8. Load prior rounds"
+# Updated by task0002 of retire-muse-spark (FR6, FR11): the litellm probe step
+# was removed from Phase R0, so the step that loads prior rounds is now step 7.
+# The `step8` names below are kept so the records that list the tests keep
+# resolving.
+STEP8_START = "7. Load prior rounds"
 R1_HEADING = "## Phase R1:"
 R3B_HEADING = "## Phase R3b"
 R4_HEADING = "## Phase R4"
@@ -751,7 +755,7 @@ def persist_round(text, runs, entries, incomplete=False):
 
 
 def build_round_context(text, record, changed_files):
-    """Phase R0 step 8: one entry per recorded finding, and one not-reproduced
+    """Phase R0 step 7: one entry per recorded finding, and one not-reproduced
     entry per persisted `not reproduced` entry whose file is unchanged, that
     carries the marker when the document says the marker is required."""
     context = [
@@ -1166,7 +1170,7 @@ FILE_RULE_STATEMENTS = (
      "any Task-dispatched perspective's " + AXIS2_LEAD_EXCEPTION + ".",
      AXIS2_LEAD_EXCEPTION, "run"),
     ("axis 2 last exception", "axis2",
-     "differently from `source: agy` / `source: codex` / `source: litellm` / "
+     "differently from `source: agy` / `source: codex` / "
      + AXIS2_LAST_EXCEPTION + ".",
      AXIS2_LAST_EXCEPTION, "`source: claude`"),
 )
@@ -1455,7 +1459,7 @@ def non_stdlib_imports(source):
 # ---------------------------------------------------------------------------
 
 OLD_STEP8 = """\
-8. Load prior rounds (develop-駆動 only): read existing
+7. Load prior rounds (develop-駆動 only): read existing
    `reviews/round*.yaml`; build `round_context` = list of
    `{stable_id, file, line, resolution}` for all recorded findings. This is
    what enforces the nit-relitigation ban across rounds and sessions.
@@ -1599,7 +1603,7 @@ class TestSectionCutting(ShippedCase):
     def test_each_section_is_cut_out(self):
         for name, cut in (
             ("match paragraph", match_paragraph(self.text)),
-            ("Phase R0 step 8", step8(self.text)),
+            ("Phase R0 step 7", step8(self.text)),
             ("degradation paragraph", degradation_paragraph(self.text)),
             ("Phase R5", r5_section(self.text)),
             ("record example", example_block(self.text)),

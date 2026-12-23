@@ -115,8 +115,7 @@ acceptance_tests:
       change (6449 tests, 0 failures both times), so no pre-existing CASES
       row's verdict changed and none was removed.
   AC-6:
-    tests:
-      - tests.test_plugin_version_parity
+    tests: []
     red_confirmed: false
     red_reason: >
       tests/test_plugin_version_parity.py already exists (added for an

@@ -1,0 +1,88 @@
+task_id: task0001
+baseline_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+    red_confirmed: true
+    red_reason: >-
+      Ran `python3 -B -m unittest tests.test_tests_yaml_id_resolution` before
+      editing either record. The per-record test for
+      test-docs/codex-interactive-guard-hook/task0003.tests.yaml failed with
+      `2 error(s) in this record`, both under AC-3, both `attribute not
+      found: tests.test_codex_wrapper_timeout_alignment has no attribute
+      'TestBashToolTimeoutDeclaredAtEachInvocationSite'` (the
+      `_step5_declares_600000ms` entries for em-workflow and em-review). It
+      passed after the two entries were re-pointed.
+  AC-2:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+    red_confirmed: true
+    red_reason: >-
+      Same pre-edit run as AC-1: the per-record test for
+      test-docs/codex-wrapper-fallback-removal/task0002.tests.yaml failed with
+      two AC-1 errors, `attribute not found:
+      tests.test_codex_wrapper_timeout_alignment.TestConfigTimeoutIsWrapperValue
+      has no attribute 'test_em_workflow_config_timeout_is_540'` and the
+      em-review twin. It passed after the two entries were re-pointed to the
+      `_is_86400` methods.
+  AC-3:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+    red_confirmed: true
+    red_reason: >-
+      Same pre-edit run as AC-1: the per-record test for
+      test-docs/codex-wrapper-fallback-removal/task0002.tests.yaml reported 8
+      errors in total, 2 under AC-1, 3 under AC-2 (`attribute not found:
+      tests.test_codex_wrapper_timeout_alignment has no attribute
+      'TestBashToolTimeoutDeclaredAtEachInvocationSite'`) and 3 under AC-3
+      (`... has no attribute 'TestTimeoutNestingRelation'`). It passed after
+      the AC-2 and AC-3 lists were each replaced by the three
+      `TestBackgroundLaunchAtEachInvocationSite` IDs.
+  AC-4:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing per-record
+      tests listed detect a replaced line that breaks the record notation or
+      names an ID that does not resolve; no red state occurred for the
+      diff-shape claim of this criterion (only the 10 replaced lines change,
+      every other line is byte-identical). The diff shape was checked with
+      `git diff --numstat HEAD -- test-docs` (2 added / 2 deleted lines in
+      record A, 8 / 8 in record B), `git diff -U0 HEAD -- test-docs` (the
+      changed lines are exactly the 10 replaced scalar lines), `grep -c ""`
+      on both records (75 and 54 lines, the same as before the edit), and a
+      grep for tabs and trailing whitespace in both records (no match).
+  AC-5:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+    red_confirmed: true
+    red_reason: >-
+      Same pre-edit run as AC-1: `python3 -B -m unittest
+      tests.test_tests_yaml_id_resolution` reported FAILED (failures=2) of 955
+      tests, exactly the two per-record tests listed here. The full suite
+      `python3 -m unittest discover -s tests` before the edit reported FAILED
+      (failures=2, skipped=1) of 20516 tests with the same two failures. Both
+      passed after the edit, and the per-record test generated for this
+      task's own record passed with them.
+  AC-6:
+    tests:
+      - tests.test_tests_yaml_id_resolution
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing
+      tests.test_tests_yaml_id_resolution module detects any record whose IDs
+      stop resolving; no red state occurred for the scope claim of this
+      criterion (only the three Scope files change). The scope was checked
+      with `git diff --stat` against the base commit, which lists only
+      test-docs records, and by the unchanged `tests/` and plugin
+      directories. The no-new-failure half was checked by comparing the
+      post-edit `python3 -m unittest discover -s tests` run with the
+      baseline: the baseline had exactly the two per-record failures of
+      AC-5, and the post-edit run has none.

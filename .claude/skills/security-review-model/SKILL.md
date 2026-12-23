@@ -37,12 +37,11 @@ description: セキュリティ観点の agy（Antigravity CLI）レビューで
 3. 上の 2 ファイルの security の agy エントリを書き換える。
 4. テストの期待値も同じ値に書き換える。
     - `tests/test_reviewers_primary_chains.py` の `EXPECTED_CHAINS`
-    - `tests/test_contributor_tier_criteria.py` の `EM_REVIEW_EXPECTED_CHAINS`
+    - `tests/test_reviewers_primary_chains.py` の `EM_REVIEW_EXPECTED_CHAINS`
     - `tests/test_codex_wrapper_model_flag.py` の `EXPECTED_AGY_ENTRIES`
 5. テストを走らせる。
 
     ```
     python3 -m unittest tests.test_agy_wrapper tests.test_agy_reviewer_docs \
-      tests.test_reviewers_primary_chains tests.test_contributor_tier_criteria \
-      tests.test_codex_wrapper_model_flag
+      tests.test_reviewers_primary_chains tests.test_codex_wrapper_model_flag
     ```

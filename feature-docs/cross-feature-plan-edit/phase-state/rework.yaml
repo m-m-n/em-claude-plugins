@@ -1,0 +1,47 @@
+schema_version: 1
+feature: cross-feature-plan-edit
+phase: rework
+status: completed
+generation: 1
+base_revision: 69aaa79a0bcbd8751e479c94392d5b57299308f3
+last_input_digest: sha256:16b40eb23ec7f05eaf6645c6a3d4bb3bbb699fb9f0ee4cbdf4156e8828523bb1
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: rework-run-0001
+  status: completed
+  input_digest: sha256:16b40eb23ec7f05eaf6645c6a3d4bb3bbb699fb9f0ee4cbdf4156e8828523bb1
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/skills/plan-writing/SKILL.md: sha256:d872d773d293a961327bc0a21b0e54f0cb0de06959f2ecda8e1e7745e55be24d
+    feature-docs/cross-feature-plan-edit/IMPLEMENTATION.md: sha256:6b9d720100cfc1b7d6807628d0d7596b23a51f6385f3ab54968b68caefd6a7e5
+    feature-docs/cross-feature-plan-edit/SPEC.md: sha256:b09603b69b4e8ededf351f6e4f8ef2b4a62b7cc28750f7a62693751d406916c9
+    feature-docs/cross-feature-plan-edit/VERIFICATION.md: sha256:2b9a9171051b0184d4819019eb2e52094104f7155f306c7604da8dca89de5d53
+    feature-docs/cross-feature-plan-edit/tasks/task0001.md: sha256:8715d13e58934134636ad4f97c34726aa2c70c859509101993884e42c5fbfc7e
+    feature-docs/cross-feature-plan-edit/tasks/task0002.md: sha256:829824995fa000842a1d78d9d608f42ee7719378cb860bd251ca11052c656f1d
+    feature-docs/cross-feature-plan-edit/tasks/task0003.md: sha256:8f429e04b52461b75b00c8d958530563d57d41f61ca2d42f5e54e0c3e873dd04
+    feature-docs/cross-feature-plan-edit/tasks/task0004.md: sha256:b5c86055d8e6203a2b536c3b1cfe815c11a3fcb610958729abe5465c78cb3797
+    feature-docs/cross-feature-plan-edit/workflow.yaml: sha256:db609496ff8aef937ae7832d97a115f1a73c15069b1607850a957bd08b03c5d5
+  self_write_set:
+  - feature-docs/cross-feature-plan-edit/IMPLEMENTATION.md
+  - feature-docs/cross-feature-plan-edit/tasks/task0005.md
+artifacts:
+- path: feature-docs/cross-feature-plan-edit/tasks/task0005.md
+  sha256: sha256:58db97a9a7124e147a1a1237e5af82375a31e92b25a8a2cc1a5fa3e45e3e8625
+  produced_by: rework-run-0001
+- path: feature-docs/cross-feature-plan-edit/IMPLEMENTATION.md
+  sha256: sha256:eb32d57b915c73f92f8d9cda36a8f521a97c58413409ad198165b005f9e19c74
+  produced_by: rework-run-0001
+patches:
+- patch_id: cross-feature-plan-edit-rework-p0001
+  status: applied
+  base_input_digest: sha256:16b40eb23ec7f05eaf6645c6a3d4bb3bbb699fb9f0ee4cbdf4156e8828523bb1
+  base_workflow_blob: 79fdd07ef8e7b1b68f1b02e317a43c6d145fc73b
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

@@ -1,0 +1,3573 @@
+round: 2
+executed_at: '2026-12-19T23:05:14+09:00'
+scope:
+  review_mode: diff
+  base_commit: 5aa73db327d4691f8d73419743a8509c9cec55f7
+  head_commit: 4bbe2add75e4982fed8d16f41faa9c7ebeca2447
+  changed_files:
+  - em-workflow/references/contracts/worker-envelope.md
+  - em-workflow/references/phase-state.md
+  - em-workflow/references/phases/create-plan-phase.md
+  - em-workflow/references/phases/create-spec-phase.md
+  - em-workflow/scripts/phase-state.py
+  - em-workflow/scripts/scope-verify.py
+  - em-workflow/scripts/worker-return.py
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/worker-scope-verify-script/task0001.tests.yaml
+  - test-docs/worker-scope-verify-script/task0002.tests.yaml
+  - test-docs/worker-scope-verify-script/task0003.tests.yaml
+  - test-docs/worker-scope-verify-script/task0004.tests.yaml
+  - test-docs/worker-scope-verify-script/task0005.tests.yaml
+  - test-docs/worker-scope-verify-script/task0006.tests.yaml
+  - test-docs/worker-scope-verify-script/task0007.tests.yaml
+  - test-docs/worker-scope-verify-script/task0008.tests.yaml
+  - test-docs/worker-scope-verify-script/task0009.tests.yaml
+  - test-docs/worker-scope-verify-script/task0010.tests.yaml
+  - test-docs/worker-scope-verify-script/task0011.tests.yaml
+  - test-docs/worker-scope-verify-script/task0012.tests.yaml
+  - tests/test_artifact_digest_docs.py
+  - tests/test_implement_phase_guard_compatible_wording.py
+  - tests/test_other_feature_docs_create_plan_docs.py
+  - tests/test_phase_protocols.py
+  - tests/test_phase_state_transition_script_docs.py
+  - tests/test_phase_state_upsert_many.py
+  - tests/test_protocol_git_ops_pass_destructive_guard.py
+  - tests/test_recheck_dispatch_sites_docs.py
+  - tests/test_recording_write_sites_docs.py
+  - tests/test_scope_verify.py
+  - tests/test_scope_verify_create_spec_docs.py
+  - tests/test_scope_verify_dispatch_order_docs.py
+  - tests/test_scope_verify_git_state.py
+  - tests/test_scope_verify_hash_batching.py
+  - tests/test_scope_verify_ignore_rules.py
+  - tests/test_scope_verify_return_sites_docs.py
+  - tests/test_scope_verify_snapshot_case.py
+  - tests/test_scope_verify_yaml_keys.py
+  - tests/test_self_write_digest_wiring.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_worker_contract_docs.py
+  - tests/test_worker_return.py
+  - tests/test_worker_return_artifact_paths.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: comprehensive@s4#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security@s3#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security@s4#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s4#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance@s1#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: performance@s4#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: architecture@s3#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: architecture@s4#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+- run_id: comprehensive@s1#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s3#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s4#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: harness_unavailable
+- run_id: security@s3#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s4#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#loop1.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#loop1.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s3#loop1.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s4#loop1.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s3#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s4#loop1.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop1.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s4#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security@s1#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s4#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance@s1#loop1.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#loop1.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#loop1.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s4#loop1.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s4#loop1.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop1.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive@s1#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s3#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s4#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s3#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s4#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#loop2.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#loop2.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s3#loop2.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s4#loop2.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#loop2.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#loop2.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s3#loop2.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s4#loop2.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop2.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s4#loop2.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#loop2.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: comprehensive@s2#loop2.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#loop2.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s4#loop2.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security@s1#loop2.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#loop2.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#loop2.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance@s1#loop2.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#loop2.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#loop2.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#loop2.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#loop2.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s4#loop2.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop2.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: security@s4#loop2.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: comprehensive@s1#loop2.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s1#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s3#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s4#loop3.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#loop3.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#loop3.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s3#loop3.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s4#loop3.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#loop3.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#loop3.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s3#loop3.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s4#loop3.0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#loop3.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#loop3.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s3#loop3.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s4#loop3.0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop3.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#loop3.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s2#loop3.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s3#loop3.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: comprehensive@s4#loop3.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security@s1#loop3.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s2#loop3.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s3#loop3.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: security@s4#loop3.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance@s1#loop3.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s2#loop3.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s3#loop3.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: performance@s4#loop3.1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture@s1#loop3.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s2#loop3.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s3#loop3.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: architecture@s4#loop3.1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#loop3.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+findings:
+- stable_id: 3d0d5768f4bcd3db
+  severity: high
+  category: spec
+  file: em-workflow/references/phases/create-spec-phase.md
+  line: 521
+  title: Dispatch order commits the artifact roots with commit-docs.sh before snapshot's fail-closed clean check
+  description: 'Dispatch order step 1 commits the dispatch-time phase-state write with commit-docs.sh, and only step 2 runs `scope-verify.py snapshot`, which owns the clean-worktree precondition. commit-docs.sh runs `git add -A -- feature-docs test/README.md design-system` (all of each root, not just the phase-state file), so any uncommitted edit or untracked file under those roots is committed into the pinned baseline and `snapshot` then reports clean and dispatches. Realistic sources are inside the workflow itself: a prior run''s rejected in-scope writes after a validator/artifact-validation failure (no discard step, see create-plan-phase.md:353), and untracked new artifacts that stale handling''s `reset --hard` does not remove. This defeats SPEC FR1/AC1 (report the dirty paths and stop without touching anything) for exactly the ''uncommitted leftovers from a prior phase failure'' case the precondition lists. A pre-existing staged non-artifact path also makes step 1 die in commit-docs.sh''s staging hardening (exit 3) after it already ran `git add`. create-plan-phase.md and SKILL.md design step 4 cite this order. Reported in the same form by comprehensive@s1#1, security@s1#1 and architecture@s1#0.'
+  suggestion: Run the read-only clean-worktree and containment check (snapshot, or a precheck mode of it) before the dispatch-time phase-state write, and stop there when it refuses; restrict the dispatch-time commit to the phase-state file (or verify nothing else under the artifact roots is dirty before staging); then take the pinned snapshot after that commit so its HEAD includes the dispatch-time write.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:spec
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: 'spec-category finding: never auto-fixed'
+- stable_id: 9a308937d5f60c60
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/phases/create-plan-phase.md
+  line: 341
+  title: Mechanized upsert-many recording write cannot store other_feature_doc_fixes
+  description: Section 8 makes the recording write exactly one `phase-state.py upsert-many` call over worker-return.py's `phase_state_write`, and the 'Other-feature document fixes' paragraph requires that same write to append one `other_feature_doc_fixes` entry per declared fix. `_phase_state_write` (worker-return.py:856-868) emits only `artifact` records and one `worker_run` record, and phase-state.py `KINDS` (line 139) has no kind for the fixes, so `upsert-many` rejects such a record with protocol_error. On a stage-2 planner completion that amends another feature's documents, following the procedure records the run as completed without any `other_feature_doc_fixes` entry, so section 12's declared change set loses those paths; adding the record instead triggers 'Failed recording write'. Before this change the orchestrator wrote this record itself. Same issue reported by comprehensive@s1#1 (phase-state.py:731), architecture@s1#0, architecture@s2#0 and security@s1#1 (worker-return.py:856, medium).
+  suggestion: Add an append-only record kind for other-feature doc fixes to phase-state.py (KINDS/APPLY, identity e.g. (path, produced_by), create-plan only) and document it in references/phase-state.md; have worker-return.py emit one such record per declared fix from the post-return document with produced_by = request_id; cover it in tests/test_phase_state_upsert_many.py and tests/test_worker_return.py.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 100
+  resolution: unresolved
+  resolution_reason: 'auto-fix skipped loop 1: the fix needs changes in more than one file'
+- stable_id: 4f91ae6ea1a4e42b
+  severity: high
+  category: architecture
+  file: em-workflow/references/phases/create-plan-phase.md
+  line: 353
+  title: Validator/artifact-validation failure leaves the worker's writes in the worktree; the retry commits them
+  description: When layer 4 passes but `validator_failure` or `artifact_validation_failure` is non-null, worker-return.py returns verdict ok with no `phase_state_write` and no removal instructions, and section 8 says only 'handled like any failed planner result, and nothing is recorded'. No step discards the worker's in-scope writes (created or modified IMPLEMENTATION.md / VERIFICATION.md etc.), so they stay uncommitted; on the permitted retry, Dispatch order step 1 (commit-docs.sh) commits them as the new baseline (see create-spec-phase.md:521). Before this change a non-zero validator exit made the result stale, whose handling discards the output and runs `reset --hard`. 'Nothing is recorded' also leaves the committed `dispatched` worker_runs entry and `active_request_id` without a stated transition. SKILL.md design step 5 adopts the same handling. The same site was raised in earlier rounds and is still unresolved.
+  suggestion: 'Define the rollback for these two outcomes: have worker-return.py return the change set (or per-change removal) on validator/artifact-validation failure, and have section 8 (and SKILL.md design step 5) undo the run''s writes to the pinned state and move the worker_runs entry to failed / reset active_request_id before stopping or re-dispatching.'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:architecture
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'auto-fix aborted loop 1: the fix broke tests and was reverted'
+- stable_id: 221ff33732dfeb94
+  severity: high
+  category: comprehensive
+  file: em-workflow/scripts/scope-verify.py
+  line: 1613
+  title: Pre-existing edits in assume-unchanged/skip-worktree files are reported as worker violations and overwritten
+  description: '`snapshot` records only the index flags and which flagged paths are absent; it never compares a flagged path that is present with HEAD, and `git status` hides changes to such paths, so the clean check passes. `compare` puts every flagged path into the candidates, hashes its working-tree content (`_observe_all`) and compares it with the pinned blob, so an uncommitted edit that predates the dispatch becomes `modified`, judged `not-a-target` with removal `tracked`. The documented `tracked` removal restores index and working tree from the pinned blob (create-spec-phase.md step 3, which assumes the worktree was clean), overwriting the user''s edit with no trash copy, even if the worker never touched the file. Data loss is irreversible; the trigger (a flagged file with local edits in the integration worktree) is uncommon, so this is kept at high rather than critical. security@s1#1 reported the same site (reproduced by reading: `_compute_changes` adds `flagged` to `tracked`, `classify` compares the observed blob with `pinned_flagged`).'
+  suggestion: In `snapshot`, hash every flagged path that is present and compare its blob id, mode and type with the pinned tree; refuse (exit 1, report the path) when they differ, so the dispatch never starts on hidden local edits.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 95
+  resolution: unresolved
+  resolution_reason: 'auto-fix aborted loop 1: the fix broke tests and was reverted'
+- stable_id: 30283b0b40315b72
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 470
+  title: Git replace objects are not disabled, so the pinned baseline can be swapped without moving HEAD
+  description: '`run_git` drops GIT_DIR/GIT_OBJECT_DIRECTORY etc. but neither sets GIT_NO_REPLACE_OBJECTS nor passes `--no-replace-objects`, and `_git_binding`/`_control_files` cover config, info/exclude, info/attributes, global ignore/attributes and hooks but not `refs/replace`. A worker that can run git (the threat model''s TB-1 attacker) can add a replace ref in the shared common dir that maps the pinned commit to one whose tree contains its out-of-scope edits; `_diff_index`/`_pinned_entries` then diff against the replaced tree, HEAD''s SHA and ref are unchanged (no head_moved), and an index/worktree matching the replacement produces no change or violation. The edit persists in the index and the next commit takes it into history. This bypasses TM-1, the containment control of this feature.'
+  suggestion: Set GIT_NO_REPLACE_OBJECTS=1 (or pass --no-replace-objects) in every run_git call of snapshot and compare, and record the replace refs (e.g. `for-each-ref refs/replace`) in git_binding so a change during the dispatch fails closed.
+  reproduction: '[security@s1#1] 制限付きワーカーが共有 Git ディレクトリの置換参照を変更し、許可外の編集を含むツリーが基準コミットとして読まれる状態を残す。インデックスと作業ファイルがその内容に一致すると、`compare` は HEAD の移動も対象パスの差分も報告しない。 [security@s4#1] 静的に確認できる。書き込み範囲を制限されたワーカーが共有リポジトリに残す置換参照を入力として追うと、`_git_binding` の記録対象にその参照がなく、`_diff_index` と `_pinned_entries` は置換が有効な `run_git` を使う。そのため HEAD の照合が通っても、元のツリーとの差分が報告されない場合がある'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 31921b865b03b9d0
+  severity: high
+  category: security
+  file: em-workflow/references/phases/create-spec-phase.md
+  line: 809
+  title: Violation removal substitutes worker-chosen file names into orchestrator shell commands
+  description: 'Step 3 tells the orchestrator to run `git -C {integration worktree} update-index --force-remove -- {path}` and `gio trash --` on each violation path, with no quoting or escaping rule. Violation paths come verbatim from `compare` and are file names the worker created (THREAT-MODEL TB-2 states the worker chooses them); unlike `written_artifacts`, they never pass the artifact-digest quoting rule, and TM-6 only covers the scripts'' own argument-list subprocess calls. A name containing `$(...)`, backticks or a quote can therefore be interpreted by the orchestrator''s shell (double quotes still expand `$(...)`), running a worker-chosen command with the orchestrator''s privileges. The `untracked` removal (`gio trash --`) has the same exposure and needs only a created file, not a staged one. Reproduction outcome: unverifiable (the final step depends on how the orchestrator LLM quotes the substitution); its basis - the unquoted `{path}` template and the uncovered path source - was confirmed by reading. Kept at high rather than critical because exploitation depends on that quoting behaviour.'
+  suggestion: Perform violation removal in a script that reads the compare JSON and passes each path as a separate argv element to git and gio (never through a shell), or define a mandatory quoting rule and refuse to substitute any path holding shell metacharacters, single quotes, newlines or NUL (report and abort instead).
+  reproduction: 制限付きワーカーが、シェルで特別な意味を持つ文字を含む名前の新規ファイルを許可範囲外でステージする。`compare` はその名前を `staged` 違反として返す。オーケストレーターが記載どおりに名前を展開すると、その一部がオーケストレーター権限のシェル命令として解釈される。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: 9efb2dc6d650a3ba
+  severity: medium
+  category: performance
+  file: em-workflow/references/phases/create-spec-phase.md
+  line: 691
+  title: Every dispatch makes the orchestrator re-emit the whole snapshot JSON verbatim with its file-writing tool
+  description: 'The orchestrator must write the entire `snapshot` stdout (pinned SHA, git_binding with sha256 of every config/hook file, index flags, untracked lists, and the extend_only baselines: every key path and value of tokens.yaml and the whole minimal-tier TASK.md) as the snapshot document with its file-writing tool. Every dispatch therefore pushes several KB to tens of KB of opaque digests through the model''s output, and any one-character copy error makes `compare` exit 2 on the digest check and stops the phase; a large tokens.yaml can also exceed the Bash output limit. The digest check keeps this fail-closed, so the cost is tokens, latency and avoidable phase stops rather than a wrong verdict. Demoted from high.'
+  suggestion: Give `snapshot` an output-path option that writes the full document itself (after checking the path is outside the worktree) and prints only `snapshot_digest`; update create-spec-phase.md, create-plan-phase.md and SKILL.md to use it.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 082bdb00c47f1cfd
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 1520
+  title: Flag read lists the whole index, contradicting SPEC FR1/NFR2 and create-spec-phase.md
+  description: '`_index_flags` runs `git ls-files -v -z` on every snapshot and every compare, listing every tracked index entry; the module docstring acknowledges it. SPEC FR1/NFR2 forbid a listing of all tracked paths, and create-spec-phase.md''s ''Pre-dispatch snapshot'' says ''the snapshot lists and hashes no tracked path'' and ''never from a whole-index listing of every tracked entry''. The SPEC/reference text and the implementation disagree.'
+  suggestion: Amend SPEC FR1/NFR2/Performance Optimization and create-spec-phase.md to state that the metadata-only flag read (`ls-files -v`) is the single permitted whole-index read, or drop the whole-index read if flag detection can be done otherwise.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 4395b784730f38a6
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/worker-return.py
+  line: 843
+  title: Return-time recheck compares raw-byte sha256 and runs with an empty self-write set, contrary to Rule R1
+  description: '`_recheck` also re-reads every path with a step-6 artifact digest and returns stale on a sha256 mismatch or read failure, even when `self_write_set` is empty. worker-envelope.md Rule R1, which SPEC as-5 keeps as the owner of the recheck, says ''The orchestrator compares no raw-byte sha256 here, neither the artifact digest...'' and ''An empty self-write set passes with nothing to do''. The behaviour is stricter (safe direction), but SSOT and implementation contradict each other.'
+  suggestion: Either update Rule R1 to describe the same-read artifact-digest check (and drop the two contradicting sentences) or limit `_recheck` to the self-write set's blob id/mode/type comparison.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 79dd077b6fbb4e40
+  severity: medium
+  category: architecture
+  file: em-workflow/scripts/worker-return.py
+  line: 583
+  title: validate-worker-output.py exit 2 is folded into validator_failure and its stderr is discarded
+  description: '`_validate` maps a validator exit 2 (a usage or environment error in the orchestrator-built invocation) to `validator_failure: {exit_code: 2, errors: []}` with worker-return.py exiting 0, discarding the validator''s stderr. Section 8 handles any non-null validator_failure as a failed planner result, so an orchestrator-side invocation fault is retried as a planner failure with no diagnostic, unlike compare''s exit 2, which stops the phase. The same site (worker-return.py:587) is still unresolved from an earlier round.'
+  suggestion: Raise StepError on validator exit 2 so worker-return.py exits 2 with the validator's reason on stderr, or carry the stderr text in validator_failure and make section 8 stop the phase for exit_code 2.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:architecture
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: fbeb42919b08b746
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 1075
+  title: extend_only YAML comparison treats 1, 1.0 and true as different keys although the loaded map merges them
+  description: '`_collect_key_paths` keys levels by (type, value), so an integer key `1` and a float key `1.0` (or bool `true`) in one mapping are different levels, while `yaml.safe_load` builds a dict where they are the same key and the last value wins. A designer worker can append `1.0: other` to a tokens.yaml map that has `1: value`: the comparison sees the old key unchanged plus an added key and passes, but every loader now reads a changed value for the existing key, bypassing TM-3. Reproduction traced by reading: reproduced. Numeric token keys (spacing scales) are common.'
+  suggestion: Within each mapping, reject (uncomparable) any two keys whose constructed Python values compare equal, or compare the loaded dict's keys and values in addition to the typed levels.
+  reproduction: デザイナーワーカーが、数値キーのある `tokens.yaml` に、読み込み後はそのキーと等しくなる別の型のキーを異なる値で追記する。元の型付きキーは残っているため比較を通過するが、`safe_load` で取得する元のキーの値は変わる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: e2f1f725e6d01f7e
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify_ignore_rules.py
+  line: 1030
+  title: Reason-token docstring test is vacuous and masks the undocumented `non-regular-entry`
+  description: '`test_ac6_every_reason_token_the_script_emits_is_defined` checks only `emitted - known`, which is empty, so no token is ever checked against the docstring; its regex also misses constant-backed tokens such as FLAG_REASON. `non-regular-entry` is returned by scope-verify.py (line 2223) and appears nowhere in the module docstring that create-spec-phase.md names as the owner of the reason tokens (confirmed: the token occurs once in the file). architecture@s4#0 reported the same site.'
+  suggestion: Document `non-regular-entry` in the docstring's violation reasons, and check every emitted and known token (including FLAG_REASON) against the docstring with a word-boundary match instead of `emitted - known` with backticks.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: b7eb76d8b6d014c8
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify_return_sites_docs.py
+  line: 647
+  title: Step-4 sentence test asserts on DESIGN_STEP_4 instead of the extracted sentence
+  description: '`test_ac5_step_4_keeps_the_dispatch_digest_inputs_sentence` extracts `sentence` but checks the tokens against the whole step, so the sentence can lose them and the test still passes. Still unresolved from an earlier round. Not re-read this round (read budget).'
+  suggestion: Assert each token against `sentence` and drop the duplicate assertion.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 55
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 5403d393a0cdaeea
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify_return_sites_docs.py
+  line: 715
+  title: Step-5 test short-circuits on DESIGN_STEP_5 and does not require both documents
+  description: '`test_ac4_the_orchestrator_writes_both_documents_outside_the_worktree` passes via `or _has(DESIGN_STEP_5, ...)` and never checks that both the post-return document and the worker-return.py input document are named, unlike its create-plan counterpart. Still unresolved from an earlier round. Not re-read this round (read budget).'
+  suggestion: Require the sentence itself to name the orchestrator and both documents; remove the fallback.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 55
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 221297edbd1c705b
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify_git_state.py
+  line: 1272
+  title: No-bytecode tests cannot fail
+  description: The test runs the script with `-B` and globs only `__pycache__/scope-verify*`; a script run as `__main__` never writes its own pyc, and `before` is captured after in-process loads already ran, so the test passes whatever the script does (same in test_scope_verify_ignore_rules.py). Not re-read this round (read budget).
+  suggestion: Run the script without -B (PYTHONDONTWRITEBYTECODE removed) and through load_script_module, and compare all of `__pycache__/*` with mtimes before and after.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 55
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 14eae7deb30f684d
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify.py
+  line: 1488
+  title: Uncomparable-baseline tests keep the new content uncomparable too
+  description: The YAML and TASK.md uncomparable-baseline tests write post-dispatch content that is itself uncomparable, so they pass through the `new is None` branch and never exercise the uncomparable-baseline branch. The neighbouring site (line 1491) is still unresolved from an earlier round. Not re-read this round (read budget).
+  suggestion: Write valid, comparable post-dispatch content in both tests so only the baseline branch can yield `extend-only-uncomparable`.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 55
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 84ee4f5d42192d50
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify_create_spec_docs.py
+  line: 93
+  title: Banned git-command probe misses the section's own `git -C {worktree} <subcommand>` form
+  description: BANNED_STRINGS matches `git status` etc. as raw substrings on non-normalized text, so the worktree-qualified form the section itself uses, or a line-wrapped command, passes the check. Not re-read this round (read budget).
+  suggestion: Match on normalized text with a pattern that allows `-C <path>` between `git` and the subcommand, and add forged cases for that form.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 945a8569c07081dd
+  severity: medium
+  category: comprehensive
+  file: tests/test_recording_write_sites_docs.py
+  line: 58
+  title: Per-record upsert probe does not match the canonical `{phase_state_script} upsert` form
+  description: PER_RECORD_UPSERT_RE requires the literal `phase-state.py upsert`, so the file's own UPSERT_INVOCATION template (`python3 {phase_state_script} upsert ...`) is not detected; a return site pasting the canonical command passes. Not re-read this round (read budget).
+  suggestion: Match both `{phase_state_script}` and `phase-state.py` (optionally backticked) before `upsert(?![-\w])`, and add UPSERT_INVOCATION to the probe test.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 92a7b4c78b91466e
+  severity: high
+  category: spec
+  file: em-workflow/references/phases/create-spec-phase.md
+  line: 521
+  title: 作業ツリーの検査前に既存の変更をコミットし得る
+  description: SPEC FR1・NFR1 は未コミットの変更を報告して dispatch を中止するよう求めている。共有手順は検査前に `commit-docs.sh` を呼ぶ。このコマンドは `feature-docs/` と `design-system/` をディレクトリ単位でステージするため、既存の編集がコミットに入り、後続の `snapshot` がそれを正常な基準として受け入れる。
+  suggestion: dispatch 時の状態を書き込む前に既存の変更を検査し、状態のコミットが済んでから比較用の snapshot を取得する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  - codex:security
+  - codex:architecture
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'spec-category finding: never auto-fixed'
+- stable_id: 5146ad014737afee
+  severity: high
+  category: comprehensive
+  file: em-workflow/scripts/scope-verify.py
+  line: 1618
+  title: assume-unchanged が設定されたファイルの既存変更をワーカーの変更と誤認する
+  description: snapshot はインデックスのフラグとファイルの不在だけを記録し、存在するファイルの内容が固定したコミットと一致するか確認していない。assume-unchanged が設定されたファイルの既存変更は git status に現れないが、compare はそのファイルを直接読み、固定したコミットとの差をワーカーの変更として扱う。対象外のファイルなら removal が tracked になり、復元手順によって実行前から存在した編集が失われる。
+  suggestion: snapshot 時にフラグ付きで存在するファイルの内容、モード、種類を固定したコミットと照合し、差異があれば実行を拒否する。疎なチェックアウトによる不在は別に扱う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'auto-fix aborted loop 2: the fix broke tests and was reverted'
+- stable_id: fcb906ae2726adbc
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/scope-verify.py
+  line: 2152
+  title: 除外規則が変わらないと既存の除外ファイルを保護できない
+  description: 新規インデックス項目が実行前の除外規則に該当するかの判定は、除外規則自体が変更された場合にしか実行されない。既存の除外ファイルが強制的にステージされた場合、規則が同じなら exposed は空のままになり、removal は retain ではなく staged になる。これに従うと、実行前から存在したファイルまでごみ箱に移される。
+  suggestion: 新規インデックス項目については除外規則の変更有無にかかわらず、実行前の規則による除外判定を行い、該当するファイルには retain を返す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 306503a3e9c1ebb8
+  severity: high
+  category: comprehensive
+  file: em-workflow/references/phases/create-spec-phase.md
+  line: 825
+  title: retain で保護したファイルが後続の stale 処理で削除される
+  description: retain は実行前から存在した可能性があるファイルを移動も削除もしないと定めている。一方、HEAD が移動していると、そのまま手順5の reset --hard に進む。scope-verify.py の2052行では実行前に除外されていた新規インデックス項目も retain の対象になるため、移動先のコミットに存在しないそのファイルはリセットによって作業ツリーから削除される。
+  suggestion: retain に該当するファイルがある場合は、破壊的な同期を実行する前に処理を中止し、対象パスを報告する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 28f976ea2d9e9e87
+  severity: medium
+  category: comprehensive
+  file: tests/test_artifact_digest_docs.py
+  line: 586
+  title: 変更確定済みのパスだけを読み取るという実装と異なる条件を固定している
+  description: このテストは変更と判定済みのパスだけを読み取る記述を要求するが、scope-verify.py は2114〜2117行目でフラグ付きのパスを候補に加え、2195行目で読み取ってから変更の有無を判定する。変更されていない assume-unchanged 対象も読み取る動作は task0006 の受け入れテストで明示的に要求されており、両者の契約が一致しない
+  suggestion: 読み取り対象を変更候補とフラグ付きパスとして手順書に明記し、test_phase_protocols.py の同じ期待値も合わせて修正する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 1ae4dad52974efbf
+  severity: medium
+  category: comprehensive
+  file: tests/test_phase_protocols.py
+  line: 812
+  title: 変更確定後のファイルだけを読み取るという期待値が実装と矛盾している
+  description: scope-verify.py は変更候補を読み取ってから変更の有無を判定する。特にインデックスのフラグ付きファイルは、内容が同一で change_set に残らない場合もハッシュされる。task0006.tests.yaml の AC-5 でもこの動作を明示しているが、このテストと test_artifact_digest_docs.py は変更確定済みのファイルだけを読み取るという説明を要求しており、実装に合わせた文書修正がテストを失敗させる。
+  suggestion: 変更候補とフラグ付きファイルを読み取り対象とする説明に統一し、両方の文書テストも同じ条件を検証するように変更する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 328cf4b3f41fb3ef
+  severity: medium
+  category: comprehensive
+  file: tests/test_phase_state_upsert_many.py
+  line: 555
+  title: シンボリックリンクの拒否テストがパス形式の違反だけでも成功する
+  description: テストは必須の feature-docs ディレクトリ名を linked-feature-docs に変更している。このため、シンボリックリンクの検査がなくてもパス形式の検査だけで終了コード1になり、リンク拒否の退行を検出できない。
+  suggestion: 別のテスト用ルートに feature-docs という名前のリンクを作り、正規のパス形式を維持したままリンクの有無だけで結果が変わることを確認する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: d8b0a9d5b3f52098
+  severity: high
+  category: architecture
+  file: tests/test_scope_verify_dispatch_order_docs.py
+  line: 739
+  title: 一時リポジトリのテストが呼び出し元の Git 環境を引き継ぐ
+  description: 環境変数をそのまま複製するため、Git フックなどから実行して GIT_INDEX_FILE が設定されていると、一時リポジトリの add や commit が呼び出し元のインデックスを使用する。tests/test_scope_verify.py の git_env() が設けている隔離境界が、このテストには適用されていない。
+  suggestion: Git テスト用の環境構築処理を共有し、GIT_ で始まる環境変数を除去してから必要な設定だけを追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  - codex:security
+  - codex:architecture
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 82430db9631cb477
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify.py
+  line: 1998
+  title: written_artifacts の欠落と null を正常入力として固定している
+  description: scope-verify.py の入力契約では written_artifacts は必須のリストであり、create-spec-phase.md でも返却されたリストをそのまま渡す手順になっている。一方、このテストは欠落と null の両方を正常終了として固定している。実装の _read_artifacts() も両者を空リストに変換するため、変更がない場合は不完全な入力文書を正常な返却として受理する。
+  suggestion: 必須リストという契約に合わせ、欠落と null は終了コード2、標準出力なしを期待するテストに変更し、実装の入力検証も揃える。明示的な空リストの正常系は残す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: e2ebba6bc697d6c6
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify.py
+  line: 866
+  title: 無視規則を変更せず既存の無視対象をステージした場合の retain 判定が未検証になっている
+  description: 既存の無視対象を扱うテストは、無視規則を追加し、対象ファイルを未追跡のままにするケースに限られる。scope-verify.py の2152〜2165行では、無視規則が変化した場合にだけ新しいインデックス項目を固定時点の規則と照合する。このため、実行前から存在する無視対象を規則変更なしで git add -f すると、違反時の removal が retain ではなく staged になる。create-spec-phase.md の手順に従うと、実行前から存在したファイルまで移動対象になる。
+  suggestion: 実行前から存在する無視対象を、無視規則を変えずにステージする回帰テストを追加し、removal が retain になることを確認する。実装でも新規インデックス項目の無視判定を規則変更の有無にかかわらず行う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: bd64ccbbe9542174
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify.py
+  line: 1317
+  title: 大文字と小文字を区別しない環境で衝突テストの前提が崩れる
+  description: 初期状態に docs/readme.md があるため、大文字と小文字を区別しないファイルシステムでは docs/Readme.md への書き込みが既存ファイルの更新になる。テストが期待する別の未追跡ファイルは作られず、正常な実装でも case-collision と untracked の期待値を満たせない。
+  suggestion: 一時リポジトリのファイルシステムが大文字と小文字を区別するか確認し、別名の共存を必要とするケースは対応環境に限定する。区別しない環境では実際の変更状態に対応した検証を分ける。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 02070bf397bdd247
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify.py
+  line: 66
+  title: 利用者の既定の Git 除外規則がテスト結果に混入する
+  description: GIT_CONFIG_GLOBAL と GIT_CONFIG_NOSYSTEM を設定しても、HOME と XDG_CONFIG_HOME は引き継がれる。Git が既定で参照する git/ignore が有効なままで、scope-verify.py も1432〜1472行でそのファイルを参照する。利用者が scratch/ などを除外している場合、388行の未追跡ファイル拒否テストで対象が表示されず、環境によって結果が変わる。
+  suggestion: 各テスト用の一時領域に HOME と XDG_CONFIG_HOME を隔離し、リポジトリ作成時とスクリプト実行時の双方で同じ環境を使用する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 54592d8108b14511
+  severity: high
+  category: comprehensive
+  file: tests/test_scope_verify_git_state.py
+  line: 784
+  title: フラグ付きファイルに既存の未コミット変更がある場合を検証していない
+  description: 変更なしのテストは、作業ツリーの内容がコミットと一致する場合しか扱っていない。scope-verify.py の1598〜1626行では、assume-unchanged などで Git が見落とす既存の変更を検出せず、比較時には固定したコミットとの差をワーカーの変更として扱う。create-spec-phase.md の811〜813行に従って復元すると、実行前からあった利用者の変更が失われる
+  suggestion: フラグ設定後、snapshot の前に内容を変更する回帰テストを追加し、既存の変更がある状態での実行を拒否するようにする
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'auto-fix aborted loop 2: the fix broke tests and was reverted'
+- stable_id: 0fb5f29a7b5b494d
+  severity: high
+  category: comprehensive
+  file: tests/test_scope_verify_ignore_rules.py
+  line: 683
+  title: 除外規則が変わらない場合の既存ファイルの保持を検証していない
+  description: retain が staged に優先するテストは、除外規則を変更した場合だけを扱っている。scope-verify.py の2151〜2165行では規則が変わらないと exposed が空のままになるため、実行前から除外されていたファイルを強制的にステージすると staged が返る。create-spec-phase.md の817〜828行に定める保持対象が移動されてしまう
+  suggestion: 除外規則を変更せずに既存の除外ファイルをステージするテストを追加し、新規のインデックス項目についても実行前の除外対象なら retain を返すようにする
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 6e3e2dbc1d4ebe27
+  severity: medium
+  category: architecture
+  file: tests/test_scope_verify_ignore_rules.py
+  line: 1032
+  title: 理由コードの独自一覧が正本との不一致を隠している
+  description: known に含まれる理由コードは文書との照合から除外される。実際に scope-verify.py の2228行目が返す non-regular-entry は、正本であるモジュール文書の理由一覧に存在しないが、このテストは不一致を検出できない。
+  suggestion: known による除外を廃止し、出力される理由コードをモジュール文書の定義と照合する。non-regular-entry の定義も正本に追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 61a010ee0b099564
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify_ignore_rules.py
+  line: 137
+  title: 大文字小文字の区別を無効にする側のテストが実行環境に依存する
+  description: ignorecase=False の場合に core.ignorecase を明示的に設定していない。大文字小文字を区別しないファイルシステムでは git init が true を設定するため、643～645行の無効時のテストでも有効時の処理が実行され、期待する空の呼び出し一覧にならない。
+  suggestion: リポジトリの初期化直後に、引数に応じて core.ignorecase を true または false に明示設定する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: f4530e14159d7614
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify_snapshot_case.py
+  line: 307
+  title: シンボリックリンクと大文字小文字の衝突を検証するテストが実行環境によって失敗する
+  description: feature-docs/link がシンボリックリンクであるとき、feature-docs/LINK は別の名前として扱われることを前提にしている。大文字小文字を区別しないファイルシステムでは両方が同じリンクを指すため、scope-verify.py の1308〜1309行でどちらも symlink と判定される。同様に483行の書き込みも既存の readme.md を上書きするため、期待する untracked にはならない
+  suggestion: 一時ディレクトリの大文字小文字の区別を確認し、別名の共存が必要なテストに限って実行条件を設定するか、環境に応じて期待結果を分ける
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 34c02d66177c8ee3
+  severity: high
+  category: security
+  file: em-workflow/references/phases/create-spec-phase.md
+  line: 823
+  title: 違反の除去時に作業ツリー外のファイルをごみ箱へ移せる
+  description: 親ディレクトリがシンボリックリンクであるために拒否されたパスにも、`staged` の除去手順は `gio trash` を適用する。作業ディレクトリの固定と引数の引用は、親リンクの解決を防がない。そのため、ワーカーが変更していないリンク先のファイルをオーケストレーターが移動し得る。
+  suggestion: 作業ファイルを移動する直前に、検証済みのルートから各親ディレクトリをリンクをたどらずに確認する。安全に到達できない場合は、インデックスも変更せずに中止する。
+  reproduction: 静的には、ワーカーが残したインデックス項目の親にシンボリックリンクがある場合を追えば確認できる。`judge_change` は `symlink-in-path` を返すが、`_removal` は新規インデックス項目に `staged` を返す。この組み合わせを受けた手順は、親リンクの先に同名のファイルがあっても移動を指示する。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: found by the loop 3 re-review after the last auto-fix loop
+- stable_id: 93040396ca645390
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 1618
+  title: 派遣前からあったローカル編集をワーカーの違反として復元する
+  description: '`snapshot` は `assume-unchanged` の付いた追跡ファイルについて、フラグと不在状態だけを記録する。既存のローカル編集が `git status` に出なければ派遣が通る。その後の `compare` は同じファイルの実体をコミットと比較するため、ワーカーが触れていなくても `tracked` の違反と判定し、利用者の編集を復元対象にする。'
+  suggestion: 派遣前に、フラグ付きで実在するファイルの内容・種類・モードを検査する。派遣前から差分があれば、そのパスを報告して停止する。
+  reproduction: 利用者がローカル設定を変更した `assume-unchanged` 付きの追跡ファイルを対象に、書き込みのないワーカー実行を静的に追う。派遣時は内容を記録せず、返却時の2382行ではそのパスを比較に含める。対象外ファイルなら `not-a-target` と `tracked` が返り、除去手順は派遣前の編集を失わせる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:architecture
+  - codex:performance
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'auto-fix skipped loop 3: the fix needs changes in more than one file'
+- stable_id: 62eb830dc9264ae8
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2151
+  title: TM-1 で派遣前からある除外ファイルを退避対象にしてしまう
+  description: '`feature-docs/worker-scope-verify-script/THREAT-MODEL.md` の TB-1、TM-1 が求める除去種別の判定に漏れがある。新しいインデックス項目が派遣時の除外規則に一致したかを調べるのは、除外規則自体が変わった場合だけである。規則が同じなら、既存ファイルでも `staged` となり、実体までごみ箱へ移す。[Git の除外ファイルのステージ仕様](https://git-scm.com/docs/git-add)'
+  suggestion: 除外規則の変更有無にかかわらず、新しいインデックス項目を派遣時の除外規則と照合する。派遣前から存在した可能性があれば、インデックス項目だけを戻し、作業ファイルを保持する。
+  reproduction: 派遣前から存在する除外対象のローカル設定ファイルについて、ワーカーの返却時に新しいインデックス項目だけがあり、除外規則はそのままという場合、`exposed` は空のままになる。対象外パスの違反に `staged` が返り、利用者の設定ファイルまで移動対象になる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: not dispatched by auto-fix
+- stable_id: 02c2be3ef93cf671
+  severity: medium
+  category: spec
+  file: em-workflow/references/phases/create-spec-phase.md
+  line: 801
+  title: 通常のファイル名でも違反の除去を中断する
+  description: SPEC FR5・FR6 は追跡済みの違反を復元し、未追跡の違反を `gio trash` へ移してから処理を続けるよう求めている。追加された文字の許可リストは、`draft (copy).md` のような名前でも単一の引数として安全に渡せる場合に除去を中断する。
+  suggestion: 検証済みの相対パスをシェルで再解釈されない単一の引数として渡し、有効なファイル名にも通常の復元と移動を適用する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 795860710d59e403
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 1728
+  title: TM-2 で絶対パス中のシンボリックリンクと親参照を見落とす
+  description: '`feature-docs/worker-scope-verify-script/THREAT-MODEL.md` の TB-1、TM-2 が拒否対象とする経路を、`realpath` が検査前に解決している。`written_artifacts` と `other_feature_doc_fixes` のどちらでも、申告された経路にあったリンクや `..` が消え、解決先だけが判定される。'
+  suggestion: 元のパス要素に対して親参照を拒否し、絶対パスは作業ツリーの接頭辞だけを取り除いてから各要素のリンクを検査する。`worker-return.py` の正規化にも同じ規則を適用する。
+  reproduction: 既存のシンボリックリンクを経由する絶対パスが成果物として申告され、解決先が実際に変更された許可対象ファイルだった場合、`compare` は両者を同じ相対パスとして扱い、申告経路に対する違反を返さない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 029fe38a06c2f173
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 1076
+  title: TM-3 のキー比較と YAML の読み込み結果が一致しない
+  description: '`feature-docs/worker-scope-verify-script/THREAT-MODEL.md` の TB-1、TM-3 は既存トークンの値を保護する。検査側は型が違うキーを別項目にするが、PyYAML の読み込み先では、等しい数値を表す整数キーと浮動小数点キーが同じ辞書項目を指す。そのため、検査では追加に見えても、読み込み後の既存値が変わる。[Python の辞書キーの仕様](https://docs.python.org/3/library/stdtypes.html#mapping-types-dict) [PyYAML のマッピング構築処理](https://github.com/yaml/pyyaml/blob/main/lib/yaml/constructor.py)'
+  suggestion: 各マッピングで、型付きの表現は異なっても読み込み後に同じ辞書キーになる組を検出し、その文書を比較不能として拒否する。
+  reproduction: 数値キーを持つ `design-system/tokens.yaml` に、読み込み時には同じ数値となる別型のキーと異なる値が追記された場合、`_judge_yaml` は既存項目の維持と判定する。同じファイルを `safe_load` した側では、後の値が既存項目から返る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 6cdafaaa38774c38
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2257
+  title: TM-1 で生成元の内容が変わっていなくても生成物の変更を許可する
+  description: '`feature-docs/worker-scope-verify-script/THREAT-MODEL.md` の TB-1、TM-1 は `regenerate` の許可に生成元の変更を求める。`self.changed` にはインデックスだけが異なるパスも含まれるため、返却された生成元の内容が派遣前と同じでも条件を満たす。'
+  suggestion: '`regenerate` は、生成元の作業ファイルに許可された実変更があり、その内容を返却時に確認できた場合だけ許可する。'
+  reproduction: '`tokens.yaml` の作業ファイルは固定コミットと同じでインデックスだけが異なり、`tokens.html` の作業ファイルは変更されている場合、両方を申告すると生成元は `self.changed` に入る。後続の `commit-docs.sh` が作業ツリーをステージし直すと、生成物だけの変更がコミットされ得る。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 1979376131f2953e
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 899
+  title: TM-5 の照合前にスナップショットの読み込みが停止する
+  description: '`feature-docs/worker-scope-verify-script/THREAT-MODEL.md` の TB-2、TM-5 では、派遣中にワーカーがスナップショットの保存先を変更できる。`_read_document` はファイル種別を確認せずに開くため、名前付きパイプではダイジェスト照合にも終了コード `2` にも到達しない。[Linux の FIFO の仕様](https://man7.org/linux/man-pages/man7/fifo.7.html)'
+  suggestion: リンクをたどらず非ブロッキングで開き、開いた記述子が通常ファイルであることを確認してから、上限付きで読み込む。
+  reproduction: 返却時のスナップショット保存先が書き手のいない名前付きパイプの場合、`worker-return.py` が起動した `compare` は最初の `open` で待ち続け、オーケストレーターに失敗を返せない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: ee8e27e8295e36e9
+  severity: high
+  category: security
+  file: tests/test_scope_verify_dispatch_order_docs.py
+  line: 773
+  title: 文書から読み取った Git コマンドをテスト実行者の権限で実行する
+  description: このテストは create-spec-phase.md の削除手順から `update-index` を含むコマンドを選び、その引数をそのまま Git に渡す。文書だけを編集できる作業者でも、一時リポジトリ以外の操作先を指定できる。期待するコマンドとの完全一致は別のテストで検査しているため、その検査が失敗しても実行を防げない。
+  suggestion: 文書から抽出したコマンドと期待する書式の完全一致を、実行するテスト内で先に確認する。動作確認には一時リポジトリと対象ファイルから組み立てた固定の引数列を使う。
+  reproduction: 静的に確認できる。入力は文書担当の作業者が編集する削除手順の Git コマンドで、`_git_spans`、`_expand`、`shlex.split` を経て `subprocess.run` に届く。操作先を決める引数も文書由来なので、テスト実行者が書き込める別のリポジトリのインデックスまで更新対象になる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 64cf51723bad741c
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2268
+  title: 'TM-3: extend_only の検証がステージ済みの内容を見落とす'
+  description: compare はステージ済みの差分を変更候補に含めるが、`extend_only` の判定で読むのは作業ツリーの内容だけ。ステージ済みの版で既存のキーや本文が書き換わっていても、作業ツリーの版が条件を満たせば成功する。feature-docs/worker-scope-verify-script/THREAT-MODEL.md の TB-1／TM-3 が保護する既存内容を、インデックスでは検証していない。
+  suggestion: インデックスに差分がある `extend_only` 対象は、ステージ済みの版にも同じ検証を適用する。インデックスと作業ツリーで判定が異なる場合をテストする。
+  reproduction: 入力は、制限付きワーカーが申告した `TASK.md` の二つの版。作業ツリーの版は追記だけだが、ステージ済みの版では既存本文が変わっている。compare は作業ツリーの版で成功し、既存本文を書き換えた版がコミット可能な状態で残る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 059f563af3526bad
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2281
+  title: 'TM-1: 無視対象だったファイルで、ステージ解除と実ファイルの保全を両立できない'
+  description: 無視規則の変更で見えるようになったファイルは、新しいインデックス項目があっても `retain` が優先され、違反の項目がステージに残る。逆に、無視規則が変わらない場合は元の無視状態を調べず `staged` を返すため、実行前からあるファイルまでごみ箱への移動対象になる。feature-docs/worker-scope-verify-script/THREAT-MODEL.md の TB-1／TM-1 が求める復元指示が、インデックスと作業ツリーの状態を区別できていない。
+  suggestion: 新しいインデックス項目は無視規則の変更有無にかかわらず派遣時の規則で判定する。実行前から存在し得る違反ファイルには、実ファイルを保持してステージだけ解除する指示を返す。
+  reproduction: 制限付きワーカーが、派遣前から無視されていた対象外の `cache.tmp` をステージした状態を入力とする。無視規則も変わった場合は tests/test_scope_verify_ignore_rules.py の683〜687行のとおり `retain` が返り、違反処理後も項目がステージに残る。規則が同じ場合は `staged` が返り、違反処理が元のファイルまで移動する。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'auto-fix aborted loop 2: the fix broke tests and was reverted'
+- stable_id: 78001aba0da48602
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2240
+  title: 'TM-1: 派遣前から存在する無視対象ファイルを新規成果物として承認する'
+  description: 派遣時の無視規則で隠れていたと判明したファイルも、固定した Git ツリーに項目がなければ新規作成として判定する。許可ルート内なら、ワーカーが実際には書いていない既存ファイルまで申告だけで成果物になる。feature-docs/worker-scope-verify-script/THREAT-MODEL.md の TB-1／TM-1 が求める、実際の変更集合と申告集合の一致を確認できていない。
+  suggestion: 派遣前の不在を確認できないファイルは、許可ルート内という理由だけで新規成果物として承認しない。既存ファイルを保持したまま申告を拒否することをテストする。
+  reproduction: tests/test_scope_verify_ignore_rules.py の698〜705行では、`keep.tmp` は派遣前から存在する。ワーカーが変更するのは無視規則だけだが、`keep.tmp` も成果物として申告すると、compare は終了コード 0 でこのファイルを `created` と報告する。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 13e3dd04421d109d
+  severity: high
+  category: performance
+  file: em-workflow/references/phases/create-spec-phase.md
+  line: 691
+  title: スナップショット全文がモデルの入出力を経由する
+  description: 通常のデザイン更新でも、オーケストレーターは既存のデザイントークンの比較データを標準出力から受け取り、ファイル書き込みツールの引数に再出力する。現行コードで約102 KBのYAMLに2,000件のトークンを置くと、比較データだけで約734 KBになった。sparse checkoutでも、除外パスが索引フラグと不在パス一覧の両方に入るため、同じ経路の処理量が増える。
+  suggestion: スナップショットを作業ツリー外の指定先にスクリプトから直接保存し、オーケストレーターには保存先、ダイジェスト、判定結果だけを返す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: found by the loop 3 re-review after the last auto-fix loop
+- stable_id: c2bc74858de680d6
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/scope-verify.py
+  line: 1565
+  title: 正常なスナップショットで未追跡ファイルの一覧を二度作る
+  description: '`_status_entries` は `git status` に続いて、未追跡パスと無視対象をそれぞれ `git ls-files` で列挙する。クリーン判定に通ると `_record_untracked_ignore_files` が同じ2つの列挙を繰り返す。成功するスナップショットごとに作業ツリーの列挙が計5回走るため、パッケージや生成物のディレクトリが多いリポジトリでは、変更がなくても余分な走査が毎回発生する。'
+  suggestion: スナップショット内で列挙結果と `core.ignorecase` の値を一度取得し、クリーンチェックと未追跡の無視設定ファイルの記録で共有する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 63a1fc4d5bbebb1e
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/scope-verify.py
+  line: 870
+  title: 大小文字の衝突判定が候補ごとに同じディレクトリを全走査する
+  description: '`_Siblings` はディレクトリ内の名前一覧をキャッシュするが、`case_collision` は対象パスごとに一覧を線形走査し、各名前を再び `casefold()` する。同じディレクトリの生成物を一括更新すると、処理量が変更パス数と既存の名前数の積になる。1万件の名前に対して5千件の変更を確認する例では約5千万回の比較が発生し、ループ単体で約1.7秒かかった。'
+  suggestion: ディレクトリごとに正規化済みの名前から元の名前への索引を一度作り、判定時は該当する名前だけを調べる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 18a7657d253866de
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/scope-verify.py
+  line: 2055
+  title: 除外規則の変更後にディレクトリごとに Git を起動する
+  description: 共通の除外規則を `*.log` から `**/logs/` に変更すると、配下のファイルが以前から除外されていても、旧規則ではディレクトリ自体が除外されないため展開が必要になる。展開ごとに `git ls-files` を直列で起動するので、200パッケージにログ用ディレクトリがある場合は、この処理だけで200回起動する。
+  suggestion: 展開対象のディレクトリを複数まとめて `git ls-files` に渡し、得られたパスをディレクトリごとに振り分ける。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 456d7c1764b9c5bf
+  severity: high
+  category: comprehensive
+  file: em-workflow/scripts/worker-return.py
+  line: 856
+  title: 他機能の文書修正を記録するレコードが生成されない
+  description: create-plan-phase.md の第8節は other_feature_doc_fixes を成果物と同時に保存するよう要求しているが、phase_state_write が生成するのは artifact と worker_run だけで、phase-state.py の KINDS にも修正記録がない。承認済みの他機能文書を修正しても記録が残らず、第12節で導出する変更対象からそのパスが漏れる。
+  suggestion: other_feature_doc_fixes 用のレコード種別と重複判定を phase-state.py に追加し、worker-return.py が検証済みの修正内容と produced_by を同じ upsert-many の入力に含めるようにする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'auto-fix skipped loop 3: the fix needs changes in more than one file'
+- stable_id: 39ed98f479bb2139
+  severity: high
+  category: architecture
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1104
+  title: design の結果だけ共通の検証契約を通らない
+  description: worker-envelope.md の322〜337行は全ワーカーの結果に検証層1・2・3・6を適用するが、design は validator_args を null に固定している。worker-return.py の891行で検証が省略されるため、必須の design_summary が欠けた完了結果や、入力時と異なる input_revision を返した結果でも、成果物の照合だけで記録に進める。
+  suggestion: design でも worker-result、designer、入力結果、派遣時の入力文書を validator_args に設定し、共通の検証を実行する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: a7240049ae6d4d8b
+  severity: medium
+  category: architecture
+  file: em-workflow/references/phases/create-plan-phase.md
+  line: 348
+  title: stale 判定後に旧実行の状態遷移が欠落する
+  description: stale の処理先である create-spec-phase.md の839〜846行は、作業ツリーの同期と新しい request_id での再派遣しか定めていない。今回の変更で派遣前に永続化された旧実行は dispatched のまま残る。phase-state.md の283行も discarded_stale への遷移を成果物コミットの終了コード4に限定しており、SPEC.md の as-3 が定める stale 後の状態管理と一致しない。
+  suggestion: worker-return.py の stale 判定を状態遷移の契機に追加し、旧実行の discarded_stale を記録してから再派遣する共通手順を定義する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: d91097dcec83bea9
+  severity: medium
+  category: architecture
+  file: em-workflow/scripts/scope-verify.py
+  line: 795
+  title: 許可ディレクトリの区切り文字の扱いが共通契約と異なる
+  description: worker-envelope.md の233〜242行と validate-worker-output.py の348〜392行は、バックスラッシュとスラッシュを同じ区切り文字として扱う。scope-verify.py はスラッシュだけで分割するため、バックスラッシュを含む allowed_write_roots に対して、共通契約上は許可される新規ファイルを outside-allowed-roots と判定する。
+  suggestion: 許可ディレクトリの正規化と包含判定を Rule R1 の規則に揃え、既存の検証スクリプトと同じ入力で判定が一致することを確認する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 604b36cdd58ad7b4
+  severity: high
+  category: architecture
+  file: em-workflow/scripts/scope-verify.py
+  line: 2151
+  title: 除外規則が変わらない場合に retain の契約が適用されない
+  description: 新規インデックス項目が snapshot 時点で無視対象だったかの判定は、無視規則が変更された場合にしか実行されない。既存の無視対象ファイルが規則変更なしでステージされて違反になると、2281～2286行は retain ではなく staged を返す。create-spec-phase.md の817～828行に従うと、実行前から存在し得るファイルまで移動対象になる。
+  suggestion: 新規インデックス項目については除外規則の変更有無にかかわらず、実行前の規則で除外されていたかを判定し、retain を優先する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+- stable_id: 817e41e19a53d2f9
+  severity: medium
+  category: architecture
+  file: tests/test_phase_protocols.py
+  line: 805
+  title: 文書テストが実装と矛盾する検証コストの契約を固定している
+  description: 文書テストは変更されたパスだけを読み、変更数に比例して検証するという記述を要求する。一方、scope-verify.py の1525〜1544行は毎回インデックス全体を列挙し、2100〜2103行では変更のないフラグ付きファイルも比較対象に加える。task0006.tests.yaml の107〜110行はこの実装を明示的に検証しており、相反する契約が同時にテストを通る。
+  suggestion: SPEC.md のFR1とNFR2を基準に、フラグ検査を含む列挙範囲とハッシュ計算範囲を統一し、文書テストと実装テストが同じ条件を検証するようにする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 4e79b71c8b3d7cda
+  severity: medium
+  category: architecture
+  file: tests/test_scope_verify.py
+  line: 1998
+  title: written_artifacts の必須条件が正本とテストで一致していない
+  description: scope-verify.py の45行目は written_artifacts を必須の配列と定義しているが、このテストは欠落と null の両方を正常として固定している。実装の1694〜1697行目も空配列に変換するため、変更がない場合は必須項目を欠いた文書でも検証に成功し、呼び出し側の入力不備を検出できない。
+  suggestion: written_artifacts の必須条件を正本・実装・テストで統一する。現行の正本に従う場合は、欠落と null を終了コード2とし、成果物がない場合は空配列を渡す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 4d1d5679433647c7
+  severity: medium
+  category: architecture
+  file: tests/test_scope_verify.py
+  line: 2108
+  title: 全追跡パスの列挙を許容する例外が性能要件と矛盾する
+  description: SPEC.md の FR1 と NFR2 は追跡対象全体の一覧取得を禁止しているが、このテストと2174～2177行は ls-files -v を除外している。scope-verify.py の1532行では snapshot と compare の双方で全インデックスのパスを取得するため、変更がなくても追跡パス数に比例する処理が発生する。
+  suggestion: 全件列挙を禁止する要件とフラグ検査の方式を整合させ、テストでもコマンド名やオプションによる一律の除外を廃止する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 642c1d6212aa90c7
+  severity: medium
+  category: architecture
+  file: em-workflow/scripts/scope-verify.py
+  line: 2227
+  title: 新しい違反理由が判定契約の正本に反映されていない
+  description: 通常ファイルがディレクトリに置き換わると、2127～2129行と2227～2228行は modified、file_type が absent、理由が non-regular-entry という結果を返す。一方、判定契約を所有するモジュール冒頭の209～213行と283～299行には、この組み合わせも理由も定義されていない。create-spec-phase.md の505～509行と tests/test_scope_verify.py の23～24行は、この契約を正本としている。
+  suggestion: 通常ファイル以外の項目に対する変更種別、違反理由、優先順位を正本に定義し、公開される結果をテストで照合する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 718d95fd5f02f1eb
+  severity: medium
+  category: architecture
+  file: tests/test_scope_verify_return_sites_docs.py
+  line: 59
+  title: 異なる状態記録コマンドを同一の契約として判定している
+  description: PHASE_STATE_UPSERT を部分一致で検査するため、upsert と upsert-many を区別できない。task0004 の AC-3 は各レコードの upsert を指定しているが、実際の design step 5 は records をまとめて upsert-many に渡しており、入力形式と呼び出し回数が異なる契約を同じテストが受理している。
+  suggestion: 状態記録の正本に合わせて期待するコマンドを確定し、コマンド名全体と対応する入力形式、呼び出し回数を検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: fa043c3b968fda05
+  severity: medium
+  category: architecture
+  file: tests/test_scope_verify_return_sites_docs.py
+  line: 647
+  title: dispatch_digest_inputs の記録契約を検証できていない
+  description: 前回の指摘 c69833a7ecbe0cfd は未解決だよ。dispatch_digest_inputs を含む文を取得しているけれど、記録先などの確認には手順4全体を使っている。実際に手順を「dispatch_digest_inputs を持たない」に反転しても検査を通るため、共通の Dispatch order が要求する記録の欠落を検出できない
+  suggestion: worker_runs のエントリ作成と dispatch_digest_inputs の保持を関連付けて検証し、保持を否定した文書で検査が失敗することも確認してね
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 7ffefe442d9a69f9
+  severity: medium
+  category: architecture
+  file: tests/test_scope_verify_return_sites_docs.py
+  line: 715
+  title: worker-return.py の入力文書の作成が検査対象から抜けている
+  description: 前回の指摘 ca22ec16c4429a07 は未解決だよ。検査は worktree の外とファイル書き込みツールに一致する文を探すだけで、2種類の文書を確認していない。実際に手順5から worker-return.py の入力文書を書き出す記述を削除しても、直後の完了後の文書を確認する検査を含めて通る
+  suggestion: オーケストレーターが完了後の文書と worker-return.py の入力文書の両方を worktree 外に書くことを検証し、片方を欠く文書を拒否してね
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: e6e877314bc31f6b
+  severity: high
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 1598
+  title: dispatch 前の未コミット変更を見逃す
+  description: SPEC FR1.1 は、追跡済みファイルに未コミットの変更があれば、何も掃除せずに snapshot を拒否するよう定めている。snapshot は `git status` で拒否を判定した後、`assume-unchanged` が付いたパスを記録するだけで、その内容を確認しない。そのパスに dispatch 前から変更があると snapshot が成功し、戻り時の compare はその変更を違反として `tracked` で返す。FR5 に従う後始末で、ユーザーが dispatch 前に加えた変更が失われる
+  suggestion: snapshot を成功させる前に、Git が作業ツリーの確認を省略する追跡済みパスの状態も確認し、既存の変更を拒否する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'spec-category finding: never auto-fixed'
+- stable_id: a54333927c35d20d
+  severity: high
+  category: spec
+  file: em-workflow/references/phases/create-plan-phase.md
+  line: 341
+  title: 許可済みの他機能文書の修正が記録用の一括書き込みから漏れる
+  description: SPEC FR2・FR7・NFR1 は他機能文書の照合と既存の記録手順を維持するよう求めている。成功時に `upsert-many` へ渡すのは `phase_state_write` のレコードだけで、`worker-return.py` は成果物と実行のレコードしか生成しない。同じ書き込みで追加するとされる `other_feature_doc_fixes` が残らず、後続の宣言済み変更集合から許可済みのパスが抜ける。
+  suggestion: 検証済みの `other_feature_doc_fixes` をオーケストレーターが同じ `records` リストに追加してから、一度だけ `upsert-many` を呼ぶと明記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'spec-category finding: never auto-fixed'
+- stable_id: ae8f2702d16cc2ce
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 1531
+  title: 変更がない場合も追跡済みパスを全件列挙する
+  description: SPEC FR1・NFR2 は追跡済みパスの全件一覧の取得を禁じ、変更パス数に比例する検証を求めている。`snapshot` と `compare` は毎回 `git ls-files -v -z` を実行し、フラグの有無に関係なくインデックス全件のパスを出力して走査する。
+  suggestion: 追跡済みパスの全件出力を必要としない方法でフラグを検査し、変更がないときに全件列挙しないことをテストする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: af91491aec4e4712
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 2321
+  title: 参照先とコミットが変わると stale を返せない
+  description: SPEC FR2（65行）と FR6（87–89行）は、HEAD が固定した SHA から移動したことを compare の結果に含め、戻りを `stale` として処理するよう定めている。compare は現在の SHA を確認する前に参照名の変更を終了コード2で拒否する。別コミットを指すブランチへ切り替わると `head_moved` が返らず、worker-return は stale handling へ渡せない
+  suggestion: 参照名が変わった場合も現在の SHA を確認し、固定 SHA と異なる場合は `head_moved` と違反情報を返せるようにする
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: c6939d3da275589e
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 1728
+  title: 絶対パスの申告に含まれるシンボリックリンクを見逃す
+  description: SPEC FR2 は途中のセグメントにシンボリックリンクがあれば違反とする。絶対パスを先に `realpath` で解決してから検査するため、作業ツリー内のシンボリックリンクを経由した申告でも、リンク先のパスと変更集合が一致すれば受理される。
+  suggestion: 絶対パスの包含確認と、元のパスに対するシンボリックリンク検査を別々に行い、申告に含まれたセグメントを検査する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 73d5c272c50ed021
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/worker-return.py
+  line: 856
+  title: phase_state_write を仕様どおり upsert に直接渡せない
+  description: SPEC FR4（79行）は `phase_state_write` を `phase-state.py upsert` にそのまま渡せるレコードと定めている。実装は `worker_run` が1件しかない場合もレコードの配列を返す。この値を仕様どおり `upsert --record` に渡すと `protocol_error` になる
+  suggestion: 成功時に返す `phase_state_write` の形式と、phase-state が受理する入力形式を FR4 の直接受け渡しの契約に揃える
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: a94c3892229efa20
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 1242
+  title: TASK.md に下線形式の見出しを追記できる
+  description: SPEC FR3（69行）と TS-10（309行）は、minimal tier の `TASK.md` の追記に見出し行があれば違反とする。`_appended_heading` は `#` で始まる形式だけを検査するため、`=` の下線を使う Markdown の見出しを追記しても、元の内容が完全な接頭辞として残っていれば通過する
+  suggestion: 完全な接頭辞の確認を保ちつつ、追記によって成立する下線形式の Markdown 見出しも検出する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 26e5883a8d3474fd
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 2430
+  title: snapshot の拒否理由が標準エラーに出ない
+  description: SPEC の snapshot の Error Response（188行）は、作業ツリーの汚れや包含検査違反で拒否する理由を標準エラーに出すよう定めている。通常の拒否は終了コード1と標準出力の JSON だけを返し、標準エラーへの出力は例外の経路に限られる
+  suggestion: 拒否時の JSON 出力を保ち、終了コード1で返る場合にも理由を標準エラーに出す
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: eb54225f1ec371b6
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/scope-verify.py
+  line: 2303
+  title: 変更されていないインデックスの YAML を再解析する
+  description: 今回追加されたステージ済み内容の検査は、作業ツリーだけで `tokens.yaml` を更新した通常の設計処理でも、変更前の内容を Git の子プロセス2回で取得して再解析する。1,000項目のサンプルでは、作業ツリー版だけの判定に約35 ms、両方の判定に約72 msかかった。Git の起動時間はこの計測に含まれない。
+  suggestion: 取得済みのインデックス差分を使い、固定コミットと同じ内容の判定を省く。インデックスと作業ツリーの内容が一致する場合も、判定を一度にまとめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 6a154b369b1de788
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/scope-verify.py
+  line: 2180
+  title: 新規ステージ済みファイルの判定でディレクトリごとに Git を起動する
+  description: 今回の分岐は、無視ルールに変更がなくても新規ステージ済みファイルを固定コミットのルールで判定する。`core.ignorecase=true` では、その判定が対象の親ディレクトリと祖先ごとに `git ls-tree` を起動する。100ディレクトリにまたがる生成ファイルをまとめてステージすると、この分岐だけで少なくとも100回の Git 起動が増える。
+  suggestion: 対象ディレクトリをまとめて `git ls-tree` に渡し、取得した名前を親ディレクトリごとに索引化する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 5816eb0d1b7ae77f
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/scope-verify.py
+  line: 1106
+  title: デザイントークンの検証で同じYAMLを二度解析する
+  description: '`yaml_key_paths` は `yaml.compose` で構文木を作った後、同じ文字列を `yaml.safe_load` で再解析して辞書を構築する。その辞書は型の確認にだけ使い、比較用の値は最初の構文木から取り出す。3,000件の合成トークンでは、1回の処理に約108 msかかり、2回目の解析だけを計測から外すと約56 msだった。この処理はスナップショットの作成と変更後の比較で実行される。'
+  suggestion: 最初に構成したノードを安全なコンストラクターによる検証にも使い、元のYAMLテキストの解析を一度にする。エイリアス、マージキー、未対応タグを拒否する検査は維持する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: c457d2a60068be05
+  severity: high
+  category: comprehensive
+  file: tests/test_implement_phase_guard_compatible_wording.py
+  line: 369
+  title: 削除手順の説明に追加された git -C をコマンドとして数えてしまう
+  description: create-spec-phase.md の818行目に追加された説明用の `git -C` も _git_spans が抽出するため、実際の抽出結果は2件になる。期待値は update-index の1件だけなので、このテストは現行の手順書で失敗する
+  suggestion: 説明用の断片と実行可能なコマンドを区別して抽出し、update-index 以外の実行コマンドを検出する検査は維持する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: fixed
+  resolution_reason: fixed after the loop 2 re-review (regression fix of the loop 2 commit)
+- stable_id: 7f6241025c64c0fd
+  severity: high
+  category: comprehensive
+  file: tests/test_other_feature_docs_create_plan_docs.py
+  line: 450
+  title: 他機能の文書修正記録が一括書き込みから欠落する
+  description: 変更後のテストは other_feature_doc_fixes が成果物と同じ書き込みで記録されることを要求している。一方、create-plan-phase.md の341〜347行目は worker-return.py が返した records をそのまま upsert-many に渡す手順で、worker-return.py の856〜868行目は artifact と worker_run しか生成しない。他機能の文書修正を正常に採用しても、変更内容と理由が記録されない
+  suggestion: other_feature_doc_fixes の各記録を一括書き込みに含める契約を定め、実際の返却結果から phase-state まで記録が残ることを結合テストで確認する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'auto-fix skipped loop 3: the fix needs changes in more than one file'
+- stable_id: 5b37ced0aaca1414
+  severity: medium
+  category: comprehensive
+  file: test-docs/worker-scope-verify-script/task0004.tests.yaml
+  line: 52
+  title: designer の検証引数に関する受け入れ条件が今回の修正と矛盾している
+  description: 受け入れテストは test_ac3_validator_args_is_null を参照し、worker-return.py の47〜48行目も design では null と定義している。一方、変更後の SKILL.md の1105〜1109行目は null を禁止している。スクリプトの891行目では null の場合に検証自体を省略するため、参照する契約によって検証結果が変わる
+  suggestion: designer の検証を必須とする手順に合わせてスクリプトの契約、受け入れテストとマニフェストを更新し、実際に検証が呼ばれることを確認する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 438713b8b6a9f00d
+  severity: high
+  category: comprehensive
+  file: tests/test_scope_verify.py
+  line: 421
+  title: 変更検出を省略するフラグが付いたファイルの既存変更を保護できない
+  description: snapshot は git status の結果で作業ツリーの清潔性を判定し、assume-unchanged の付いたファイルの内容を確認しない。一方、compare はそのファイルを直接比較するため、実行前から存在した未コミットの変更をワーカーの違反と判定し、tracked の復元処理で失う可能性がある。現在のテストではこの組み合わせを検証していない。
+  suggestion: フラグ付きの追跡ファイルを事前に変更したケースを追加し、snapshot が拒否することを確認する。実装でも当該ファイルを固定したコミットと直接比較する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'auto-fix aborted loop 3: the fix broke tests and was reverted'
+- stable_id: 694be1b5807a3c68
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify.py
+  line: 796
+  title: スナップショット取得中のブランチ更新を検証していない
+  description: このテストでは snapshot 完了後にブランチを進めている。実装では git status による確認後に HEAD を取得するため、その間に merge-task.sh がブランチを進めると、更新前のインデックスと更新後のコミットを組み合わせたスナップショットが成立する。compare は外部変更をワーカーの変更として報告し、head_moved も false になる。
+  suggestion: 清潔性の確認と HEAD 取得の間にブランチを更新するテストを追加する。実装では確認前後の HEAD を照合し、異なる場合は取得をやり直すか中止する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 280c901a626f3362
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify.py
+  line: 1488
+  title: 比較不能な YAML 基準から正常な YAML への置換を検証できていない
+  description: 変更後の YAML にも元のエイリアスが残るため、変更後の内容だけを理由に拒否する実装でもテストが通る。比較不能な基準に対する変更をすべて拒否する条件が失われても検出できない。
+  suggestion: 変更後の作業ツリーとインデックスの両方を比較可能な正常な YAML に置き換え、それでも extend-only-uncomparable になることを確認する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 6d40a4253030e44a
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify_ignore_rules.py
+  line: 1041
+  title: 違反理由の定義漏れを検出するテストが実際には何も検証していない
+  description: 抽出した違反理由がすべて known に含まれるため、emitted - known は空集合になる。実際に scope-verify.py の2254行目が返す non-regular-entry はモジュールの仕様文書に定義されていないが、このテストは成功する
+  suggestion: 既知の理由も含めて仕様文書との一致を検証し、non-regular-entry を仕様文書に追加する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 1a29c77db40b2000
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify_ignore_rules.py
+  line: 858
+  title: 除外規則が変わらない場合の処理条件が今回の修正と一致していない
+  description: scope-verify.py の2180〜2191行目では、新規ステージ済みファイルがあると除外規則に変更がなくても一時リポジトリを作成して固定時点の規則を照合する。235〜237行目の仕様ではこの照合を行わないと定めているが、テストは未ステージの場合しか検証していない
+  suggestion: retain の判定を維持したうえで、規則に変更がない場合の照合方法を仕様と統一し、新規ステージ済みファイルを含む処理回数のテストを追加する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 4a31a480664ddd84
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify_ignore_rules.py
+  line: 137
+  title: 大文字小文字を区別するテストが実行環境の Git 設定に依存する
+  description: ignorecase=False を指定しても core.ignorecase を false に設定していない。git init が core.ignorecase=true を設定するファイルシステムでは、643行目のテストも大文字小文字を区別しない設定で実行され、期待する照合回数と一致しない
+  suggestion: リポジトリの初期化直後に core.ignorecase を引数に応じて明示的に true または false に設定する
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: bd56af5b8e8f5107
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify_snapshot_case.py
+  line: 480
+  title: 大文字小文字を区別しない環境で既存ファイルを新規ファイルとして扱う
+  description: 既存の docs/readme.md と別に docs/Readme.md を作成できることを前提としている。大文字小文字を区別しないファイルシステムでは既存の追跡ファイルが上書きされるため、untracked の違反だけを期待する検証が失敗する。307〜316行目のシンボリックリンクの検証にも同じ環境依存がある
+  suggestion: 一時リポジトリのファイルシステムが大文字小文字を区別するか判定し、別名の共存を必要とするテストの期待値を分ける
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 0f28b2b64672f8b9
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2303
+  title: TM-3 の追記専用検査が、インデックス上の削除を許可する
+  description: 既存の `extend_only` 対象で通常のインデックス項目が消えると、`_index_entry` は `None` を返す。作業ツリーにファイルが残っていれば `classify` は変更を `modified` とし、`_judge_extend_only` は作業ツリーの内容だけで合格させる。feature-docs/worker-scope-verify-script/THREAT-MODEL.md の TB-1／TM-3 が保護する既存内容を、インデックスから丸ごと削除した状態で検証を通せる
+  suggestion: 追記専用の既存ファイルには通常ファイルの stage-0 エントリを必須とし、欠落や競合を違反にする。
+  reproduction: 静的に確認できる。ワーカーが申告した追記専用ファイルについて、作業ツリーには正当な追記があり、インデックスには削除がある場合を `classify` から追う。変更は `modified` となり、2304行目の分岐を通らず、作業ツリーの接頭辞検査だけで違反なしになる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: b376035e4ad88715
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2241
+  title: TM-2 のリンク検査が、インデックスだけにあるシンボリックリンクを見落とす
+  description: ワーカーが申告した作成対象の作業ツリー側が通常ファイルなら、同じパスのステージ済みエントリがシンボリックリンクでも `compare` は許可する。成果物の再確認も作業ツリーを読むため、禁止されたリンクをインデックスに残したまま結果を採用できる。feature-docs/worker-scope-verify-script/THREAT-MODEL.md の TB-1 / TM-2 の検査がインデックス側で欠けている。
+  suggestion: 変更された全パスでインデックスのモードも検査し、リンクのエントリを違反にする。追記専用の対象に限らず適用する。
+  reproduction: 入力は、ワーカーが作成対象として申告したパスの作業ツリーとインデックスの状態。`classify` から `path_fault`、`_judge_absent` までをたどると、作業ツリーが通常ファイルなら、インデックスのモードが `120000` でも `create` の分岐が違反なしを返すことを確認できる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: ae3aa2378998706c
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2391
+  title: 許可範囲内で申告された既存の無視ファイルは、stale 処理で削除されうる
+  description: 今回の修正は、開始時の無視規則に該当する新規インデックス項目に `exposed` を設定する。ただし `retain` を返すのは違反時だけで、許可されたルート内でワーカーが申告した項目はここで除外される。HEAD が進んだ場合、呼び出し側は保護対象がないと判断して `reset --hard` を実行し、新しい先端に存在しないステージ済みファイルを作業ツリーからも削除する。派遣前から存在したローカルファイルがこの対象になる。
+  suggestion: 派遣前から存在した可能性があるファイルは、スコープ違反の有無とは独立して返す。stale 処理は、そのファイルの保全を確認するまでリセットを中止する。
+  reproduction: 静的確認では、許可ルート内で以前から無視されていたファイルをワーカーがステージし、成果物として申告した状態を追う。`exposed=True` でも `judge_change` は理由を返さず、`_removal` は呼ばれない。HEAD が進んでいれば、`worker-return.py` は空の `violations` と `stale` を返し、create-spec の手順5に進む。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'auto-fix aborted loop 3: the fix broke tests and was reverted'
+- stable_id: 4abc7b4550f86154
+  severity: high
+  category: security
+  file: em-workflow/references/phases/create-spec-phase.md
+  line: 832
+  title: retain で拒否したファイルがステージされ続け、後続のコミットに入る
+  description: '作業ディレクトリを固定しても、パスの途中にあるシンボリックリンクは解決される。`compare` は、ワーカーが作ったインデックス項目に対して `reason: symlink-in-path` と `removal: staged` を同時に返せる。除去手順は `removal` だけで `gio trash` を選ぶため、親リンクが作業ツリー外を指していると、オーケストレーターがリンク先のファイルをゴミ箱へ移す。'
+  suggestion: 派遣時にインデックスになかった `retain` 項目は、作業ツリーの内容を保持したままインデックスだけ派遣前の状態に戻し、その後で中止する。
+  reproduction: ワーカーがステージした、別機能の成果物ルート内にある無視対象ファイルを入力として手順を追う。`_removal` は `staged` より先に `retain` を返し、832行目以降にはステージ解除がない。残った項目は `commit-docs.sh` の成果物ルート検査を通り、次回の文書コミットに含まれる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'auto-fix aborted loop 3: the fix broke tests and was reverted'
+- stable_id: 7ae2275e4c56d3f9
+  severity: high
+  category: architecture
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1072
+  title: 作業ツリーの検査前に未検証の文書をコミットしてしまう
+  description: dispatch の状態記録を snapshot より先に commit-docs.sh でコミットする一方、同ファイル380行目では feature-docs 全体をステージすると定めている。前回の失敗や stale 処理で未追跡の成果物が残ると、その成果物までコミットされ、snapshot は汚れを検出できない。未採用の成果物が次の検証の基準に混入する。
+  suggestion: dispatch 時のコミット対象を当該 phase-state ファイルに限定し、既存の変更を取り込まないことを共通の Dispatch order でも保証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  - codex:architecture
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'auto-fix aborted loop 3: the fix broke tests and was reverted'
+- stable_id: ed3cbf895908fb40
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/worker-return.py
+  line: 736
+  title: 成果物の再確認でファイルサイズの約2倍のメモリを確保する
+  description: '`artifact-digest.py` はファイルを固定長のチャンクで読み、メモリ使用量を抑えている。しかし、その後の再確認は全チャンクを保持してから連結するため、連結時にファイルサイズの約2倍を確保する。大きな画像や動画を含む成果物では、最初のダイジェスト計算が通っても、再確認でメモリ上限に達して結果の記録が止まり得る。'
+  suggestion: 同じファイル記述子から固定長のチャンクを読み、必要なダイジェストを同じ読み取りで逐次更新する。Git の blob ID が必要な場合は、開いたファイルのサイズを使ってヘッダーを組み立て、読み取ったバイト数も確認する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 225f6430e69ac246
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/worker-return.py
+  line: 778
+  title: 自己書き込みの再確認でファイルごとに Git を起動する
+  description: スコープ比較は通常ファイルの blob ID をまとめて計算するが、返却時の再確認は自己書き込みの通常ファイルごとに `git hash-object` を同期実行する。生成ファイルをまとめて返す場合、内容が小さくてもプロセス起動回数がファイル数に比例する。小さな入力での計測では、300回の連続起動だけで約0.2秒かかった。
+  suggestion: リポジトリのオブジェクト形式を再確認の開始時に一度だけ取得し、各ファイルの blob ID を同じプロセス内で計算する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: f337092c17f1730d
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/scope-verify.py
+  line: 857
+  title: 大小文字の衝突検査が同じディレクトリの全項目を繰り返し走査する
+  description: 親ディレクトリの名前一覧はキャッシュするが、照合のたびに全項目の `casefold()` をやり直す。再計画では既存のタスク文書がすべて照合対象になるため、同じディレクトリにN件あればその照合はO(N²)になる。変更が複数のディレクトリにまたがる場合は、初回の一覧取得でも親ディレクトリごとに `git ls-tree` が起動する。
+  suggestion: ディレクトリごとに正規化した名前を索引化し、各パスの照合で再利用する。固定したツリーへの問い合わせは、対象の親ディレクトリをまとめて実行する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: df2896a07c5b2746
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/worker-return.py
+  line: 768
+  title: 返却時の再確認が成果物ごとに Git を起動して全内容をメモリに保持する
+  description: 自己書き込みの再確認では、ファイル全体を読み込んで連結し、パスごとに `git hash-object` を同期起動して同じ内容を標準入力に渡す。通常の計画でタスク文書など16件を記録すると子プロセスも16回になり、その起動とハッシュ計算にこの環境で約15 msかかった。大きなHTML成果物では、連結時にファイルサイズの約2倍のメモリも一時的に消費する。
+  suggestion: リポジトリのオブジェクト形式を呼び出しごとに一度だけ取得し、安全に開いた同じファイル記述子から、Gitのblob IDと成果物のダイジェストを一定サイズずつ読みながら計算する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: e729ca5d74c4a80d
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/worker-return.py
+  line: 39
+  title: design の検証を省略する旧入力契約が残っている
+  description: 今回の develop/SKILL.md は designer の validator_args を必須に変更したが、入力形式の定義元である worker-return.py は引き続き design で null を指定すると説明している。実装も null を受理して891行目で検証を省略するため、この契約に従う呼び出しでは designer の必須 payload や tokens.yaml と tokens.html の同時出力に違反しても記録処理へ進める。
+  suggestion: design の入力契約を更新し、designer の結果には検証引数を必須とする。検証を省略できる呼び出しが必要なら、その適用条件を明示して区別する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 0848b2f07fc7d818
+  severity: medium
+  category: spec
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1117
+  title: retain がある stale 実行を復旧手順へ渡さない
+  description: SPEC FR6 は HEAD が動いて違反もある場合を stale とし、違反の情報を保持して stale 手順へ渡す。design 手順では `retain` が一件あるだけで先にフェーズを中止するため、保全対象を残したまま stale の実行状態を記録する経路がない。
+  suggestion: 保全対象を削除しない形で stale の状態を記録し、安全に同期できる時点で復旧を再開できるようにする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: d993c54945d3bf7e
+  severity: high
+  category: architecture
+  file: em-workflow/scripts/scope-verify.py
+  line: 2303
+  title: 作業ツリーとインデックスで異なる改行表現を同じ基準で比較している
+  description: snapshot は作業ツリーのバイト列から Markdown の基準を作るが、追加されたインデックス検証は Git の blob をその基準と直接比較する。CRLF でチェックアウトし、インデックスに LF で保存する環境では、TASK.md に正しく追記しただけでも、変更していないインデックスが extend-only-prefix-changed と判定される。メモリ上で同条件を再現して確認した。
+  suggestion: インデックスは固定済みのツリーの blob を基準にし、作業ツリーは snapshot 時の内容を基準にして、それぞれ同じ表現同士で比較する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: fixed
+  resolution_reason: auto-applied loop 3
+- stable_id: 043e9ae7def9a9de
+  severity: medium
+  category: architecture
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1105
+  title: designer の検証を有効化した変更が入出力契約と受け入れテストに反映されていない
+  description: design の validator_args が必須になった一方、入力仕様を所有する worker-return.py の47～48行は design を検証しないケースとして定義し、task0004.tests.yaml の52行も validator_args が null であることを確認するテストを参照している。実行手順と検証基準が相反しており、仕様を参照する側によって designer の検証有無が変わる。
+  suggestion: designer の検証を有効にする契約に統一し、worker-return.py の入力仕様と受け入れテストおよびその参照を同時に更新する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: e5e6b4ccc05d944e
+  severity: medium
+  category: architecture
+  file: em-workflow/scripts/scope-verify.py
+  line: 2180
+  title: 無視規則が変わっていない場合の処理契約が実装と一致しない
+  description: 新規ステージ済みファイルがあるだけで _PinnedRules が一時リポジトリを作成するようになった。235～236行の契約と task0005 の AC-5 は、規則に変更がなければ固定済み規則による判定を実行しないとしている。この変更により、通常のファイル追加でも一時領域が作業ツリー内に設定されている環境では compare が終了コード2になる。
+  suggestion: 規則が変わっていない場合は現在の規則をインデックスの登録状態に依存せず照会し、retain の判定を維持する。新規ステージ済みファイルを含む条件でも AC-5 を検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 35290e055aec8e92
+  severity: medium
+  category: architecture
+  file: em-workflow/references/phases/create-spec-phase.md
+  line: 817
+  title: 削除手順のコマンド抽出契約に違反し既存テストが失敗する
+  description: 作業ディレクトリの説明に追加された `git -C` が独立した Git コマンドとして抽出される。削除手順には update-index の1件だけを認める TestCreateSpecRemovalStepWording.test_the_staged_kind_names_the_index_entry_removal_command を実行し、2件が抽出されて失敗することを確認した。
+  suggestion: 作業ディレクトリの説明では Git のオプションを単独のコマンドとして記述せず、実行対象の update-index だけが抽出されるようにする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 66a6758243ae7b27
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify_return_sites_docs.py
+  line: 680
+  title: validator_args の検証が現行の手順と逆になっている
+  description: SKILL.md の1130～1133行は records をまとめて phase-state.py upsert-many を1回実行するよう定めている。テストは phase-state.py upsert の部分一致だけを使っているため、個別の upsert に戻っても通り、途中失敗による部分記録を防ぐ手順を保証できない。
+  suggestion: validator_args に必要な入力を設定することと、null を禁止することを明示的に検証する。null を指定する旧手順が失敗する対照テストを追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: f3339b8072174672
+  severity: medium
+  category: architecture
+  file: tests/test_scope_verify_return_sites_docs.py
+  line: 715
+  title: 作業ツリー外に書き出す入力文書を検証できていない
+  description: 前回の指摘 ca22ec16c4429a07 は未解決。書き込み先とツールだけで対象文を選び、実行主体もステップ全体から補完している。worker-return.py の入力文書を対象文から削除しても検証を通る。完了後の文書と入力文書の両方を作業ツリー外に置く契約を保証できない。
+  suggestion: 両方の文書名、書き込み先、書き込みツールを同じ手順内で検証し、入力文書を除いた反例を追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 6cc4cf4bd3692d88
+  severity: medium
+  category: architecture
+  file: tests/test_scope_verify_ignore_rules.py
+  line: 689
+  title: 無視規則が変わらない場合の処理契約と実装が乖離している
+  description: 追加されたテストは retain の判定を確認するが、規則が変わらない場合の処理経路を確認していない。scope-verify.py の235〜236行では固定した規則による判定を実行しないと定めているが、2180〜2191行では新規ステージ済みファイルがあるだけで _PinnedRules を起動する。通常の新規ファイルのステージでも一時リポジトリへの依存が発生し、一時ディレクトリが作業ツリー内なら終了コード2になる。
+  suggestion: 規則に変更がない場合は現在の規則を使ってインデックスを無視した判定を行い、通常のステージと強制追加の両方で一時リポジトリを使用しないことを検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 77adfc4676888d25
+  severity: medium
+  category: architecture
+  file: tests/test_scope_verify_ignore_rules.py
+  line: 1039
+  title: 理由コードの独自一覧が正式な契約との不一致を隠している
+  description: テストは独自の known 一覧にある理由コードを正式な定義との照合から除外している。実際に scope-verify.py の2254行が返す non-regular-entry は、同スクリプトの283～299行にある正式な理由コード一覧に存在しないのに、1050行で除外されるため検査を通る。入れ子のリポジトリなどで、契約に定義されていない理由コードが返される状態だよ
+  suggestion: 正式な理由コード一覧に non-regular-entry を追加し、テストでは独自の除外一覧を使わず、出力される理由コードを正式な定義と照合してね
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 695737c007c247a6
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/worker-return.py
+  line: 891
+  title: 入力文書で必須の戻り値検証を省略できる
+  description: 'SPEC FR4 手順4・5（75–79行）は、置換後の `digest_source` を検証スクリプトに渡し、その検証が通った場合にだけ記録を返すよう求めている。`validator_args: null` は有効な入力として扱われ、検証を呼ばないまま `validator_failure` が null に保たれる。残りの手順が通れば、検証を受けていない結果に `phase_state_write` が生成される。入力仕様の39–48行は現在も design step にこの値を案内している。'
+  suggestion: '`validator_args` に必須の引数を持つオブジェクトを要求し、検証の成功後にだけ記録を組み立てる。入力仕様と回帰テストもその契約に揃える。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: e4876b307a1a0b65
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 2302
+  title: '`extend_only` 対象のステージ済み削除を許可する'
+  description: SPEC FR2（59–62行）はインデックスと作業ツリーの両方を固定 HEAD と比較し、変更を指定アクションの範囲に限る。FR3（67–69行）では `extend_only` 対象の既存キーや元の内容を保持する必要がある。作業ファイルを残してインデックスからだけ対象を削除すると、変更は `modified` になり、`_index_entry` が `None` を返すためステージ済み状態の検査が省略される。作業ファイルの内容が規則を満たせば、インデックスからの削除が違反に含まれない。
+  suggestion: 固定ツリーに存在した `extend_only` 対象について、インデックスからの削除を作業ファイルの状態とは別に検出し、復元対象の違反として返す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 361d373e05199e48
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/worker-return.py
+  line: 590
+  title: ダイジェスト不一致と同時に出た検証エラーが失われる
+  description: SPEC FR4（80行）は、ダイジェスト不一致以外の検証エラーを別フィールドで返すよう求めている。`_validate` は `stale-input-digest` が1件でもあればエラー一覧を捨てる。たとえばプランナーのパッチに `base_input_digest` が欠けていると、検証スクリプトは必須フィールドのエラーとダイジェスト不一致をどちらも返すが、呼び出し元には `stale` だけが届く。
+  suggestion: '`stale` 判定に使うエラーと、それ以外の検証エラーを分ける。`stale` を返す場合も、後者を `validator_failure` に保持する。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 59875a1c40a814e3
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 1525
+  title: 差分がなくても追跡パスを全件列挙する
+  description: SPEC FR1（56行）と NFR2（107行）は追跡パスの全件一覧取得を禁止している。`_index_flags` は `git ls-files -v -z` で全追跡パスを出力し、Python側で対象フラグの付いたパスだけを抽出する。`snapshot` と `compare` の両方で無条件に呼ばれるため、変更も対象フラグもない通常の実行で全件取得が発生する。
+  suggestion: フラグ検査を維持しつつ、全追跡パスを出力して絞り込む処理を、対象項目だけを取得する処理に置き換える。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 13f9a792f6dce789
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2266
+  title: 'TM-1: 無視されていた既存ファイルを新規成果物として受理する'
+  description: スナップショット時の無視規則に該当したパスには `exposed` が付くが、これは違反発見後の後処理にしか使われない。作成を許可したディレクトリ内では、個別に変更を許可していない既存ファイルでも、ワーカーが申告すれば `created` として通る。`feature-docs/worker-scope-verify-script/THREAT-MODEL.md` の TB-1、TM-1 が区別する既存ファイルの変更権限と新規作成権限が、この経路では区別されない。
+  suggestion: スナップショット以前から存在した可能性があるパスには、ディレクトリへの新規作成権限だけで許可を出さない。新規と確認できない場合は `retain` として報告し、既存ファイルを維持する。
+  reproduction: '`tests/test_scope_verify_ignore_rules.py` の707〜714行で確認できる。`keep.tmp` はディスパッチ前に存在し、個別の変更対象にも含まれていない。テストはワーカーからの入力として無視規則の変更と同ファイルの申告を `compare` に渡し、終了コード 0 と `created` を期待している。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 9a5cd3bcdde7f434
+  severity: high
+  category: comprehensive
+  file: em-workflow/scripts/scope-verify.py
+  line: 1598
+  title: 検査前から存在する assume-unchanged の編集が復元対象になる
+  description: 'snapshot は Git のステータスに現れない assume-unchanged のファイルについて、フラグだけを記録し、既存の編集を検査しない。compare は同じファイルを固定したコミットと直接比較するため、ワーカーが一切触れていなくても対象外の変更として removal: tracked を返す。手順どおり復元すると利用者の編集が失われる。'
+  suggestion: snapshot 時にフラグ付きで実在するファイルの内容とモードを固定したコミットと照合し、既存の差異があれば dispatch を拒否する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'auto-fix aborted loop 3: the fix broke tests and was reverted'
+- stable_id: 5f92eb2eee3c55af
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/scope-verify.py
+  line: 2303
+  title: 改行変換が有効な環境で TASK.md の正当な追記を拒否する
+  description: 追加されたインデックス検査は、変更されていないステージ済みの内容も作業ツリー由来の基準とバイト単位で比較する。Git が LF を CRLF に変換してチェックアウトする環境では、TASK.md に本文を追記しただけでも、元の LF の blob が CRLF の基準と一致せず extend-only-prefix-changed になる。
+  suggestion: インデックスの内容が固定したコミットと同一なら検査を省略する。変更されている場合はインデックス側の基準を使い、作業ツリー側とは別に追記規則を検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 9fe0e300dd6efc26
+  severity: medium
+  category: comprehensive
+  file: em-workflow/scripts/scope-verify.py
+  line: 2309
+  title: extend_only のステージ済み内容を検証する修正に回帰テストがない
+  description: 今回追加されたステージ0の欠落判定と、固定したコミットの内容を基準にする比較を、確認した既存テストは検証していない。tests/test_scope_verify.py の extend_only テストは作業ツリーだけを変更するため、修正前の実装でも、インデックスからの削除を見逃す不具合や改行変換による誤判定を検出できない。メモリ上で旧版と新版を比較し、両ケースで判定が変わることを確認した。
+  suggestion: インデックスから対象を削除して作業ツリーに残すケースと、コミット内がLF、作業ツリーがCRLFの状態で正しく追記するケースを回帰テストに追加する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: d9ad9c9e727ed474
+  severity: high
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1118
+  title: stale になった実行の新規成果物が再実行時に残る
+  description: designer が許可された新規ファイルを作成した後に HEAD が進むと、そのファイルは violations に含まれない。参照先の stale handling が行う reset --hard では、最新のツリーと衝突しない未追跡ファイルは残る。次の dispatch 時に破棄すべき成果物がコミットされるか、snapshot が拒否される。
+  suggestion: stale 時には、その実行で新規作成された未追跡の成果物も識別して退避し、再実行前に作業ツリーがクリーンであることを確認する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: found by the loop 3 re-review after the last auto-fix loop
+- stable_id: d5258d8ae6ea086a
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1105
+  title: design の検証引数が共通スクリプトの契約と食い違っている
+  description: ここでは validator_args を必ず設定する一方、worker-return.py の47～48行では design が null の利用例として明記されている。task0004.tests.yaml の52行も null を期待するテストを参照している。共通スクリプトの記述に従うと、design で必須とした検証が実行されない。
+  suggestion: design でも検証を実行する方針に合わせて、共通スクリプトの入力契約と受け入れテストの期待値を統一する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: c185c3d530947895
+  severity: medium
+  category: comprehensive
+  file: tests/test_scope_verify_dispatch_order_docs.py
+  line: 689
+  title: retain がある場合に stale handling を中止する条件を検証していない
+  description: create-spec-phase.md の835〜838行では、retain が1件でもあれば HEAD が移動していても処理を中止すると定めている。現在のテストはファイルを移動しないことと報告だけを確認するため、この中止条件を削除しても通る。develop/SKILL.md の1121〜1123行に追加された同じ条件も検証されず、保持対象を reset --hard で失う手順への回帰を検出できない。
+  suggestion: 共通の除去手順と design の stale 分岐の双方で、retain がある場合は stale handling に進まず中止することを検証し、その条件を削除した文面でテストが失敗することも確認する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: f2c8f4bc1172da89
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2405
+  title: 許可されたパスでは既存ファイルの保護情報が失われ、stale 処理で削除される
+  description: 派遣前の無視規則に該当する新規インデックス項目には、既存ファイルの可能性を表す `exposed` が付く。しかし、許可範囲内で申告済みなら `continue` に入り、`retain` は返らない。HEAD が進んだ場合、design の中止条件は働かず、`reset --hard` がステージ済みのファイルを作業ツリーから削除する
+  suggestion: 派遣前から存在した可能性のあるパスを、違反の有無とは独立して返す。その一覧が空でない場合は、ファイルを保全するまで stale 処理のリセットを止める
+  reproduction: 派遣前から許可ディレクトリ内にある Git 管理外の無視ファイルを、ワーカーが新規成果物としてステージし申告する。派遣中に統合ブランチがそのファイルを含まないコミットへ進むと、`compare` は当該パスの `retain` を返さず、stale 処理後に元のファイルが作業ツリーから消える
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: found by the loop 3 re-review after the last auto-fix loop
+- stable_id: 910d8f12a6502bd5
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2276
+  title: 置換対象ではインデックス上の削除やシンボリックリンク化を許可してしまう
+  description: '`extend_only` に追加されたステージ 0 の検査は `replace_own` と `replace_authorized` には適用されない。`change.kind` は作業ツリーに通常ファイルが残っていれば `modified` になるため、インデックスで同じパスが削除済み、またはシンボリックリンクに変わっていても、申告があればスコープ検査を通る。これは `feature-docs/worker-scope-verify-script/THREAT-MODEL.md` の TB-1 にある TM-1 の削除検出と TM-2 のリンク検出の漏れに当たる'
+  suggestion: 既存の置換対象でも、インデックスと作業ツリーをそれぞれ検査する。ステージ 0 の欠落、競合、または禁止されたファイル種別を違反として返す
+  reproduction: 制限付きワーカーが `replace_own` の対象を `written_artifacts` に申告し、作業ツリーには通常ファイルを残したまま、インデックスではそのパスを削除した状態で返る。`compare` はこの削除を `modified` と判定し、当該パスの違反を返さない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: ed0260b452419cbb
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2144
+  title: 作業ツリーの内容が Git の保存形式と一致すると、追記専用の本文検査を飛ばす
+  description: 作業ツリーのバイト列とインデックスが固定コミットの blob に一致すると、派遣時に記録した作業ツリーの本文と比較せず、変更なしと判定する。改行変換などで派遣時の本文と blob の表現が異なる場合、既存本文を書き換えても `_judge_extend_only` に到達しない。`feature-docs/worker-scope-verify-script/THREAT-MODEL.md` の TB-1、TM-3 が求める `TASK.md` の完全な前方一致を保証できない
+  suggestion: '`extend_only` の対象は Git の差分候補に出るかどうかにかかわらず確認し、作業ツリーの本文は派遣時の作業ツリー基準と、インデックスは固定コミットの blob と比較する'
+  reproduction: 最小構成の `TASK.md` が作業ツリーでは CRLF、固定コミットでは LF の状態で派遣する。ワーカーが本文を LF に書き換え、インデックスを変えず、このパスを申告しない場合、元の CRLF 本文は完全な接頭辞ではなくなるが、`compare` はこのパスの違反を返さない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: b4c0f2769cd4f022
+  severity: high
+  category: security
+  file: em-workflow/references/phases/create-spec-phase.md
+  line: 849
+  title: stale 判定で却下した新規成果物が次回の派遣に残る
+  description: 範囲内で作成・申告された新規ファイルは `violations` に入らず、除去の対象にならない。`reset --hard` も、復帰先の追跡ファイルと衝突しない未追跡ファイルを残す。却下した成果物が `feature-docs` 配下にあると、再派遣時の `commit-docs.sh` がそれを取り込む。
+  suggestion: stale 判定でも検証済みの `change_set` を呼び出し元に渡し、今回新しく作られたと確認できる未追跡成果物を個別に退避してから再派遣する。由来を確認できないパスがあれば中止する。
+  reproduction: ワーカーの正規の出力が新規文書で、その実行中に別タスクのマージで HEAD が進んだ場合を追う。`worker-return.py` は `stale` と空の `violations` を返す。文書はリセット後も未追跡のまま残り、次の派遣記録と一緒にステージされる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: found by the loop 3 re-review after the last auto-fix loop
+- stable_id: d69c7f0ec4f9b176
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2248
+  title: TM-2 のシンボリックリンク検査がインデックス側に適用されない
+  description: '`feature-docs/worker-scope-verify-script/THREAT-MODEL.md` の TB-1／TM-2 は、変更パスのシンボリックリンクを違反にする。今回の修正で `extend_only` はステージ済みの種類も検証するが、`create` や `replace_own` では作業ツリーに通常ファイルがあれば、同じパスのインデックス項目がリンクでも検査を通る。検証結果とステージ済みのツリーが異なる。'
+  suggestion: 変更された全パスで、作業ツリーとステージ済み項目の種類を個別に検証する。禁止されているリンクや競合ステージが片方にでもあれば採用を拒否する。
+  reproduction: ワーカーから申告された `create` 対象について、作業ツリー側が通常ファイル、インデックス側がシンボリックリンクである状態をコード上で追う。`path_fault` は作業ツリーを検査し、`_judge_absent` は action だけで許可する。返却する `change_set` にも作業ツリー側の種類しか載らず、ステージ済みリンクは違反に出ない。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: found by the loop 3 re-review after the last auto-fix loop
+- stable_id: 2f398948a176663c
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 1115
+  title: TM-3 の追記専用検査が YAML 読み込み後の既存値の上書きを見逃す
+  description: '`feature-docs/worker-scope-verify-script/THREAT-MODEL.md` の TB-1／TM-3 は既存トークンの値を保護する。ここでは `safe_load` の結果を辞書かどうかの判定にしか使わず、比較用のキーを型別に再構成する。整数と同値の浮動小数など、検査では別キーでも読み込み後の辞書では同じキーになる組み合わせがあり、追加した値が既存値を上書きしても検査を通る。'
+  suggestion: 型付きのキーパスを作る際に、同じマッピング内で読み込み後に等しくなる別キーを検出し、その文書を比較不能として拒否する。
+  reproduction: 数値キーを持つ `design-system/tokens.yaml` に対する designer の返却内容について、`safe_load` が作る辞書と `_collect_key_paths` が作る表を照合する。両者でキーの同一性が異なる場合、`_judge_yaml` では元の値が残っていると判定しても、同じ文書を `safe_load` した利用側には追加された値が返る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 1999972965efaecd
+  severity: medium
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 899
+  title: スナップショットの読み込みが整合性検査の前に停止し得る
+  description: 派遣中にワーカーが書き換えられるスナップショットを、ファイル種別とサイズを確認せずに最後まで読む。通常ファイル以外に置き換わると読み込みが完了せず、過大なファイルではメモリを使い切り得る。いずれもダイジェスト不一致を返す前に返却処理が止まる。
+  suggestion: スナップショットはリンクをたどらず非ブロッキングで開き、開いた記述子が通常ファイルであることと、派遣時に保持したサイズ上限を確認してから読む。
+  reproduction: 入力経路は、派遣中も残る外部のスナップショット文書から `compare`、`_read_document` の順になる。静的には、有限の通常ファイルであることを確認する分岐が `open` と `read` の前にないこと、ダイジェスト照合は読み込み完了後の2354行で初めて実行されることから確認できる。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 6a2126544cd95fa8
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2286
+  title: amend_other_feature でステージ済みの削除やファイル種別変更が承認される
+  description: この分岐は作業ツリー上のファイル種別だけを確認する。インデックスから対象が削除されていても、作業ツリーに通常ファイルが残っていれば、compare は別機能の文書に対する許可済みの修正として承認する。ステージ済みの種別変更も同様に見落とす
+  suggestion: amend_other_feature でも stage 0 のエントリを取得し、対象が存在して固定コミットと同じファイル種別を保っていることを確認する
+  reproduction: 入力元は別機能の文書を修正する権限だけを持つワーカー。対象を申告済みで、作業ツリーには通常ファイルが残り、インデックスでは削除済みという状態を静的に追うと、2144–2150 行は変更を modified に分類する。2286–2291 行は作業ツリーの種別が一致するため違反を返さず、他に違反がなければ compare は ok を返す
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: found by the loop 3 re-review after the last auto-fix loop
+- stable_id: 4b24579942f723c7
+  severity: high
+  category: security
+  file: em-workflow/scripts/scope-verify.py
+  line: 2334
+  title: 'TM-1: 違反を検出しても、無視対象ファイルの追加が Git のインデックスに残る'
+  description: feature-docs/worker-scope-verify-script/THREAT-MODEL.md の TB-1 にある TM-1 は、許可範囲外の変更を取り消すことを求めている。`_removal` は、派遣前の無視ルールに該当するパスに `retain` を返し、ワーカーが新しく作ったインデックス項目も保持する。結果の採用を中止しても、その項目は次のコミットに含まれ得る。
+  suggestion: 派遣前から存在した可能性がある作業ファイルは保持し、派遣後に追加されたインデックス項目だけを取り消す処理を区別する。テストでは、後処理の後にファイルの内容が維持され、インデックス項目が消えていることを確認する。
+  reproduction: tests/test_scope_verify_ignore_rules.py の689行目からのテストでは、派遣前から無視されていた `cache.tmp` をワーカーが派遣後にステージし、空の変更申告を `compare` に渡す。テストの期待値は `retain` で、scope-verify.py の310～313行目はこの値に対して何も取り消さないと定めている。したがって違反の後処理後も、`cache.tmp` はステージ済みのまま残る。
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: found by the loop 3 re-review after the last auto-fix loop
+- stable_id: e9c48fccc8c1f2ec
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/scope-verify.py
+  line: 2314
+  title: 通常の未ステージ編集で同じYAMLを二度照合する
+  description: 今回の修正で、作業者が `tokens.yaml` を編集してステージしていない場合にも、固定コミットとステージにある同一の内容を `_make_baseline` と `_judge_yaml` がそれぞれ解析する。2,000 項目の入力を使い Git 呼び出しを除外して計測したところ、判定時間の中央値は直前の版の 0.17 秒から 0.24 秒に増えた。
+  suggestion: 索引と固定ツリーのオブジェクトIDが一致する場合は、固定ツリー側の内容が比較可能かを一度確認して索引の照合を完了する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 2146cb1507e188fa
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/scope-verify.py
+  line: 1621
+  title: 正常なスナップショットで未追跡ファイルの一覧を二度取得する
+  description: クリーン判定の `_hidden_by_untracked_rules` が、無視対象とそれ以外の一覧を二つの `git ls-files` 呼び出しで取得する。判定を通過すると `_record_untracked_ignore_files` が同じ二つのコマンドを再実行する。無視規則の変更や作業ツリーの汚れがない通常の起動でも、大規模リポジトリのディレクトリ探索が毎回重複する。
+  suggestion: 一回の `snapshot` 内で未追跡ファイルの一覧を取得し、クリーン判定と無視ファイルの記録で共有する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 02d4d182eb99b852
+  severity: medium
+  category: performance
+  file: em-workflow/scripts/worker-return.py
+  line: 772
+  title: 成果物の再確認でファイルごとにGitを起動する
+  description: 許可された書き込みを再確認するたびに、既に読み込んだファイルの内容を個別の `git hash-object` プロセスへ渡す。タスク計画を200件書くとGitを直列に200回起動する。この環境では短い入力200件でも、その呼び出しだけで約0.17秒かかった。
+  suggestion: リポジトリのオブジェクト形式を一度だけ取得し、`scope-verify.py` と同じ方法でGitのオブジェクトIDを計算する。成果物ダイジェストと同じ読み取り内容を使う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 4ca03d552c4a0882
+  severity: medium
+  category: performance
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1079
+  title: スナップショット全体をモデル経由で転送する
+  description: 毎回の dispatch で、`snapshot` の標準出力をオーケストレーターが受け取り、ファイル書き込みツールに渡す。スパースチェックアウトでは `scope-verify.py:1622`–`1623` が展開されていない追跡パスを `index_flags` と `flagged_absent` の両方に載せる。変更がゼロでも、未展開のパスが1万件ある例では、その2項目だけで約1.4 MBのJSONを毎回受信し、書き込みツールに渡すことになる。
+  suggestion: オーケストレーターが作業ツリー外の出力先を指定し、`snapshot` がそこに文書を直接保存する。標準出力では保存先と `snapshot_digest` を返し、`compare` は引き続き保存された文書のダイジェストを照合する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: c72090b5f7e1b9e7
+  severity: medium
+  category: performance
+  file: tests/test_scope_verify_create_spec_docs.py
+  line: 524
+  title: スナップショット全体をモデルが転記する
+  description: このテストは、オーケストレーターが標準出力の JSON 全体を読み、ファイル書き込みツールの引数に再出力する手順を固定している。既存のデザイントークンを拡張する通常の実行でも、500 項目の約 16 KB の YAML は比較用データだけで約 56 KB になった。同じデータが作業者を起動するたびにモデルの入力と出力の両方を占める。
+  suggestion: スナップショットの JSON はスクリプトから作業ツリー外に直接保存し、呼び出し元には保存先とダイジェストを返す。テストでは作業ツリー外への保存と、比較時に使うダイジェストの受け渡しを確認する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: a7034587d24c69fe
+  severity: medium
+  category: performance
+  file: tests/test_scope_verify.py
+  line: 2174
+  title: 変更がなくても Git の全追跡パスをメモリに展開する
+  description: このテストが許可する `ls-files -v` を、実装は `snapshot` と `compare` の両方で実行する。`scope-verify.py` の `_index_flags` は出力を全件バッファし、さらにパスごとのバイト列に分割する。フラグのない 30 万パスの出力を使った計測では、保持する結果が空でも、出力と分割処理だけでピーク時に約 54 MiB を使った。
+  suggestion: NUL 区切りの出力を順次読み、フラグ付きの項目だけを保持する。コストを検証するテストで、フラグのない項目が増えても保持メモリが件数に比例して増えないことを確かめる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 2e46db81ff4fedd5
+  severity: medium
+  category: performance
+  file: tests/test_scope_verify_snapshot_case.py
+  line: 466
+  title: 10件のパス検証で比較用の初期状態を毎回作り直している
+  description: 通常のテスト実行では、比較対象のパスだけが変わる10件すべてで、同じ内容のリポジトリを作成して同じポリシーで `snapshot` を取得する。このうち重複する9回の初期化とスナップショット取得だけで、Git プロセスが150回以上起動する。
+  suggestion: 比較用のリポジトリとスナップショットをループの前に一度だけ作る。各ケースの終了時に、そのケースで作ったファイルとディレクトリを片付ければ、10件の判定を個別に検証できる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: ecf14629ca5a47cb
+  severity: medium
+  category: performance
+  file: tests/test_scope_verify_ignore_rules.py
+  line: 932
+  title: 4種類の除外ルール変更で同一の比較を二重に実行している
+  description: 919行目のテストと932行目のテストは、同じ4種類の入力でリポジトリの作成、`snapshot`、`compare` をそれぞれ実行する。どちらの検証にも同じ比較結果と呼び出し記録を使えるため、通常のテスト実行で4回分の処理と100回以上の Git 起動が重複する。
+  suggestion: 変更の種類ごとに `compare` を一度実行し、その結果を使って除外ルールの適用、ハッシュ対象、ツリーの参照範囲、一時ディレクトリの片付けを検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:performance
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: c051670fc9907744
+  severity: high
+  category: architecture
+  file: em-workflow/scripts/scope-verify.py
+  line: 2404
+  title: 許可された変更では retain の情報が失われ、既存ファイルを削除する可能性がある
+  description: スナップショット時に無視されていたファイルは、既存の可能性があるため exposed として識別される。しかし、許可された書き込み先にあり written_artifacts にも申告されている場合、違反にならず、retain が呼び出し側に伝わらない。HEAD が移動すると、今回追加された中止条件が働かず、stale handling の reset --hard でステージ済みの既存ファイルが削除される。
+  suggestion: 既存の可能性があるファイルの保護情報を違反判定から独立して返し、すべての呼び出し側で stale handling の前に確認する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: found by the loop 3 re-review after the last auto-fix loop
+- stable_id: 3aec11dc45cde21c
+  severity: medium
+  category: architecture
+  file: em-workflow/scripts/scope-verify.py
+  line: 2253
+  title: 非通常ファイルの違反理由が公開契約に定義されていない
+  description: judge_change は non-regular-entry を返すが、違反理由の正本であるモジュール冒頭の283〜299行にはこの値が定義されていない。create-spec-phase.md の773〜775行も同じ正本を参照しており、契約に従って違反理由を扱う側では定義外の値を受け取る。
+  suggestion: non-regular-entry を違反理由の定義に追加し、判定の優先順位と対象となるファイル種別を明記する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 7a1cec3977a2a73b
+  severity: high
+  category: architecture
+  file: em-workflow/scripts/scope-verify.py
+  line: 1618
+  title: インデックスのフラグが付いたファイルで既存の変更を worker の変更と誤認する
+  description: snapshot は assume-unchanged などのフラグとファイルの不在だけを記録し、存在するファイルの内容が固定した HEAD と一致することを確認しない。一方、compare はフラグ付きファイルを HEAD と直接比較する。dispatch 前からローカル変更がある場合、worker が触れていなくても違反となり、共通の tracked 復元手順で既存の変更が失われる。
+  suggestion: フラグ付きで実在するファイルについて、dispatch 前の内容と固定した HEAD の一致を保証できない場合は snapshot を拒否する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: found by the loop 3 re-review after the last auto-fix loop
+- stable_id: 5437b9c85fa9ab53
+  severity: medium
+  category: architecture
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1105
+  title: design の validator_args が入力契約と受け入れ記録に一致していない
+  description: design では validator_args を必ず設定するよう変更されたが、入力形式の定義元である worker-return.py の47〜48行目は design を null による検証省略の対象としている。task0004.tests.yaml の52行目も null を期待するテストを記録している。参照する契約によって共通検証の実行有無が変わる。
+  suggestion: design で共通検証を実行する方針に合わせて、worker-return.py の入力契約と受け入れテストの記録を統一する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 300d81141aac1210
+  severity: medium
+  category: architecture
+  file: tests/test_phase_protocols.py
+  line: 799
+  title: 検証コストの文書テストがフラグ付きファイルの実装契約と矛盾する
+  description: 変更済みパスだけを読み取るという文言をテストで固定しているが、scope-verify.py は1525〜1544行目で全インデックスのフラグを読み、2377〜2384行目で変更の有無にかかわらずフラグ付きパスを比較対象に加える。task0006 の受け入れ記録もこの動作を要求しており、変更がない場合でも対象ファイルの内容を読み取る。現状のテストは実際の契約に合わせた文書修正を拒否する。
+  suggestion: 全インデックスのフラグ取得とフラグ付きパスの比較を例外として共通手順に明記し、文書テストも同じ条件を検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 9c892fe8aaafed06
+  severity: medium
+  category: architecture
+  file: tests/test_scope_verify_return_sites_docs.py
+  line: 680
+  title: designer の validator_args に関する検査が現行契約と逆になっている
+  description: 59行の PHASE_STATE_UPSERT は phase-state.py upsert で、部分一致により upsert-many にも一致する。develop/SKILL.md の1130～1133行が要求する upsert-many の1回実行を単一レコード用の upsert に置き換えても検査を通るため、一括記録の契約違反を検出できない
+  suggestion: designer の検証引数と null を禁止する規則を検証し、null を指定する旧手順を拒否するテストを追加してね
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: bbf7bccc789ae2de
+  severity: high
+  category: spec
+  file: em-workflow/references/phases/create-spec-phase.md
+  line: 849
+  title: stale な実行を永続化せずに再 dispatch する
+  description: SPEC FR6・Error Flow・as-3 は `integration-refresh.py` での同期と `discarded_stale` への遷移を経て、新しい `request_id` で再 dispatch するよう求めている。共有手順は `reset --hard` の後に再計算して再 dispatch する。`phase-state.md` の遷移は成果物コミットの終了コード 4 に限定されるため、戻り時点で stale と判定された実行には適用されない。中断後に古い実行が `dispatched` として残る。
+  suggestion: 戻り時の stale も共有の復旧手順に接続し、同期と `discarded_stale` の記録を再 dispatch の前に行う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'spec-category finding: never auto-fixed'
+- stable_id: 9ccc216c590b7d6e
+  severity: high
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 1598
+  title: 変更済みの assume-unchanged パスを snapshot が受け入れる
+  description: SPEC FR1.1・TS-2 は未コミットの追跡済み変更があれば dispatch 前に拒否するよう求めている。`snapshot` は Git の status を使って拒否を決めた後でインデックスのフラグを記録する。`assume-unchanged` が付いたローカル設定ファイルの編集は status から漏れ、変更済みの内容で dispatch が始まる。
+  suggestion: フラグ付きパスについても、snapshot を返す前に追跡済みの基準との差を確認し、未コミットの変更を拒否する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'spec-category finding: never auto-fixed'
+- stable_id: 8afc3fb743979c47
+  severity: high
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 2286
+  title: 他機能文書のインデックス上の種別変更を見逃す
+  description: SPEC FR2 はインデックスと作業ツリーの双方を比較し、対象の action が許す変更だけを認める。`amend_other_feature` は作業ツリーの種別しか照合しないため、作業ツリーに通常ファイルが残っていれば、インデックス上ではシンボリックリンクに変わっていても許可される。
+  suggestion: インデックスと作業ツリーの両方について、固定した基準が示すファイルの種別を維持していることを検証する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: 'spec-category finding: never auto-fixed'
+- stable_id: 6d8c29b86d5e7e45
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 731
+  title: Git の設定によってモードだけの変更が比較から漏れる
+  description: SPEC FR2・FR8・TS-7 は `100644` と `100755` の間の変更を `modified` として返すよう求めている。候補を取得する `diff-index` はリポジトリの `core.filemode` に従う。`core.filemode=false` の作業ツリーでは、実行ビットだけを変えた通常の追跡ファイルが候補に入らず、後続の `lstat` にも届かない。
+  suggestion: 候補取得時にも実行ビットの変更を検出し、`core.filemode=false` のリポジトリでモードだけが変わるケースをテストする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 9d5a39b358f1b118
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 2368
+  title: 別のコミットへの切り替えを stale として返さない
+  description: SPEC FR2・FR6 は固定した SHA から HEAD が動いた場合に、変更集合と違反を返して stale と判定するよう求めている。別コミットのブランチに切り替わると SHA 比較より先に参照名の違いで終了コード 2 になり、`worker-return.py` は stale 手順へ渡せない。
+  suggestion: 現在の SHA と固定した SHA を比較し、SHA が異なる場合にも固定したツリーに対する比較結果と `head_moved` を返す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: d4f62f71312b8921
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 725
+  title: 有効な `.gitignore` で除外されたファイルが clean 検査に失敗する
+  description: SPEC FR1.1・TS-2 は `.gitignore` で除外されたパスを clean 検査の対象外とする。ローカルの `.gitignore` 自体も除外されている構成では、そのルールで除外されたログなどを `_status_entries` が未追跡の違反として追加する。
+  suggestion: snapshot の clean 判定では有効な ignore ルールに従い、dispatch 中にルールが変わった場合の照合は compare で扱う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 75a1d1b0de3d5b0b
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 1606
+  title: snapshot が拒否理由を標準エラーに出さない
+  description: SPEC の Command 1「Error Response」と NFR3 は、dirty または包含違反による拒否理由を標準エラーに出すよう求めている。終了コード 1 の分岐ではパスと理由を標準出力の JSON にだけ返す。
+  suggestion: 標準出力の JSON を維持し、終了コード 1 のときは拒否理由を標準エラーにも出す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 5911c78de1ee9dbd
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 1082
+  title: tokens.yaml のキーパスを仕様と異なる方法で比較する
+  description: SPEC FR3 は入れ子のキーを `.` でつないだキーパスと値を比較する。実装は各階層を型付きタプルとして保持するため、たとえば単一キー `color.primary` が同じ値の入れ子の `color` → `primary` になった場合、同じドット連結キーパスでも削除と判定する。
+  suggestion: FR3 が定めるドット連結のキーパスとその値を比較し、両方の表記が現れる境界をテストする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 5fb8bfb2f24260e4
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/scope-verify.py
+  line: 1242
+  title: TASK.md への Setext 見出しの追記を許す
+  description: SPEC FR3・TS-10 は minimal tier の追記に見出し行を含めることを禁じている。実装は `#` で始まる ATX 見出しだけを検出する。文字行の直下に `---` や `===` を置く Markdown の Setext 見出しは、新しい節を作っても受理される。
+  suggestion: 追記が作る Setext 見出しも検出し、既存の最終行が追記によって見出しになる境界をテストする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 3395062663b916d9
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/worker-return.py
+  line: 891
+  title: 戻り時の API が必須の validator を省略できる
+  description: 'SPEC FR4.4・FR7 は戻り時に `validate-worker-output.py` を実行して layers 1・2・3・6 を適用する。design 手順は引数を渡すよう更新されたが、スクリプトは `validator_args: null` を引き続き受け入れ、validator 未実行のまま記録可能な `ok` を返す。'
+  suggestion: 戻り時の入力に validator の引数を必須とし、未実行の入力から `phase_state_write` が生成されないことをテストする。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 9517e137ee08cc12
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/worker-return.py
+  line: 523
+  title: 成果物リストの構造エラーが validator_failure に届かない
+  description: SPEC FR4・TS-13 は validator の構造エラーを専用フィールドで返すよう求めている。たとえば変更のない実行が `written_artifacts` にリストではなく文字列を返すと、compare が終了コード 2 になり、validator の実行にも `validator_failure` の出力にも進まない。
+  suggestion: ワーカー出力の構造エラーと比較手順の実行障害を区別し、構造エラーは記録を許さずに専用フィールドへ返す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+- stable_id: 290f160de02227f5
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/worker-return.py
+  line: 843
+  title: Rule R1 の対象外の成果物でも stale を返す
+  description: SPEC FR4.7・NFR1 は、Rule R1 に従い self-write set の blob ID・モード・種別を照合する。Rule R1 はこの再確認で成果物の SHA-256 を比較しないと定めている。実装は self-write set に含まれない成果物も再読込して SHA-256 を比較するため、その再読込の失敗や不一致まで stale になる。
+  suggestion: Rule R1 の再確認を self-write set と指定の比較項目に限定し、layer 5 の失敗は専用フィールドで返す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: 'medium: below the auto-fix threshold'
+evaluation:
+  round_summary: 'Round 2, cross_validation on. 20 runs dispatched; 4 agy runs skipped (rate_limited) and replaced by codex runs for comprehensive@s1 and security@s1/s4. No injection attempt found in any reviewer output. Evaluator reads (10-file budget, now exhausted): create-spec-phase.md, create-plan-phase.md, SKILL.md, worker-envelope.md, scope-verify.py, worker-return.py, phase-state.py, commit-docs.sh, THREAT-MODEL.md, tests/test_scope_verify_dispatch_order_docs.py. Kept 6 high: dispatch order commits the artifact roots before the clean check (4 runs), other_feature_doc_fixes cannot be recorded through upsert-many (4 runs), validation failures leave writes that the retry commits, flagged-path pre-existing edits overwritten by `tracked` removal, git replace objects not disabled (2 security runs, reproduced), and worker-chosen names substituted into removal shell commands (unverifiable, basis confirmed; kept at high, not critical). Dismissals: security runs'' index-only regenerate source, staged extend_only content, exposed/retained/staged ignored files, restored flagged-absent paths and the large-file memory read fail the attacker-input condition (the worker gains nothing beyond what it can already do: the source must already be a modifiable target, commit-docs.sh re-stages the worktree over index-only content, ignored-file writes are already invisible to compare, and content can be copied into a permitted artifact) - steps hold, dismissed as no realistic occurrence. security@s1#1 2144 (ignored config writes) is the limit THREAT-MODEL.md explicitly keeps unchanged under NFR1 - false positive for this diff. Test-environment findings (GIT_* or XDG leakage, macOS case-insensitive FS, mock signature not exercised by any current test) and scale-only performance findings (per-path hash-object, casefold scan, per-dir ls-tree, repeated untracked listings) do not meet the occurrence condition and are not exempt. Test-runtime refactors (performance@s3#0) and import-time slicing (architecture@s4#0 239) are nice-to-have; architecture@s1#0 1104 is unchanged base behaviour (the base design step never ran validate-worker-output.py) - false positive. performance@s1#0 691 demoted to medium. Coverage: comprehensive - corroborated (dispatch order, upsert-many drift, flagged-path overwrite, undocumented non-regular-entry confirmed by reading; the test-file mediums of s3#0/s4#0 and the 6 shard-cap unreviewed test files: not verified - read budget exhausted). security - corroborated (replace-ref gap, unquoted removal template, YAML key levels, regenerate/extend_only index paths confirmed; empty results of security@s2#0 and security@s3#0 on the test and test-doc shards: not verified - read budget exhausted, apart from tests/test_scope_verify_dispatch_order_docs.py). performance - corroborated (snapshot copy instruction, per-path hash-object, repeated untracked listings confirmed; empty results of performance@s2#0/s4#0: not verified - read budget exhausted). architecture - corroborated (KINDS/_phase_state_write drift, validator exit-2 mapping, design-step validator_args null unchanged from base confirmed; architecture@s3#0 empty result on test files: not verified - read budget exhausted). spec - corroborated (dispatch order vs FR1, ls-files -v vs ''lists no tracked path'', _recheck vs Rule R1 confirmed).'
+  recommended_action: rework
+  action_rationale: 'Six high findings need design-level changes across references, scripts and tests: reorder the dispatch (clean check before the dispatch-time commit), add a phase-state record kind and emit it from worker-return.py, define rollback on validation failure, add a flagged-path content check to snapshot, isolate git from replace objects and record replace refs in git_binding, and move violation removal off shell substitution. Several touch the same contract text (create-spec-phase.md Dispatch order/removal, create-plan-phase.md section 8, SKILL.md design step), so coordinated rework tasks fit better than bounded auto-fix.'
+dismissed_sites:
+- file: em-workflow/references/phases/create-spec-phase.md
+  line: 521
+  run_id: comprehensive@s1#1
+  reason: duplicate of another finding
+- file: em-workflow/scripts/phase-state.py
+  line: 731
+  run_id: comprehensive@s1#1
+  reason: duplicate of another finding
+- file: em-workflow/scripts/scope-verify.py
+  line: 2147
+  run_id: comprehensive@s1#1
+  reason: no realistic occurrence
+- file: tests/test_scope_verify_dispatch_order_docs.py
+  line: 739
+  run_id: comprehensive@s3#0
+  reason: no realistic occurrence
+- file: tests/test_scope_verify.py
+  line: 66
+  run_id: comprehensive@s3#0
+  reason: no realistic occurrence
+- file: tests/test_scope_verify.py
+  line: 2062
+  run_id: comprehensive@s3#0
+  reason: no realistic occurrence
+- file: tests/test_scope_verify_snapshot_case.py
+  line: 480
+  run_id: comprehensive@s4#0
+  reason: no realistic occurrence
+- file: em-workflow/references/phases/create-spec-phase.md
+  line: 521
+  run_id: security@s1#1
+  reason: duplicate of another finding
+- file: em-workflow/scripts/scope-verify.py
+  line: 2125
+  run_id: security@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 1613
+  run_id: security@s1#1
+  reason: duplicate of another finding
+- file: em-workflow/scripts/scope-verify.py
+  line: 2144
+  run_id: security@s1#1
+  reason: false positive
+- file: em-workflow/scripts/scope-verify.py
+  line: 2147
+  run_id: security@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/worker-return.py
+  line: 856
+  run_id: security@s1#1
+  reason: duplicate of another finding
+- file: em-workflow/scripts/worker-return.py
+  line: 736
+  run_id: security@s1#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 482
+  run_id: security@s4#1
+  reason: duplicate of another finding
+- file: em-workflow/scripts/scope-verify.py
+  line: 2263
+  run_id: security@s4#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 2276
+  run_id: security@s4#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 2235
+  run_id: security@s4#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 2125
+  run_id: security@s4#1
+  reason: no realistic occurrence
+- file: em-workflow/references/phases/create-spec-phase.md
+  line: 691
+  run_id: performance@s1#0
+  reason: demoted
+- file: em-workflow/scripts/worker-return.py
+  line: 721
+  run_id: performance@s1#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 869
+  run_id: performance@s1#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 853
+  run_id: performance@s1#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/scope-verify.py
+  line: 1589
+  run_id: performance@s1#0
+  reason: no realistic occurrence
+- file: tests/test_scope_verify.py
+  line: 88
+  run_id: performance@s3#0
+  reason: false positive
+- file: tests/test_scope_verify.py
+  line: 1368
+  run_id: performance@s3#0
+  reason: false positive
+- file: em-workflow/references/phases/create-spec-phase.md
+  line: 516
+  run_id: architecture@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/references/phases/create-plan-phase.md
+  line: 341
+  run_id: architecture@s1#0
+  reason: duplicate of another finding
+- file: em-workflow/skills/develop/SKILL.md
+  line: 1104
+  run_id: architecture@s1#0
+  reason: false positive
+- file: tests/test_other_feature_docs_create_plan_docs.py
+  line: 440
+  run_id: architecture@s2#0
+  reason: duplicate of another finding
+- file: tests/test_scope_verify_git_state.py
+  line: 131
+  run_id: architecture@s4#0
+  reason: no realistic occurrence
+- file: tests/test_scope_verify_ignore_rules.py
+  line: 1030
+  run_id: architecture@s4#0
+  reason: duplicate of another finding
+- file: tests/test_scope_verify_return_sites_docs.py
+  line: 239
+  run_id: architecture@s4#0
+  reason: false positive
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 3
+  applied_total: 15
+  termination: loop-cap
+residual_critical_high: 32
+rework_required: true
+unreviewed_perspectives: []
+partially_reviewed_perspectives:
+- perspective: comprehensive
+  unreviewed_files:
+  - tests/test_scope_verify_yaml_keys.py
+  - tests/test_self_write_digest_wiring.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_worker_contract_docs.py
+  - tests/test_worker_return.py
+  - tests/test_worker_return_artifact_paths.py
+  reason: shard_cap_exceeded
+- perspective: security
+  unreviewed_files:
+  - tests/test_scope_verify_yaml_keys.py
+  - tests/test_self_write_digest_wiring.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_worker_contract_docs.py
+  - tests/test_worker_return.py
+  - tests/test_worker_return_artifact_paths.py
+  reason: shard_cap_exceeded
+- perspective: performance
+  unreviewed_files:
+  - tests/test_scope_verify_yaml_keys.py
+  - tests/test_self_write_digest_wiring.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_worker_contract_docs.py
+  - tests/test_worker_return.py
+  - tests/test_worker_return_artifact_paths.py
+  reason: shard_cap_exceeded
+- perspective: architecture
+  unreviewed_files:
+  - tests/test_scope_verify_yaml_keys.py
+  - tests/test_self_write_digest_wiring.py
+  - tests/test_threat_model_planner_contract.py
+  - tests/test_worker_contract_docs.py
+  - tests/test_worker_return.py
+  - tests/test_worker_return_artifact_paths.py
+  reason: shard_cap_exceeded
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-worker-scope-verify-script-20261219T140420Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null

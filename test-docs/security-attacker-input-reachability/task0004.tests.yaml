@@ -1,0 +1,46 @@
+task_id: task0004
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 21258 tests, OK
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 21290 tests, OK
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_attacker_input_threat_model.TestAC1SupplierLineInFullFormSkeleton.test_ac1_real_skeleton_has_supplier_line_between_crossing_and_boundary_files
+      - tests.test_attacker_input_threat_model.TestAC1SupplierLineInFullFormSkeleton.test_ac1_tb1_and_tb2_labels_are_in_the_planned_order
+      - tests.test_attacker_input_threat_model.TestAC1SupplierLineInFullFormSkeleton.test_ac1_negative_proof_rejects_skeleton_without_tb1_supplier_line
+      - tests.test_attacker_input_threat_model.TestAC1SupplierLineInFullFormSkeleton.test_ac1_negative_proof_rejects_skeleton_without_tb2_supplier_line
+      - tests.test_attacker_input_threat_model.TestAC1SupplierLineInFullFormSkeleton.test_ac1_negative_proof_rejects_tb1_supplier_line_after_boundary_files
+      - tests.test_attacker_input_threat_model.TestAC1SupplierLineInFullFormSkeleton.test_ac1_negative_proof_rejects_tb2_supplier_line_after_boundary_files
+    red_confirmed: true
+    red_reason: "Against the unchanged template the real-skeleton test failed with AssertionError: TB-1: expected ['Crossing:', 'Supplied by:', 'Boundary files:', 'Depth:'] in order, got ['Crossing:', 'Boundary files:', 'Depth:']; the label-order test failed for tb=1 and tb=2 the same way. The negative-proof tests failed because no supplier line existed to drop or move."
+  AC-2:
+    tests:
+      - tests.test_attacker_input_threat_model.TestAC2TemplateFillingRules.test_ac2_filling_rules_state_each_rule
+      - tests.test_attacker_input_threat_model.TestAC2TemplateFillingRules.test_ac2_negative_proof_rejects_template_missing_each_rule
+      - tests.test_attacker_input_threat_model.TestAC2TemplateFillingRules.test_ac2_negative_proof_rule_placed_outside_the_comment_does_not_count
+      - tests.test_attacker_input_threat_model.TestAC2TemplateFillingRules.test_ac2_negative_proof_a_weakened_rule_is_rejected
+    red_confirmed: true
+    red_reason: "Against the unchanged template the filling-rules test failed for all three rules, for example AssertionError: filling rules lack: 'a party that can commit to the repository is not counted as an attacker'. The negative-proof tests failed because the forged copies could not be built from rules that did not exist yet."
+  AC-3:
+    tests:
+      - tests.test_attacker_input_threat_model.TestAC3FindingTrustBoundaries.test_ac3_subsection_states_each_point
+      - tests.test_attacker_input_threat_model.TestAC3FindingTrustBoundaries.test_ac3_negative_proof_rejects_plan_writing_missing_each_point
+      - tests.test_attacker_input_threat_model.TestAC3FindingTrustBoundaries.test_ac3_negative_proof_point_placed_only_outside_the_subsection_does_not_count
+      - tests.test_attacker_input_threat_model.TestAC3FindingTrustBoundaries.test_ac3_negative_proof_subsection_heading_missing_is_rejected
+    red_confirmed: true
+    red_reason: "Against the unchanged plan-writing the subsection test failed for all three points, for example AssertionError: `### Finding trust boundaries` lacks: 'names, on its `Supplied by:` line, who supplies the input that crosses it'. The negative-proof tests failed because the forged copies could not be built from points that did not exist yet."
+  AC-4:
+    tests:
+      - tests.test_attacker_input_threat_model.TestAC4ShortFormAndPlacement.test_ac4_short_form_skeleton_is_unchanged
+      - tests.test_attacker_input_threat_model.TestAC4ShortFormAndPlacement.test_ac4_threat_modeling_section_stays_between_domains_and_verification_template
+      - tests.test_attacker_input_threat_model.TestAC4ShortFormAndPlacement.test_ac4_verification_template_section_gains_nothing
+      - tests.test_threat_model_template.TestShortFormSkeletonShape.test_short_form_has_exactly_title_verdict_rationale
+      - tests.test_threat_model_template.TestThreatModelingSectionPlacement.test_section_is_between_domains_and_verification_template
+      - tests.test_threat_model_template.TestFullFormSkeletonShape.test_tb_subsection_has_three_labeled_lines_in_order
+    red_confirmed: false
+    red_reason: "The guards passed against the unchanged documents, because the short form, the section placement and the VERIFICATION.md template section were already as the criterion requires; a dedicated new module is out of scope for the existing checks, but the existing tests.test_threat_model_template tests detect the short-form shape, the section placement and the Crossing / Boundary files / Depth label order; no red state occurred for this change. The new module's negative proofs show each guard rejects a forged document."
+  AC-5:
+    tests:
+      - tests.test_attacker_input_threat_model.TestAC5StdlibOnly.test_ac5_only_standard_library_imports
+      - tests.test_attacker_input_threat_model.TestAC5StdlibOnly.test_ac5_negative_proof_detects_a_third_party_import
+    red_confirmed: false
+    red_reason: "The import check passed from the moment the module existed, because it asserts a property of the module itself and has no dependency on the changed documents; no red state occurred for this change. The no-new-failure part of the criterion is a comparison of two full runs of python3 -m unittest discover -s tests (baseline Ran 21258 tests, OK; final Ran 21290 tests, OK), which has no executable check that can be made to fail first."

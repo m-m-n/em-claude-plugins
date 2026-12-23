@@ -1,0 +1,97 @@
+task_id: task0008
+# 4a: python3 -m unittest discover -s tests -> Ran 20650 tests, FAILED (failures=2, skipped=1); both failures are
+# record-resolution failures of other features' records, not touched by this task.
+baseline_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+# Re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 20698 tests,
+# FAILED (failures=2, skipped=1); the two failures are the baseline failures below.
+final_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_retire_muse_spark_user_docs.TestEmWorkflowChainTable.test_ac1_chain_table_equals_the_spec_table
+      - tests.test_retire_muse_spark_user_docs.TestEmReviewChainTable.test_ac1_chain_table_equals_the_spec_table
+      - tests.test_retire_muse_spark_user_docs.TestEmWorkflowHopParagraph.test_ac1_hop_paragraph_states_the_four_values_and_the_walk_rule
+      - tests.test_retire_muse_spark_user_docs.TestEmReviewHopParagraph.test_ac1_hop_paragraph_states_the_four_values_and_the_walk_rule
+      - tests.test_retire_muse_spark_user_docs.TestEmWorkflowHopParagraph.test_ac1_forged_paragraph_without_the_walk_exclusion_is_rejected
+      - tests.test_retire_muse_spark_user_docs.TestEmReviewHopParagraph.test_ac1_forged_paragraph_with_a_retired_value_is_rejected
+      - tests.test_effort_user_docs.TestEmReviewChainTable.test_ac2_real_readme_chain_table_is_codex_first
+      - tests.test_effort_user_docs.TestEmWorkflowChainTableRows.test_ac1_real_readme_chain_table_is_codex_first_for_all_six
+      - tests.test_llm_led_review_user_docs.TestReadmeReviewSection.test_chain_table_lists_all_six_perspectives_with_pinned_chains
+      - tests.test_cyber_policy_refused_routing_em_workflow.TestAC3ReadmeNextEntryGroup.test_hop_paragraph_holds_the_next_entry_group
+      - tests.test_cyber_policy_refused_routing_em_review.TestAC3ReadmeParagraph.test_paragraph_matcher_passes_on_real_text
+      - tests.test_review_phase_shard_dispatch.TestAC7ReadmeAndUnchangedInterfaces.test_hop_paragraph_names_review_data_too_large_and_per_shard_hops
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged READMEs: the new module failed with "chain table missing" for both READMEs (no
+      4-column table existed), and the hop-paragraph tests failed because the paragraph still grouped
+      `rate_limited` with the retired consent value and had no walk-exclusion sentence. test_effort_user_docs
+      (chain-table classes) failed 11 tests plus 1 error, and after the README edit was reverted to the base
+      commit the llm_led, cyber_policy_refused_routing (em-workflow, em-review) and review_phase_shard_dispatch
+      README cases failed again (87 failures, 3 errors across the touched modules).
+  AC-2:
+    tests:
+      - tests.test_retire_muse_spark_user_docs.TestEmWorkflowHooks.test_ac2_readme_states_nine_hooks_in_the_c11_order
+      - tests.test_retire_muse_spark_user_docs.TestEmWorkflowHooks.test_ac2_forged_sentence_with_muse_guard_back_in_the_list_is_rejected
+      - tests.test_retire_muse_spark_user_docs.TestEmWorkflowHooks.test_ac2_guard_names_other_than_the_retired_one_stay_in_the_table
+      - tests.test_retire_muse_spark_user_docs.TestEmWorkflowRequirements.test_ac2_requirements_section_names_neither_litellm_nor_vertex_review
+      - tests.test_retire_muse_spark_user_docs.TestEmWorkflowRequirements.test_ac2_requirements_section_keeps_the_agy_and_codex_bullets
+      - tests.test_retire_muse_spark_user_docs.TestEmReviewRequirements.test_ac2_requirements_section_names_neither_litellm_nor_vertex_review
+      - tests.test_retire_muse_spark_user_docs.TestEmReviewRequirements.test_ac2_requirements_section_keeps_the_agy_and_codex_bullets
+      - tests.test_llm_led_review_user_docs.TestReadmePrerequisites.test_vertex_review_bullet_describes_fallback_degradation
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged READMEs: the hook-sentence test failed because the README still said "10 本" and
+      listed muse_guard.py, the requirements tests failed because the `## 要件` sections still carried the
+      vertex-review bullet and LiteLLM wording, and test_vertex_review_bullet_describes_fallback_degradation
+      failed because the bullet still existed.
+  AC-3:
+    tests:
+      - tests.test_retire_muse_spark_user_docs.TestRetiredWordsAreAbsent.test_ac3_no_target_names_a_retired_word
+      - tests.test_retire_muse_spark_user_docs.TestRetiredWordsAreAbsent.test_ac3_the_target_set_is_not_vacuous
+      - tests.test_retire_muse_spark_user_docs.TestRetiredWordsAreAbsent.test_ac3_forged_description_with_litellm_is_rejected
+      - tests.test_retire_muse_spark_user_docs.TestDescriptionPhrasesStay.test_ac3_the_chain_is_described_in_the_new_terms
+      - tests.test_retire_muse_spark_user_docs.TestDescriptionPhrasesStay.test_ac3_em_workflow_plugin_json_keeps_its_phrases
+      - tests.test_retire_muse_spark_user_docs.TestDescriptionPhrasesStay.test_ac3_em_workflow_marketplace_entry_keeps_its_phrase
+      - tests.test_retire_muse_spark_user_docs.TestDescriptionPhrasesStay.test_ac3_em_review_descriptions_keep_their_phrase
+      - tests.test_llm_led_review_user_docs.TestEmReviewEntryUnchanged.test_em_review_entry_matches_pre_task_identity_and_shape
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged files: test_ac3_no_target_names_a_retired_word failed for all eight targets (two
+      READMEs, two skills, two plugin.json, two marketplace entries name vertex-review, LiteLLM, Vertex AI or
+      Meta Muse) and test_ac3_the_chain_is_described_in_the_new_terms failed because no description contained
+      "Codex CLI" or "Claude fable".
+  AC-4:
+    tests: []
+    red_confirmed: true
+    red_reason: >-
+      Run against the unchanged manifests: test_ac4_major_is_greater_than_the_base_commit_major failed for
+      em-workflow and em-review because both still read the base major (0.6.5 and 0.7.3, major 0 not greater
+      than 0).
+  AC-5:
+    tests:
+      - tests.test_retire_muse_spark_user_docs.TestDeletedModule.test_ac5_the_module_does_not_exist
+      - tests.test_retire_muse_spark_user_docs.TestDeletedModule.test_ac5_no_test_module_names_it
+      - tests.test_retire_muse_spark_user_docs.TestDeletedModule.test_ac5_a_module_that_names_it_is_detected
+    red_confirmed: true
+    red_reason: >-
+      The three deleted-module tests failed while tests/test_muse_consent_version_bump.py still existed
+      (module present, and test_threat_model_planner_agent still named it). The four digest-pin modules failed
+      (9 failures) once the new descriptions were written and the pins still held the old digests; against the
+      unchanged manifests the pin cases failed again with the refreshed digests. For the major-bump matcher, the
+      pre-task helper of test_task_tier_reduction_version_bump raised "1 != 0 : major component changed" for
+      "1.0.0", executed before the helper was rewritten.
+  AC-6:
+    tests:
+      - tests.test_tests_yaml_id_resolution.TestRecordResolution
+    red_confirmed: false
+    red_reason: >-
+      The criterion is the full-suite comparison with the baseline of 4a, so no check exists that fails before
+      the implementation. The existing tests listed here detect the regressions this change could cause (a
+      record naming the deleted module, em-review and em-workflow carrying the same version, a bump rule that
+      rejects a raised major); the four em-review version tests failed in a full-suite run when both plugins
+      were first given the same value, and passed once the values differ. That red came after the
+      implementation, not before it.

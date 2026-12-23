@@ -28,6 +28,13 @@ assertion is paired with a forged-text case proving its matcher would fire.
 The tests assert this task's citation text only; they never assert that the
 script file exists or that R1 already states the new rule (both land in other
 worktrees). Standard library only.
+
+Refreshed by worker-scope-verify-script/task0004: the design step and
+create-plan section 8 now reach `scripts/self-write-digest.py` through one
+`scripts/worker-return.py` call, so the checks of those two sites pin that
+call instead of the script. Rework section 10 is not touched and keeps
+pinning `scripts/self-write-digest.py`. Test names are kept because test-docs
+records cite them.
 """
 
 import importlib.util
@@ -45,6 +52,8 @@ REWORK_SYNTHESIS_PATH = PLUGIN_ROOT / "references" / "rework-task-synthesis.md"
 CHECKER_PATH = PLUGIN_ROOT / "scripts" / "check-plugin-invariants.py"
 
 SCRIPT_TOKEN = "scripts/self-write-digest.py"
+WORKER_RETURN_TOKEN = "scripts/worker-return.py"
+SCOPE_VERIFY_TOKEN = "scripts/scope-verify.py"
 ENVELOPE_PATH_TOKEN = "references/contracts/worker-envelope.md"
 R1_TOKENS = (ENVELOPE_PATH_TOKEN, "Rule R1", "Recomputation and comparison timing")
 OWNER_CITATION = "references/artifact-digest.md"
@@ -229,6 +238,20 @@ CP_SECTION_9 = _section(
 
 RW_SECTION_10 = _section(_REWORK, "10. Workflow state transition", 2)
 
+
+def _section_8_return_block():
+    """The return-time paragraph of create-plan section 8 and everything after
+    it up to the other-feature fixes paragraph (the outcome list included)."""
+    paragraphs = _paragraphs(CP_SECTION_8)
+    first = [i for i, p in enumerate(paragraphs)
+             if _norm(p).startswith("The return-time order on the planner's result")]
+    last = [i for i, p in enumerate(paragraphs)
+            if _norm(p).startswith("**Other-feature document fixes.**")]
+    if len(first) != 1 or len(last) != 1 or last[0] <= first[0]:
+        raise AssertionError("create-plan section 8 lacks its return-time block")
+    return "\n\n".join(paragraphs[first[0]:last[0]])
+
+
 SITE_SLICES = (
     ("design step branch", DESIGN_BRANCH),
     ("create-plan section 3", CP_SECTION_3),
@@ -257,29 +280,39 @@ class TestAC1DesignStepBranch(unittest.TestCase):
         self.assertTrue(_has(sentence, "references/phase-state.md"), sentence)
 
     def test_ac1_script_is_named_after_scope_verification_before_layer_5(self):
+        # task0004: scope verification is the `snapshot` of step 4 and the
+        # `compare` inside the one worker-return call of step 5; the
+        # self-write script is run by that call.
         _assert_in_order(
             self,
-            DESIGN_STEP_5,
-            ["Scope verification", SCRIPT_TOKEN, "Layer 5 recording"],
-            "design step 5",
+            DESIGN_BRANCH,
+            [SCOPE_VERIFY_TOKEN, WORKER_RETURN_TOKEN, "Layer 5 recording"],
+            "design step branch",
         )
+        self.assertTrue(_has(DESIGN_STEP_5, WORKER_RETURN_TOKEN))
 
     def test_ac1_step_5_names_the_identify_and_substitute_operation(self):
-        self.assertTrue(_has(DESIGN_STEP_5, "identify_and_substitute"))
+        # task0004: the operation is run by `worker-return.py` under Rule R1;
+        # the site cites the rule and does not name the operation.
+        self.assertFalse(_has(DESIGN_STEP_5, "identify_and_substitute"))
+        self.assertFalse(_has(DESIGN_STEP_5, SCRIPT_TOKEN))
 
     def test_ac1_step_5_cites_rule_r1_with_the_timing_paragraph(self):
         _assert_cites_r1(self, DESIGN_STEP_5, "design step 5")
 
     def test_ac1_step_5_says_mismatch_or_nonzero_exit_is_stale(self):
-        tail = DESIGN_STEP_5[DESIGN_STEP_5.index("self-write-digest.py"):]
-        for token in ("不一致", "終了コード", "stale"):
-            self.assertTrue(_has(tail, token), f"{token!r} missing after the script")
-        sentence = _sentence_with(tail, "不一致", "終了コード", "stale")
-        self.assertTrue(_has(sentence, "input_digest"), sentence)
+        # task0004: the `input_digest` comparison and the exit code of the
+        # self-write script are inside the call; the site says that a
+        # mismatch or a recheck that cannot run gives the `stale` verdict.
+        tail = DESIGN_STEP_5[DESIGN_STEP_5.index("worker-return.py"):]
+        for token in ("不一致", "実行できない", "stale"):
+            self.assertTrue(_has(tail, token), f"{token!r} missing after the call")
+        sentence = _sentence_with(tail, "不一致", "実行できない", "stale")
+        self.assertTrue(_has(sentence, "Rule R1"), sentence)
 
     def test_ac1_stale_handling_points_at_scope_verification_section(self):
-        sentence = _sentence_with(DESIGN_STEP_5, "stale", "終了コード")
-        rest = DESIGN_STEP_5[DESIGN_STEP_5.index("self-write-digest.py"):]
+        sentence = _sentence_with(DESIGN_STEP_5, "`stale`", "stale handling")
+        rest = DESIGN_STEP_5[DESIGN_STEP_5.index("worker-return.py"):]
         self.assertTrue(
             _has(rest, "references/phases/create-spec-phase.md"), sentence
         )
@@ -322,15 +355,22 @@ class TestAC2Section8Validation(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.SEQUENCE = _paragraph_with(CP_SECTION_8, SCRIPT_TOKEN)
+        # task0004: the return-time block (the one worker-return call and the
+        # outcomes) replaces the paragraph that ran the self-write script.
+        cls.SEQUENCE = _section_8_return_block()
 
     def test_ac2_section_8_order_scope_script_validator_layer_5(self):
         _assert_in_order(
             self,
+            CP_SECTION_8,
+            [SCOPE_VERIFY_TOKEN, WORKER_RETURN_TOKEN],
+            "create-plan section 8 layer split",
+        )
+        _assert_in_order(
+            self,
             self.SEQUENCE,
             [
-                "scope verification",
-                SCRIPT_TOKEN,
+                WORKER_RETURN_TOKEN,
                 "validate-worker-output.py",
                 "Layer 5 recording",
                 "self_write_set",
@@ -339,23 +379,28 @@ class TestAC2Section8Validation(unittest.TestCase):
         )
 
     def test_ac2_section_8_runs_the_identify_and_substitute_operation(self):
-        self.assertTrue(_has(self.SEQUENCE, "identify_and_substitute"))
+        # task0004: `worker-return.py` runs the operation under Rule R1; the
+        # site cites the rule and does not name the operation.
+        self.assertFalse(_has(self.SEQUENCE, "identify_and_substitute"))
+        self.assertFalse(_has(self.SEQUENCE, SCRIPT_TOKEN))
 
     def test_ac2_section_8_validator_run_takes_the_substituted_digest_source(self):
-        after_script = self.SEQUENCE[self.SEQUENCE.index("self-write-digest.py"):]
         sentence = _sentence_with(
-            after_script, "validate-worker-output.py", "--digest-source",
+            self.SEQUENCE, "validate-worker-output.py", "--digest-source",
             "substituted digest_source",
         )
-        self.assertTrue(sentence)
+        self.assertTrue(_has(sentence, "except `--digest-source`"), sentence)
 
     def test_ac2_section_8_cites_rule_r1_with_the_timing_paragraph(self):
         _assert_cites_r1(self, self.SEQUENCE, "create-plan section 8")
 
     def test_ac2_section_8_says_mismatch_or_nonzero_exit_is_stale(self):
-        after_script = self.SEQUENCE[self.SEQUENCE.index("self-write-digest.py"):]
-        sentence = _sentence_with(after_script, "stale", "exit")
-        self.assertTrue(_has(sentence, "0"), sentence)
+        # task0004: a mismatch, or a recheck that cannot run, gives the
+        # `stale` verdict of the one call; a script exit 2 stops the phase.
+        sentence = _sentence_with(self.SEQUENCE, "stale", "mismatch")
+        self.assertTrue(_has(sentence, "cannot run"), sentence)
+        exit_sentence = _sentence_with(self.SEQUENCE, "exit 2")
+        self.assertTrue(_has(exit_sentence, "stops"), exit_sentence)
 
     def test_ac2_section_8_self_write_set_shares_the_layer_5_write(self):
         sentence = _sentence_with(self.SEQUENCE, "self_write_set", "Layer 5 recording")
@@ -521,7 +566,7 @@ class TestAC5CitationsAndNoRestatement(unittest.TestCase):
     def test_ac5_each_site_cites_r1_instead_of_restating_it(self):
         for label, body in (
             ("design step branch", DESIGN_STEP_5),
-            ("create-plan section 8", _paragraph_with(CP_SECTION_8, SCRIPT_TOKEN)),
+            ("create-plan section 8", _section_8_return_block()),
             ("rework section 10", _paragraph_with(RW_SECTION_10, SCRIPT_TOKEN)),
         ):
             with self.subTest(site=label):

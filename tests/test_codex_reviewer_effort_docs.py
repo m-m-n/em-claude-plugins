@@ -21,7 +21,10 @@ Covers task0003 Acceptance Criteria
   `effort` item directly after the `model` item: agy and codex reviewers only, only
   when the registry entry names `effort`, passed as `--effort <effort>`
   verbatim, readonly default xhigh when absent, never received by the Claude
-  reviewer or the litellm-harness reviewer.
+  reviewer or the litellm-harness reviewer. (Refreshed by
+  feature-docs/retire-muse-spark/tasks/task0003.md (FR3, FR6): the litellm
+  harness is gone, so the item says the Claude reviewer never receives it,
+  whether it runs as a chain entry or as the fallback.)
 - AC-4: the two pinned-digest modules carry a "Refreshed by" comment naming
   this task (the digests themselves are verified by those modules).
 - AC-5: this module asserts AC-1 and AC-3 for both plugins with
@@ -83,8 +86,12 @@ STEP5_EFFORT_PHRASES = [
     "Without `effort`, add no `--effort`: the wrapper then runs its readonly "
     "default.",
     "Never choose an effort yourself.",
-    "When Codex rejects the effort, the Step 6 non-JSON rule applies and the "
-    "run skips with `harness_unavailable`.",
+    # Refreshed by feature-docs/classify-codex-output/tasks/task0001.md (FR4,
+    # FR9): Step 6 no longer holds a non-JSON rule; the classification script
+    # returns the non-JSON skip when Codex rejects the effort, and the run
+    # still skips with `harness_unavailable`.
+    "When Codex rejects the effort, the classification script returns the "
+    "non-JSON skip and the run skips with `harness_unavailable`.",
 ]
 
 # AC-3: what the Inputs effort item must say, whitespace-normalized.
@@ -94,7 +101,11 @@ INPUTS_EFFORT_PHRASES = [
     "Passed to the wrapper as `--effort <effort>`, verbatim.",
     "Absent → agy runs the model's own default effort and codex readonly runs "
     "at xhigh.",
-    "The Claude reviewer and the litellm-harness reviewer never receive it.",
+    # Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR3, FR6):
+    # the litellm-harness reviewer is gone; the Claude reviewer never receives
+    # `effort`, as a chain entry (model fable) or as the fallback.
+    "The Claude reviewer never receives it, whether it runs as a chain entry "
+    "or as the fallback.",
 ]
 
 
@@ -245,13 +256,18 @@ def _effort_item(text, label):
 def _assert_effort_item_statements(text, label):
     item = _normalize(_effort_item(text, label))
     _assert_phrases_present(item, INPUTS_EFFORT_PHRASES, label)
-    # Every sentence that mentions the litellm reviewer must say "never":
-    # an item that hands `effort` to the litellm-harness reviewer fails here
-    # even when the required phrases above are all present elsewhere.
+    # Refreshed by retire-muse-spark task0003 (FR3, FR6): the litellm harness
+    # no longer exists, so the item must not name it at all; and every
+    # sentence that mentions the Claude reviewer must say "never": an item
+    # that hands `effort` to the Claude reviewer (as a chain entry or as the
+    # fallback) fails here even when the required phrases above are all
+    # present elsewhere.
+    if "litellm" in item.lower():
+        raise AssertionError(f"{label}: the effort item still names litellm")
     for sentence in re.split(r"(?<=[.;])\s+", item):
-        if "litellm" in sentence and "never" not in sentence:
+        if "Claude reviewer" in sentence and "never" not in sentence:
             raise AssertionError(
-                f"{label}: a sentence mentions the litellm reviewer without "
+                f"{label}: a sentence mentions the Claude reviewer without "
                 f"'never': {sentence!r}"
             )
 
@@ -321,6 +337,9 @@ class TestPinnedDigestModulesCarryRefreshComments(unittest.TestCase):
 # Negative proofs (NFR4): each matcher can fail on forged input.
 # ---------------------------------------------------------------------------
 
+# Refreshed by feature-docs/classify-codex-output/tasks/task0001.md (FR4, FR9):
+# the effort paragraph of this fixture ends with the classification script's
+# non-JSON skip, as the real Step 5 does now.
 GOOD_STEP5 = """\
 ## Step 5: Execute Codex
 
@@ -338,8 +357,8 @@ before `"$PROMPT"`, with the value passed verbatim. When both `model` and
 `effort` are supplied, `-m "<model>"` and `--effort "<effort>"` both come
 before `"$PROMPT"`. Without `effort`, add no `--effort`: the wrapper then
 runs its readonly default. Never choose an effort yourself. When Codex
-rejects the effort, the Step 6 non-JSON rule applies and the run skips with
-`harness_unavailable`.
+rejects the effort, the classification script returns the non-JSON skip and
+the run skips with `harness_unavailable`.
 
 Assign `$PROMPT` with a quoted heredoc.
 
@@ -362,8 +381,8 @@ GOOD_INPUTS = """\
 - `effort` — agy and codex reviewers only, and only when the registry entry
   names `effort`. Passed to the wrapper as `--effort <effort>`, verbatim.
   Absent → agy runs the model's own default effort and codex readonly runs at
-  xhigh. The Claude reviewer and the litellm-harness reviewer
-  never receive it.
+  xhigh. The Claude reviewer never receives it, whether it runs as a chain
+  entry or as the fallback.
 - `review_mode` — `"diff"` or `"whole-codebase"`
 
 ## Step 0 Fail-Closed Resolution
@@ -443,8 +462,12 @@ class TestMatchersRejectForgedInput(unittest.TestCase):
             _effort_paragraph(GOOD_STEP5.replace(STEP5_HEADING, "## Other"), "forged")
 
     def test_inputs_item_that_hands_effort_to_litellm_fails(self):
+        # Name kept for records that cite it. Refreshed by retire-muse-spark
+        # task0003 (FR3, FR6): an item that still names the litellm harness
+        # fails.
         forged = GOOD_INPUTS.replace(
-            "The Claude reviewer and the litellm-harness reviewer\n  never receive it.",
+            "The Claude reviewer never receives it, whether it runs as a chain\n"
+            "  entry or as the fallback.",
             "The Claude reviewer never receives it. The litellm-harness reviewer\n"
             "  receives it as `-m`.",
         )
@@ -454,8 +477,29 @@ class TestMatchersRejectForgedInput(unittest.TestCase):
 
     def test_inputs_item_with_extra_litellm_grant_fails_even_with_required_phrases(self):
         forged = GOOD_INPUTS.replace(
-            "never receive it.\n",
-            "never receive it.\n  litellm-harness reviewer: always present.\n",
+            "or as the fallback.\n",
+            "or as the fallback.\n  litellm-harness reviewer: always present.\n",
+        )
+        self.assertNotEqual(forged, GOOD_INPUTS)
+        with self.assertRaises(AssertionError):
+            _assert_effort_item_statements(forged, "forged")
+
+    def test_inputs_item_that_hands_effort_to_the_claude_chain_entry_fails(self):
+        forged = GOOD_INPUTS.replace(
+            "The Claude reviewer never receives it, whether it runs as a chain\n"
+            "  entry or as the fallback.",
+            "The Claude reviewer never receives it as the fallback. The Claude\n"
+            "  reviewer receives it as a chain entry.",
+        )
+        self.assertNotEqual(forged, GOOD_INPUTS)
+        with self.assertRaises(AssertionError):
+            _assert_effort_item_statements(forged, "forged")
+
+    def test_inputs_item_that_names_only_the_fallback_exclusion_fails(self):
+        forged = GOOD_INPUTS.replace(
+            "The Claude reviewer never receives it, whether it runs as a chain\n"
+            "  entry or as the fallback.",
+            "The Claude reviewer never receives it as the fallback.",
         )
         self.assertNotEqual(forged, GOOD_INPUTS)
         with self.assertRaises(AssertionError):

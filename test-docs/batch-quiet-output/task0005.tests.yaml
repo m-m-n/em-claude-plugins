@@ -120,8 +120,7 @@ acceptance_tests:
       implement-phase.md stays at 0); tests/test_check_plugin_invariants.py
       passes unmodified.
   AC-8:
-    tests:
-      - tests.test_batch_quiet_output_version_bump
+    tests: []
     red_confirmed: false
     red_reason: >-
       This pre-existing module (unmodified by this task, owned by task0004)

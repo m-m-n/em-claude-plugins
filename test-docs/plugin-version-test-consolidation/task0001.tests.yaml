@@ -1,0 +1,51 @@
+task_id: task0001
+baseline_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+final_failures:
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_marketplace_version_match.TestRepositoryVersionMatch.test_every_listed_plugin_manifest_version_equals_its_marketplace_version
+    red_confirmed: true
+    red_reason: "With find_version_problems stubbed to return no problem, the test failed on its coverage assertion: AssertionError: Lists differ: [] != ['./em-review', './em-workflow', './plugin-dev'] (no manifest was consulted for any marketplace entry)"
+  AC-2:
+    tests:
+      - tests.test_marketplace_version_match.TestVersionMismatch.test_differing_versions_fail_naming_the_plugin
+      - tests.test_marketplace_version_match.TestVersionMismatch.test_mismatch_message_states_both_values
+      - tests.test_marketplace_version_match.TestVersionMismatch.test_only_the_mismatching_plugin_is_named
+      - tests.test_marketplace_version_match.TestVersionMismatch.test_problems_follow_marketplace_order
+    red_confirmed: true
+    red_reason: "With the check stubbed, test_differing_versions_fail_naming_the_plugin failed with AssertionError: 0 != 1, test_only_the_mismatching_plugin_is_named with 0 != 1, test_problems_follow_marketplace_order with 0 != 2, and test_mismatch_message_states_both_values errored unpacking zero problems"
+  AC-3:
+    tests:
+      - tests.test_marketplace_version_match.TestMissingData.test_absent_manifest_fails_naming_the_plugin
+      - tests.test_marketplace_version_match.TestMissingData.test_entry_without_version_fails_naming_the_plugin
+      - tests.test_marketplace_version_match.TestMissingData.test_manifest_without_version_fails_naming_the_plugin
+      - tests.test_marketplace_version_match.TestMissingData.test_equal_versions_report_no_problem
+      - tests.test_marketplace_version_match.TestMissingData.test_equal_versions_pass_for_every_entry_of_a_list
+    red_confirmed: true
+    red_reason: "With the check stubbed, the three failure-side tests failed with AssertionError: 0 != 1 (absent manifest, and every subtest of the entry-without-version and manifest-without-version variants). The two equal-versions tests assert no problem, so they were already green with the stub; they are the pass side that shows the failures are not vacuous"
+  AC-4:
+    tests:
+      - tests.test_marketplace_version_match.TestPluginSetComesFromMarketplace.test_listed_plugin_absent_from_repository_is_reported_under_its_name
+      - tests.test_marketplace_version_match.TestPluginSetComesFromMarketplace.test_manifest_of_unlisted_plugin_is_not_checked
+      - tests.test_marketplace_version_match.TestPluginSetComesFromMarketplace.test_no_entry_means_no_manifest_is_looked_up
+    red_confirmed: true
+    red_reason: "With the check stubbed, test_listed_plugin_absent_from_repository_is_reported_under_its_name failed with AssertionError: 0 != 1 and test_manifest_of_unlisted_plugin_is_not_checked failed with AssertionError: Lists differ: [] != ['./listed-plugin'] (the listed plugin was never looked up). test_no_entry_means_no_manifest_is_looked_up passed with the stub because an empty marketplace consults nothing in either state"
+  AC-5:
+    tests:
+      - tests.test_marketplace_version_match.TestStandardLibraryOnly.test_imports_are_standard_library
+      - tests.test_marketplace_version_match.TestStandardLibraryOnly.test_inspection_flags_a_non_standard_import
+    red_confirmed: true
+    red_reason: "With 'import yaml' planted in the module, test_imports_are_standard_library failed: AssertionError: Items in the first set but not the second: 'yaml'; the plant was removed afterwards. test_inspection_flags_a_non_standard_import is the detector's own negative proof on forged source and passes in both states"
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: "No executable check can fail first: the criterion says no existing file changes. Searched tests/ by path (.claude-plugin/plugin.json, .claude-plugin/marketplace.json) and by basename (plugin.json, marketplace.json); the tests that read them inspect the current content and none compares the files with the implement base commit. Verified by git diff of the manifests and the marketplace against the implement base commit, which shows no change"
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: "The criterion compares the whole-suite result of python3 -m unittest discover -s tests with the baseline recorded before the change; no single test ID selects it and no red state can occur for it. Baseline and final runs both fail the same two record-check tests, listed above"

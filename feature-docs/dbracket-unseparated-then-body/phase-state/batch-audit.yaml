@@ -1,0 +1,59 @@
+schema_version: 1
+feature: dbracket-unseparated-then-body
+records:
+- question_id: create-spec.scope.other-closers
+  packet_id: orchestrator-direct
+  answered_at: '2026-11-28T10:13:54+09:00'
+  source: codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - A
+  freeform: null
+  normalized_answer: scope `]]` only; `(( ))` / `( )` unseparated forms have the same hole and become a separate task
+  resolution_note: 'gate: create-spec.requirement-clarification (policy: codex_consultation, record_as_assumption). Options: (A) `]]` only; (B) also `(( ))`, `( )`, `{ ;}`. Codex observed bash -n accepts
+    all three; statements() surfaces the body only for the `{ ;}` form. Chosen A (different closer handling; separate fix). Not chosen: B. Codex consulted: yes (codex entry, 1 turn). Opus escalation: not
+    run.'
+- question_id: create-spec.scope.redirect-before-then
+  packet_id: orchestrator-direct
+  answered_at: '2026-11-28T10:13:54+09:00'
+  source: codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - B
+  freeform: null
+  normalized_answer: redirection between `]]` and then is a bash syntax error; no new boundary; existing uncertain handling kept
+  resolution_note: 'gate: create-spec.requirement-clarification (policy: codex_consultation, record_as_assumption). Options: (A) treat words after the reserved word as a command; (B) leave as today. Codex
+    observed `]] >/dev/null then` exits 2 under bash -n. Chosen B. Not chosen: A. Codex consulted: yes (codex entry, 1 turn). Opus escalation: not run.'
+- question_id: create-spec.scope.was-open-safe-side
+  packet_id: orchestrator-direct
+  answered_at: '2026-11-28T10:13:54+09:00'
+  source: codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - A
+  freeform: null
+  normalized_answer: remove only the unreachable part of the was_open safe-side branch; keep the still-reached uncertain reading and the nested-conditional deny
+  resolution_note: 'gate: create-spec.requirement-clarification (policy: codex_consultation, record_as_assumption). Options: (A) remove when unreachable; (B) keep as defense in depth. Codex observed the
+    benign `then :` form currently makes the following --args-json call inspected only in the unseparated form. Chosen A. Not chosen: B. Codex consulted: yes (codex entry, 1 turn). Opus escalation: not
+    run.'
+- question_id: create-spec.command-approval
+  packet_id: orchestrator-direct
+  answered_at: '2026-11-28T10:18:13+09:00'
+  source: batch-decision-table
+  answer_mode: single_select
+  selected_option_ids:
+  - auto_record
+  freeform: null
+  normalized_answer: all project.components commands already approved; nothing newly recorded
+  resolution_note: 'gate: create-spec.command-approval (policy: auto_record); commands: `python3 em-workflow/hooks/tests/run-destructive-guard.py && python3 -m unittest discover -s tests` (test_command,
+    already approved in bash_guard --list); build_command / format_command empty; refusal patterns: none'
+- question_id: develop.completion.base-conflict
+  packet_id: orchestrator-direct
+  answered_at: '2026-12-20T00:47:00+09:00'
+  source: codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - B
+  freeform: null
+  normalized_answer: merge origin/main into the integration branch, resolve the two conflicts, re-run the test command, then push and open the PR
+  resolution_note: 'gate: Step C PR route, base branch conflicts (unlisted, non-packet). origin/main had advanced and conflicted in destructive-guard.py (one hunk) and destructive-guard-cases.json (one hunk). Options: (A) open the PR as-is and report the conflict; (B) merge origin/main first, resolve, re-run tests, fall back to A on failure. Chosen B. Not chosen: A. Codex consulted: yes (codex entry, 1 turn). Opus escalation: not run. Follow-ups during the merge: main''s resolver-only-evidence change makes `$(echo git)` no evidence, so the substitution-led case now uses `$(command -v git)`; this branch''s cases were moved after main''s cases for main''s position-pinning tests. Test command: 2372/2372 cases, 23024 unittests OK.'

@@ -1,0 +1,319 @@
+round: 1
+executed_at: '2026-12-21T00:43:04+09:00'
+scope:
+  review_mode: diff
+  base_commit: e4968ed285506edeaab5c9a9a78a5432749bdca3
+  head_commit: 5eb9e582cbaeca573f1fa1ee93295c0c46bf1241
+  changed_files:
+  - .claude-plugin/marketplace.json
+  - em-workflow/.claude-plugin/plugin.json
+  - em-workflow/references/batch-terminal-line.md
+  - em-workflow/references/phase-state.md
+  - em-workflow/references/phases/create-plan-phase.md
+  - em-workflow/references/phases/create-spec-phase.md
+  - em-workflow/scripts/emit-batch-result.py
+  - em-workflow/scripts/scope-verify.py
+  - em-workflow/scripts/worker-return.py
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/git-binding-change-stop/task0001.tests.yaml
+  - test-docs/git-binding-change-stop/task0002.tests.yaml
+  - test-docs/git-binding-change-stop/task0003.tests.yaml
+  - test-docs/git-binding-change-stop/task0004.tests.yaml
+  - test-docs/git-binding-change-stop/task0005.tests.yaml
+  - test-docs/worker-scope-verify-script/task0006.tests.yaml
+  - tests/test_batch_quiet_output_discipline.py
+  - tests/test_batch_stop_contract.py
+  - tests/test_batch_stop_contract_skill_wiring.py
+  - tests/test_control_char_abort_stop_reason.py
+  - tests/test_emit_batch_result.py
+  - tests/test_failed_kind_batch_docs.py
+  - tests/test_final_path_correction_docs.py
+  - tests/test_git_binding_change_stop_create_spec_docs.py
+  - tests/test_git_binding_change_stop_return_sites_docs.py
+  - tests/test_next_action_stop_point_coverage.py
+  - tests/test_no_work_required_stop.py
+  - tests/test_nonterminal_result_contract.py
+  - tests/test_orphaned_infra_resume_batch_docs.py
+  - tests/test_redaction_url_credential.py
+  - tests/test_review_cap_rework_terminal_line.py
+  - tests/test_scope_verify.py
+  - tests/test_scope_verify_binding_changed.py
+  - tests/test_scope_verify_dispatch_order_docs.py
+  - tests/test_scope_verify_git_state.py
+  - tests/test_scope_verify_precheck_order_docs.py
+  - tests/test_scope_verify_rollback.py
+  - tests/test_stop_reason_catch_all.py
+  - tests/test_structured_result_conformance.py
+  - tests/test_structured_result_consumer_constraints.py
+  - tests/test_worker_return.py
+  - tests/test_worker_return_artifact_paths.py
+  - tests/test_worker_return_binding_changed.py
+  - tests/test_worker_return_rollback.py
+  - tests/test_write_rejection_parent_docs.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: security@s1#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s2#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s2#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s2#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s1#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive@s1#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture@s1#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security@s2#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance@s1#fallback
+  perspective: performance
+  role: fallback
+  source: claude
+  status: completed
+- run_id: comprehensive@s2#2
+  perspective: comprehensive
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: security@s1#2
+  perspective: security
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: architecture@s1#2
+  perspective: architecture
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: comprehensive@s1#2
+  perspective: comprehensive
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: architecture@s2#2
+  perspective: architecture
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: security@s2#2
+  perspective: security
+  role: primary
+  source: claude
+  model: fable
+  status: completed
+- run_id: performance@s2#fallback
+  perspective: performance
+  role: fallback
+  source: claude
+  status: completed
+- run_id: spec#fallback
+  perspective: spec
+  role: fallback
+  source: claude
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings: []
+evaluation:
+  round_summary: 'Round 1 (diff mode, cross_validation true). Every agy and codex
+    primary run was skipped as rate_limited, so the round rests on the claude runs
+    that completed: security@s1#2, security@s2#2, comprehensive@s1#2, comprehensive@s2#2,
+    architecture@s1#2, architecture@s2#2, performance@s1#fallback, performance@s2#fallback
+    and spec#fallback. All of them returned empty findings. No reviewer reported a
+    critical or high site, so dismissed_sites is empty. No reviewer output contained
+    an injection attempt.
+
+
+    The evaluator inspected the diff and found nothing at medium or above: scope-verify.py
+    _judge_git_binding still fails closed (exit 2) on every binding difference except
+    configuration-file content changes; run_git still forces core.fsmonitor=false
+    and hashing uses hash-object --no-filters; worker-return.py checks binding_changed
+    before head_moved and violations and exits 2 on a missing or non-boolean member;
+    emit-batch-result.py STOP_REASONS, the Stop point coverage table and the 15/20
+    counts agree; phase-state.md, create-spec, create-plan and the design step all
+    point to the single ''Git binding change stop'' subsection; the version moved
+    to 1.7.0 in plugin.json and marketplace.json.
+
+
+    Residual risk raised by security@s1#2 (tolerated configuration content can define
+    commands) is not introduced by this diff: the changed config persists (NFR3) and
+    later git commands already read it before this change.
+
+
+    Coverage per perspective: security, comprehensive, performance, architecture,
+    spec: corroborated.'
+  recommended_action: complete
+  action_rationale: No reviewer finding and no finding from my own inspection at medium
+    or above. The implementation, the phase documents, the stop-point mapping and
+    the tests agree with SPEC FR1-FR7 and NFR1-NFR3. Fail-closed handling is preserved
+    for every binding difference other than configuration-file content.
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-git-binding-change-stop-20261220T154249Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null

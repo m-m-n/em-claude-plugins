@@ -489,7 +489,10 @@ class TestAC3HomeIsPassedThrough(ScanHarness):
 # ---------------------------------------------------------------------------
 
 AXIS2_START = "**Axis 2 (`vulnerability`"
-AXIS2_END = "### Contributor-tier pre-dispatch criteria"
+# Updated by task0002 of retire-muse-spark (FR6): the Contributor-tier
+# pre-dispatch criteria section was removed, so the axis 2 text now ends at the
+# next section heading, the Phase R2b heading.
+AXIS2_END = "## Phase R2b: Cross-model fallback (chain walk)"
 
 
 def _norm(text):

@@ -62,11 +62,23 @@ CYBER_LITERAL_LINE = f"  `{CYBER_OBJECT}`"
 BULLET_LABEL = "- **codex reviewer** when"
 
 # The condition of IMPLEMENTATION.md C2, as the bullet states it.
+# Refreshed by feature-docs/classify-codex-output/tasks/task0002.md (FR6, FR7,
+# FR9): the bullet no longer restates the detection condition. It names the
+# refusal under OpenAI's cyber_policy and states that the classification
+# script decides it and returns the cyber_policy refusal result.
 CONDITION_PHRASES = (
     "Codex refused the request under OpenAI's cyber_policy",
+    "the classification script `scripts/classify-codex-output.py` decides",
+    "its cyber_policy refusal result",
+)
+# The hand-applied detection condition the classification script owns now.
+# The bullet states none of it.
+# Added by feature-docs/classify-codex-output/tasks/task0002.md (FR6, FR7).
+HAND_CONDITION_PHRASES = (
     "its output did not parse",
-    "a line that begins with `ERROR: `",
-    "`flagged for possible cybersecurity risk`",
+    "a line that begins with",
+    "ERROR: ",
+    "flagged for possible cybersecurity risk",
     "case-insensitively",
 )
 # The role split of IMPLEMENTATION.md C3.
@@ -87,35 +99,39 @@ CHAIN_WALK_SENTENCE = "walks the perspective's fallback chain on exactly these s
 
 # The retryable values from the `harness_unavailable` bullet through the
 # bullet holding the retryable-set statement, in file order.
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR7): both
+# protocols carry the same four values in the same order, because
+# `contributor_consent_missing` and `review_data_too_large` left the
+# vocabulary (see RETIRED_VALUES).
 RETRYABLE_VALUES = {
     "em-workflow": [
         "harness_unavailable",
         "cyber_policy_refused",
         "rate_limited",
         "budget_exhausted",
-        "contributor_consent_missing",
-        "review_data_too_large",
     ],
     "em-review": [
         "harness_unavailable",
         "cyber_policy_refused",
         "rate_limited",
-        "contributor_consent_missing",
         "budget_exhausted",
     ],
 }
-COUNT_WORDS = {"em-workflow": "six", "em-review": "five"}
-# The count word each protocol carried before the new bullet.
-OLD_COUNT_WORDS = {"em-workflow": "five", "em-review": "four"}
+# The two values that no longer belong to the retryable group.
+RETIRED_VALUES = ("contributor_consent_missing", "review_data_too_large")
+COUNT_WORDS = {"em-workflow": "four", "em-review": "four"}
+# The count word each protocol carried before the new bullet (the four values
+# above minus `cyber_policy_refused`).
+OLD_COUNT_WORDS = {"em-workflow": "three", "em-review": "three"}
 # The statement that names the non-retryable values, against the new count.
 NON_RETRYABLE_STATEMENTS = {
     "em-workflow": (
-        "`scratchpad_unavailable`, like every value outside the six above, "
+        "`scratchpad_unavailable`, like every value outside the four above, "
         "is NOT retryable"
     ),
     "em-review": (
-        "These last two are NOT retryable, like every value outside the "
-        "five above"
+        "`scratchpad_unavailable`, like every value outside the four above, "
+        "is NOT retryable"
     ),
 }
 
@@ -127,9 +143,43 @@ NON_RETRYABLE_STATEMENTS = {
 # not to report and the exemptions, with the new bullet removed and the count
 # words restored. Only the em-workflow value changed; the em-review protocol is
 # untouched.
+# Refreshed by feature-docs/retire-muse-spark/tasks/task0003.md (FR3, FR6, FR7):
+# both values are now the digest of the protocol as it stands after the
+# retired harness and the two retired skip reasons left the text, with the
+# cyber bullet removed and the count words restored to "three".
+# Refreshed by task0003 of review-deleted-paths (FR4): the em-workflow value is
+# now the digest of the protocol as it stands after the Inputs section gained
+# the `deleted_files` bullet, Review Target Resolution gained the never-Read
+# rule for a deleted path and Path-List Validation named `deleted_files`, with
+# the new bullet removed and the count words restored. The em-review protocol
+# is untouched.
+# Refreshed by task0004 of review-deleted-paths (FR4): the em-workflow value is
+# now the digest of the protocol as it stands after Review Target Resolution,
+# diff mode, gained the handling of a deleted path whose diff is missing or
+# holds content other than the deletion, with the new bullet removed and the
+# count words restored. The em-review protocol is untouched.
+# Refreshed by feature-docs/classify-codex-output/tasks/task0002.md (FR6, FR7,
+# FR9): both values are now the digest of the protocol as it stands after the
+# codex part of the `harness_unavailable` entry named the classification
+# script in place of its hand conditions, with the cyber bullet removed and the
+# count words restored. Both values were recomputed from the edited files of
+# this task's worktree.
+# Refreshed by feature-docs/security-attacker-input-reachability/tasks/task0001.md
+# (FR8): the em-workflow value is now the digest of the protocol as it stands
+# after exemption (a) gained the qualifier "unless it fails the attacker-input
+# condition" and the Severity section gained the paragraph opened by
+# `**Attacker-supplied input.**`, with the cyber bullet removed and the count
+# words restored. The em-review value is unchanged.
+# Refreshed by feature-docs/security-attacker-input-reachability/tasks/task0005.md
+# (FR8): the em-workflow value is now the digest of the protocol as it stands at
+# the integration tip, after review round 1 rewrote the paragraph opened by
+# `**Attacker-supplied input.**`, with the cyber bullet removed and the count
+# words restored by the restoration step of `rebuild_base_text`. Against the
+# implement base commit, the only changes in the protocol are exemption (a) and
+# that paragraph. The em-review value is unchanged.
 BASE_SHA256 = {
-    "em-workflow": "865a283a839e02836475d67635257ea952fbe01839f22802169412955469546a",
-    "em-review": "0f9c7f80e79327794c703d365d5afeb91bf7d8dd13e778c9645d65c2553b763c",
+    "em-workflow": "31c6b4cb019aa61f5ba1c75a7f8e7b6cd6284cf9957ebd4b683ea302f26909a0",
+    "em-review": "e2eeb64a8904b8c4f19b6ba8a2db265042ebecec6b8214517cd7f3b131e561dc",
 }
 
 
@@ -229,6 +279,13 @@ def assert_bullet_content(text, plugin):
     for phrase in CONDITION_PHRASES:
         if phrase not in bullet:
             raise AssertionError(f"{plugin}: the bullet does not state {phrase!r}")
+    # Refreshed by feature-docs/classify-codex-output/tasks/task0002.md (FR6,
+    # FR7, FR9): the bullet holds no hand-applied detection condition.
+    for phrase in HAND_CONDITION_PHRASES:
+        if phrase in bullet:
+            raise AssertionError(
+                f"{plugin}: the bullet restates the detection condition {phrase!r}"
+            )
     for phrase in ROLE_SPLIT_PHRASES:
         if phrase not in bullet:
             raise AssertionError(f"{plugin}: the bullet does not state {phrase!r}")
@@ -420,6 +477,20 @@ def duplicate_bullet(text):
     lines, ranges, index = _own_bullet_lines(text)
     start, end = ranges[index]
     return "".join(lines[:end] + lines[start:end] + lines[end:])
+
+
+def add_retired_bullet(text, value):
+    """A forged protocol with one more bullet inside the retryable group,
+    directly before the bullet that holds the retryable-set statement. The
+    bullet names `value` as a `skip_reason`."""
+    lines, ranges, _, normalized = _read_bullets(text)
+    start = ranges[_statement_index(normalized)][0]
+    bullet = [
+        "- **A harness reviewer (agy / codex)** whose call was refused:\n",
+        '  `{"findings": [], "summary": "skipped: forged", "skipped": true, '
+        f'"skip_reason": "{value}", "source": "<source>"}}`\n',
+    ]
+    return "".join(lines[:start] + bullet + lines[start:])
 
 
 def edit_bullet(text, phrase, replacement):
@@ -626,12 +697,16 @@ class TestMatchersRejectForgedTexts(unittest.TestCase):
                     )
 
     def test_each_condition_statement_changed_is_rejected(self):
+        # Refreshed by feature-docs/classify-codex-output/tasks/task0002.md
+        # (FR6, FR7, FR9): the changed statements are the kept cyber_policy
+        # phrase and the script statement; each one dropped or changed is
+        # rejected, so a bullet that no longer names the classification
+        # script as the decider fails.
         changes = (
             ("Codex refused the request under OpenAI's cyber_policy", "Codex failed"),
-            ("its output did not parse", "its output arrived"),
-            ("a line that begins with `ERROR: `", "a line"),
-            ("`flagged for possible cybersecurity risk`", "a refusal phrase"),
-            ("case-insensitively", "exactly"),
+            ("the classification script", "the reviewer"),
+            ("`scripts/classify-codex-output.py`", "`scripts/run_codex_exec.sh`"),
+            ("its cyber_policy refusal result", "its result"),
         )
         for plugin, real in self.texts.items():
             for phrase, replacement in changes:
@@ -644,7 +719,46 @@ class TestMatchersRejectForgedTexts(unittest.TestCase):
                         f"condition: {phrase!r} changed",
                     )
 
+    def test_script_statement_dropped_from_the_bullet_is_rejected(self):
+        # Added by feature-docs/classify-codex-output/tasks/task0002.md (FR6,
+        # FR7, FR9): the bullet that states neither the script nor its result
+        # is rejected.
+        for plugin, real in self.texts.items():
+            with self.subTest(plugin=plugin):
+                forged = edit_bullet(
+                    real,
+                    "when the classification script `scripts/classify-codex-output.py` "
+                    "decides that Codex refused the request under OpenAI's "
+                    "cyber_policy and returns its cyber_policy refusal result",
+                    "when Codex refused the request under OpenAI's cyber_policy",
+                )
+                _assert_rejects(
+                    assert_bullet_content, real, forged, plugin, "script statement dropped"
+                )
+
+    def test_each_hand_condition_restored_is_rejected(self):
+        # Added by feature-docs/classify-codex-output/tasks/task0002.md (FR6,
+        # FR7, FR9): a bullet that restates any part of the detection
+        # condition the script owns is rejected, whatever else it states.
+        for plugin, real in self.texts.items():
+            for phrase in HAND_CONDITION_PHRASES:
+                with self.subTest(plugin=plugin, phrase=phrase):
+                    _assert_rejects(
+                        assert_bullet_content,
+                        real,
+                        edit_bullet(
+                            real,
+                            "its cyber_policy refusal result",
+                            f"its cyber_policy refusal result ({phrase})",
+                        ),
+                        plugin,
+                        f"hand condition {phrase!r} restored",
+                    )
+
     def test_shard_and_dispatch_cap_wording_in_the_bullet_is_rejected(self):
+        # Refreshed by feature-docs/classify-codex-output/tasks/task0002.md
+        # (FR9): the forgery anchor is the script statement, because the
+        # phrase `case-insensitively` left the bullet.
         for plugin, real in self.texts.items():
             for added in ("in every shard", "within the dispatch cap"):
                 with self.subTest(plugin=plugin, added=added):
@@ -652,7 +766,9 @@ class TestMatchersRejectForgedTexts(unittest.TestCase):
                         assert_bullet_content,
                         real,
                         edit_bullet(
-                            real, "case-insensitively", f"case-insensitively {added}"
+                            real,
+                            "its cyber_policy refusal result",
+                            f"its cyber_policy refusal result {added}",
                         ),
                         plugin,
                         f"wording {added!r} in the bullet",
@@ -697,16 +813,78 @@ class TestMatchersRejectForgedTexts(unittest.TestCase):
                 )
 
     def test_each_plugins_count_word_matcher_rejects_the_other_plugins_text(self):
+        # Name kept for records that cite it. Refreshed by retire-muse-spark
+        # task0003 (FR7): both protocols carry the same four values and the
+        # same count word now, so each plugin's matcher accepts the other
+        # plugin's real text and rejects it once one value is dropped.
         for plugin, real in self.texts.items():
             with self.subTest(plugin=plugin):
                 other = next(p for p in PLUGINS if p != plugin)
+                assert_retryable_group(self.texts[other], plugin)
+                forged = self.texts[other].replace(
+                    '"skip_reason": "budget_exhausted"', '"skip_reason": "other_reason"'
+                )
                 _assert_rejects(
                     assert_retryable_group,
                     real,
-                    self.texts[other],
+                    forged,
                     plugin,
-                    f"the {other} text",
+                    f"the {other} text with one value dropped",
                 )
+
+    def test_each_kept_value_dropped_from_the_retryable_group_is_rejected(self):
+        for plugin, real in self.texts.items():
+            for value in RETRYABLE_VALUES[plugin]:
+                with self.subTest(plugin=plugin, value=value):
+                    forged = real.replace(
+                        f'"skip_reason": "{value}"', '"skip_reason": "other_reason"'
+                    )
+                    _assert_rejects(
+                        assert_retryable_group,
+                        real,
+                        forged,
+                        plugin,
+                        f"{value} dropped from the retryable group",
+                    )
+
+    def test_a_retired_value_added_to_the_retryable_group_is_rejected(self):
+        for plugin, real in self.texts.items():
+            for value in RETIRED_VALUES:
+                with self.subTest(plugin=plugin, value=value):
+                    forged = add_retired_bullet(real, value)
+                    _assert_rejects(
+                        assert_retryable_group,
+                        real,
+                        forged,
+                        plugin,
+                        f"{value} added to the retryable group",
+                    )
+
+    def test_a_retired_value_added_with_a_matching_count_word_is_rejected(self):
+        # The five-value forgery is consistent in itself (five values, the
+        # statement says five); the matcher still rejects it, because the set
+        # is pinned to the four values and the count word to "four".
+        for plugin, real in self.texts.items():
+            for value in RETIRED_VALUES:
+                with self.subTest(plugin=plugin, value=value):
+                    forged = _replace_flexible(
+                        add_retired_bullet(real, value),
+                        "These four `skip_reason` values",
+                        "These five `skip_reason` values",
+                    )
+                    _assert_rejects(
+                        assert_retryable_group,
+                        real,
+                        forged,
+                        plugin,
+                        f"{value} added and the count word raised to five",
+                    )
+
+    def test_no_retired_value_is_named_anywhere_in_either_protocol(self):
+        for plugin, real in self.texts.items():
+            for value in RETIRED_VALUES:
+                with self.subTest(plugin=plugin, value=value):
+                    self.assertNotIn(value, real)
 
     def test_base_digest_matcher_rejects_an_edit_outside_the_new_bullet(self):
         for plugin, real in self.texts.items():

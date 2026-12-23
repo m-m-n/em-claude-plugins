@@ -1,0 +1,130 @@
+task_id: task0002
+baseline_failures: []          # 4a: python3 -m unittest discover -s tests -> Ran 22906 tests, OK
+final_failures: []             # re-executed after implementation and after this record: python3 -m unittest discover -s tests -> Ran 23005 tests, OK (skipped=5, the TestRealPair tests: scope-verify.py is absent until task0001 is integrated)
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_a_document_beginning_with_a_dash_is_a_file_name
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_a_malformed_document_exits_2
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_a_member_of_the_wrong_type_exits_2
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_a_missing_member_exits_2
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_a_validator_option_value_of_the_wrong_type_exits_2
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_a_worktree_that_is_not_a_directory_exits_2
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_a_wrong_argument_count_exits_2_with_a_reason_on_stderr
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_an_unknown_member_exits_2
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_an_unknown_validator_option_exits_2
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_an_unreadable_document_exits_2
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_digest_source_among_the_validator_options_exits_2
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_every_long_option_of_the_validator_but_digest_source_is_accepted
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_every_subprocess_is_started_from_an_argument_list_without_a_shell
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_one_valid_argument_prints_one_object_with_the_seven_members
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_output_is_utf8_with_non_ascii_unescaped
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_paths_with_shell_metacharacters_are_passed_verbatim
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_the_docstring_owns_the_vocabularies
+      - tests.test_worker_return.TestAC1CliAndInputDocument.test_ac1_the_worker_run_needs_a_non_empty_request_id
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/worker-return.py existed: every TestAC1CliAndInputDocument test failed in its setUp with AssertionError: False is not true : the script under test does not exist: em-workflow/scripts/worker-return.py (the sandbox asserts the script is present first, so a missing script cannot satisfy an exit-2 check by the interpreter's own failure to open it)."
+  AC-2:
+    tests:
+      - tests.test_worker_return.TestAC2VerdictsThatStopTheRun.test_ac2_a_self_write_digest_exit_2_gives_stale
+      - tests.test_worker_return.TestAC2VerdictsThatStopTheRun.test_ac2_a_self_write_digest_result_that_cannot_be_read_exits_2
+      - tests.test_worker_return.TestAC2VerdictsThatStopTheRun.test_ac2_a_substituted_source_that_differs_by_one_value_is_stale
+      - tests.test_worker_return.TestAC2VerdictsThatStopTheRun.test_ac2_an_input_digest_mismatch_gives_stale
+      - tests.test_worker_return.TestAC2VerdictsThatStopTheRun.test_ac2_an_unclassified_compare_result_exits_2
+      - tests.test_worker_return.TestAC2VerdictsThatStopTheRun.test_ac2_any_self_write_digest_exit_but_0_gives_stale
+      - tests.test_worker_return.TestAC2VerdictsThatStopTheRun.test_ac2_compare_exit_2_makes_the_script_exit_2
+      - tests.test_worker_return.TestAC2VerdictsThatStopTheRun.test_ac2_compare_is_called_with_the_snapshot_and_the_post_return_document
+      - tests.test_worker_return.TestAC2VerdictsThatStopTheRun.test_ac2_head_movement_gives_stale_and_keeps_the_violations
+      - tests.test_worker_return.TestAC2VerdictsThatStopTheRun.test_ac2_head_movement_without_violations_is_stale_with_an_empty_list
+      - tests.test_worker_return.TestAC2VerdictsThatStopTheRun.test_ac2_later_siblings_are_not_run_after_each_stop
+      - tests.test_worker_return.TestAC2VerdictsThatStopTheRun.test_ac2_the_digest_compared_is_the_normalized_digest_of_the_substituted_source
+      - tests.test_worker_return.TestAC2VerdictsThatStopTheRun.test_ac2_the_self_write_digest_input_is_built_from_the_change_set_and_the_policy
+      - tests.test_worker_return.TestAC2VerdictsThatStopTheRun.test_ac2_violations_without_head_movement_give_scope_violation
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/worker-return.py existed: every TestAC2VerdictsThatStopTheRun test failed in its setUp with AssertionError: False is not true : the script under test does not exist: em-workflow/scripts/worker-return.py."
+  AC-3:
+    tests:
+      - tests.test_worker_return.TestAC3ValidatorStep.test_ac3_a_stale_input_digest_error_gives_stale
+      - tests.test_worker_return.TestAC3ValidatorStep.test_ac3_a_validator_exit_2_leaves_the_verdict_ok_and_fills_validator_failure
+      - tests.test_worker_return.TestAC3ValidatorStep.test_ac3_a_validator_result_that_cannot_be_read_exits_2
+      - tests.test_worker_return.TestAC3ValidatorStep.test_ac3_a_value_beginning_with_a_dash_stays_a_value
+      - tests.test_worker_return.TestAC3ValidatorStep.test_ac3_an_empty_option_object_still_runs_the_validator
+      - tests.test_worker_return.TestAC3ValidatorStep.test_ac3_non_stale_errors_leave_the_verdict_ok_and_fill_validator_failure
+      - tests.test_worker_return.TestAC3ValidatorStep.test_ac3_null_validator_args_run_no_validator
+      - tests.test_worker_return.TestAC3ValidatorStep.test_ac3_the_digest_source_file_holds_the_substituted_source_not_the_current_one
+      - tests.test_worker_return.TestAC3ValidatorStep.test_ac3_the_later_steps_still_run_after_a_validator_failure
+      - tests.test_worker_return.TestAC3ValidatorStep.test_ac3_the_real_validator_accepting_a_document_leaves_no_failure
+      - tests.test_worker_return.TestAC3ValidatorStep.test_ac3_the_real_validator_failing_to_run_fills_validator_failure_with_exit_2
+      - tests.test_worker_return.TestAC3ValidatorStep.test_ac3_the_real_validator_flags_a_stale_digest_through_dry_run_apply
+      - tests.test_worker_return.TestAC3ValidatorStep.test_ac3_the_real_validator_rejecting_a_document_fills_validator_failure
+      - tests.test_worker_return.TestAC3ValidatorStep.test_ac3_the_validator_receives_every_entry_and_the_substituted_digest_source
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/worker-return.py existed: every TestAC3ValidatorStep test failed in its setUp with AssertionError: False is not true : the script under test does not exist: em-workflow/scripts/worker-return.py."
+  AC-4:
+    tests:
+      - tests.test_worker_return.TestAC4LayerFive.test_ac4_a_directory_and_a_symlink_are_not_regular_files
+      - tests.test_worker_return.TestAC4LayerFive.test_ac4_a_failure_of_layer_5_does_not_stop_the_recheck
+      - tests.test_worker_return.TestAC4LayerFive.test_ac4_a_malformed_written_artifacts_member_exits_2
+      - tests.test_worker_return.TestAC4LayerFive.test_ac4_a_missing_path_fills_the_failure_and_leaves_phase_state_write_null
+      - tests.test_worker_return.TestAC4LayerFive.test_ac4_a_path_the_quoting_rule_keeps_out_of_a_command_is_a_failure_of_its_own
+      - tests.test_worker_return.TestAC4LayerFive.test_ac4_a_result_that_does_not_match_the_arguments_exits_2
+      - tests.test_worker_return.TestAC4LayerFive.test_ac4_an_artifact_digest_exit_2_fills_the_failure_with_the_exit_code_alone
+      - tests.test_worker_return.TestAC4LayerFive.test_ac4_an_unreadable_file_is_reported_as_unreadable
+      - tests.test_worker_return.TestAC4LayerFive.test_ac4_an_unreadable_post_return_document_exits_2
+      - tests.test_worker_return.TestAC4LayerFive.test_ac4_an_unsafe_path_in_object_form_is_kept_out_too
+      - tests.test_worker_return.TestAC4LayerFive.test_ac4_empty_written_artifacts_run_no_calculation
+      - tests.test_worker_return.TestAC4LayerFive.test_ac4_failures_of_the_calculation_and_of_the_quoting_rule_are_listed_in_path_order
+      - tests.test_worker_return.TestAC4LayerFive.test_ac4_the_calculation_runs_once_from_the_worktree_over_every_path_in_order
+      - tests.test_worker_return.TestAC4LayerFive.test_ac4_when_every_path_is_unsafe_no_command_runs
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/worker-return.py existed: every TestAC4LayerFive test failed in its setUp with AssertionError: False is not true : the script under test does not exist: em-workflow/scripts/worker-return.py."
+  AC-5:
+    tests:
+      - tests.test_worker_return.TestAC5ReturnTimeRecheck.test_ac5_a_change_of_file_type_after_compare_gives_stale
+      - tests.test_worker_return.TestAC5ReturnTimeRecheck.test_ac5_a_content_change_after_compare_gives_stale
+      - tests.test_worker_return.TestAC5ReturnTimeRecheck.test_ac5_a_different_recorded_blob_id_for_the_same_bytes_is_a_mismatch
+      - tests.test_worker_return.TestAC5ReturnTimeRecheck.test_ac5_a_mode_change_after_compare_gives_stale
+      - tests.test_worker_return.TestAC5ReturnTimeRecheck.test_ac5_a_mode_recorded_as_executable_is_matched
+      - tests.test_worker_return.TestAC5ReturnTimeRecheck.test_ac5_a_new_modification_time_alone_is_not_a_change
+      - tests.test_worker_return.TestAC5ReturnTimeRecheck.test_ac5_a_recheck_that_goes_stale_leaves_the_failures_found_before_it
+      - tests.test_worker_return.TestAC5ReturnTimeRecheck.test_ac5_a_removal_after_compare_gives_stale
+      - tests.test_worker_return.TestAC5ReturnTimeRecheck.test_ac5_a_self_write_path_missing_from_the_change_set_gives_stale
+      - tests.test_worker_return.TestAC5ReturnTimeRecheck.test_ac5_a_symlink_at_a_parent_segment_is_never_followed
+      - tests.test_worker_return.TestAC5ReturnTimeRecheck.test_ac5_a_symlink_is_compared_by_its_link_text_and_never_followed
+      - tests.test_worker_return.TestAC5ReturnTimeRecheck.test_ac5_an_empty_self_write_set_passes_without_reading_anything
+      - tests.test_worker_return.TestAC5ReturnTimeRecheck.test_ac5_an_unchanged_self_write_path_passes
+      - tests.test_worker_return.TestAC5ReturnTimeRecheck.test_ac5_an_unreadable_self_write_path_gives_stale
+      - tests.test_worker_return.TestAC5ReturnTimeRecheck.test_ac5_the_recheck_follows_the_layer_5_calculation
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/worker-return.py existed: every TestAC5ReturnTimeRecheck test failed in its setUp with AssertionError: False is not true : the script under test does not exist: em-workflow/scripts/worker-return.py."
+  AC-6:
+    tests:
+      - tests.test_worker_return.TestAC6AcceptedReturn.test_ac6_a_failure_field_or_a_stop_leaves_phase_state_write_null
+      - tests.test_worker_return.TestAC6AcceptedReturn.test_ac6_a_self_write_set_already_in_the_worker_run_is_replaced
+      - tests.test_worker_return.TestAC6AcceptedReturn.test_ac6_an_empty_self_write_set_is_recorded_as_an_empty_list
+      - tests.test_worker_return.TestAC6AcceptedReturn.test_ac6_artifact_records_follow_written_artifacts_then_the_worker_run_record
+      - tests.test_worker_return.TestAC6AcceptedReturn.test_ac6_empty_written_artifacts_hold_only_the_worker_run_record
+      - tests.test_worker_return.TestAC6AcceptedReturn.test_ac6_every_record_is_accepted_by_phase_state_upsert
+      - tests.test_worker_return.TestAC6AcceptedReturn.test_ac6_the_input_document_is_not_changed_by_the_run
+      - tests.test_worker_return.TestAC6AcceptedReturn.test_ac6_the_record_for_empty_written_artifacts_is_accepted_by_phase_state_upsert
+      - tests.test_worker_return.TestAC6AcceptedReturn.test_ac6_the_returned_status_of_the_worker_run_is_carried_unchanged
+      - tests.test_worker_return.TestAC6AcceptedReturn.test_ac6_the_sha256_is_the_calculation_result_never_a_value_the_worker_wrote
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/worker-return.py existed: every TestAC6AcceptedReturn test failed in its setUp with AssertionError: False is not true : the script under test does not exist: em-workflow/scripts/worker-return.py."
+  AC-7:
+    tests:
+      - tests.test_worker_return.TestAC7NoTrace.test_ac7_a_recheck_stop_leaves_no_private_directory
+      - tests.test_worker_return.TestAC7NoTrace.test_ac7_a_temporary_directory_inside_the_worktree_is_refused_before_anything_is_written
+      - tests.test_worker_return.TestAC7NoTrace.test_ac7_an_accepted_return_leaves_the_worktree_the_index_and_the_refs_unchanged
+      - tests.test_worker_return.TestAC7NoTrace.test_ac7_every_other_outcome_leaves_no_trace_either
+      - tests.test_worker_return.TestAC7NoTrace.test_ac7_invalid_input_and_usage_errors_leave_no_trace
+      - tests.test_worker_return.TestAC7NoTrace.test_ac7_the_exit_2_outcomes_leave_no_trace
+      - tests.test_worker_return.TestAC7NoTrace.test_ac7_the_private_directory_is_closed_to_other_users
+      - tests.test_worker_return.TestAC7NoTrace.test_ac7_the_scripts_directory_gains_no_bytecode
+      - tests.test_worker_return.TestRealPair.test_real_pair_a_commit_during_the_window_is_stale
+      - tests.test_worker_return.TestRealPair.test_real_pair_a_permitted_write_is_accepted_with_its_records
+      - tests.test_worker_return.TestRealPair.test_real_pair_a_rewritten_snapshot_document_exits_2
+      - tests.test_worker_return.TestRealPair.test_real_pair_a_snapshot_document_whose_digest_does_not_match_exits_2
+      - tests.test_worker_return.TestRealPair.test_real_pair_a_write_outside_the_policy_is_a_scope_violation
+    red_confirmed: true
+    red_reason: "Run before em-workflow/scripts/worker-return.py existed: every TestAC7NoTrace test failed in its setUp with AssertionError: False is not true : the script under test does not exist: em-workflow/scripts/worker-return.py. The five TestRealPair tests were skipped in this tree (em-workflow/scripts/scope-verify.py is absent until task0001 is integrated), so they were not observed to fail; they run in the integrated tree."

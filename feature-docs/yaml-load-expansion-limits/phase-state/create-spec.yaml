@@ -1,0 +1,48 @@
+schema_version: 1
+feature: yaml-load-expansion-limits
+phase: create-spec
+status: completed
+generation: 1
+base_revision: d91edf7dfe8dc5fafc7012396e15a8e6682a5c0e
+last_input_digest: sha256:310788e67adbc3080f4d3658524e45d28ba1dcebc39f3070652447c3fa3eb33a
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:1255213ff9ea9f4b3c39254d788781c4f2be5cf5dcdef19c71c339b370e9c230
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/phase-state.md: sha256:461d3f348be6e1921ab3f53ff541dbdcaaf1267d4ff7555a5903e9a29db270ad
+    em-workflow/references/workflow-schema.md: sha256:be0efe6d54058d86072d143f071b2fb0847a339a6b890aee5a331c077b894dc1
+    em-workflow/scripts/collect-retrospect.py: sha256:5b2d61dcfee79763702a6d38fb1d32a8f4d3285056c63693715537100de5d3ad
+    em-workflow/scripts/tier.py: sha256:08e4053d83b295e54f87e412678e6929ce43eeb144367ff08a090c8e45180371
+    em-workflow/scripts/verify-record.py: sha256:d0b6fe253cc37a243f8f877e57349cb55665d572776c82c447a7a6d7cac42a50
+    test/README.md: sha256:d7af674574555db4ec8905a6c422e68b80a8984a469ecfd53b0b1aa8b5cda911
+    tests/test_collect_retrospect.py: sha256:d4870f95cc260904a1ad673f4f97bca24e00fbc1fe8c060c1a26b23245c99368
+    tests/test_tier_decide_record.py: sha256:0b48ce1465a11860debc3b5c661287d185033f4de4dadad2e09ecb64b975ec32
+    tests/test_tier_upgrade.py: sha256:277b81a8eecc722c0c0cec9a6df9df02ec6ec399d67dbc2c497b5ca2c17bac8c
+    tests/test_verify_record.py: sha256:a181ded1177b8fffde80d0ae8a885098ba5d7c8131b37fc2262b766e99cbb0b5
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:310788e67adbc3080f4d3658524e45d28ba1dcebc39f3070652447c3fa3eb33a
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+  self_write_set:
+  - feature-docs/yaml-load-expansion-limits/REQUIREMENTS.md
+  - feature-docs/yaml-load-expansion-limits/SPEC.md
+artifacts:
+- path: feature-docs/yaml-load-expansion-limits/REQUIREMENTS.md
+  sha256: sha256:e8f4b36032072311a31f725bfd94070e2c87ea037db73bedd2c9f1fb45adf7ec
+  produced_by: create-spec-run-0002
+- path: feature-docs/yaml-load-expansion-limits/SPEC.md
+  sha256: sha256:20b81fcda510d186c38143db1a5dcfaa76827945ebf44ff5fa2ffe78c68badf9
+  produced_by: create-spec-run-0002
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0

@@ -502,13 +502,88 @@ changes the worker never made, and an uncommitted change that predated
 dispatch and was overwritten by the worker would not surface in a
 name-only diff either.
 
+The verification is carried out by `scripts/scope-verify.py` (`snapshot`
+before the dispatch, `compare` after it); the script only reads the
+integration worktree. Its module docstring owns the judgment, the reason
+tokens and the shapes of the documents it reads and writes, and this section
+restates none of them. Every JSON document the orchestrator hands to the
+script is written by the orchestrator with its file-writing tool to a
+location outside the integration worktree, never through shell
+interpolation. What changes state stays with the orchestrator: removing the
+violations and the `rollback` entries of a result that is not adopted (step 3
+of the post-dispatch comparison below), stale handling (step 5 of the
+post-dispatch comparison below) and the phase-state write.
+
+### Dispatch order
+
+Every dispatch of a worker runs in this order. Every other site that
+dispatches a worker cites this order and does not restate it.
+
+1. **Precheck.** The orchestrator writes the write-policy document outside
+   the integration worktree and runs `snapshot` (the precondition below). The
+   call only reads the worktree. On exit `1` or `2`, abort without
+   dispatching and report, exactly as the precondition's exit bullets state:
+   nothing has been written or committed, no run entry exists, and
+   "Abandoned dispatch" does not apply.
+2. **Dispatch-time phase-state write.** Only after an exit `0`, with nothing
+   written in the integration worktree in between, the orchestrator makes the
+   dispatch-time phase-state write — it sets `active_request_id` and adds the
+   run's `worker_runs` entry with `status: dispatched` and
+   `dispatch_digest_inputs` (`references/phase-state.md`) — and commits it
+   with `commit-docs.sh`. Because the precheck has just confirmed a clean
+   worktree, the commit carries the phase-state file alone.
+3. **Pinned snapshot.** The orchestrator runs `snapshot` again, with the same
+   write-policy document; this output is the scope snapshot, that is the
+   snapshot document and its `snapshot_digest` (the pre-dispatch snapshot
+   below). Its HEAD includes the commit of step 2.
+4. **Pre-dispatch verification.** `references/artifact-digest.md`'s
+   `Pre-dispatch verification` runs over the targets whose action requires
+   `expect_digest`.
+5. **Dispatch.** The worker is dispatched.
+6. **No writes in the worktree.** From step 3 until the post-dispatch
+   comparison has run (`compare`, or `worker-return.py` at the sites that run
+   it), the orchestrator writes and commits nothing in the integration
+   worktree; every JSON document it writes goes to a location outside the
+   worktree.
+
 ### Precondition: the worktree must be clean before dispatch
 
-Before dispatching a worker, confirm the integration worktree is clean — no
-staged changes, no uncommitted tracked changes, no unexpected untracked
-files. **This is not a claim that the existing flow guarantees
+Before every dispatch of a worker — as the precheck, before the orchestrator
+writes or commits anything in the integration worktree — the orchestrator
+writes the write-policy document — a JSON object holding the dispatch's
+`write_policy.targets` and `allowed_write_roots` — to a location outside the
+integration worktree with its file-writing tool, and runs `snapshot`:
+
+```text
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope-verify.py" snapshot --worktree "{integration worktree}" --write-policy "{write-policy document}"
+```
+
+The call confirms the integration worktree is clean — no staged changes, no
+uncommitted tracked changes, no unexpected untracked files (`.gitignore`d
+build artifacts are excluded) — and applies the pre-dispatch containment
+validation below. **This is not a claim that the existing flow guarantees
 cleanliness — it is a fail-closed check performed at every single
-dispatch.**
+dispatch.** The call only reads the worktree, so it runs before anything is
+written.
+
+- Exit `0`: stdout is one JSON object, which this precheck does not keep.
+  Continue with the dispatch-time phase-state write of the dispatch order,
+  with nothing written in between; the snapshot document comes from the
+  pinned `snapshot` after that commit (the pre-dispatch snapshot below).
+- Exit `1`: the worktree is not clean, or a target or root fails the
+  containment validation. **Abort without dispatching, and report the
+  offending paths** (the `refusals` of stdout). Nothing has been written or
+  committed. The phase never force-cleans automatically — no automatic
+  delete, no `reset --hard` to force cleanliness — because that could destroy
+  work the user has not committed yet.
+- Exit `2`: a usage, input or execution error. Abort without dispatching and
+  report the reason the script wrote to stderr. Nothing has been written or
+  committed.
+
+The precheck runs before the dispatch-time phase-state write, so an exit `1`
+or `2` leaves the worktree and the phase-state exactly as they were: no run
+entry exists, `active_request_id` is untouched, and "Abandoned dispatch"
+below does not apply.
 
 `commit-docs.sh` only stages `feature-docs/`, `test/README.md`, and
 `design-system/` (`scripts/commit-docs.sh:147`), so the worktree can be left
@@ -519,16 +594,14 @@ dirty by:
 - uncommitted leftovers from a prior phase failure (in particular, the path
   where `rework-planner` is dispatched after a failed `verify`).
 
-If the worktree is not clean, **abort without dispatching, and report the
-offending paths**. The phase never force-cleans automatically — no
-automatic delete, no `reset --hard` to force cleanliness — because that
-could destroy work the user has not committed yet.
-
-`.gitignore`d build artifacts are excluded from the clean check (
-`git status --porcelain`'s default behavior already omits ignored paths).
-
 A dirty state is never snapshotted and restored later; that would conflict
 with the `reset --hard` used for staleness handling below.
+
+Because the precheck refuses a dirty worktree before the orchestrator writes
+anything, the dispatch-time commit never sweeps such leftovers into the
+pinned baseline: with `commit-docs.sh` staging `feature-docs/`,
+`test/README.md` and `design-system/`, the commit carries the phase-state file
+alone.
 
 ### Separating the worker's change set from external changes
 
@@ -604,23 +677,25 @@ assumption above, not by the mechanism itself.
 
 ### Pre-dispatch containment validation
 
-Before dispatching a worker, validate every `write_policy.targets` path and
-every `allowed_write_roots` entry against the containment rules —
-the same rules the post-dispatch comparison applies below, run here
-against the *intended* targets rather than against an observed change set:
+The `snapshot` call validates every `write_policy.targets` path and every
+`allowed_write_roots` entry against the containment rules — the same rules
+the post-dispatch comparison applies below, run here against the *intended*
+targets rather than against an observed change set. `snapshot` applies these
+rules:
 
 - Reject any target or root that is an absolute path, or whose
   project-root-relative form contains a `..` segment.
 - Reject any target or root where the path itself, or any segment beneath
-  it, is a symlink (`lstat` every segment; a `realpath` resolution that
+  it, is a symlink (every segment is checked; a `realpath` resolution that
   lands outside the project root is rejected outright).
 - Reject any target or root that collides with another on a
   case-insensitive filesystem, even though comparison elsewhere is
   case-sensitive.
 
-A target or root that fails this check is a plan-time defect: abort before
-dispatch and report the offending path. Do not launch the worker and rely
-on the post-dispatch comparison to catch it instead — it cannot.
+A target or root that fails this check is a plan-time defect: `snapshot`
+exits `1`, and the orchestrator aborts before dispatch and reports the
+offending path (the exit `1` handling above). Do not launch the worker and
+rely on the post-dispatch comparison to catch it instead — it cannot.
 
 **This pre-dispatch check and the post-dispatch comparison below are not
 interchangeable; the latter is an audit, not the primary control.** The
@@ -635,103 +710,224 @@ cannot be recovered by anything the post-dispatch comparison does.
 
 ### Pre-dispatch snapshot
 
-| What | How | Use |
-|---|---|---|
-| HEAD SHA | `git rev-parse HEAD` | Staleness, and the pinned tree baseline the post-dispatch comparison below diffs against |
-| Untracked files | `git status --porcelain -z -uall` | Scope |
-| `extend_only` target key sets | Parse `design-system/tokens.yaml` | Scope |
-| `write_policy.targets` digests | The artifact digest of each target whose action requires `expect_digest`, calculated per `references/artifact-digest.md` (`Calculation`) | `expect_digest` verification (`references/artifact-digest.md`, `Pre-dispatch verification`; `references/contracts/spec-writer-contract.md`) |
+The pinned `snapshot` of the dispatch order is the same call as the
+precheck, run again after the dispatch-time phase-state write was committed.
+When the pinned `snapshot` exits `1` or `2`, the run is abandoned as
+"Abandoned dispatch" below describes, and the abort of the exit `1` and
+exit `2` bullets above follows.
+On exit `0`, `snapshot` prints one JSON object with exactly two members,
+`snapshot` and `snapshot_digest`. The orchestrator writes the whole stdout
+object as the snapshot document to a location outside the integration
+worktree with its file-writing tool, and keeps `snapshot_digest` for the
+post-return document. The snapshot records the pinned HEAD SHA, the set of
+untracked paths, and the `extend_only` baselines: the key paths and values
+of `design-system/tokens.yaml` and, at the minimal tier, the whole content
+of `feature-docs/{feature}/TASK.md`.
 
 **No whole-tree working-tree-content hashing pass runs here, and no
 whole-index blob-ID/mode listing pass runs here either.** The precondition
 above already guarantees the tracked working tree matches the index, which
 in turn matches the tree at the pinned HEAD SHA — so that single SHA already
-pins every tracked path's baseline identity, and a separate `git ls-files -s
--z` listing of the whole tracked set would add nothing before dispatch on
-top of what git already durably records at that commit. Both blob-ID/mode
-lookup and content hashing (`git hash-object --`) happen only in the
-post-dispatch comparison below, and only for the candidate paths that
-comparison has already enumerated — never for the whole tracked set. The
-one pre-dispatch exception is the `write_policy.targets` digest row above,
-which calculates only the enumerated targets' artifact digests — a
-raw-byte sha256, not a git blob id (`references/artifact-digest.md`,
-`Digest definition`). A
-symlink is stored by git as a blob (the link string itself), so
-`git hash-object` on a changed symlink path also detects a change to what
-the link points at.
+pins every tracked path's baseline identity, and the snapshot lists and
+hashes no tracked path. The cost of scope verification stays proportional to
+the number of changed paths, not to repository bytes.
+
+The snapshot document stays on disk, outside the integration worktree, while
+the worker runs. `compare` accepts it only when its digest equals the
+`snapshot_digest` carried into the post-return document, so a snapshot
+document rewritten during the dispatch stops the phase (the `compare` exit
+`2` of step 1 below) and never widens the permitted scope.
+
+Immediately before the dispatch — after the snapshot, with nothing else in
+between — the orchestrator runs `references/artifact-digest.md`'s
+`Pre-dispatch verification` over the targets whose action requires
+`expect_digest` (`references/contracts/spec-writer-contract.md`). The
+snapshot does not contain those digests, and they are artifact digests, not
+a git blob id (`references/artifact-digest.md`, `Digest definition`). A
+mismatch means no dispatch, and the run is abandoned as "Abandoned dispatch"
+below describes.
+
+### Abandoned dispatch
+
+When the pinned `snapshot` exits `1` or `2`, or `Pre-dispatch verification`
+finds a mismatch, after the dispatch-time phase-state write was committed, no
+worker runs. The orchestrator moves the run's `worker_runs` entry from
+`dispatched` to `failed`, resets `active_request_id` to `null`, and commits
+the change with `commit-docs.sh`. The no-write interval of the dispatch order
+ends with the abandonment, so this commit is permitted. Then the existing
+handling of the outcome applies unchanged: the abort of the exit `1` and
+exit `2` bullets above for a pinned `snapshot` refusal, the return to the
+action decision for a mismatch, and a new `request_id` for any later
+dispatch. `references/phase-state.md` lists these triggers in its
+`worker_runs[].status` transitions and in its `active_request_id` lifecycle.
 
 ### Post-dispatch comparison (in this order)
 
 1. **Compute the worker's change set** — always, regardless of whether HEAD
-   moved.
-   - Enumerate candidates from two changes-proportional sources, never from
-     a whole-index listing of every tracked entry: `git status --porcelain
-     -z -uall` (untracked and ignored-aware) for untracked paths, and the
-     index-versus-working-tree comparison against the snapshot's pinned HEAD
-     SHA — not the live `HEAD` ref, which may have moved — for tracked
-     paths. That tracked-path comparison reports each candidate's old and
-     new blob IDs and modes directly, so this step alone already reports
-     deletions, mode changes, and kind changes (file ⇔ symlink ⇔ absent) —
-     none of those require reading file content.
-   - **Content hashing with `git hash-object --` is applied only to the
-     paths this comparison already reports as changed** — never to the
-     whole tracked tree, and blob identifiers and modes are likewise queried
-     only for those same candidate paths, never for the whole tracked set.
-     Combined with dropping the pre-dispatch working-tree hash and the
-     pre-dispatch whole-index listing (above), this is what brings the cost
-     of scope verification down from O(repository bytes) to O(changed paths)
-     per dispatch.
+   moved. The orchestrator writes the post-return document only after the
+   worker returned, to a location outside the integration worktree with its
+   file-writing tool: a JSON object holding `snapshot_digest` (copied from
+   the snapshot stdout kept above), `written_artifacts` (the worker result's
+   list, verbatim) and, at create-plan, `other_feature_doc_fixes` (the
+   result's `payload.other_feature_doc_fixes`). It then runs:
+
+   ```text
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope-verify.py" compare --snapshot "{snapshot document}" --written-artifacts "{post-return document}"
+   ```
+
+   - Exit `0` (no violation) or `1` (violations): stdout is one JSON object
+     `{ok, head_moved, binding_changed, violations, change_set, rollback}`;
+     `rollback` lists every changed path that is not a violation, each with
+     the `removal` that undoing it needs. A `binding_changed` of `true` is
+     handled by "Git binding change stop" below.
+   - Exit `2`, the snapshot digest check included (the digest of the
+     snapshot document differs from the `snapshot_digest` of the post-return
+     document, or that digest is missing): the orchestrator stops the phase
+     with a report and adopts nothing from the worker's result.
+   - `compare` derives its candidates from changes-proportional sources —
+     the untracked paths, and the comparison of the index and working tree
+     against the snapshot's pinned HEAD SHA (not the live `HEAD` ref, which
+     may have moved) — never from a whole-index listing of every tracked
+     entry.
+   - Each `change_set` item gives the path, its kind (`created`, `modified`
+     or `deleted`) and the blob identifier, mode and file type (`file`,
+     `symlink` or `absent`) observed after the dispatch, read only for a
+     path the comparison already reports as changed — never for the whole
+     tracked set. The change set therefore reports
+     deletions, mode changes, and kind changes (file ⇔ symlink ⇔ absent);
+     a change to what a symlink points at is a modification of that path.
    - The HEAD layer is **never** part of this comparison — meaning the live,
      possibly-moved `HEAD` ref, not the pinned SHA captured before dispatch.
-     That pinned SHA is fixed reference data; diffing against it is diffing
-     against the recorded baseline, exactly as diffing against a table of
-     recorded blob IDs would be. An external commit advancing the branch tip
-     is never folded into the candidate set this step enumerates.
-2. **Judge permitted scope.** Split changed paths by whether they existed at
-   snapshot time; each half has its own rule.
+     That pinned SHA is fixed reference data; an external commit advancing
+     the branch tip is never folded into the change set.
+2. **Judge permitted scope.** This is performed by `compare`, which reports
+   each violation with its `path`, a `reason` and a `removal` kind (the
+   script's docstring owns the reason tokens). The rules, one line per
+   family:
    - The changed-path set must equal the set of paths the worker listed in
      `written_artifacts`.
-   - **Paths that existed at snapshot time** (modified or deleted): every
-     one must be enumerated in `write_policy.targets`, and must not have
-     been changed beyond what its `action` allows. Not enumerated →
-     violation.
-   - **Paths that did not exist at snapshot time** (newly created): must
-     fall under `allowed_write_roots`, or be enumerated in `targets`.
+   - A path that existed at snapshot time (modified or deleted) must be
+     enumerated in `write_policy.targets`, and must not have been changed
+     beyond what its `action` allows.
+   - A path that did not exist at snapshot time (newly created) must fall
+     under `allowed_write_roots`, or be enumerated in `targets`.
    - `extend_only` targets: none of their pre-existing keys may be changed
      or removed.
-
-   **Path normalization and containment (applies to every comparison
-   above)**:
-
-   - Normalize every path to a project-root-relative form. An absolute path
-     is relativized only if its `realpath` resolves inside the project
-     root; otherwise it is rejected outright. A path that resolves to
-     contain a `..` segment after relativization is also rejected.
+   - Every path is normalized to a project-root-relative form. An absolute
+     path is relativized only if its `realpath` resolves inside the project
+     root, and a path that contains a `..` segment after relativization is
+     rejected.
    - Containment is judged by comparing normalized path **segments**, never
      by string-prefix comparison — `feature-docs/example2` must never be
      treated as contained in `feature-docs/example`.
    - If the root itself, or any path segment beneath it, is a symlink, the
-     path is a violation (this blocks writing outside the root via a
-     symlink hop).
+     path is a violation.
    - Comparison is case-sensitive; if two normalized paths collide on a
      case-insensitive filesystem, that collision is itself a violation.
-3. **Remove any violation** before the next snapshot is taken.
-   - Tracked files: restore both the index and the working tree from the
+3. **Remove any violation** — the orchestrator's step; the scripts never
+   remove, move, restore or stage anything. It runs before the next snapshot
+   is taken and is driven by each item's `removal`. The step takes a list of
+   `{path, removal}` items: the `violations` of `compare`'s output and, for a
+   result that is not adopted, also its `rollback` entries, each handled
+   exactly like a violation. A result is adopted only when `compare` reports
+   no violation, `binding_changed` is false, `head_moved` is false and no
+   failure field of the site is non-null (step 4); the `rollback` entries of
+   an adopted result are the worker's permitted changes, and nothing is
+   removed for them.
+
+   **Path quoting rule (mandatory).** A `path` of the list is a file name the
+   worker chose, so it is untrusted data. Before substituting any `path` into
+   a command in this step, check it: if it contains a single quote, a double
+   quote, a backtick, `$`, a backslash, a newline, a NUL, or any other shell
+   metacharacter (anything outside letters, digits, spaces, `.`, `_`, `-`, `/`,
+   and `+`/`@`/`=`/`,`), do not run any command for it — do not remove or move
+   anything, list the offending paths, and abort the phase. A path that passes
+   this check, including one that contains spaces, is restored or removed by
+   the same procedure as any other path. It is passed as a single, separate
+   argument (an argv element when the command is run directly, or
+   single-quoted when the command is written as a shell line), never
+   interpolated unquoted or inside double quotes, and never assembled into a
+   shell string by concatenation.
+
+   **Parent check (mandatory).** Before any removal that touches the working
+   tree (`tracked`, `untracked`, `staged`), the orchestrator checks, for the
+   path of each such item, every directory segment between the verified
+   integration worktree root and the path, without following links, to be a
+   real directory. If any path fails the check, nothing is removed or
+   restored for any path, the index is not changed, the failing paths are
+   listed, and the phase stops.
+
+   - `tracked`: restore both the index and the working tree from the
      snapshot's blob (identical content in both, since the worktree was
      clean before dispatch).
-   - Untracked violators: move them aside with `gio trash --`. **If `gio` is
-     unavailable, do not delete or move anything** — list the offending
+   - `untracked`: move it aside with `gio trash --`, run with its working
+     directory fixed to the verified integration worktree root (git's
+     `-C` option does not change the working directory of a later process, and `gio`
+     resolves a relative path against its own working directory). **If `gio`
+     is unavailable, do not delete or move anything** — list the offending
      paths and abort the phase instead.
-4. **Evaluate whether HEAD moved** (staleness).
-   - If it did not move: no violations → success; violations present → the
-     phase aborts after step 3's removal.
-   - If it did move: continue to step 5.
+   - `staged`: the path is absent from the pinned tree but has an index
+     entry. Check that `gio` is available first. **If `gio` is unavailable,
+     do not remove or move anything** — list the offending paths and abort
+     the phase instead, as for `untracked`. Otherwise remove the path's
+     index entry with
+     `git -C {integration worktree} update-index --force-remove -- {path}`,
+     so that the index matches the pinned tree for that path, and then move
+     the working-tree file aside with `gio trash --`, run with its working
+     directory fixed to the verified integration worktree root.
+   - `retain`: the path is absent from the pinned tree and was ignored when
+     the snapshot was taken, so it may predate the dispatch: nothing is
+     moved, removed or restored for it, and the path is listed in the abort
+     report as possibly predating the dispatch.
+   - `unstage`: the path is absent from the pinned tree, has an index entry,
+     and either was ignored when the snapshot was taken or lies beneath a
+     symlink segment of the worktree. Remove only the path's index entry,
+     with the command of `staged`, so that the index matches the pinned tree
+     for that path; nothing in the working tree is moved, removed or
+     restored, so the trash tool is not needed. The path is listed in the
+     abort report.
+   - `none`: nothing in the worktree to undo (for example a path the worker
+     declared in `written_artifacts` that did not change).
+
+   A `retain` or `unstage` among the items ends the phase after this step,
+   with no stale handling (step 5), even when HEAD moved: the hard reset that
+   the sync of step 5 performs would delete such a path from the working
+   tree. No later step of the outcome runs, and the paths of every `retain`
+   and `unstage` item are reported.
+
+   When HEAD moved, the violations and the `rollback` entries are removed
+   here, before stale handling (step 5) runs.
+4. **Evaluate whether HEAD moved** (staleness), from the `head_moved` member
+   of `compare`'s output, and settle the outcome of the result. A result whose
+   `binding_changed` is true goes to "Git binding change stop" below before
+   `head_moved` is evaluated, and none of the outcomes below applies to it.
+   - If it did not move: no violations → success, and the result is adopted
+     unless a failure field of the site is non-null (the last bullet);
+     violations present (`scope_violation`) → the phase aborts after step 3's
+     removal of the violations and the `rollback` entries.
+   - If it did move (`stale`): step 3 removes the violations and the
+     `rollback` entries, then continue to step 5.
+   - A failure field of `scripts/worker-return.py` that is non-null while the
+     result is neither `scope_violation` nor `stale` (`validator_failure` or
+     `artifact_validation_failure`, at the sites that run it;
+     `references/phases/create-plan-phase.md`, section 8): step 3
+     removes the violations and the `rollback` entries, then the orchestrator
+     moves the run's `worker_runs` entry from `dispatched` to `failed`, resets
+     `active_request_id` to `null` and commits the change with
+     `commit-docs.sh`, and the existing failed-result handling of the site
+     applies.
 5. **Stale handling**:
    - Discard the worker's output even if it was not in violation — it was
      produced against a tip that is no longer current.
-   - `git -C {integration worktree} reset --hard
-     em-workflow/{feature}/integration` to resync to the latest tip (a
-     linked worktree does not auto-follow an external ref update).
+   - The fixed order of the Artifact-commit exit-4 recovery
+     (`references/phase-state.md`) applies, with this return-time `stale`
+     verdict as its trigger instead of the exit 4 of the artifact commit.
+     Sync the integration worktree to the latest tip with
+     `python3 {refresh_script} --feature {feature} --project-root {project_root}`
+     (`scripts/integration-refresh.py`; the placeholders and the escaping of
+     each substituted value are those of the Phase-state exit-4 recovery in
+     `references/phase-state.md`), and record `discarded_stale` and the
+     counter in one `commit-docs.sh` commit before any re-dispatch.
    - Recompute `input_digest` and `write_policy`.
    - Re-dispatch under a new `request_id`.
 
@@ -739,6 +935,56 @@ Running step 1 before evaluating HEAD movement means the worker's
 unpermitted changes are never folded into the baseline of the next
 snapshot. Excluding the HEAD layer from step 1 means an external commit is
 never misreported as the worker's violation.
+
+### Git binding change stop
+
+This subsection is the one statement of what the orchestrator does with a
+`binding_changed` result. Other documents cite it as
+`references/phases/create-spec-phase.md`, "Scope verification", "Git binding
+change stop", and do not restate it.
+
+1. **Trigger.** A `compare` result whose `binding_changed` is `true`, read
+   directly (create-spec, and rework, which runs this section's comparison),
+   or the verdict `binding_changed` of `scripts/worker-return.py` at the
+   sites that run it.
+2. **Precedence.** The result is settled before `head_moved` and the
+   violations are evaluated. It is neither `stale` nor `scope_violation`: the
+   stale handling (step 5 of the post-dispatch comparison) and the
+   scope-violation abort do not apply.
+3. **Nothing adopted.** Nothing is recorded from the result: no artifact
+   record, no `self_write_set`, no `phase_state_write`, no workflow patch and
+   no step status change.
+4. **Order.**
+   1. Step 3 of the post-dispatch comparison removes every item of
+      `violations` and of `rollback`.
+   2. The run's `worker_runs` entry moves from `dispatched` to `failed`, and
+      `active_request_id` is reset to `null`, in one `commit-docs.sh` commit.
+   3. The run stops at the stop point `git-binding-changed`.
+5. **Exceptions.**
+   - The removal is step 3's removal, with its path quoting rule and its
+     parent check. When it ends on one of step 3's own conditions — a
+     `retain` or `unstage` item, a path that fails the path quoting rule, a
+     failed parent check, or `gio` unavailable — that existing abort applies,
+     and the dedicated stop is not used.
+   - A `commit-docs.sh` exit 4 on the commit of the `failed` record follows
+     the Phase-state exit-4 recovery and the `docs-commit-conflict` handling
+     of `references/phase-state.md`.
+6. **Unchanged.** The phase-state top-level `status`,
+   `stale_redispatch_count` and `workflow.yaml` stay as they are. There is no
+   stale handling and no re-dispatch in this run.
+7. **Report.**
+   - In interactive and batch runs alike, the report names the stop location
+     (the phase and the worker run's `request_id`), the cause (the content of
+     a git configuration file changed during the dispatch), and that the
+     unadopted output was removed and the run recorded as `failed`.
+   - In batch, those go into `detail`, and `resume_conditions` carries one
+     step labelled 「AI がやれる」 (`references/batch-terminal-line.md`, its
+     `resume_conditions` rule): re-run develop naming the feature.
+8. **Re-run.** `scripts/next-action.py` returns `run_step` for the unchanged
+   step. The phase's Reconcile on entry picks the `dispatching` row of the
+   Resume decision table (`references/phase-state.md`) by whether an artifact
+   is present. Any later dispatch uses a new `request_id` and a new
+   snapshot.
 
 ## Gate option vocabulary
 

@@ -292,6 +292,18 @@ class TestClassificationReplayRule(unittest.TestCase):
         for field_name in ("classifier", "verdict", "evidence_ids", "decision"):
             self.assertNotIn(field_name, self.bullet)
 
+    def test_upsert_paragraphs_precede_the_rules_and_stay_out_of_the_bullet(self):
+        # workflow-transition-script/task0004: the section cites
+        # `phase-state.py upsert` ahead of its rule bullets, so the
+        # classification bullet (the last unit) keeps its own text only.
+        self.assertIn("`phase-state.py upsert`", self.idempotency_section)
+        self.assertLess(
+            self.idempotency_section.index("`phase-state.py upsert`"),
+            self.idempotency_section.index("- `classification` has no per-entry ID"),
+        )
+        self.assertNotIn("upsert", self.bullet)
+        self.assertNotIn("validate-worker-output", self.bullet)
+
     def test_non_vacuity_a_synthetic_bullet_lacking_the_rule_fails(self):
         synthetic = "- `classification` is an append-only list.\n"
         self.assertNotIn("no-op", synthetic)

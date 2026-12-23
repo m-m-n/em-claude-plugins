@@ -147,8 +147,16 @@ review:                            # phase-state SUMMARY only (details: reviews/
     cross_validation: true         # per review-rules.yaml cross_validation
   perspectives:                    # per-perspective completion in the latest round
     security: completed            # pending | completed | skipped | failed
-  residual_critical_high: 0        # gate: workflow may not complete while > 0
+  residual_critical_high: 0        # gate: workflow may not complete while > 0;
+                                   #   counts unresolved and `deferred`
+                                   #   findings (references/review-phase.md
+                                   #   Phase R5)
   needs_rework: false              # true → send back to implement phase
+  rework_pending_round: null       # round whose residual critical/high
+                                   #   findings await same-feature rework;
+                                   #   set at the Rework-pending stop and
+                                   #   cleared by the Pending review rework
+                                   #   (references/review-phase.md Phase R5)
 
 requirements:                      # traceability SSOT
   FR1:
@@ -162,7 +170,10 @@ requirements:                      # traceability SSOT
     tests: [TS-1]                  # VERIFICATION.md scenario IDs
 
 batch:                             # present only after a --batch run touched
-  review_rework_count: 0           #   this feature (references/batch-mode.md).
+                                   #   this feature (references/batch-mode.md).
+  review_rework_count: 0           # cumulative applied review-sourced reworks
+  review_rework:                   # history read by the finding cap — see
+    finding_counts: {}             #   "## `batch` block" below
   verify_rework:                   # rework history read by the verify
     rounds: 0                      #   phase's lineage-cap / hard-cap
     failed_id_counts: {}           #   judgment — see "## `batch` block"
@@ -173,7 +184,7 @@ batch:                             # present only after a --batch run touched
   infra_resume:                    # infra auto-resume record — see
     rounds: 0                      #   "## `batch` block" below for the
     cap: 2                         #   unset-read rule; the consuming
-                                   #   judgment lives in skills/develop/SKILL.md
+                                   #   judgment lives in scripts/next-action.py
 ```
 
 ## `goal` block
@@ -253,10 +264,11 @@ character is an ASCII letter or digit; the rest are ASCII letters, digits,
 No migration runs: a `workflow.yaml` without `round` is read as `round: 0`,
 and one without `passed_ids` is read as the empty set.
 
-The orchestrator is the only writer of both keys, in the same
-`workflow.yaml` write that records `result`. When they are written, and
-what is done with them in a pass round, is defined once in
-`skills/develop/SKILL.md`「verify フェーズ」and is not restated here.
+The orchestrator is the only writer of both keys. It writes them by
+running `scripts/verify-record.py`, in the same `workflow.yaml` write that
+records `result`. When they are written, and what is done with them in a
+pass round, is defined once in `skills/develop/SKILL.md`「verify フェーズ」
+and is not restated here.
 
 ## `failed_items[].category`
 
@@ -301,11 +313,23 @@ run that touches a feature (`references/batch-mode.md`). It never
 activates batch mode itself — that stays the `--batch` flag's
 per-invocation job.
 
-`review_rework_count` is unchanged by this feature. `verify_rework`
+`review_rework_count` is the cumulative number of validated
+review-sourced rework patches applied to the feature, and
+`review_rework.finding_counts` maps a finding's `stable_id` to the
+number of applied review-sourced rework patches that targeted it. An
+absent `batch` block, an absent `review_rework` block, or an absent key
+is read as unset: the count reads as zero and the mapping as empty. The
+judgment that consumes them — the finding cap, the total cap and which
+patches count toward them — is defined once in
+`references/review-phase.md` Phase R5 and is not restated here.
+
+`verify_rework`
 carries the history the verify phase's lineage-cap / hard-cap judgment
-reads and updates each round (`rounds`, `failed_id_counts`); the
-judgment itself — cap values, the counting rule, the two caps'
-independent evaluation, and the outcome at cap — is defined once in
+reads and updates each round (`rounds`, `failed_id_counts`). The
+orchestrator writes these counters by running `scripts/verify-record.py`,
+which applies the counting in the same write that records `result`; the
+judgment itself — cap values, the two caps' independent evaluation, and
+the outcome at cap — is defined once in
 `skills/develop/SKILL.md`「verify フェーズ」and is not restated here.
 
 `infra_resume` carries the infra auto-resume record: `rounds` (how many
@@ -315,7 +339,7 @@ of such resumes). No migration runs: an absent `batch` block, an absent
 `infra_resume` block, or an absent member key is read as unset
 (`rounds: 0`, `cap: 2`). The judgment that consumes these keys — when
 `rounds` is incremented, how the cap is compared, and what happens once it
-is reached — is defined once in `skills/develop/SKILL.md` and is not
+is reached — is defined once in `scripts/next-action.py` and is not
 restated here, exactly as this section does for `verify_rework` above.
 The record is materialised by the same orchestrator write that creates
 the `batch` block (`references/batch-mode.md`), with its initial member
@@ -433,8 +457,9 @@ digit is 1-9. Every reader treats a value that is absent, `null` or not in
 canonical form as no record.
 
 **Writer.** The orchestrator is the sole writer, inside Step I.2.c's
-route-back write set. A reset task with no journal event gets no record.
-Scripts, hooks and worker patches never write it.
+route-back write set, and it writes the record through
+`scripts/workflow-transition.py --op routeback`. A reset task with no journal
+event gets no record. Other scripts, hooks and worker patches never write it.
 
 **Lifecycle.** It is not rewritten by the I.2.a launch-state commit, I.2.b
 step 3, a retry or a terminal-status write. It is overwritten only by a
@@ -442,9 +467,9 @@ later route-back of the same task. Nothing clears it. A re-planning
 `replace_all` copies it verbatim for carried task ids
 (`references/workflow-patch.md`).
 
-**Readers.** I.2.a selection, I.2.b step 1 reconcile and
-`queue_stop_guard.py` read it. `references/implement-phase.md` owns how they
-use it and is not restated here.
+**Readers.** `scripts/queue-state.py` and `queue_stop_guard.py` read it,
+through `hooks/queue_state_core.py`. `references/implement-phase.md` owns how
+the orchestrator uses the script's output and is not restated here.
 
 **Failed-entry restoration.** The restoration of
 `skills/develop/SKILL.md`'s `## Step A.6: failed からの入口` is the one other
@@ -527,9 +552,10 @@ same helper, invoked only from
 `em-workflow/references/implement-phase.md`'s I.2.b step 1 ancestor-check
 branch (cited here, not restated), also writes `failed` with reason
 `merge-unverified`, a third additive value of the existing `failed` reason
-field, adding no writer. The same helper, invoked only from
-`em-workflow/references/implement-phase.md`'s Step I.2.a set-aside paragraph
-(cited here, not restated), also writes `failed` with reason
+field, adding no writer. The same helper, invoked only by the record mode of
+`em-workflow/scripts/set-aside-task.py` (run from
+`em-workflow/references/implement-phase.md`'s Step I.2.a set-aside
+paragraph, cited here, not restated), also writes `failed` with reason
 `set-aside-failed`, a fourth additive value of the existing `failed` reason
 field, adding no writer.
 No other hook, and never the orchestrator directly, appends to `journal.jsonl`
@@ -610,8 +636,9 @@ IMPLEMENTATION.md's Agent index contract.
 - `review.residual_critical_high > 0` blocks the workflow from completing:
   the orchestrator must either loop the review phase, route back to
   implement (`needs_rework: true`), or get an explicit user decision. In
-  batch mode the "explicit user decision" arm is replaced by the capped
-  auto-rework + auto-defer rule (references/batch-mode.md decision table).
+  batch mode there is no explicit-acceptance arm: the run reworks the same
+  feature or stops (references/review-phase.md Phase R5, Rework-pending
+  stop and Rework cap stop).
 
 ## `tier` and `tier_decision`
 

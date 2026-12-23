@@ -1,0 +1,152 @@
+task_id: task0003
+# baseline_failures: `python3 -m unittest discover -s tests` from the worktree root, run before any
+# file was touched: 20516 tests, FAILED (failures=2, skipped=1). Both failures are record checks of
+# other features' records whose IDs no longer resolve in tests/test_codex_wrapper_timeout_alignment.py;
+# this task does not touch that module or those records.
+baseline_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+# final_failures: the same command re-executed after implementation and after this record was
+# written: 20551 tests (20516 + 35 new), FAILED (failures=2, skipped=1). The two failures are the
+# baseline failures above; nothing else fails.
+final_failures:
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_interactive_guard_hook_task0003_tests_yaml
+  - tests.test_tests_yaml_id_resolution.TestRecordResolution.test_record__test_docs_codex_wrapper_fallback_removal_task0002_tests_yaml
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_reviewer_roles_protocol.TestSchemaRejectsALitellmSource.test_source_enum_of_each_plugin_is_exactly_its_expected_list
+      - tests.test_reviewer_roles_protocol.TestSchemaRejectsALitellmSource.test_a_litellm_source_does_not_match_either_schema
+      - tests.test_reviewer_roles_protocol.TestSchemaRejectsALitellmSource.test_the_check_notices_a_schema_that_still_lists_litellm
+      - tests.test_reviewer_roles_protocol.TestReviewOutputSchemaCategoryWidened.test_root_source_enum_unchanged
+      - tests.test_sca_axis_schema_enums.TestSchemaEnumsWidenedAdditively.test_source_enum_is_exactly_four_values_tool_appended
+      - tests.test_sca_axis_schema_enums.TestSchemaEnumsWidenedAdditively.test_a_source_of_litellm_does_not_match_the_enum
+      - tests.test_sca_axis_schema_enums.TestFullMembershipCatchesReplacement.test_a_schema_that_still_lists_litellm_is_rejected
+      - tests.test_reproduction_output_contract.TestSchemaInvariantsUnchanged.test_invariants_hold_in_both_schemas
+      - tests.test_reproduction_output_contract.TestSchemaInvariantsUnchanged.test_a_source_of_litellm_does_not_match_either_schema
+      - tests.test_reproduction_output_contract.TestSchemaAssertionsCatchForgery.test_source_enum_that_still_lists_litellm_fails
+    red_confirmed: true
+    red_reason: >-
+      Watched them fail against the unedited schemas. The enum test reported
+      "Lists differ: ['claude', 'agy', 'codex', 'tool'] != ['claude', 'agy',
+      'codex', 'litellm', 'tool']" for em-workflow and "['claude', 'agy',
+      'codex'] != ['claude', 'agy', 'codex', 'litellm']" for em-review, and
+      the membership test reported "True is not false" for the source
+      "litellm". They pass once both schemas drop litellm from the root
+      source enum. The forgery cases (an enum that still lists litellm is
+      rejected) are matcher checks that hold with or without the edit.
+  AC-2:
+    tests:
+      - tests.test_reviewer_roles_protocol.TestFrozenSkipReasonStrings.test_exactly_four_retryable_reasons_named
+      - tests.test_reviewer_roles_protocol.TestFrozenSkipReasonStrings.test_non_retryable_skip_reasons_statement_present
+      - tests.test_reviewer_roles_protocol.TestFrozenSkipReasonStrings.test_retryable_statements_match_the_real_protocol
+      - tests.test_reviewer_roles_protocol.TestValidationDetectsRegressions.test_retryable_statements_reject_the_old_four_value_text
+      - tests.test_cyber_policy_refused_skip_semantics.TestRetryableSetAndCountWords.test_ac3_em_workflow_six_values_and_statements
+      - tests.test_cyber_policy_refused_skip_semantics.TestRetryableSetAndCountWords.test_ac4_em_review_five_values_and_statements
+      - tests.test_cyber_policy_refused_skip_semantics.TestBaseCommitRestored.test_ac5_removing_the_bullet_and_old_count_words_give_the_base_file
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_each_kept_value_dropped_from_the_retryable_group_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_a_retired_value_added_to_the_retryable_group_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_a_retired_value_added_with_a_matching_count_word_is_rejected
+      - tests.test_cyber_policy_refused_skip_semantics.TestMatchersRejectForgedTexts.test_no_retired_value_is_named_anywhere_in_either_protocol
+      - tests.test_codex_reviewer_skip_handling.TestEmWorkflowProtocolSkipSemantics.test_ac4_four_retryable_values_with_scratchpad_non_retryable
+      - tests.test_codex_reviewer_skip_handling.TestEmReviewProtocolSkipSemantics.test_ac5_three_retryable_values_with_review_data_too_large_non_retryable
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_three_value_em_workflow_retryable_set_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_four_value_em_review_retryable_set_is_rejected
+      - tests.test_codex_reviewer_skip_handling.TestMatchersRejectForgedTexts.test_contributor_consent_bullet_forgeries_are_rejected
+    red_confirmed: true
+    red_reason: >-
+      Watched them fail against the unedited protocols. The group matchers
+      reported "the retryable-set statement says 'six' values, expected
+      'four'" for em-workflow and "says 'five' values, expected 'four'" for
+      em-review, and the roles-protocol matcher reported "retired value
+      'contributor_consent_missing' is still named". The forgery cases that
+      add contributor_consent_missing or review_data_too_large to the group,
+      or drop a kept value, failed first because the real text was not yet
+      accepted. They pass once both protocols hold exactly rate_limited,
+      budget_exhausted, harness_unavailable and cyber_policy_refused, say
+      "four" in both statements, and name neither retired value.
+  AC-3:
+    tests:
+      - tests.test_reviewer_roles_protocol.TestClaudeReviewerAlsoRunsAsChainEntry.test_protocols_name_the_chain_entry_and_do_not_read_fallback_only
+      - tests.test_reviewer_roles_protocol.TestClaudeReviewerAlsoRunsAsChainEntry.test_em_workflow_dispatch_statement_covers_the_chain_entry
+      - tests.test_reviewer_roles_protocol.TestClaudeReviewerAlsoRunsAsChainEntry.test_em_review_says_claude_opus_runs_for_every_perspective
+      - tests.test_reviewer_roles_protocol.TestClaudeReviewerAlsoRunsAsChainEntry.test_agent_description_and_body_say_both_roles
+      - tests.test_reviewer_roles_protocol.TestClaudeReviewerAlsoRunsAsChainEntry.test_agent_description_is_a_plain_yaml_scalar_without_colon_space
+      - tests.test_reviewer_roles_protocol.TestClaudeReviewerAlsoRunsAsChainEntry.test_agent_frontmatter_model_and_effort_are_unchanged
+      - tests.test_reviewer_roles_protocol.TestFallbackOnlyDetectionCanFail.test_a_fallback_only_sentence_in_the_opening_is_rejected
+      - tests.test_reviewer_roles_protocol.TestFallbackOnlyDetectionCanFail.test_protocol_without_the_chain_entry_is_rejected
+      - tests.test_reviewer_roles_protocol.TestFallbackOnlyDetectionCanFail.test_fallback_only_sentences_are_found_in_english_and_japanese
+      - tests.test_reviewer_roles_protocol.TestFallbackOnlyDetectionCanFail.test_agent_that_says_fallback_only_is_rejected_by_the_sentence_check
+      - tests.test_reviewer_roles_protocol.TestReviewerAgentFallbackRoleStatement.test_description_states_fallback_only_dispatch_condition
+      - tests.test_reviewer_roles_protocol.TestReviewerAgentFallbackRoleStatement.test_body_states_fallback_only_dispatch_condition
+      - tests.test_reviewer_roles_protocol.TestReviewerAgentFallbackRoleStatement.test_protocol_following_steps_intact
+      - tests.test_reviewer_roles_protocol.TestSingleReviewerDispatchStatement.test_three_harness_description_bullets_stay_verbatim
+      - tests.test_reviewer_roles_protocol.TestFrozenSectionsUnchanged.test_frozen_sections_hash_unchanged
+      - tests.test_codex_reviewer_effort_docs.TestInputsEffortItem.test_ac3_inputs_effort_item_states_scope_value_default_and_exclusions
+      - tests.test_codex_reviewer_effort_docs.TestMatchersRejectForgedInput.test_inputs_item_that_hands_effort_to_the_claude_chain_entry_fails
+      - tests.test_agy_reviewer_docs.TestHarnessVocabulary.test_protocol_lists_the_agy_reviewer
+      - tests.test_sca_axis_review_phase_r0_r3.TestAC6ReviewProtocolReadOnlyConstraintUnchanged.test_section_matches_pinned_bytes_exactly
+    red_confirmed: true
+    red_reason: >-
+      Watched the chain-entry checks fail against the unedited documents:
+      the Claude reviewer bullet of both protocols did not name
+      "{harness: claude, model: fable}", the em-workflow dispatch statement
+      had no "model `fable`", and the reviewer.md description and body named
+      neither the chain entry nor fable (the earlier run of the description
+      and body tests reported "'{harness: claude, model: fable}' not found";
+      the base file was re-read afterwards and lacks "chain のエントリ" and
+      "model fable" in its description). The effort-item test failed on the
+      missing "The Claude reviewer never receives it, whether it runs as a
+      chain entry or as the fallback." and the agy vocabulary test on the
+      source line "claude|agy|codex" followed by litellm. The pinned
+      Read-only Constraint copy failed against the unedited protocol. The
+      digest tests (frozen sections and harness bullets) went red when the
+      documents were edited and were recomputed from the new text.
+  AC-4:
+    tests:
+      - tests.test_review_evaluation_contract.TestModelKeyOfPerspectivesDispatched.test_model_key_is_described_for_agy_codex_and_fable_runs
+      - tests.test_review_evaluation_contract.TestModelKeyOfPerspectivesDispatched.test_the_document_does_not_name_litellm
+      - tests.test_review_evaluation_contract.TestModelKeyOfPerspectivesDispatched.test_the_document_names_no_retired_vocabulary
+      - tests.test_review_evaluation_contract.TestModelKeyOfPerspectivesDispatched.test_the_model_key_is_still_one_of_the_documented_entry_keys
+      - tests.test_review_evaluation_contract.TestModelKeyMatcherCanFail.test_the_old_litellm_only_wording_is_rejected
+      - tests.test_review_evaluation_contract.TestModelKeyMatcherCanFail.test_a_model_description_without_fable_is_rejected
+      - tests.test_review_evaluation_contract.TestModelKeyMatcherCanFail.test_a_model_description_without_the_given_a_model_condition_is_rejected
+      - tests.test_review_evaluation_contract.TestModelKeyMatcherCanFail.test_a_model_description_that_gives_opus_runs_a_model_is_rejected
+      - tests.test_review_evaluation_contract.TestModelKeyMatcherCanFail.test_a_bullet_that_is_missing_is_rejected
+      - tests.test_review_evaluation_contract.TestInputBlockFields.test_documents_perspectives_dispatched_entry_keys
+    red_confirmed: true
+    red_reason: >-
+      Watched the model-key tests fail against the unedited contract: the
+      description test reported that the contract "still names litellm", the
+      litellm test reported that "litellm" was found in the text, and the
+      forgery cases that rewrite the `model` description failed because the
+      real text was not yet accepted. They pass once the `model` entry key is
+      described for agy runs, codex runs given a model and claude fable runs,
+      never for Claude(opus) runs, and the contract no longer names litellm.
+  AC-5:
+    tests:
+      - tests.test_reviewer_roles_protocol.TestRetiredTermsAreGone.test_no_rewritten_document_names_a_retired_term
+      - tests.test_reviewer_roles_protocol.TestRetiredTermsAreGone.test_the_term_check_finds_each_retired_term
+    red_confirmed: true
+    red_reason: >-
+      Watched the document test fail once per rewritten document (both
+      protocols, both schemas, reviewer.md and the evaluation contract)
+      against the unedited files, each reporting the retired terms the file
+      still named. It passes once none of the six files names litellm,
+      muse-spark, muse_guard, Muse, Vertex, vertex-review, vertex-reviewer,
+      LiteLLM, contributor_consent_missing or review_data_too_large. The
+      finds-each-term case is a matcher check that holds with or without the
+      edit.
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The criterion is the whole-suite comparison against the base commit
+      (`python3 -m unittest discover -s tests`), which has no red state of
+      its own: it passes when the diff of failures against the baseline
+      recorded above is empty. The search of the test directory by
+      repository-relative path and by file name for the six rewritten
+      documents found the modules this task edits plus their neighbours
+      (tests/test_reproduction_reviewer_instructions.py,
+      tests/test_codex_reviewer_temp_file_isolation.py and the others the
+      full run executes); the suite run itself is the check.

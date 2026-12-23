@@ -1,0 +1,66 @@
+feature: set-aside-launch-prompt-scripts
+collected_at: "2026-12-16T11:31:00+09:00"
+session_ids:
+  - 01a27c1b-b93b-7719-96c3-ea01517e0083
+  - 01a27cad-c8fa-7585-a4c8-c2baf5074111
+signals:
+  review_critical_high: []
+  conflict_reworks:
+    - task: task0003
+      retries: 1
+  file_prediction_misses:
+    - task: task0004
+      files:
+        - tests/test_implement_entry_docs.py
+        - test-docs/cd-prefix-canonical-path-only/task0002.tests.yaml
+        - test-docs/control-char-abort-terminal-state/task0001.tests.yaml
+        - test-docs/final-path-plan-binding/task0003.tests.yaml
+        - test-docs/implementer-assignment-untrusted-boundary/task0001.tests.yaml
+        - tests/test_canonical_worktree_path_docs.py
+        - tests/test_final_path_correction_docs.py
+        - tests/test_assignment_payload_untrusted_section.py
+        - tests/test_prelaunch_inprogress_launch_order.py
+        - tests/test_prelaunch_failed_launch_state.py
+  verification_failures:
+    - id: CQ-hygiene
+      note: 'VERIFICATION.md Code Quality Verification hygiene item: after the full test run (python3 -m unittest discover -s tests, 21258 tests OK), em-workflow/scripts/__pycache__ exists with validate-worker-output.cpython-314.pyc and report-name-entry.cpython-314.pyc. The two new test modules alone (tests.test_build_launch_prompt, tests.test_set_aside_task) leave no __pycache__; pre-existing tests (tests.test_report_name_entry, tests.test_feature_docs_entry, tests.test_final_path_correction) produce it at implement.base_commit as well.'
+      category: unknown
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: "description_plus_code の最終読みで bucket 3 の確率が 0.81（score 2.81）となり、削減なしの full を採用した"
+    bases:
+      - basis: description_only
+        score:
+          type: score
+          score: 2.48
+          confidence: 0.5
+          probabilities: {'0': 0.0, '1': 0.01, '2': 0.5, '3': 0.49}
+        observed_at: "2026-12-16T08:00:30+09:00"
+      - basis: description_plus_code
+        score:
+          type: score
+          score: 2.81
+          confidence: 0.81
+          probabilities: {'0': 0.0, '1': 0.0, '2': 0.19, '3': 0.81}
+        observed_at: "2026-12-16T08:10:35+09:00"
+    pre_survey_estimate:
+      changed_lines_approx: 2500
+      new_functions_needed: true
+      new_files_needed: true
+      new_dependencies_needed: false
+      covering_tests_exist: true
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 40
+      body_change_kind: new_logic
+      change_containment: multiple_modules
+      caller_and_dependency_count: 11
+      changes_external_contract: true
+      changes_behavior: true
+follow_up_drafts: []
+lessons_candidates:
+  - "verify round 1 の CQ-hygiene は、既存テストが em-workflow/scripts/__pycache__ を作ることによる失敗で、base_commit でも再現した。文書のみの修正で round 2 は pass した"
+  - "review round 1 は全観点のプライマリが rate_limited でフォールバックに倒れた。medium の security 指摘が 8 件 unresolved で残った"
+  - "task0004 は既存の文書テストの pin 更新で予測外ファイルに広く触れた（deviations 4 件）"

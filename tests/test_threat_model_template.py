@@ -38,11 +38,7 @@ Covers task0001 Acceptance Criteria
   `python3 -m unittest discover -s tests` run, per task0001.md Test
   Notes -- this module does not import or re-assert them.)
 - AC-7: this module imports the standard library only and carries a
-  negative proof per matcher; if the two manifest files changed, only
-  their em-workflow version fields changed and both hold the same value
-  (verified by the implementer's own diff review at commit time, per
-  IMPLEMENTATION.md SC-6 -- concrete version values are never asserted
-  here).
+  negative proof per matcher.
 
 Test Notes (task0001.md): sections are extracted by literal heading
 anchors; the two skeletons are extracted by their fence boundaries so a
@@ -586,36 +582,6 @@ class TestOwnModuleStdlibOnly(unittest.TestCase):
                     modules.add(node.module.split(".")[0])
         non_stdlib = sorted(m for m in modules if m not in stdlib)
         self.assertEqual(non_stdlib, [])
-
-
-class TestManifestVersionFieldsOnly(unittest.TestCase):
-    """AC-7's manifest clause: IF the two manifest files were touched by
-    this task (only happens when the local commit-guard hook rejects the
-    commit -- IMPLEMENTATION.md SC-6), only their em-workflow version
-    fields changed and both hold the same value. Both manifests still
-    parse as JSON and carry matching versions unconditionally -- that part
-    is a plain invariant this module can assert directly. The "only the
-    version field changed" part is a diff-shape property against a
-    pre-task git revision that this module cannot see from inside a single
-    checkout without hardcoding a commit hash (a pattern this repository's
-    other version-bump tests deliberately avoid, e.g.
-    tests/test_em_workflow_version.py's baseline-floor approach); it is
-    verified by the implementer's own `git diff` review at commit time
-    instead, per IMPLEMENTATION.md SC-6."""
-
-    def test_both_manifests_parse_and_agree_on_em_workflow_version(self):
-        import json
-
-        plugin_manifest_path = os.path.join(
-            REPO_ROOT, "em-workflow", ".claude-plugin", "plugin.json"
-        )
-        marketplace_path = os.path.join(REPO_ROOT, ".claude-plugin", "marketplace.json")
-        plugin_data = json.loads(_read(plugin_manifest_path))
-        marketplace_data = json.loads(_read(marketplace_path))
-        entry = next(
-            e for e in marketplace_data["plugins"] if e.get("name") == "em-workflow"
-        )
-        self.assertEqual(entry.get("version"), plugin_data.get("version"))
 
 
 if __name__ == "__main__":

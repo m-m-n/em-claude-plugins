@@ -1,0 +1,413 @@
+schema_version: 1
+feature: emit-batch-result-script
+created: '2026-12-17'
+base_branch: main
+goal: |
+  # em-workflow develop: batch の構造化結果をスクリプトで出力する
+
+  ## やりたいこと (必須)
+
+  batch の構造化結果（8 キーの終端行）をスクリプトで出力し、モデルが書くのは detail と resume_conditions の文面だけにする。
+
+  ## 背景・なぜ (必須)
+
+  `references/batch-terminal-line.md:19-210`、`:344-473` が、8 キーの並び順・エスケープ・値の正規化・64KiB と制御文字の検査・stop point から reason code への対応表を、モデルが手で守る前提で書いている。`skills/develop/SKILL.md:1337-1419` も「いつ出すか」を書き直している。
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+  - [ ] `scripts/emit-batch-result.py` が `{stop_point, step, detail, resume_conditions, feature, branch, pr_url}` を受け取り、エスケープ済みの 8 行を出す。制約に違反したら exit 1 で何も出さない
+  - [ ] 非終端ターンの結果も同じスクリプトで出す
+  - [ ] 今の出力例でゴールデンテストを作り、先に失敗を確かめてから実装する
+  - [ ] 該当区間を「終端のターンの最後のメッセージは emit-batch-result の出力だけにする」の形に縮める
+
+  ## 制約・前提 (任意)
+
+  - 受け手（claude-batch）との互換を壊さない
+parent_branch: em-workflow/emit-batch-result-script/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.12
+      '2': 0.53
+      '3': 0.35
+    description_plus_code:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.6
+      '3': 0.4
+  at: '2026-12-17T23:34:50+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 632a9201451b7da88ffc0744daed5f150598a49c
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: UI も画面も無い。CLI スクリプトと文書・テストの変更だけ
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 6de1593235e96dd6c100b4cbff8ef31d9b01878c
+- id: implement
+  status: completed
+  base_commit: c595f219201123d2b6b1aedf3ae16bf6e62ca44b
+  completed_at_commit: 20d7ad7d3382c43c42ec390a5714613da2904302
+- id: review
+  status: completed
+  completed_at_commit: e74db6639dd49fa46b9ae9074f6ec7ec4c1a27d9
+- id: verify
+  status: completed
+  completed_at_commit: 0173505f7ee62b39debd3a64111cb5441e44ecd2
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - TS-13
+  - TS-14
+  - TS-15
+  - SC-1
+  - SC-2
+  - SC-3
+  - SC-4
+  - SC-5
+  - SC-6
+  - SC-7
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: a31b5380390b8bb6fb8889475313a979e975d9e6
+tasks:
+  task0001:
+    title: emit-batch-result script and its golden tests
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/emit-batch-result.py
+    - tests/test_emit_batch_result.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR9
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    status: merged
+    notes: null
+    branch: em-workflow/emit-batch-result-script/task0001
+  task0002:
+    title: shrink batch-terminal-line.md to the emission rule and the input rules
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/references/batch-terminal-line.md
+    - tests/test_structured_result_conformance.py
+    - tests/test_structured_result_consumer_constraints.py
+    - tests/test_structured_result_derivation.py
+    - tests/test_nonterminal_result_contract.py
+    - tests/test_redaction_url_credential.py
+    - tests/test_batch_stop_contract.py
+    - tests/test_batch_quiet_output_discipline.py
+    - tests/test_batch_once_relaunch_contract.py
+    - tests/test_resume_steps_actor_labels.py
+    - tests/test_stop_reason_catch_all.py
+    - tests/test_no_work_required_stop.py
+    - tests/test_failed_kind_batch_docs.py
+    - tests/test_next_action_stop_point_coverage.py
+    - tests/test_orphaned_infra_resume_batch_docs.py
+    - tests/test_verify_rework_cap_step_value.py
+    - tests/test_abort_terminal_commit_precedence.py
+    - tests/test_control_char_abort_stop_reason.py
+    - tests/test_final_path_correction_docs.py
+    - tests/test_write_rejection_parent_docs.py
+    - tests/test_launch_prompt_script_docs.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR7
+    - FR8
+    - FR9
+    status: merged
+    notes: null
+    branch: em-workflow/emit-batch-result-script/task0002
+  task0003:
+    title: develop SKILL.md emits the result through the script
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/skills/develop/SKILL.md
+    - tests/test_nonterminal_result_develop_skill.py
+    - tests/test_batch_quiet_output_skill_wiring.py
+    - tests/test_batch_stop_contract_skill_wiring.py
+    - tests/test_develop_once_option.py
+    - tests/test_develop_skill_rewiring.py
+    - tests/test_verify_cap_run_continuation.py
+    - tests/test_verify_rework_cap_step_value.py
+    - tests/test_resume_steps_actor_labels.py
+    - tests/test_review_gate_abort_skill_wiring.py
+    - tests/test_develop_docs_only_rework_doc.py
+    - "tests/test_spec_change_verify_pending.py"
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR1
+    - FR6
+    - FR7
+    - FR8
+    - FR9
+    status: merged
+    notes: null
+    branch: em-workflow/emit-batch-result-script/task0003
+  task0004:
+    title: re-point batch-mode.md, implement-phase.md and merge-result to the new owner
+    plan: tasks/task0004.md
+    files:
+    - em-workflow/references/batch-mode.md
+    - em-workflow/references/implement-phase.md
+    - em-workflow/references/merge-result.md
+    - em-workflow/scripts/merge-result.py
+    - tests/test_nonterminal_result_batch_mode.py
+    - tests/test_batch_quiet_output_discipline.py
+    - tests/test_batch_stop_contract.py
+    - tests/test_batch_stop_contract_skill_wiring.py
+    - tests/test_nonterminal_result_implement_phase.py
+    - tests/test_batch_quiet_output_phase_wiring.py
+    - tests/test_prelaunch_failed_launch_state.py
+    - tests/test_prelaunch_inprogress_launch_order.py
+    - tests/test_resume_merged_routing.py
+    - tests/test_merge_result.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR1
+    - FR6
+    - FR7
+    - FR9
+    status: merged
+    notes: null
+    branch: em-workflow/emit-batch-result-script/task0004
+review:
+  status: completed
+  rounds_completed: 1
+  perspectives:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  residual_critical_high: 0
+  needs_rework: false
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+requirements:
+  FR1:
+    title: Script and invocation
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-1
+    - TS-6
+    - TS-9
+    - TS-11
+    - TS-12
+  FR2:
+    title: Deriving state and reason from stop_point
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-7
+  FR3:
+    title: Output format
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-4
+  FR4:
+    title: detail normalization and the non-terminal lead
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+    - TS-5
+  FR5:
+    title: Constraint checks
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+    - TS-8
+  FR6:
+    title: Non-terminal turns use the same script
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0003
+    - task0004
+    tests:
+    - TS-3
+    - TS-11
+    - TS-12
+  FR7:
+    title: Shortening the documents
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-9
+    - TS-11
+    - TS-12
+    - TS-13
+  FR8:
+    title: When the script exits 1
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    - task0003
+    tests:
+    - TS-10
+  FR9:
+    title: Golden tests and updating the existing tests
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-15
+  NFR1:
+    title: Compatibility with the consumer
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-4
+  NFR2:
+    title: Dependencies and side effects
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-14
+  NFR3:
+    title: Error output
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+  NFR4:
+    title: Testing
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-14
+    - TS-15
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

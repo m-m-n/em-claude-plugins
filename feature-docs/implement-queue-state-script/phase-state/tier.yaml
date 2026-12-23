@@ -1,0 +1,107 @@
+schema_version: 2
+feature: implement-queue-state-script
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 2.72
+    confidence: 0.71
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.27
+      '3': 0.72
+  observed_at: '2026-12-12T22:01:59+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 2.95
+    confidence: 0.95
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread
+        across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an
+        external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency,
+        or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.0
+      '2': 0.05
+      '3': 0.95
+  observed_at: '2026-12-12T22:10:43+09:00'
+pre_survey_estimate:
+  added_test_cases_approx: 65
+  body_change_kind: new_logic
+  caller_and_dependency_count: 40
+  change_containment: multiple_modules
+  changed_lines_approx: 3200
+  changes_behavior: true
+  changes_external_contract: true
+  covering_tests_exist: true
+  files_expected:
+  - em-workflow/scripts/queue-state.py
+  - em-workflow/hooks/queue_state_parser.py
+  - em-workflow/hooks/queue_stop_guard.py
+  - em-workflow/references/implement-phase.md
+  - tests/test_queue_state.py
+  - tests/test_recycled_task_id_consistency.py
+  - tests/test_routeback_record_carve_out.py
+  - tests/test_prelaunch_inprogress_pending_launched.py
+  - tests/test_prelaunch_failed_launch_state.py
+  - tests/test_implement_routeback_gate.py
+  - tests/test_routeback_reset_scope_consistency.py
+  - tests/test_task_id_allocation_ssot_i2c.py
+  - tests/test_failed_kind_write_paths.py
+  - tests/test_orphaned_infra_resume_abort_classification.py
+  - tests/test_orphaned_infra_resume_retry_round.py
+  - tests/test_write_rejection_parent_docs.py
+  - tests/test_implement_phase_task_set_aside_docs.py
+  - tests/test_resume_launched_reconcile.py
+  - tests/test_resume_merged_routing.py
+  - tests/test_merge_unverified_exit_doc_contract.py
+  - tests/test_stale_launched_doc_contract.py
+  - tests/test_batch_quiet_output_phase_wiring.py
+  - tests/test_batch_stop_contract_skill_wiring.py
+  - tests/test_rework_synthesis_contract.py
+  new_dependencies_needed: false
+  new_files_needed: true
+  new_functions_needed: true
+  spillover_modules:
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/references/batch-mode.md
+  - em-workflow/references/batch-terminal-line.md
+  - em-workflow/skills/develop/SKILL.md
+  - em-workflow/hooks/hooks.json
+  - tests/test_recycled_task_id_consistency.py
+  - tests/test_routeback_record_carve_out.py
+  - tests/test_prelaunch_inprogress_pending_launched.py
+  - tests/test_prelaunch_failed_launch_state.py
+  - tests/test_implement_routeback_gate.py
+  - tests/test_routeback_reset_scope_consistency.py
+  - tests/test_task_id_allocation_ssot_i2c.py
+  - tests/test_failed_kind_write_paths.py
+  - tests/test_orphaned_infra_resume_abort_classification.py
+  - tests/test_orphaned_infra_resume_retry_round.py
+  - tests/test_write_rejection_parent_docs.py
+  - tests/test_implement_phase_task_set_aside_docs.py
+  - tests/test_resume_launched_reconcile.py
+  - tests/test_resume_merged_routing.py
+  - tests/test_merge_unverified_exit_doc_contract.py
+  - tests/test_stale_launched_doc_contract.py
+  - tests/test_batch_quiet_output_phase_wiring.py
+  - tests/test_batch_stop_contract_skill_wiring.py
+  - tests/test_rework_synthesis_contract.py
+  test_change_kind: new_behavior_tests
+  work_still_required: true
+decided_at: '2026-12-12T22:10:45+09:00'
