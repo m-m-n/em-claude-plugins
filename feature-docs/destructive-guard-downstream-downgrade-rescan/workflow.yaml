@@ -119,7 +119,8 @@ workflow:
   - TM-4
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 9723862fc985193a51e294488e7487ebddb2b519
 tasks:
   task0001:
     title: Mark heredoc bodies whose downstream stage or outer statement the prior FR4 downgraded
