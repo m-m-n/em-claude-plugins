@@ -25,13 +25,18 @@ worker_runs:
     test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
   self_write_set: []
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:e5d3a22ee973be88029ed0310d292f0d0f392f891bc41fe1d950f0cf27b21e88
-  output_digest: null
+  output_digest: sha256:ad2650d42eb2e4db9f56486c0e27d3d4e84a7460d0c3557e85d613d6fa7a8f81
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
-artifacts: []
+  self_write_set:
+  - feature-docs/destructive-guard-downstream-downgrade-rescan/SPEC.md
+artifacts:
+- path: feature-docs/destructive-guard-downstream-downgrade-rescan/SPEC.md
+  sha256: sha256:dfd94e1da3a7a7e00e6e21d3d92149109db68e4a0e0437d72aa738bf695489c9
+  produced_by: create-spec-run-0002
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
