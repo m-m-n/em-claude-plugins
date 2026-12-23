@@ -62,7 +62,7 @@ acceptance_tests:
   AC-5:
     tests:
       - tests.test_destructive_guard_paren_body.TestCaseTable.test_every_existing_row_is_present_unchanged_and_first
-      - tests.test_destructive_guard_paren_body.TestCaseTable.test_the_feature_rows_are_one_run_at_the_end_of_the_table
+      - tests.test_destructive_guard_paren_body.TestCaseTable.test_the_feature_rows_are_one_run_behind_the_existing_rows
       - tests.test_destructive_guard_paren_body.TestVerdicts.test_each_row_gets_its_decision_and_rule
     red_confirmed: true
     red_reason: "python3 em-workflow/hooks/tests/run-destructive-guard.py against a copy of the unchanged hook with the 44 appended rows reported 2265/2292 passed and 27 FAIL lines, all of them appended deny rows that the unchanged hook allows (TS-1 to TS-11, TS-18 to TS-22, TS-24 to TS-32, TS-34 and TS-35); TestVerdicts.test_each_row_gets_its_decision_and_rule failed for the same 27 rows. The pre-existing-prefix test passed from the start (the 2247 earlier rows are untouched). The whole-suite check (python3 -m unittest discover -s tests) is one-off and has no single test ID."

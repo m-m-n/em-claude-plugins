@@ -999,40 +999,39 @@ class LexMap:
     - UNREADABLE (P16): whether a real here-document operator's delimiter
       word could not be read (the tail source above). lex_shell() raises the
       flag run() turns into an `ask` from it (_lex_unreadable_met).
-    - BODY_BOUNDS (paren-unseparated-then-body): the ascending offsets, in the
-      lexed text, of the bare `then` / `do` / `else` / `elif` the pass
-      recognizes directly after the closer of a command-position subshell or
-      of an arithmetic command (the `)` of a group whose `(` stood at a command
-      position, the `))` of an arithmetic command or of an arithmetic `for`
-      header; see _LexFrame.rw_body). A statement ends directly before each
-      one: _lex_layout() is the one place that turns them into statements.
+    - BOUNDARIES: the body boundaries, one record for every closer, ascending
+      by offset: (offset in the lexed text, kind of closer) for each bare
+      `then` / `do` / `else` / `elif` at which a statement ends without a
+      separator. The kind is _BOUNDARY_PAREN when the word directly follows
+      (redirections in between allowed) the closer of a command-position
+      subshell or of an arithmetic command -- the `)` of a group whose `(`
+      stood at a command position, the `))` of an arithmetic command or of an
+      arithmetic `for` header; see _LexFrame.rw_body -- (paren-unseparated-
+      then-body), and _BOUNDARY_DBRACKET when it follows the `]]` that closed
+      a conditional command opened at a command position, with nothing but
+      blanks and line continuations between them (dbracket-unseparated-then-
+      body). The lexer's own state decides each one -- the command position of
+      the `[[`, the `case` and pattern state around it, the right-hand side of
+      a `=~`, and the position directly after the closer. _lex_layout() is the
+      one place that turns the entries into statements. An offset inside a
+      substitution is the offset of a word of that substitution's own chunk.
       Empty when there is none, and the same on a map from the cache as on a
-      fresh one.
-    - BODIES: the offsets, in ascending order, of the reserved words `then`,
-      `do`, `else` and `elif` that the lexer read directly after the `]]` that
-      closed a conditional command opened at a command position, with nothing
-      but blanks (and line continuations) between them: the words Bash reads
-      as reserved although no `;` or newline stands before them. The lexer's
-      own state decides each one -- the command position of the `[[`, the
-      `case` and pattern state around it, the right-hand side of a `=~`, and
-      the position directly after the closer -- and _lex_layout() ends the
-      statement at each (dbracket-unseparated-then-body). An offset inside a
-      substitution is the offset of a word of that substitution's own chunk."""
+      fresh one. BODY_BOUNDS and BODIES are its views: the offsets of the
+      paren entries and of the `]]` entries."""
 
     __slots__ = (
         "regions", "heredocs", "candidates", "unopened", "tail_start", "work",
-        "rounds", "ext_lines", "ext_met", "unreadable", "body_bounds", "bodies",
+        "rounds", "ext_lines", "ext_met", "unreadable", "boundaries",
     )
 
     def __init__(
         self, regions, heredocs, candidates, unopened, tail_start, work, rounds,
-        ext_lines=(), ext_met=False, unreadable=False, body_bounds=(), bodies=(),
+        ext_lines=(), ext_met=False, unreadable=False, boundaries=(),
     ):
         self.ext_lines = tuple(ext_lines)
         self.ext_met = bool(ext_met)
         self.unreadable = bool(unreadable)
-        self.body_bounds = tuple(body_bounds)
-        self.bodies = tuple(bodies)
+        self.boundaries = tuple(boundaries)
         self.regions = regions
         self.heredocs = heredocs
         self.candidates = candidates
@@ -1045,8 +1044,16 @@ class LexMap:
         return (
             tuple(self.regions), tuple(self.heredocs), tuple(self.candidates),
             tuple(self.unopened), self.tail_start, self.work, self.rounds,
-            self.body_bounds,
+            self.boundaries,
         )
+
+    @property
+    def body_bounds(self):
+        return tuple(at for at, kind in self.boundaries if kind == _BOUNDARY_PAREN)
+
+    @property
+    def bodies(self):
+        return tuple(at for at, kind in self.boundaries if kind == _BOUNDARY_DBRACKET)
 
 
 class _LexFrame:
@@ -1471,17 +1478,17 @@ _LEX_COMMAND_KEEPERS = frozenset(
 _LEX_AFTER_CLOSER_WORDS = frozenset(
     {"then", "do", "else", "elif", "fi", "done", "esac", "}", "{"}
 )
-# The words of _LEX_AFTER_CLOSER_WORDS that begin a body (paren-unseparated-
-# then-body): one of them read directly after the closer of a command-position
-# subshell or of an arithmetic command is a body boundary, where a statement
-# ends as it does at a `;` written before it.
+# The words of _LEX_AFTER_CLOSER_WORDS that begin a body, and that Bash reads
+# as reserved directly after a closer with no `;` or newline between them
+# (`if ( x ) then cmd; fi`, `if [[ x ]] then cmd; fi`). One of them read so is
+# a body boundary (LexMap.boundaries), where a statement ends as it does at a
+# `;` written before it (paren-unseparated-then-body, dbracket-unseparated-
+# then-body).
 _LEX_BODY_WORDS = frozenset({"then", "do", "else", "elif"})
-# The reserved words that start the body of a compound command and that Bash
-# recognizes directly after the `]]` that closes a conditional command, with no
-# `;` or newline between them (`if [[ x ]] then cmd; fi`). The lexer names the
-# offset of each such word it reads there (LexMap.bodies), and the layout ends
-# the statement at it (dbracket-unseparated-then-body).
-_UNSEPARATED_BODY_WORDS = frozenset({"then", "do", "else", "elif"})
+# The kind of closer before a body boundary: a subshell or arithmetic command,
+# or the `]]` of a conditional command.
+_BOUNDARY_PAREN = "paren"
+_BOUNDARY_DBRACKET = "]]"
 # What may stand between the `]]` of a conditional and the reserved word that
 # follows it directly: blanks, and the line continuations Bash removes.
 _LEX_CLOSER_GAP = re.compile(r"(?:[ \t]|\\\n)*")
@@ -1693,13 +1700,8 @@ class _LexPassState:
     P14). DISCARD_UNCLOSED (the openers of the expansions a discarded line or
     a backtick extent left open, settled with the rest at the end of the pass),
     EXT_LINES (the line start of every such parenthesis met, in order) and
-    BODY_BOUNDS (the offset of every body boundary met, in order; see
-    LexMap.body_bounds) are collections that grow too.
-
-    BODIES (a collection that grows too) lists, in order, the offsets of the
-    reserved words (`then`, `do`, `else`, `elif`) the pass read directly after
-    the `]]` that closed a conditional command, with nothing but blanks between
-    them: the unseparated reserved words (dbracket-unseparated-then-body).
+    BOUNDARIES (every body boundary met, in order, as (offset, kind of
+    closer); see LexMap.boundaries) are collections that grow too.
 
     ITERATIONS counts the loop iterations of the pass, and REPAREN_FOUND the
     `((` / `$((` openers the pass found to close without an adjacent `))`.
@@ -1712,7 +1714,7 @@ class _LexPassState:
         "hd_pending", "hd_seqs", "hd_trigger", "limit", "cont_at", "seq",
         "tail_start", "tail_source", "iterations", "reparen_found",
         "discard_end", "discard_unclosed", "extglob_met", "ext_lines", "bt_end",
-        "body_bounds", "bodies",
+        "boundaries",
     )
 
     def __init__(self, root, n):
@@ -1737,8 +1739,7 @@ class _LexPassState:
         self.extglob_met = False
         self.ext_lines = []
         self.bt_end = None
-        self.body_bounds = []
-        self.bodies = []
+        self.boundaries = []
 
 
 class _LexResumeSnapshot:
@@ -1762,8 +1763,8 @@ class _LexResumeSnapshot:
 
     COLLECTIONS = (
         "regions", "candidates", "encountered", "ops", "stack", "rseq",
-        "hd_pending", "hd_seqs", "discard_unclosed", "ext_lines", "body_bounds",
-        "bodies",
+        "hd_pending", "hd_seqs", "discard_unclosed", "ext_lines",
+        "boundaries",
     )
     SCALARS = (
         "hd_trigger", "limit", "cont_at", "seq", "tail_start", "tail_source",
@@ -1799,10 +1800,9 @@ class _LexResumeSnapshot:
 # extended-glob parenthesis was met directly inside an array, so the other
 # reading could differ (P14), and EXT_LINES is the ascending tuple of the
 # offsets of the lines it was met on (empty exactly when AMBIGUOUS is false).
-# BODY_BOUNDS (a "done" pass) is the ascending tuple of the body boundaries the
-# pass met (LexMap.body_bounds); the pass the whole-text restart reading drives
-# returns what the resumed one does. BODIES is the tuple of the offsets of the
-# unseparated reserved words the pass read (see _LexPassState).
+# BOUNDARIES is the ascending tuple of the body boundaries a "done" pass met
+# (LexMap.boundaries), empty on a "restart"; the pass the whole-text restart
+# reading drives returns what the resumed one does.
 # The pass never changes the opener sets it was given; the caller adds SETTLE
 # and REPAREN to them for the next pass.
 _LexPassResult = collections.namedtuple(
@@ -1810,7 +1810,7 @@ _LexPassResult = collections.namedtuple(
     [
         "status", "regions", "ops", "candidates", "encountered", "settle",
         "reparen", "iterations", "tail_source", "ambiguous", "ext_lines",
-        "body_bounds", "bodies",
+        "boundaries",
     ],
 )
 
@@ -2204,29 +2204,29 @@ def _lex_pass(
         ends the command position like every other command word. In every
         case a `--` keeps the command position and clears the marker.
 
-        Body boundary (paren-unseparated-then-body). Where the P10 rule
-        recognizes a bare `then`, `do`, `else` or `elif` (W, a plain word
-        never quoted or escaped) and the pending state's origin RW_BODY says a
-        command-position subshell or an arithmetic command closed right before
-        it, the offset START is recorded in the pass state's BODY_BOUNDS. The
-        origin is read here and cleared with RW; a word read after a redirection
-        target (the early return below) leaves both as they were, exactly as RW
-        always did.
+        Body boundary. Where the P10 rule recognizes a bare `then`, `do`,
+        `else` or `elif` (W, a plain word never quoted or escaped) that begins
+        at START, one entry (START, kind of closer) is added to the pass
+        state's BOUNDARIES in two cases. Paren (paren-unseparated-then-body):
+        the pending state's origin RW_BODY says a command-position subshell or
+        an arithmetic command closed right before it; the origin is read here
+        and cleared with RW, and a word read after a redirection target (the
+        early return below) leaves both as they were, exactly as RW always
+        did. `]]` (dbracket-unseparated-then-body): CL, the offset after a
+        `]]` that closed a conditional, and only blanks and line continuations
+        lie between CL and the word: Bash reads it as the reserved word
+        although no `;` or newline stands before it. A redirection, a
+        parenthesis or any other word between them leaves it a plain word
+        (`[[ x ]] >f then` is a syntax error in Bash).
 
         The conditional command (dbracket-unseparated-then-body). `]]` closes a
         conditional opened at a command position (COND) unless it is the first
         word of a `=~` right-hand side (RX 1): that word, and everything up to
         a blank at depth 0, is the pattern (see the main loop for how the rest
-        of the right-hand side is read). The offset of the word that follows
-        the closer directly -- CL is the offset after the `]]` -- is recorded
-        in BODIES when it is `then`, `do`, `else` or `elif` and only blanks
-        and line continuations lie between: Bash reads it as the reserved word
-        although no `;` or newline stands before it. A redirection, a
-        parenthesis or any other word between them leaves it a plain word
-        (`[[ x ]] >f then` is a syntax error in Bash). The operator state
-        (COP) is set up only where a conditional is opened, a `[[` read at a
-        command position: a `[[` read while one is open is an operand word,
-        and the `=~` after it is the binary operator.
+        of the right-hand side is read). The operator state (COP) is set up
+        only where a conditional is opened, a `[[` read at a command position:
+        a `[[` read while one is open is an operand word, and the `=~` after it
+        is the binary operator.
 
         P13. A word at a command position or after assignment words only
         (ASG) is in assignment position; one after a declaration builtin, or
@@ -2275,17 +2275,16 @@ def _lex_pass(
         top = cs[-1] if cs else None
         if rw and not f.cmd and w in _LEX_AFTER_CLOSER_WORDS:
             f.cmd = True
-            if (
-                rw_body
-                and start >= 0
-                and w in _LEX_BODY_WORDS
-                and (top is None or top == "body")
-            ):
-                state.body_bounds.append(start)
-            if w in _UNSEPARATED_BODY_WORDS and closed_at >= 0:
-                word_start = end - len(first)
-                if _LEX_CLOSER_GAP.fullmatch(text, closed_at, word_start):
-                    state.bodies.append(word_start)
+            if w in _LEX_BODY_WORDS and start >= 0:
+                kind = None
+                if rw_body and (top is None or top == "body"):
+                    kind = _BOUNDARY_PAREN
+                elif closed_at >= 0 and _LEX_CLOSER_GAP.fullmatch(
+                    text, closed_at, start
+                ):
+                    kind = _BOUNDARY_DBRACKET
+                if kind is not None:
+                    state.boundaries.append((start, kind))
         assign_pos = f.cmd or f.asg
         decl_pos = f.decl and not f.cmd
         if f.cmd:
@@ -3742,8 +3741,7 @@ def _lex_pass(
     return _LexPassResult(
         "done", regions, ops, candidates, encountered, (), frozenset(new_reparen),
         state.iterations, state.tail_source, state.extglob_met,
-        tuple(sorted(set(state.ext_lines))), tuple(state.body_bounds),
-        tuple(state.bodies),
+        tuple(sorted(set(state.ext_lines))), tuple(state.boundaries),
     )
 
 
@@ -3921,8 +3919,7 @@ def lex_shell(text, mode="shell", bodies=True, extglob=None):
             result.ext_lines,
             result.ambiguous,
             result.tail_source is not None,
-            result.body_bounds,
-            result.bodies,
+            result.boundaries,
         )
         if len(_LEX_CACHE) >= _LEX_CACHE_LIMIT:
             del _LEX_CACHE[next(iter(_LEX_CACHE))]
@@ -4115,8 +4112,9 @@ class _MarkedText:
       substitution's marker -- or None without one. Statement shaping compares
       it with where each statement of TEXT begins (round 2 deferred, task0001).
     - BODY_BOUNDS, SOURCE_BOUNDS (paren-unseparated-then-body): the lexer's
-      body boundaries of SOURCE (LexMap.body_bounds) as ascending offsets of
-      TEXT and of SOURCE. A boundary inside a marked substitution has no
+      body boundaries of SOURCE after a subshell or arithmetic command (the
+      paren entries of LexMap.boundaries) as ascending offsets of TEXT and of
+      SOURCE. A boundary inside a marked substitution has no
       counterpart in TEXT and is dropped from both: the substitution's own
       chunk is lexed on its own and records its own. _lex_layout() splits the
       statements of TEXT at BODY_BOUNDS; _statements_ended_by() counts
@@ -4131,10 +4129,9 @@ class _MarkedText:
       (no enclosing region), in order of start, and TOP_STARTS their starts.
       _read_word_as_written() reads a word's regions from them, in SOURCE
       offsets (destructive-guard-heredoc-literal).
-    - BODY_STARTS: the offsets of TEXT at which the lexer read an unseparated
-      reserved word (LexMap.bodies) -- a `then`, `do`, `else` or `elif` right
-      after the `]]` that closed a conditional command -- as a set. _lex_layout()
-      ends a statement at the token that starts at one of them
+    - BODY_STARTS: the offsets of TEXT of the body boundaries after `]]` (the
+      `]]` entries of LexMap.boundaries), as a set. _lex_layout() splits the
+      statements of TEXT at them as at BODY_BOUNDS
       (dbracket-unseparated-then-body). An offset the lexer named inside a
       substitution has no counterpart in TEXT (a marker stands there) and is
       left out: that substitution is a chunk of its own.
@@ -4158,13 +4155,19 @@ class _MarkedText:
         )
         body_bounds = []
         source_bounds = []
-        for pos in lexmap.body_bounds:
+        body_starts = set()
+        for pos, kind in lexmap.boundaries:
             mapped = posmap.to_new(pos)
-            if mapped[0] == "copy":
+            if mapped[0] != "copy":
+                continue  # inside a marked substitution: its own chunk
+            if kind == _BOUNDARY_PAREN:
                 body_bounds.append(mapped[1])
                 source_bounds.append(pos)
+            else:
+                body_starts.add(mapped[1])
         self.body_bounds = body_bounds
         self.source_bounds = source_bounds
+        self.body_starts = frozenset(body_starts)
         masked = []
         blanked = []
         quoted = []
@@ -4227,12 +4230,6 @@ class _MarkedText:
         )
         self.top_regions = top_regions
         self.top_starts = [region.start for region in top_regions]
-        body_starts = set()
-        for pos in lexmap.bodies:
-            mapped = posmap.to_new(pos)
-            if mapped[0] == "copy":
-                body_starts.add(mapped[1])
-        self.body_starts = frozenset(body_starts)
         self.mask_char = mask_char
         self.mask_ranges = mask_ranges
         self.subscript_ranges = subscript_ranges
@@ -4671,14 +4668,13 @@ def _cut_token_pieces(marked, start, end, cuts):
     return out
 
 
-def _cut_at_body_bounds(marked, toks):
+def _cut_at_body_bounds(marked, toks, bounds):
     """(TOKS, STARTS): TOKS -- _tokenize_marked()'s [(Tok, start, end)] --
     with the token a body boundary falls strictly inside cut in two there, and
     STARTS the set of the start offsets of the tokens a statement ends
     directly before: the token that begins at a boundary (paren-unseparated-
-    then-body). The boundaries are MARKED.body_bounds, ascending, and the walk
-    over them is one pass beside the walk over the tokens."""
-    bounds = marked.body_bounds
+    then-body). BOUNDS are the boundaries, ascending, and the walk over them is
+    one pass beside the walk over the tokens."""
     count = len(bounds)
     out = []
     starts = set()
@@ -4711,7 +4707,7 @@ class _ClosingScan:
     """The depth reading of the closer of a `[[ ]]` conditional, one word at
     a time (dbracket-regex-settled). _args_json_conditional_step() reads a
     statement through it. The statement boundary after a closer does not: that
-    one is read from the lexer's own state (LexMap.bodies), so a closer this
+    one is read from the lexer's own state (LexMap.boundaries), so a closer this
     scan cannot settle never decides it.
 
     The closer is placed by the depth of the parentheses of a pattern. A word
@@ -4874,43 +4870,39 @@ def _lex_layout(chunk, track):
     not count as a separator can never be counted as one by a second
     rule.
 
-    Body boundaries (paren-unseparated-then-body) are turned into statements
-    here too, and only here: a statement ends directly before each offset of
-    the marked text's BODY_BOUNDS -- the bare `then` / `do` / `else` / `elif`
-    the lexer pass read after the closer of a command-position subshell or an
-    arithmetic command -- and the next one begins at the boundary, so LAYOUT
-    gains that offset and holds one start per statement. The statement ended
-    there has the empty string as its separator, which is no pipe, no list
-    operator and no case item terminator, and the here-document operator
-    records follow the index the split gives. The one token a boundary can
-    fall inside (a masked arithmetic word fused with the reserved word,
-    `((1))then`) is cut into two tokens (_cut_token_pieces()); the tokenizer is
-    not changed. A text for which this is the parse-failure path splits at the
-    boundaries as well. For a text X and its semicolon form X' (`;` written
-    directly before each boundary reserved word) the layout yields the same
-    number of statements with the same token values, the separators differing
-    only where X has the empty string and X' has `;`.
-
-    A statement also ends with no separator text where Bash reads a
-    `then`, `do`, `else` or `elif` directly after the `]]` that closed a
-    conditional command (`if [[ x ]] then cmd; fi`), the statement ends before
-    the word, its separator is the empty string and the next statement starts
-    at the word (dbracket-unseparated-then-body). The layout does not decide
-    that: it ends the statement at each token that starts at an offset the
-    lexer named (MARKED.BODY_STARTS, from LexMap.bodies), and keeps no
-    reading of command positions, `case` constructs or patterns of its own."""
+    Body boundaries are turned into statements here too, and only here: a
+    statement ends directly before each boundary of the marked text -- the bare
+    `then` / `do` / `else` / `elif` the lexer pass read after the closer of a
+    command-position subshell or an arithmetic command (BODY_BOUNDS) or after
+    the `]]` of a conditional command (BODY_STARTS) -- and the next one begins
+    at the boundary, so LAYOUT gains that offset and holds one start per
+    statement. The statement ended there has the empty string as its separator,
+    which is no pipe, no list operator and no case item terminator, and the
+    here-document operator records follow the index the split gives. The one
+    token a boundary can fall inside (a masked arithmetic word fused with the
+    reserved word, `((1))then`) is cut into two tokens (_cut_token_pieces());
+    the tokenizer is not changed. The layout does not decide where a boundary
+    is, and keeps no reading of command positions, `case` constructs or
+    patterns of its own. A text for which this is the parse-failure path splits
+    at the BODY_BOUNDS only. For a text X and its semicolon form X' (`;`
+    written directly before each boundary reserved word) the layout yields the
+    same number of statements with the same token values, the separators
+    differing only where X has the empty string and X' has `;`."""
     marked = chunk if isinstance(chunk, _MarkedText) else _MarkedText.plain(chunk)
     text = marked.text
-    bounds = marked.body_bounds
+    paren_bounds = marked.body_bounds
+    bounds = sorted(marked.body_starts.union(paren_bounds))
     try:
         toks = _tokenize_marked(marked)
         cut_starts = ()
         if bounds:
-            toks, cut_starts = _cut_at_body_bounds(marked, toks)
+            toks, cut_starts = _cut_at_body_bounds(marked, toks, bounds)
     except ValueError:
         return [
             (_disregard_trailing_cr(tokens(seg)), False, None)
-            for seg in _split_outside_subscripts(text, marked.subscript_ranges, bounds)
+            for seg in _split_outside_subscripts(
+                text, marked.subscript_ranges, paren_bounds
+            )
             if seg.strip()
         ], None, None
 
@@ -4918,7 +4910,6 @@ def _lex_layout(chunk, track):
     starts = [0]
     operators = {}
     confirmed = track
-    body_starts = marked.body_starts
     for t, tok_start, tok_end in toks:
         if tok_start in cut_starts:
             # A body boundary: the statement ends here with the empty string
@@ -5013,22 +5004,6 @@ def _lex_layout(chunk, track):
                 if seg_start is not None:
                     starts.append(seg_start + len(seg))
             else:
-                if (
-                    tok_start in body_starts
-                    and len(segs) == 1
-                    and seg in _UNSEPARATED_BODY_WORDS
-                    and not getattr(seg, "is_operator", False)
-                ):
-                    # The lexer read this word as the reserved word that
-                    # follows the `]]` closing a conditional command directly
-                    # (LexMap.bodies): it ends the statement as a `;` before
-                    # it would, with no separator text of its own. The
-                    # statement's separator is empty and the next one starts
-                    # at the word.
-                    out.append((current, True, ""))
-                    current = []
-                    if confirmed:
-                        starts.append(tok_start)
                 current.append(seg)
                 # The statement under construction is the next one to be
                 # appended to OUT. Every `<<` of the piece is recorded,
@@ -10458,8 +10433,8 @@ def _args_json_conditional_step(
     words up to just before the closer are read; after the closer, the
     redirection targets are not read here, and the other words are still read.
     A `then`, `do`, `else` or `elif` written as is that follows the closer
-    directly is not among them: the lexer names the word (LexMap.bodies) and
-    the lexing pass ends the statement there (_lex_layout()), so the body
+    directly is not among them: the lexer names the word (LexMap.boundaries)
+    and the lexing pass ends the statement there (_lex_layout()), so the body
     after it is a statement of its own, read from its start. A body that
     starts so after a closer which closed, in a later statement, a conditional
     opened in an earlier one (AFTER_CLOSER) is read from its start with one
@@ -10569,7 +10544,7 @@ def _args_json_conditional_step(
                 tok_src = _args_json_word_source(marked, tok)
                 if (
                     tok_src is not None
-                    and tok_src.replace("\\\n", "") in _UNSEPARATED_BODY_WORDS
+                    and tok_src.replace("\\\n", "") in _LEX_BODY_WORDS
                 ):
                     # A reserved word after the closer with no boundary before
                     # it (`]]`, a redirection, `then`): the command after it

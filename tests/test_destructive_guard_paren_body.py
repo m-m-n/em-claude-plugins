@@ -7,8 +7,11 @@ the decision and rule ID of the form with `;` written before the reserved word.
 
 The deciding mechanism, from the lexer pass down:
 
-- the lexer pass records a body boundary, the offset of such a reserved word,
-  in the map (`LexMap.body_bounds`);
+- the lexer pass records a body boundary, the offset of such a reserved word
+  with the kind of closer before it, in the one record of the map
+  (`LexMap.boundaries`), which it shares with the closer `]]`
+  (dbracket-unseparated-then-body); `LexMap.body_bounds` and `LexMap.bodies`
+  are the views of the two kinds;
 - `_MarkedText` carries the boundaries as offsets of its text
   (`body_bounds`) and of its source (`source_bounds`);
 - `_lex_layout()` turns them into statement ends -- with the empty string as
@@ -34,6 +37,14 @@ Covers task0001 Acceptance Criteria:
 - AC-4 (FR3, FR5): TestCaseTable, TestVerdicts.
 - AC-5 (NFR1, NFR2): TestCaseTable.
 - AC-7 (NFR5): TestLinearWork.
+
+Covers task0002 Acceptance Criteria (one record after the merge from main):
+
+- AC-1: TestBoundaryRecord (restart tests), TestOneRecord.
+- AC-2 (FR1, FR3, NFR3): TestOneRecord.
+- AC-3 (TM-1): TestMixedForms.
+- AC-4: the split reserved word in MORE_FORMS and PAIRS.
+- AC-5 (FR4, FR5): TestCaseTable.
 """
 
 import hashlib
@@ -55,7 +66,8 @@ LABEL_PREFIX = FEATURE + " TS-"
 
 # The rows of the case table that existed before this feature: their number
 # and the digest of their JSON form, computed at the task base. They are still
-# the unchanged prefix of the table, and the feature's rows come after them.
+# the unchanged prefix of the table, and the feature's rows stand behind them,
+# after any rows that came in from main.
 PRE_EXISTING_CASE_COUNT = 2247
 PRE_EXISTING_CASES_DIGEST = (
     "cdc7c59ba067c8b2b1fc113c4d4b1b4be397842a6b96e1ac5c149a11348d29b2"
@@ -219,6 +231,9 @@ MORE_FORMS = {
     "second-reserved-word-after-body": (
         "if ( true ) " + BOUND + "then ( true ) " + BOUND + "else :; fi"
     ),
+    "word-split-by-continuation": (
+        "if (true) " + BOUND + "th\\\nen git branch -D foo; fi"
+    ),
 }
 MORE_EMPTY_FORMS = {
     "after-semicolon": "if ( true ); then echo ok; fi",
@@ -234,7 +249,6 @@ MORE_EMPTY_FORMS = {
     "array-assignment": "a=( x ) then echo ok",
     "group-in-dbracket": "[[ ( a ) then echo ok",
     "group-after-command-word": "echo ( true ) then echo ok",
-    "word-split-by-continuation": "if (true) th\\\nen git branch -D foo; fi",
     "redirection-then-word-after-target": "if ( true ) >/dev/null echo then echo ok; fi",
     "reserved-fi-after-group": "if ( true ) fi",
     "reserved-brace-after-group": "( true ) { :; }",
@@ -245,8 +259,68 @@ MORE_EMPTY_FORMS = {
 }
 
 
-def expected_offsets(form):
-    return split_marks(form)[1]
+# --- Forms that hold both kinds of closer (task0002 M-1 to M-4) -----------------
+
+PAREN, DBRACKET = "paren", "]]"
+
+# id: (form with BOUND, the kind of closer before each BOUND in order, the
+# semicolon form written out).
+MIXED = {
+    "M-1": (
+        "if [[ x ]] " + BOUND + "then if ( true ) " + BOUND
+        + "then git branch -D foo; fi; fi",
+        (DBRACKET, PAREN),
+        "if [[ x ]] ;then if ( true ) ;then git branch -D foo; fi; fi",
+    ),
+    "M-2": (
+        "if ( true ) " + BOUND + "then if [[ x ]] " + BOUND
+        + "then git branch -D foo; fi; fi",
+        (PAREN, DBRACKET),
+        "if ( true ) ;then if [[ x ]] ;then git branch -D foo; fi; fi",
+    ),
+    "M-3": (
+        "if [[ x ]] " + BOUND + "then (( 0 )) " + BOUND
+        + "else git branch -D foo; fi",
+        (DBRACKET, PAREN),
+        "if [[ x ]] ;then (( 0 )) ;else git branch -D foo; fi",
+    ),
+    "M-4": (
+        "if ((1))" + BOUND + "then [[ x ]] " + BOUND + "else git branch -D foo; fi",
+        (PAREN, DBRACKET),
+        "if ((1));then [[ x ]] ;else git branch -D foo; fi",
+    ),
+}
+
+# A span that is read again, with one closer of either kind inside.
+RESUMED = {
+    PAREN: MORE_FORMS["while-in-cmdsub-in-arithmetic-reread"],
+    DBRACKET: "x=$(( $(if [[ x ]] " + BOUND + "then :; fi) | cat ) )",
+}
+
+
+def record_of(form, kinds):
+    """(text, record): the marked FORM without its markers, and the entries
+    the lexer must record for it."""
+    text, offsets = split_marks(form)
+    assert len(offsets) == len(kinds)
+    return text, list(zip(offsets, kinds))
+
+
+def of_kind(record, kind):
+    return [at for at, entry_kind in record if entry_kind == kind]
+
+
+def whole_text_restart_result(text):
+    settled = set()
+    reparen = set()
+    while True:
+        result = H._lex_pass(
+            text, "shell", settled, reparen, None, 1 << 60, whole_restart=True
+        )
+        if result.status == "done":
+            return result
+        settled.update(result.settle)
+        reparen.update(result.reparen)
 
 
 class TestBoundaryRecord(unittest.TestCase):
@@ -267,7 +341,9 @@ class TestBoundaryRecord(unittest.TestCase):
             text, offsets = split_marks(form)
             for at in offsets:
                 with self.subTest(form=name, at=at):
-                    self.assertRegex(text[at:], r"^(?:then|else|elif|do)\b")
+                    self.assertRegex(
+                    text[at:].replace("\\\n", ""), r"^(?:then|else|elif|do)\b"
+                )
 
     def test_a_form_without_a_qualifying_closer_lists_none(self):
         for name, text in {**EMPTY_FORMS, **MORE_EMPTY_FORMS}.items():
@@ -297,18 +373,18 @@ class TestBoundaryRecord(unittest.TestCase):
                 self.assertEqual(again.as_tuple(), fresh.as_tuple())
 
     def test_the_field_is_part_of_what_the_tuple_form_compares(self):
-        with_bounds = H.LexMap([], [], [], [], None, 0, 0, body_bounds=(7,))
+        with_bounds = H.LexMap([], [], [], [], None, 0, 0, boundaries=((7, PAREN),))
         without = H.LexMap([], [], [], [], None, 0, 0)
         self.assertEqual(list(without.body_bounds), [])
         self.assertNotEqual(with_bounds.as_tuple(), without.as_tuple())
         self.assertEqual(
             with_bounds.as_tuple(),
-            H.LexMap([], [], [], [], None, 0, 0, body_bounds=[7]).as_tuple(),
+            H.LexMap([], [], [], [], None, 0, 0, boundaries=[(7, PAREN)]).as_tuple(),
         )
 
     def test_the_collection_is_restored_by_a_resume_like_every_other_pass_collection(self):
-        self.assertIn("body_bounds", H._LexResumeSnapshot.COLLECTIONS)
-        self.assertIn("body_bounds", H._LexPassState.__slots__)
+        self.assertIn("boundaries", H._LexResumeSnapshot.COLLECTIONS)
+        self.assertIn("boundaries", H._LexPassState.__slots__)
 
     def test_a_resume_leaves_no_entry_of_the_abandoned_reading(self):
         # `$((` closes without an adjacent `))`: the span is read again as a
@@ -337,25 +413,135 @@ class TestBoundaryRecord(unittest.TestCase):
         ):
             text, offsets = split_marks(form)
             with self.subTest(form=form):
-                lines = None
-                settled = set()
-                reparen = set()
-                while True:
-                    result = H._lex_pass(
-                        text, "shell", settled, reparen, lines, 1 << 60,
-                        whole_restart=True,
-                    )
-                    if result.status == "done":
-                        break
-                    settled.update(result.settle)
-                    reparen.update(result.reparen)
-                self.assertEqual(list(result.body_bounds), offsets)
+                result = whole_text_restart_result(text)
+                self.assertEqual(
+                    list(result.boundaries), [(at, PAREN) for at in offsets]
+                )
 
     def test_a_group_opened_at_a_non_command_position_records_none_inside_a_pair(self):
         # Two parentheses of a `((` that stood at a `for` header are no
         # command-position subshell, and neither is the second of them.
         text = "for ((true) ) do :; done"
         self.assertEqual(list(H.lex_shell(text).body_bounds), [])
+
+
+class TestOneRecord(unittest.TestCase):
+    """task0002 AC-1, AC-2 (FR1, FR3, NFR3): one record for both kinds of
+    closer, in the pass state, the snapshot, the pass result and the map."""
+
+    def setUp(self):
+        clear_lex_cache()
+        self.addCleanup(clear_lex_cache)
+
+    def test_each_holder_has_exactly_one_boundary_collection(self):
+        holders = {
+            "pass state": H._LexPassState.__slots__,
+            "snapshot": H._LexResumeSnapshot.COLLECTIONS,
+            "pass result": H._LexPassResult._fields,
+            "map": H.LexMap.__slots__,
+        }
+        for holder, names in holders.items():
+            with self.subTest(holder=holder):
+                self.assertEqual(
+                    [n for n in names if re.search("bound|bodies", n)], ["boundaries"]
+                )
+
+    def test_a_mixed_form_lists_each_offset_with_the_kind_of_its_closer(self):
+        for name, (form, kinds, _semicolon) in MIXED.items():
+            text, record = record_of(form, kinds)
+            with self.subTest(form=name):
+                lexmap = H.lex_shell(text)
+                self.assertEqual(list(lexmap.boundaries), record)
+                self.assertEqual(list(lexmap.body_bounds), of_kind(record, PAREN))
+                self.assertEqual(list(lexmap.bodies), of_kind(record, DBRACKET))
+
+    def test_the_marked_text_takes_each_kind_from_the_record(self):
+        for name, (form, kinds, _semicolon) in MIXED.items():
+            text, record = record_of(form, kinds)
+            with self.subTest(form=name):
+                marked = H._MarkedText.plain(text)
+                self.assertEqual(list(marked.body_bounds), of_kind(record, PAREN))
+                self.assertEqual(list(marked.source_bounds), of_kind(record, PAREN))
+                self.assertEqual(sorted(marked.body_starts), of_kind(record, DBRACKET))
+
+    def test_maps_that_differ_in_one_entry_of_either_kind_differ_in_tuple_form(self):
+        def make(*entries):
+            return H.LexMap([], [], [], [], None, 0, 0, boundaries=entries).as_tuple()
+
+        base = make((3, PAREN), (9, DBRACKET))
+        self.assertEqual(base, make((3, PAREN), (9, DBRACKET)))
+        self.assertNotEqual(base, make((4, PAREN), (9, DBRACKET)))
+        self.assertNotEqual(base, make((3, PAREN), (10, DBRACKET)))
+        self.assertNotEqual(base, make((3, DBRACKET), (9, DBRACKET)))
+        self.assertNotEqual(base, make((3, PAREN)))
+        self.assertNotEqual(base, make((9, DBRACKET)))
+
+    def test_a_pass_that_asks_for_a_restart_supplies_every_field(self):
+        # An unclosed `${` asks for the restart by an opener to settle.
+        result = H._lex_pass("echo ${x", "shell", set(), set(), None, 1 << 60)
+        self.assertEqual(result.status, "restart")
+        self.assertTrue(result.settle)
+        self.assertEqual(list(result.boundaries), [])
+        # The reference reading asks for it at a close that is not adjacent.
+        text, _offsets = split_marks(RESUMED[PAREN])
+        result = H._lex_pass(
+            text, "shell", set(), set(), None, 1 << 60, whole_restart=True
+        )
+        self.assertEqual(result.status, "restart")
+        self.assertTrue(result.reparen)
+        self.assertEqual(list(result.boundaries), [])
+
+    def test_a_restart_leaves_each_entry_of_either_kind_once(self):
+        form, kinds, _semicolon = MIXED["M-1"]
+        text, record = record_of(form + "; echo ${x", kinds)
+        lexmap = H.lex_shell(text)
+        self.assertGreater(lexmap.rounds, 1)
+        self.assertEqual(list(lexmap.boundaries), record)
+
+    def test_a_resume_leaves_each_entry_of_either_kind_once(self):
+        for kind, form in RESUMED.items():
+            text, record = record_of(form, (kind,))
+            with self.subTest(kind=kind):
+                lexmap = H.lex_shell(text)
+                self.assertEqual(lexmap.rounds, 1)
+                self.assertEqual(list(lexmap.boundaries), record)
+                self.assertEqual(list(whole_text_restart_result(text).boundaries), record)
+
+
+class TestMixedForms(unittest.TestCase):
+    """task0002 AC-3 (TM-1, FR1, NFR3): a form that holds both kinds of closer
+    is laid out and judged as its semicolon form."""
+
+    def setUp(self):
+        clear_lex_cache()
+        self.addCleanup(clear_lex_cache)
+
+    def test_the_layout_is_that_of_the_semicolon_form(self):
+        for name, (form, kinds, semicolon) in MIXED.items():
+            text, record = record_of(form, kinds)
+            with self.subTest(form=name):
+                got, layout, _ops = H._lex_layout(text, True)
+                want = H._lex_layout(semicolon, True)[0]
+                self.assertEqual(len(got), len(want))
+                self.assertEqual(words_of(got), words_of(want))
+                differing = [
+                    k for k, ((_w1, _l1, sep1), (_w2, _l2, sep2))
+                    in enumerate(zip(got, want)) if sep1 != sep2
+                ]
+                self.assertEqual(len(differing), len(record))
+                self.assertEqual(
+                    [k for k, (_w, _l, sep) in enumerate(got) if sep == ""], differing
+                )
+                for k, (at, _kind) in zip(differing, record):
+                    self.assertEqual(want[k][2], ";")
+                    self.assertEqual(layout[k + 1], at)
+
+    def test_the_form_and_its_semicolon_form_are_denied(self):
+        for name, (form, _kinds, semicolon) in MIXED.items():
+            with self.subTest(form=name):
+                want = ("deny", "git-branch-force-delete")
+                self.assertEqual(verdict(split_marks(form)[0]), want)
+                self.assertEqual(verdict(semicolon), want)
 
 
 class TestMarkedText(unittest.TestCase):
@@ -455,6 +641,10 @@ PAIRS = [
     (
         "blanks-and-tabs", MORE_FORMS["blanks-and-tabs"],
         "if ( true )\t \t;then git branch -D foo; fi",
+    ),
+    (
+        "split-word", MORE_FORMS["word-split-by-continuation"],
+        "if (true) ;th\\\nen git branch -D foo; fi",
     ),
 ]
 
@@ -859,15 +1049,32 @@ def semicolon_form_of(scenario, command):
     return None
 
 
+def feature_rows(cases):
+    """The rows of this feature, in the order of the table CASES."""
+    return [case for case in cases if case[1].startswith(LABEL_PREFIX)]
+
+
 class TestCaseTable(unittest.TestCase):
     """AC-3, AC-4, AC-5 (FR1-FR5, NFR1, NFR2): the rows the feature appends to
-    the case table."""
+    the case table. The rows are found by their label prefix: nothing is said
+    about the length of the table or the rows of other features."""
 
     @classmethod
     def setUpClass(cls):
         with open(CASES_PATH, encoding="utf-8") as f:
             cls.cases = json.load(f)
-        cls.new = cls.cases[PRE_EXISTING_CASE_COUNT:]
+        cls.new = feature_rows(cls.cases)
+
+    def assert_feature_run(self, cases):
+        positions = [i for i, case in enumerate(cases) if case[1].startswith(LABEL_PREFIX)]
+        self.assertEqual(len(positions), len(ROWS))
+        self.assertGreaterEqual(positions[0], PRE_EXISTING_CASE_COUNT)
+        self.assertEqual(positions, list(range(positions[0], positions[0] + len(ROWS))))
+        got = [
+            (case[2], case[0], case[3]["rule"] if len(case) == 4 else None)
+            for case in feature_rows(cases)
+        ]
+        self.assertEqual(got, [(command, tier, rule) for _id, command, tier, rule in ROWS])
 
     def test_every_existing_row_is_present_unchanged_and_first(self):
         existing = self.cases[:PRE_EXISTING_CASE_COUNT]
@@ -875,13 +1082,12 @@ class TestCaseTable(unittest.TestCase):
         digest = hashlib.sha256(json.dumps(existing, ensure_ascii=False).encode("utf-8"))
         self.assertEqual(digest.hexdigest(), PRE_EXISTING_CASES_DIGEST)
 
-    def test_the_feature_rows_are_one_run_at_the_end_of_the_table(self):
-        positions = [i for i, case in enumerate(self.cases) if case[1].startswith(LABEL_PREFIX)]
-        self.assertEqual(
-            positions,
-            list(range(PRE_EXISTING_CASE_COUNT, PRE_EXISTING_CASE_COUNT + len(ROWS))),
-        )
-        self.assertEqual(len(self.cases), PRE_EXISTING_CASE_COUNT + len(ROWS))
+    def test_the_feature_rows_are_one_run_behind_the_existing_rows(self):
+        self.assert_feature_run(self.cases)
+
+    def test_a_row_of_another_feature_after_the_run_is_accepted(self):
+        other = ["allow", "another-feature TS-1: a later row", "echo ok"]
+        self.assert_feature_run(self.cases + [other])
 
     def test_the_rows_are_the_scenarios_in_ascending_order_with_their_commands(self):
         got = [
