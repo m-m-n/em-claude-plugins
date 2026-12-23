@@ -1,0 +1,70 @@
+feature: paren-unseparated-then-body
+collected_at: '2026-12-23T19:48:55+09:00'
+session_ids:
+- 01a2a284-04f0-731a-ae2c-3fdfb1b6838f
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: 最終読み（description_plus_code）の P(0)+P(1) が 0.81 で reduced の下限 0.85 に届かないため full
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.05
+        confidence: 0.95
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.95
+          '2': 0.05
+          '3': 0.0
+      observed_at: '2026-12-12T15:05:41+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.2
+        confidence: 0.81
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.81
+          '2': 0.19
+          '3': 0.0
+      observed_at: '2026-12-12T15:13:19+09:00'
+    pre_survey_estimate:
+      added_test_cases_approx: 35
+      body_change_kind: new_logic
+      caller_and_dependency_count: 12
+      change_containment: single_module
+      changed_lines_approx: 350
+      changes_behavior: true
+      changes_external_contract: false
+      covering_tests_exist: true
+      files_expected:
+      - em-workflow/hooks/destructive-guard.py
+      - em-workflow/hooks/tests/destructive-guard-cases.json
+      - tests/test_destructive_guard_lexer_agreement.py
+      new_dependencies_needed: false
+      new_files_needed: false
+      new_functions_needed: true
+      spillover_modules: []
+      test_change_kind: new_behavior_tests
+      work_still_required: true
+follow_up_drafts: []
+lessons_candidates:
+- 実装のテストが、行継続で分割された予約語の deny 迂回を「境界なし」の期待値として固定し、review の security / spec の観点で初めて指摘された（c6e3972721388de8 / 85092d9442a3c656）。
+- 機能別のテストが共有ケース表の総行数と末尾全体を固定し、別の機能が行を足すと失敗する形になっていた（5c433925919cc23e）。
