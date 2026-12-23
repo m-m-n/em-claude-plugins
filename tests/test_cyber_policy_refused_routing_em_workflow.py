@@ -171,8 +171,10 @@ REVIEW_PHASE_BASE_SHA256 = (
 # Refreshed when the merge skill row gained the local base fast-forward.
 # Refreshed for the designer's visual review: the designer row of the agent
 # table names the one review of the rendered mockups.
+# Refreshed when the claude fable entry left the security, architecture and
+# comprehensive chains.
 README_BASE_SHA256 = (
-    "a90c162d641255fd65515e6c5adb2b954c1d76192d0ce095bb35e35891c785db"
+    "95e6796af4461526a98b8bbd62ae65a9526ee52ef05787884805305acb61e1d5"
 )
 
 README_HOP_ANCHOR = "R2b はスキップ理由が retryable なときだけチェーンを進める"

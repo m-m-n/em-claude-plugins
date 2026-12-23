@@ -38,11 +38,10 @@
 # primary_chain: ordered, non-empty list of {harness, model?, effort?} entries
 #   -- every perspective must have one, since a perspective without a chain
 #   has no primary reviewer at all.
-#   Every chain holds three entries: an agy entry, then a codex entry, then
-#   a third entry that runs a Claude model (a claude entry with `fable`, or
-#   an agy entry with `claude-opus-5-5`). The trailing entries are other
-#   harnesses, so an agy rate-limit streak or a Codex rate limit still leaves
-#   every perspective with a reachable primary reviewer.
+#   Every chain holds an agy entry, then a codex entry.
+#   performance, spec and license hold a third entry, an agy entry with
+#   `claude-opus-5-5`. security, architecture and comprehensive end at the
+#   codex entry: when neither entry is available, the Claude-reviewer fallback runs.
 
 version: 3
 
@@ -53,7 +52,6 @@ perspectives:
     primary_chain:
       - {harness: agy, model: gemini-4-carbon, effort: high}
       - {harness: codex, model: gpt-6.2-astra, effort: xhigh}
-      - {harness: claude, model: fable}
   - perspective: performance
     claude_skill: review-performance
     requires_spec: false
@@ -67,7 +65,6 @@ perspectives:
     primary_chain:
       - {harness: agy, model: gemini-4-carbon, effort: high}
       - {harness: codex, model: gpt-6.3-astra, effort: high}
-      - {harness: claude, model: fable}
   - perspective: spec
     claude_skill: review-spec
     requires_spec: true
@@ -81,7 +78,6 @@ perspectives:
     primary_chain:
       - {harness: agy, model: gemini-4-carbon, effort: high}
       - {harness: codex, model: gpt-6.3-astra, effort: high}
-      - {harness: claude, model: fable}
   - perspective: license
     # Layer-2-only: never selected by the mechanical floor (review-rules.yaml
     # has no manifest signal). Added by discretion when the diff touches

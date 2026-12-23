@@ -1,6 +1,6 @@
 ---
 name: review
-description: 単体レビューのエントリポイント（em-workflow）。SDD を通さない日常レビューを吸収します。workflow.yaml 不在時は baseline（comprehensive + security + SPEC.md があれば spec）+ 裁量層の追加観点で動作し、選択された各観点は primary_chain 先頭の利用可能な非 Claude レビュアー（agy 経由の Gemini、次に codex。どちらも使えないときは、チェーン末尾の Claude(fable) か agy 経由の Claude Opus）を 1 体だけ起動、チェーン全滅時のみ Claude 汎用レビュアーがフォールバックします。全観点確定後は Opus 評価者が 1 体、ラウンドを評価します。その上で bounded auto-fix（≤ 3 ループ、--report-only でスキップ）とレビュー記録の書き出しまで行います。コミットは一切しません
+description: 単体レビューのエントリポイント（em-workflow）。SDD を通さない日常レビューを吸収します。workflow.yaml 不在時は baseline（comprehensive + security + SPEC.md があれば spec）+ 裁量層の追加観点で動作し、選択された各観点は primary_chain 先頭の利用可能な非 Claude レビュアー（agy 経由の Gemini、次に codex。performance / spec / license はその次に agy 経由の Claude Opus）を 1 体だけ起動、チェーン全滅時のみ Claude 汎用レビュアーがフォールバックします。全観点確定後は Opus 評価者が 1 体、ラウンドを評価します。その上で bounded auto-fix（≤ 3 ループ、--report-only でスキップ）とレビュー記録の書き出しまで行います。コミットは一切しません
 argument-hint: "[--report-only]"
 disable-model-invocation: true
 model: opus
@@ -31,8 +31,8 @@ in **standalone mode**:
   applies — additions only, with reasons.
 - Each selected perspective dispatches ONE non-Claude primary reviewer taken
   from the front of that perspective's `primary_chain` (reviewers.yaml: agy,
-  then codex; the chain's last entry, Claude fable or agy with
-  claude-opus-5-5, runs when neither is available); when no chain entry is
+  then codex; performance, spec and license then have agy with
+  claude-opus-5-5); when no chain entry is
   available, the perspective falls back to the Claude generic reviewer
   instead — the two are mutually exclusive. After
   every perspective's result is final, one Opus evaluator subagent
