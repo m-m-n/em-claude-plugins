@@ -5,7 +5,7 @@ records:
     packet_id: null
     answered_at: "2026-12-23T19:51:34+09:00"
     source: batch-codex-consultation
-    answer_mode: single
+    answer_mode: single_select
     selected_option_ids:
       - open_pr_as_is
     freeform: null
