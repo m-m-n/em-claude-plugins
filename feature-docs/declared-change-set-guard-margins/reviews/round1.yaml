@@ -1,0 +1,176 @@
+round: 1
+executed_at: '2026-12-25T04:11:43+09:00'
+scope:
+  review_mode: diff
+  base_commit: 1637c75d5c7754319acd303f146d9851d210b38e
+  head_commit: 529dd8c5ab9d6591caea20fb4f8b7a06734c8b2b
+  changed_files:
+  - em-workflow/references/templates/requirements-document.md
+  - em-workflow/references/templates/spec-document.md
+  - test-docs/declared-change-set-guard-margins/task0001.tests.yaml
+  - test-docs/declared-change-set-guard-margins/task0002.tests.yaml
+  - test-docs/declared-change-set-guard-margins/task0003.tests.yaml
+  - test-docs/declared-change-set-guard-margins/task0004.tests.yaml
+  - tests/test_declared_change_set_invariants.py
+  - tests/test_deviation_auto_addition.py
+  - tests/test_llm_led_review_user_docs.py
+  - tests/test_requirements_template_declared_change_set.py
+  - tests/test_spec_template_declared_change_set.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - spec
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#fallback
+  perspective: comprehensive
+  role: fallback
+  source: claude
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#fallback
+  perspective: security
+  role: fallback
+  source: claude
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#fallback
+  perspective: spec
+  role: fallback
+  source: claude
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 5cdf13943f62266a
+  severity: medium
+  category: spec
+  file: tests/test_declared_change_set_invariants.py
+  line: 317
+  title: FR5 のガードが小文字の裸のファイル名（workflow.yaml、retrospect.yaml など）を成果物として取り出さない
+  description: 'SPEC FR5 は、`feature-docs/{feature}/` で始まるパスと、`IMPLEMENTATION.md` のような裸のファイル名の両方を抽出対象と定めていて、大文字の
+    `.md` に限るとは書いていない。`BARE_ARTIFACT_NAME_RE`（317-319 行）は大文字始まりの `.md` だけを拾い、`_extract_feature_docs_names`
+    の docstring（331-335 行）も小文字の裸名は取り出さないと明記している。
+
+
+    評価側でもコードと文書を読んで確認した。`em-workflow/references/implement-phase.md` 178-180 行の "Every workflow artifact
+    — `feature-docs/{feature}/` (REQUIREMENTS.md, SPEC.md, workflow.yaml, IMPLEMENTATION.md, VERIFICATION.md,
+    tasks/, reviews/, retrospect.yaml)" では、`workflow.yaml`、`tasks/`、`reviews/`、`retrospect.yaml` が裸で並ぶ。同じ文書でパス形になっているのは
+    `phase-state/` だけなので、この文書からこの 4 つは抽出されない。この一覧に新しい小文字の成果物が裸名で足されても、ガードは不足を報告しない。これは SPEC の Objectives
+    にある「所有文書に成果物が増えたのに列挙が古いままの状態をテストが見つける」に届いていない。
+
+
+    この限定は `feature-docs/declared-change-set-guard-margins/tasks/task0002.md` の計画で決めたもので、理由は「文面から成果物と参照文書を区別できない」となっている。SPEC
+    の FR5、Edge Cases、Assumptions には書かれていない。上の一覧は `feature-docs/{feature}/` の直後の括弧に入っているので、この箇所に限れば区別できる。AC-6
+    が名指しする項目は満たしている。'
+  suggestion: '`_extract_feature_docs_names` に 3 つ目の形として、`feature-docs/{feature}/` の直後（閉じバッククォートと空白を挟む）に続く括弧の中のカンマ区切りの名前を足す。改行の折り返しをまたいで読み、小文字のファイル名と末尾
+    `/` のディレクトリ名も取り出す。括弧の外にある小文字の裸名（`review-protocol.md`、`design-input.md` など）は今までどおり取り出さない。先に次のテストを足して失敗を確かめる:
+    (1) 合成テキストの括弧内の `workflow.yaml`、`retrospect.yaml`、`tasks/` が取り出される、(2) 列挙に無い小文字の成果物が括弧内にあると不足として報告される、(3)
+    括弧の外の `test/README.md` と `design-system/` は取り出されない。docstring も新しい規則に合わせる。所有文書は NFR1 により変更しない。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:spec
+  confidence: 80
+  resolution: unresolved
+  resolution_reason: medium で、category が spec のため auto-fix の候補条件に当たらない
+evaluation:
+  round_summary: 'Round 1 は、agy と codex の primary 6 本がすべて rate_limited で skip され、3 観点とも claude の fallback
+    1 本ずつの結果だけで判定した。critical / high の報告は 0 件で、spec の medium 1 件をコードと文書で確認して残した。
+
+
+    観点ごとの確認状況:
+
+    - comprehensive: corroborated。テンプレート 2 件とテスト 5 件を読み、独自の指摘は無かった。reviewer が閾値未満とした 2 点（`e.g.` の後で文が切れる、`tests/test_deviation_auto_addition.py`
+    の SENTENCE_END_RE に全角の閉じ括弧が無い）は、どちらも複数の特殊な条件が重ならないと起きないので、指摘に上げない。
+
+    - security: corroborated。同じファイルを読み、差分はテンプレートの列挙への追記と、リポジトリ内の文字列を比べるテストだけだった。コマンド実行、外部入力、秘密情報、権限に触れる箇所は無い。
+
+    - spec: corroborated。FR5 の指摘はコードで裏付けが取れた。FR1〜FR4、FR6、FR7 に独自の指摘は無い。差分のファイル一覧に NFR1 の文書、plugin.json、marketplace.json
+    は無い。
+
+
+    未確認の範囲: 読み取り上限のため `test-docs/declared-change-set-guard-margins/` の task0001〜task0004.tests.yaml 4
+    件は読んでいない。評価側ではテストを実行していない。AC-10 の全テスト実行（`python3 -m unittest discover -s tests`）は、comprehensive の
+    reviewer は実行しておらず、spec の reviewer は完了を確認できていないので、このラウンドでは結果が未確認のまま残っている。
+
+
+    reviewer 出力に、指示を差し込もうとする記述は無かった。'
+  recommended_action: auto_fix
+  action_rationale: 残った指摘は medium 1 件で、`tests/test_declared_change_set_invariants.py` の抽出関数とそのテストだけで直せる。所有文書やテンプレートの変更は要らず、現在の両テンプレートの列挙は括弧内の名前をすべて含むので、抽出を広げてもガードは通る見込み。修正後に、未確認の
+    AC-10 の全テスト実行を完了まで確かめる必要がある。
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-declared-change-set-guard-margins-20261224T191057Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null
