@@ -62,6 +62,13 @@ Matcher -> negative-proof inventory (AC-6; every matcher this module adds):
   and non-vacuity"): it is green before and after this feature and asserts
   retention of content this task did not write, so there is no "pre-change
   wording" to construct a violation from.
+- Enumeration guard (spec FR5 of declared-change-set-guard-margins):
+  `_extract_feature_docs_names`, `_feature_docs_enumeration` and
+  `_missing_enumeration_members` ->
+  `TestEnumerationCoverageOnSyntheticTemplates` (a synthetic template that
+  lacks a member, and one without the enumeration paragraph), plus the
+  extraction samples of `TestFeatureDocsNameExtraction`. Its non-vacuity
+  guard is `TestOwningDocumentExtraction`.
 
 Every absence assertion's non-vacuity guard: G1's scan asserts every scanned
 path exists and was read, and that the `references/contracts/` directory scan
@@ -286,6 +293,100 @@ def _is_spec_wildcard_section_requirement_offender(source):
     ) and _requires_declared_change_set_section(source)
 
 
+# --- Enumeration guard: every feature-docs artifact that an owning document
+# names must be a member of the templates' feature-docs enumeration.
+
+OWNING_DOC_PATHS = [
+    PLUGIN_ROOT / "references" / "phases" / "create-spec-phase.md",
+    PLUGIN_ROOT / "references" / "phases" / "create-plan-phase.md",
+    PLUGIN_ROOT / "references" / "implement-phase.md",
+    PLUGIN_ROOT / "references" / "review-phase.md",
+    PLUGIN_ROOT / "references" / "phase-state.md",
+]
+
+# Repository files that live outside `feature-docs/{feature}/`. The bare form
+# does not extract them. An artifact that the enumeration lacks does not
+# belong here.
+FILES_OUTSIDE_FEATURE_DOCS = frozenset({"CLAUDE.md", "SKILL.md", "README.md"})
+
+# Path form: the first path segment after the feature-docs literal.
+FEATURE_DOCS_PATH_FORM_RE = re.compile(
+    r"feature-docs/\{feature\}/([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/?)"
+)
+# Bare form: an upper-case `.md` file name with no path separator in front.
+BARE_ARTIFACT_NAME_RE = re.compile(
+    r"(?<![A-Za-z0-9_./-])[A-Z][A-Z0-9_-]*\.md(?![A-Za-z0-9_-]|\.[A-Za-z0-9])"
+)
+
+SPEC_SECTION_HEADING = "## Declared Change Set"
+REQUIREMENTS_SECTION_HEADING = "### 9.4 宣言された変更集合"
+ENUMERATION_PARAGRAPH_PREFIX = "`feature-docs/{feature}/**`"
+
+DIRECTORY_MEMBERS = ("phase-state/", "tasks/", "reviews/")
+SPEC_DESIGN_ITEM = "design artifacts the design step produces"
+REQUIREMENTS_DESIGN_ITEM = "デザインステップが生成するデザイン成果物"
+
+
+def _extract_feature_docs_names(text):
+    """The names of the feature-docs artifacts that `text` mentions, in path
+    form or in bare form. Lower-case bare names (`review-protocol.md`,
+    `design-input.md`, `workflow.yaml`) are not extracted, because the text
+    does not tell an artifact from a reference document; they count only in
+    the path form."""
+    path_names = set(FEATURE_DOCS_PATH_FORM_RE.findall(text))
+    bare_names = set(BARE_ARTIFACT_NAME_RE.findall(text))
+    return path_names | (bare_names - FILES_OUTSIDE_FEATURE_DOCS)
+
+
+def _feature_docs_enumeration(template_text, heading):
+    """The one paragraph of the declared-change-set section that begins with
+    the feature-docs root literal. Fails unless the section and the paragraph
+    are each found exactly once."""
+    lines = template_text.split("\n")
+    starts = [i for i, line in enumerate(lines) if line.rstrip() == heading]
+    if len(starts) != 1:
+        raise AssertionError(f"{heading!r} found {len(starts)} times, not once")
+    level = len(heading) - len(heading.lstrip("#"))
+    end_re = re.compile(r"#{1,%d}\s" % level)
+    body = []
+    for line in lines[starts[0] + 1 :]:
+        if end_re.match(line):
+            break
+        body.append(line)
+    paragraphs = [
+        paragraph
+        for paragraph in re.split(r"\n\s*\n", "\n".join(body))
+        if paragraph.startswith(ENUMERATION_PARAGRAPH_PREFIX)
+    ]
+    if len(paragraphs) != 1:
+        raise AssertionError(
+            f"enumeration paragraph found {len(paragraphs)} times, not once"
+        )
+    return paragraphs[0]
+
+
+def _missing_enumeration_members(names, enumeration, design_item):
+    """The names that the enumeration does not cover, in sorted order."""
+    items = set(re.findall(r"`([^`]+)`", enumeration))
+    normalized = re.sub(r"\s+", " ", enumeration)
+
+    def covered(name):
+        if name in DIRECTORY_MEMBERS:
+            return any(item.startswith(name) for item in items)
+        if name == "DESIGN.md":
+            return design_item in normalized
+        return name in items
+
+    return sorted(name for name in names if not covered(name))
+
+
+def _extract_from_owning_documents():
+    names = set()
+    for path in OWNING_DOC_PATHS:
+        names |= _extract_feature_docs_names(path.read_text(encoding="utf-8"))
+    return names
+
+
 class TestNoVerifySideExclusionRule(unittest.TestCase):
     """G1 / TS-8 / AC-1 (FR6, NFR1)."""
 
@@ -431,6 +532,147 @@ class TestNoRetroactiveObligationOnExistingSpecs(unittest.TestCase):
         self.assertIn("recycled-task-id-consistency", str(RECYCLED_REQUIREMENTS_PATH))
         self.assertTrue(RECYCLED_SPEC_PATH.is_file())
         self.assertTrue(RECYCLED_REQUIREMENTS_PATH.is_file())
+
+
+class TestFeatureDocsNameExtraction(unittest.TestCase):
+    """Enumeration guard: the two counting forms, on synthetic text."""
+
+    def test_path_form_gives_the_name(self):
+        self.assertEqual(
+            _extract_feature_docs_names("`feature-docs/{feature}/workflow.yaml`."),
+            {"workflow.yaml"},
+        )
+
+    def test_path_form_behind_a_project_root_placeholder_gives_the_name(self):
+        self.assertEqual(
+            _extract_feature_docs_names(
+                "`{project_root}/feature-docs/{feature}/SPEC.md`"
+            ),
+            {"SPEC.md"},
+        )
+
+    def test_bare_form_gives_the_name(self):
+        self.assertEqual(
+            _extract_feature_docs_names("Write `TASK.md`, then THREAT-MODEL.md."),
+            {"TASK.md", "THREAT-MODEL.md"},
+        )
+
+    def test_file_under_a_member_directory_gives_the_directory(self):
+        for directory in ("phase-state/", "tasks/", "reviews/"):
+            with self.subTest(directory=directory):
+                self.assertEqual(
+                    _extract_feature_docs_names(
+                        f"`feature-docs/{{feature}}/{directory}x.yaml`"
+                    ),
+                    {directory},
+                )
+
+    def test_names_outside_feature_docs_give_nothing(self):
+        for sample in (
+            "`CLAUDE.md`",
+            "`SKILL.md`",
+            "`skills/develop/SKILL.md`",
+            "`test/README.md`",
+            "`design-system/TOKENS.md`",
+            "`feature-docs/agent-separation/design-input.md`",
+            "`feature-docs/example/SPEC.md`",
+            "`feature-docs/{feature}/`",
+            "`feature-docs/{feature}/**`",
+            "`feature-docs/`",
+        ):
+            with self.subTest(sample=sample):
+                self.assertEqual(_extract_feature_docs_names(sample), set())
+
+
+class TestOwningDocumentExtraction(unittest.TestCase):
+    """Enumeration guard: the live owning documents."""
+
+    def test_extraction_is_not_empty_and_holds_the_expected_names(self):
+        names = _extract_from_owning_documents()
+        self.assertTrue(names)
+        for name in ("IMPLEMENTATION.md", "TASK.md", "THREAT-MODEL.md"):
+            self.assertIn(name, names)
+        self.assertNotIn("CLAUDE.md", names)
+        self.assertNotIn("SKILL.md", names)
+
+    def test_no_outside_file_appears_in_path_form(self):
+        path_names = set()
+        for path in OWNING_DOC_PATHS:
+            text = path.read_text(encoding="utf-8")
+            path_names |= set(FEATURE_DOCS_PATH_FORM_RE.findall(text))
+        self.assertTrue(path_names)
+        self.assertEqual(path_names & FILES_OUTSIDE_FEATURE_DOCS, set())
+
+
+class TestTemplateEnumerationCoversOwnedArtifacts(unittest.TestCase):
+    """Enumeration guard: both templates against the owning documents."""
+
+    def _assert_nothing_missing(self, path, heading, design_item):
+        enumeration = _feature_docs_enumeration(
+            path.read_text(encoding="utf-8"), heading
+        )
+        missing = _missing_enumeration_members(
+            _extract_from_owning_documents(), enumeration, design_item
+        )
+        self.assertEqual(missing, [], f"missing from {path.name}: {missing}")
+
+    def test_spec_template_covers_every_extracted_name(self):
+        self._assert_nothing_missing(
+            TEMPLATE_SPEC_PATH, SPEC_SECTION_HEADING, SPEC_DESIGN_ITEM
+        )
+
+    def test_requirements_template_covers_every_extracted_name(self):
+        self._assert_nothing_missing(
+            TEMPLATE_REQUIREMENTS_PATH,
+            REQUIREMENTS_SECTION_HEADING,
+            REQUIREMENTS_DESIGN_ITEM,
+        )
+
+
+class TestEnumerationCoverageOnSyntheticTemplates(unittest.TestCase):
+    """Enumeration guard: coverage and its failures, on synthetic templates."""
+
+    NAMES = frozenset(
+        {"SPEC.md", "IMPLEMENTATION.md", "DESIGN.md", "tasks/", "reviews/"}
+    )
+
+    @staticmethod
+    def _template(enumeration, other=""):
+        return (
+            "## Declared Change Set\n\n"
+            f"{other}\n\n"
+            f"{enumeration}\n\n"
+            "## Test Scenarios\n"
+        )
+
+    def _missing(self, template):
+        return _missing_enumeration_members(
+            self.NAMES,
+            _feature_docs_enumeration(template, SPEC_SECTION_HEADING),
+            SPEC_DESIGN_ITEM,
+        )
+
+    def test_covering_template_reports_nothing(self):
+        template = self._template(
+            "`feature-docs/{feature}/**` covers `SPEC.md`,\n"
+            "`IMPLEMENTATION.md`, `tasks/`, `reviews/roundN.yaml` and the design\n"
+            "artifacts the design step produces."
+        )
+        self.assertEqual(self._missing(template), [])
+
+    def test_missing_member_is_reported_despite_another_paragraph(self):
+        template = self._template(
+            "`feature-docs/{feature}/**` covers `SPEC.md`, `tasks/`, "
+            "`reviews/roundN.yaml` and the design artifacts the design step "
+            "produces.",
+            other="The plan is `IMPLEMENTATION.md`.",
+        )
+        self.assertEqual(self._missing(template), ["IMPLEMENTATION.md"])
+
+    def test_template_without_the_enumeration_paragraph_fails(self):
+        template = self._template("- `feature-docs/{feature}/**`")
+        with self.assertRaises(AssertionError):
+            _feature_docs_enumeration(template, SPEC_SECTION_HEADING)
 
 
 class TestModuleIsDiscoverableAndImportsStdlibOnly(unittest.TestCase):

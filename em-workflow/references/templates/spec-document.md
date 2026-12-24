@@ -183,10 +183,10 @@ entries in addition to the feature-specific paths above:
 - `feature-docs/{feature}/**`
 - `test-docs/{feature}/**`
 
-`feature-docs/{feature}/**` covers `REQUIREMENTS.md`, `SPEC.md`,
-`IMPLEMENTATION.md`, `workflow.yaml`, `phase-state/`, `tasks/`,
-`reviews/roundN.yaml`, `VERIFICATION.md`, `retrospect.yaml`, and the design
-artifacts the design step produces. These are generated and owned by the
+`feature-docs/{feature}/**` covers `REQUIREMENTS.md`, `SPEC.md`, `TASK.md`,
+`IMPLEMENTATION.md`, `THREAT-MODEL.md`, `workflow.yaml`, `phase-state/`,
+`tasks/`, `reviews/roundN.yaml`, `VERIFICATION.md`, `retrospect.yaml`, and the
+design artifacts the design step produces. These are generated and owned by the
 phase documents and by `references/phase-state.md`; this section cites them
 and restates none of their rules.
 
