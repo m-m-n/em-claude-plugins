@@ -33,8 +33,11 @@ admissibility precondition holds whenever route back proceeds.
 
 **Acceptance Criteria:**
 - [ ] AC1: Step I.2.c states the admissibility condition as "no task has status
-      `merged` AND no task has status `in_progress`", and its write set still
-      resets `failed` tasks to `pending`.
+      `merged` AND no task has status `in_progress`", states the `in_progress`
+      side as the union of two sources (`workflow.yaml` reports the task as
+      `in_progress`, or the last-event-per-task rule of Step I.2.b reports the
+      task as in-flight), and its write set still resets `failed` tasks to
+      `pending`.
 
 ### US2: Halt instead of half-applying a route back
 As the orchestrator running the implement phase, I want a run that cannot
@@ -45,8 +48,11 @@ route back is left behind.
 - [ ] AC2: Step I.2.c states that when the condition is not met, `implement` is
       set to `failed` and the run stops on develop Step B stop condition 3.
 - [ ] AC3: Step I.2.c places the gate decision before any `commit-docs.sh`
-      invocation and before route-back cleanup, and says nothing is committed on
-      the rejected path.
+      invocation and before route-back cleanup, and says that on the rejected
+      path the route-back write set, the worktree/branch cleanup and the
+      route-back commit are not performed, and that the terminal status write
+      (setting `implement` to `failed`) and its commit are the only side
+      effects.
 
 ### US3: A truthful exit-4 recovery enumeration
 As a reader of the Branch & Worktree Model document, I want its exit-4 recovery
@@ -77,8 +83,13 @@ stays green.
 ### Functional Requirements
 
 - **FR1 — Widen the I.2.c route-back admissibility gate** (status: resolved):
-  `implement-phase.md` Step I.2.c admits route back only when no task in
-  `workflow.yaml` has status `merged` AND no task has status `in_progress`. The
+  `implement-phase.md` Step I.2.c admits route back only when no task has status
+  `merged` AND no task has status `in_progress`. The `merged` side is read from
+  the `workflow.yaml` task statuses. The `in_progress` side is the union of two
+  sources: `workflow.yaml` reports the task as `in_progress`, or the
+  last-event-per-task rule of Step I.2.b reports the task as in-flight. If
+  either one holds, route back is rejected. Step I.2.b owns the
+  last-event-per-task rule; this document cites it and does not restate it. The
   existing write set is unchanged: tasks with status `failed` are reset to
   `pending`. Together the widened condition and the unchanged write set establish
   the all-`pending` state that `workflow-patch.md`'s `replace_all` admissibility
@@ -90,15 +101,22 @@ stays green.
   alternative recovery path, retry loop or degraded route back is offered.
 - **FR3 — Gate decision precedes every side effect** (status: resolved): The
   Step I.2.c gate decision is taken strictly before any `commit-docs.sh`
-  invocation and before any route-back cleanup begins, so the rejected path
-  commits nothing and mutates nothing.
+  invocation and before any route-back cleanup begins. On the rejected path the
+  route-back write set, the worktree/branch cleanup and the route-back commit
+  are not performed; the terminal status write (setting `implement` to `failed`)
+  and its commit are the only side effects. The integration worktree carries no
+  uncommitted state across turns (the NFR2 that `implement-phase.md`'s Branch &
+  Worktree Model cites, not NFR2 of this document), so the `implement: failed`
+  write required by FR2 necessarily involves a commit.
 - **FR4 — Exit-4 recovery enumeration entry removed as unreachable**
   (status: resolved): The I.2.c route-back commit is removed from the Branch &
   Worktree Model document's exit-4 recovery enumeration, and that document states
   why it is unreachable: the widened gate lets route back proceed only when no
-  `in_progress` task exists, no implementer of this feature can therefore be
-  running, and implementers are the only callers of `merge-task.sh` against this
-  integration branch. The drain claim is treated as authoritative.
+  `in_progress` task exists under the union of FR1 (neither the `workflow.yaml`
+  status nor the in-flight detection of Step I.2.b reports such a task), no
+  implementer of this feature can therefore be running, and implementers are the
+  only callers of `merge-task.sh` against this integration branch. The drain
+  claim is treated as authoritative.
 - **FR5 — Documentary change only, no new mechanical checker**
   (status: resolved): The change is documentary. No new mechanical checker,
   validator rule or script is added. Existing tests that pin the edited prose are
@@ -114,12 +132,22 @@ stays green.
 - **NFR1 — Frozen files stay frozen** (status: resolved):
   `scripts/validate-worker-output.py`, `references/workflow-patch.md` and the
   worker contracts under `references/contracts/` are not modified by this change.
-  The fix lives in the phase and model prose plus the plugin version file.
+  The fix lives in these five implementation paths:
+  `em-workflow/references/implement-phase.md`,
+  `em-workflow/scripts/commit-docs.sh`,
+  `em-workflow/skills/develop/SKILL.md`,
+  `em-workflow/.claude-plugin/plugin.json` and
+  `tests/test_implement_routeback_gate.py`. No executable line changes and only
+  comments and prose change, apart from the version field (FR6) and the test
+  updates (FR5): in `em-workflow/scripts/commit-docs.sh` only comment lines
+  change, and in `em-workflow/skills/develop/SKILL.md` only the text of the
+  exit-4 recovery paragraph changes.
 - **NFR2 — Independent safety net restored** (status: resolved): Route-back
-  admissibility is decided from `workflow.yaml` task statuses alone, so the gate
-  is an independent check rather than a restatement of an assumption that an
-  earlier drain step behaved correctly. A stale or unretired `in_progress` entry
-  is caught by the gate itself.
+  admissibility is decided from the `workflow.yaml` task statuses and, on the
+  `in_progress` side, also from the last-event-per-task rule of Step I.2.b (the
+  union of FR1), so the gate is an independent check rather than a restatement
+  of an assumption that an earlier drain step behaved correctly. A stale or
+  unretired `in_progress` entry is caught by the gate itself.
 - **NFR3 — Test suite stays green** (status: resolved):
   `python3 -m unittest discover -s tests` passes after the change, with no test
   skipped or deleted to achieve it.
@@ -137,24 +165,43 @@ for that reason (ASM6).
 ```
 Step I.2.c reached
   |
-  +-- read workflow.yaml task statuses            <- no side effect yet (FR3)
+  +-- read the two gate sources                   <- no side effect yet (FR3)
+  |     - workflow.yaml task statuses
+  |     - last-event-per-task rule of Step I.2.b
   |
   +-- gate: no task `merged` AND no task `in_progress` ?   (FR1)
+        |     `in_progress` = workflow.yaml reports `in_progress`
+        |                     OR Step I.2.b's rule reports in-flight
         |
         +-- yes -> reset `failed` tasks to `pending`  (write set unchanged)
         |           -> all existing tasks are `pending`
         |           -> `replace_all` admissibility holds  (OBJ1)
         |
         +-- no  -> set `implement` step to `failed`   (FR2)
+                   -> commit that terminal status write  (FR3)
                    -> run stops on develop Step B stop condition 3
-                   -> nothing committed, no cleanup started  (FR3)
+                   (the write and its commit are the only side effects: no
+                    route-back write set, no worktree/branch cleanup, no
+                    route-back commit)  (FR3)
 ```
+
+**Why the `in_progress` side is a union:**
+
+The second source was added in response to the review round 1 findings
+`b3707bdad3d6bf14` (architecture) and `e28d931a8a28f55b` (comprehensive):
+
+- Step I.2.b places the authority for in-flight detection in the journal and
+  treats a last event of `launched` as in-flight regardless of the
+  `workflow.yaml` status.
+- A gate that looks only at the `workflow.yaml` status can miss a running
+  implementer that the status does not reflect, and accept a route back.
 
 ### Data Flow
 
 ```
-workflow.yaml task statuses -> Step I.2.c gate -> admit  -> failed->pending write set
-                                              -> reject -> implement: failed -> halt
+workflow.yaml task statuses ------------+
+                                        +-> Step I.2.c gate -> admit  -> failed->pending write set
+last-event-per-task rule (Step I.2.b) --+                   -> reject -> implement: failed -> commit of that write -> halt
 ```
 
 ### Dependencies
@@ -179,12 +226,23 @@ Files this change may touch:
 ```
 em-workflow/
 ├── references/
-│   ├── implement-phase.md            # Step I.2.c prose (FR1, FR2, FR3)
-│   └── <branch & worktree model>.md  # exit-4 recovery enumeration (FR4)
+│   └── implement-phase.md            # Step I.2.c prose (FR1, FR2, FR3) and the
+│                                     # Branch & Worktree Model's exit-4 recovery
+│                                     # enumeration (FR4)
+├── scripts/
+│   └── commit-docs.sh                # comments only (NFR1)
+├── skills/
+│   └── develop/
+│       └── SKILL.md                  # exit-4 recovery paragraph only (NFR1)
 ├── .claude-plugin/
 │   └── plugin.json                   # 0.1.36 -> 0.1.37 (FR6)
-tests/                                # tests pinning the edited prose (FR5)
+tests/
+└── test_implement_routeback_gate.py  # tests pinning the edited prose (FR5)
 ```
+
+Paths under `feature-docs/` are outside this list. Each task registered in
+`workflow.yaml` also adds exactly one
+`test-docs/routeback-gate-postcondition/{taskNNNN}.tests.yaml`.
 
 Files this change must not touch (NFR1, FR6):
 
@@ -200,33 +258,39 @@ em-workflow/references/contracts/*
 ### Document Assertions
 - [ ] **TS1** (covers AC1 / FR1): Read `implement-phase.md` Step I.2.c and
       confirm both status names (`merged`, `in_progress`) appear as conjunctive
-      blockers of route back, and that `failed` -> `pending` remains in the write
-      set.
+      blockers of route back, that the `in_progress` side is written as the
+      union of the two sources (the `workflow.yaml` status and the
+      last-event-per-task rule of Step I.2.b), and that `failed` -> `pending`
+      remains in the write set.
 - [ ] **TS5** (covers AC2 / FR2): Confirm Step I.2.c names exactly one
       rejected-path terminal — `implement: failed` plus develop Step B stop
       condition 3 — and offers no retry or degraded alternative.
 - [ ] **TS7** (covers AC4 / FR4): Grep the Branch & Worktree Model document's
       exit-4 recovery section for the I.2.c route-back commit case: it is absent,
-      and the unreachability justification (no `in_progress` task implies no
-      running implementer implies no concurrent `merge-task.sh` caller) is
-      present.
+      and the unreachability justification (no `in_progress` task under the
+      union of FR1, i.e. neither the `workflow.yaml` status nor the in-flight
+      detection of Step I.2.b reports such a task, implies no running
+      implementer implies no concurrent `merge-task.sh` caller) is present.
 
 ### Edge Cases
 - [ ] **TS2** (covers AC1 / FR1): Reason over a `workflow.yaml` where some tasks
-      are `failed` and none is `merged` or `in_progress`: the documented gate
-      admits route back, and the write set turns the `failed` tasks into
-      `pending`, satisfying `replace_all` admissibility.
+      are `failed` and none is `merged` or `in_progress`, while the
+      last-event-per-task rule of Step I.2.b reports no in-flight task: the
+      documented gate admits route back, and the write set turns the `failed`
+      tasks into `pending`, satisfying `replace_all` admissibility.
 - [ ] **TS3** (covers AC1 / FR1): Reason over a `workflow.yaml` with a stale
       `in_progress` task left by a crashed implementer: the documented gate
       rejects route back rather than admitting it on the strength of the drain
       step alone.
 - [ ] **TS4** (covers AC1 / FR1): Reason over a `workflow.yaml` where every task
-      is already `pending` (or there are no tasks): the gate admits route back
-      and the write set is a no-op.
+      is already `pending` (or there are no tasks), while the
+      last-event-per-task rule of Step I.2.b reports no in-flight task: the gate
+      admits route back and the write set is a no-op.
 - [ ] **TS6** (covers AC3 / FR3): Trace the rejected path in the edited prose and
-      confirm no `commit-docs.sh` call and no cleanup step can be reached after
-      the gate rejects, i.e. the rejected run leaves the worktree and git history
-      untouched.
+      confirm that no route-back write set, no worktree/branch cleanup and no
+      route-back commit can be reached after the gate rejects, and that the
+      terminal status write (setting `implement` to `failed`) and its commit are
+      the only side effects.
 - [ ] **TS8** (covers AC4 / FR4): Confirm the justification text ties
       unreachability to the widened gate rather than to the drain step in
       isolation, so the two documents do not disagree about which condition
@@ -236,10 +300,19 @@ em-workflow/references/contracts/*
       the suite does not go red on the edited sentences.
 
 ### Diff Scope
-- [ ] **TS9** (covers AC5, AC6 / FR5, NFR1, FR6): Inspect the change's file list:
-      it touches only the phase prose, the Branch & Worktree Model document, tests
-      that pin the edited prose, and `em-workflow/.claude-plugin/plugin.json`. No
-      frozen file and no `marketplace.json` entry appears.
+- [ ] **TS9** (covers AC5, AC6 / FR5, NFR1, FR6): Inspect the change's file list,
+      leaving out paths under `feature-docs/`. The only implementation paths are
+      `em-workflow/references/implement-phase.md`,
+      `em-workflow/scripts/commit-docs.sh`,
+      `em-workflow/skills/develop/SKILL.md`,
+      `em-workflow/.claude-plugin/plugin.json` and
+      `tests/test_implement_routeback_gate.py`. Besides them the list holds
+      exactly one `test-docs/routeback-gate-postcondition/{taskNNNN}.tests.yaml`
+      per task registered in `workflow.yaml` and no other `test-docs/` path. The
+      constraint of NFR1 holds: the diff of `commit-docs.sh` contains comment
+      lines only, and the diff of `develop/SKILL.md` changes only the text of the
+      exit-4 recovery paragraph. No frozen file and no `marketplace.json` entry
+      appears.
 
 ### Commands
 - [ ] **TS10** (covers AC7, AC5 / FR5, NFR3, NFR1): Run

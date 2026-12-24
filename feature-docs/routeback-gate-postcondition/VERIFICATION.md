@@ -31,25 +31,25 @@ criteria live in `tasks/task0001.md` through `tasks/task0005.md`.
 
 | ID | Scenario | Expected Result | Test Type |
 |----|----------|-----------------|-----------|
-| TS1 | Read `em-workflow/references/implement-phase.md` Step I.2.c | Both status names (`merged`, `in_progress`) appear as conjunctive blockers of route back, and `failed` → `pending` is still in the write set | Unit (document assertion) |
-| TS2 | Reason over a workflow.yaml where some tasks are `failed` and none is `merged` or `in_progress` | The documented gate admits route back; the write set turns the `failed` tasks into `pending`, satisfying `replace_all` admissibility | Manual (reasoning over TS1's asserted text) |
+| TS1 | Read `em-workflow/references/implement-phase.md` Step I.2.c | Both status names (`merged`, `in_progress`) appear as conjunctive blockers of route back, the `in_progress` side is written as the union of the two sources (the workflow.yaml status and the last-event-per-task rule of Step I.2.b), and `failed` → `pending` is still in the write set | Unit (document assertion) |
+| TS2 | Reason over a workflow.yaml where some tasks are `failed` and none is `merged` or `in_progress`, while the last-event-per-task rule of Step I.2.b reports no in-flight task | The documented gate admits route back; the write set turns the `failed` tasks into `pending`, satisfying `replace_all` admissibility | Manual (reasoning over TS1's asserted text) |
 | TS3 | Reason over a workflow.yaml with a stale `in_progress` task left by a crashed implementer | The documented gate rejects route back rather than admitting it on the strength of the drain step alone | Manual (reasoning over TS1's asserted text) |
-| TS4 | Reason over a workflow.yaml where every task is already `pending`, or there are no tasks | The gate admits route back and the write set is a no-op | Manual (reasoning over TS1's asserted text) |
+| TS4 | Reason over a workflow.yaml where every task is already `pending`, or there are no tasks, while the last-event-per-task rule of Step I.2.b reports no in-flight task | The gate admits route back and the write set is a no-op | Manual (reasoning over TS1's asserted text) |
 | TS5 | Inspect the rejected path in Step I.2.c | Exactly one terminal is named — `implement: failed` plus develop Step B stop condition 3 — with no retry, alternative recovery or degraded route back offered for that path | Unit (document assertion) |
-| TS6 | Trace the rejected path in the edited prose | No `commit-docs.sh` call and no cleanup step is reachable after the gate rejects; the rejected run leaves worktree and git history untouched | Unit (document-order assertion) + Manual trace |
-| TS7 | Search the Branch & Worktree Model section's exit-4 recovery bullet | The I.2.c route-back commit case is absent; the unreachability justification (no `in_progress` task → no running implementer → no concurrent `merge-task.sh` caller) is present alongside the surviving I.1 and I.2.b entries | Unit (document assertion) |
+| TS6 | Trace the rejected path in the edited prose | No route-back write set, no worktree/branch cleanup and no route-back commit is reachable after the gate rejects; the terminal status write (setting `implement` to `failed`) and its commit via `commit-docs.sh` are the only side effects | Unit (document-order assertion) + Manual trace |
+| TS7 | Search the Branch & Worktree Model section's exit-4 recovery bullet | The I.2.c route-back commit case is absent; the unreachability justification (no `in_progress` task under the union of FR1, i.e. neither the workflow.yaml status nor the in-flight detection of Step I.2.b reports such a task → no running implementer → no concurrent `merge-task.sh` caller) is present alongside the surviving I.1 and I.2.b entries | Unit (document assertion) |
 | TS8 | Read the justification text | It ties unreachability to the widened gate rather than to the drain step in isolation, so the gate surface and the model surface do not disagree | Manual (semantic review) |
-| TS9 | Inspect the integrated diff's file list (paths under `feature-docs/` excluded — they are this feature's own planning documents, not its change surface) | The only implementation paths are `em-workflow/references/implement-phase.md`, `tests/test_implement_routeback_gate.py` and `em-workflow/.claude-plugin/plugin.json`; alongside them the diff carries exactly one `test-docs/routeback-gate-postcondition/{taskNNNN}.tests.yaml` evidence record per task registered in `workflow.yaml` and no other `test-docs/` path; no frozen file and no `marketplace.json` entry appears | Manual (diff-scope inspection) |
+| TS9 | Inspect the integrated diff's file list (paths under `feature-docs/` excluded — they are this feature's own planning documents, not its change surface) | The only implementation paths are `em-workflow/references/implement-phase.md`, `em-workflow/scripts/commit-docs.sh`, `em-workflow/skills/develop/SKILL.md`, `em-workflow/.claude-plugin/plugin.json` and `tests/test_implement_routeback_gate.py`; alongside them the diff carries exactly one `test-docs/routeback-gate-postcondition/{taskNNNN}.tests.yaml` evidence record per task registered in `workflow.yaml` and no other `test-docs/` path; the constraint of NFR1 holds — `commit-docs.sh`'s diff contains comment lines only and `develop/SKILL.md`'s diff changes only the text of the exit-4 recovery paragraph; no frozen file and no `marketplace.json` entry appears | Manual (diff-scope inspection) |
 | TS10 | Run `python3 -m unittest discover -s tests` from the repository root | Exit 0, with no test skipped or removed | Integration (command) |
 | TS11 | Compare the test module against its pre-change state | Every assertion that pinned the old I.2.c or exit-4 wording was updated in the same change; the module's test method count did not decrease and no `skip` was introduced | Manual (diff review) + Integration (TS10 as the green proof) |
 
 ### Rework Round 1 Scenarios (review-sourced)
 
-Added by the round-1 rework for tasks task0003 / task0004. Every scenario
-above (TS1–TS11) stands unchanged; these state the additional postconditions
-the rework introduces. Where a rework postcondition narrows the scope of an
-earlier scenario's expected result, the scenario below is the precise
-statement to verify against — see the note after the table.
+Added by the round-1 rework for tasks task0003 / task0004; these state the
+additional postconditions the rework introduces. The scenarios above
+(TS1–TS11) are written to match the reworked documents. Where a scenario
+above and a scenario below cover the same point, they state the same
+content — see the note after the table.
 
 | ID | Scenario | Expected Result | Test Type |
 |----|----------|-----------------|-----------|
@@ -57,22 +57,23 @@ statement to verify against — see the note after the table.
 | TS13 | Compare the exit-4 recovery statements in `em-workflow/references/implement-phase.md`, `em-workflow/scripts/commit-docs.sh` (RECOVERY CONTRACT header) and `em-workflow/skills/develop/SKILL.md` (exit-4 paragraph) | All three state the same carve-out and all three name Step I.2.c's route-back commit as its only site; the phase's enumeration also binds Step I.2.c's rejected-path terminal status commit; the proof enumerates the paths that can advance the integration branch ref and names the residual assumption plus its terminal; the route back's order is write set → commit → cleanup so the stop-with-report terminal is reached with nothing deleted | Unit (document assertion) + Manual (semantic review) |
 | TS14 | Reason over a workflow.yaml whose task row reads `pending` while the journal's last event for that task is `launched` (a live implementer the status does not reflect) | The documented gate blocks route back: its `in_progress` half is the union of the workflow.yaml status and Step I.2.b's last-event-per-task in-flight rule, cited to Step I.2.b as owner, and either source alone blocks | Manual (reasoning over TS13's and TS1's asserted text) |
 | TS15 | Load `test-docs/routeback-gate-postcondition/task0001.tests.yaml` and `task0002.tests.yaml` | Every `acceptance_tests` entry in both files carries `tests`, `red_confirmed` and `red_reason`; `task0001` AC-6 and AC-7 read `red_confirmed: false`; no `red_reason` text and no `tests` list changed | Manual (record inspection) |
-| TS16 | Inspect the integrated diff's file list after every rework round (paths under `feature-docs/` excluded, as in TS9) | It adds exactly two implementation paths to TS9's three — `em-workflow/scripts/commit-docs.sh` and `em-workflow/skills/develop/SKILL.md` — and no other implementation path; the `test-docs/routeback-gate-postcondition/` half of the diff is exactly one `{taskNNNN}.tests.yaml` record per task registered in `workflow.yaml`, with no record for an unregistered task and none missing; `em-workflow/scripts/validate-worker-output.py`, `em-workflow/references/workflow-patch.md` and `em-workflow/references/contracts/*` are byte-identical; the root `.claude-plugin/marketplace.json` is unmodified; `em-workflow/.claude-plugin/plugin.json` still reads `0.1.37`; no new checker, validator rule, script or test module was added, and `commit-docs.sh`'s diff contains comment lines only | Manual (diff-scope inspection) |
+| TS16 | Inspect the integrated diff's file list after every rework round (paths under `feature-docs/` excluded, as in TS9) | The only implementation paths are TS9's five — `em-workflow/references/implement-phase.md`, `em-workflow/scripts/commit-docs.sh`, `em-workflow/skills/develop/SKILL.md`, `em-workflow/.claude-plugin/plugin.json` and `tests/test_implement_routeback_gate.py`; the `test-docs/routeback-gate-postcondition/` half of the diff is exactly one `{taskNNNN}.tests.yaml` record per task registered in `workflow.yaml`, with no record for an unregistered task and none missing; `em-workflow/scripts/validate-worker-output.py`, `em-workflow/references/workflow-patch.md` and `em-workflow/references/contracts/*` are byte-identical; the root `.claude-plugin/marketplace.json` is unmodified; `em-workflow/.claude-plugin/plugin.json` still reads `0.1.37`; no new checker, validator rule, script or test module was added, `commit-docs.sh`'s diff contains comment lines only, and `develop/SKILL.md`'s diff changes only the text of the exit-4 recovery paragraph | Manual (diff-scope inspection) |
 
-**Scope notes for TS6 and TS9 after the rework** (neither scenario is
-rewritten; these state how each is read against the reworked documents):
+**Scope notes for TS6 and TS9 after the rework** (both scenarios are written
+to match the reworked documents; these state how each relates to its rework
+counterpart):
 
-- TS6's "no `commit-docs.sh` call and no cleanup step is reachable after the
-  gate rejects" is verified against the rejected path's *route-back* side
-  effects, which is what FR3/AC3 constrain: no route-back write set, no
-  cleanup and no route-back commit. The single `implement: failed` status
-  write and its own commit — the terminal FR2/AC2 require, which cannot exist
-  unpersisted — is the one side effect that path has, and TS12 is the precise
-  statement of it. TS6's cleanup half is unchanged and still holds absolutely.
-- TS9's three-path list is the pre-rework *implementation* scope. TS16 states
-  the post-rework implementation list; TS9's substance (no frozen file, no
-  `marketplace.json` entry, no new checker/script) is carried into TS16
-  unchanged.
+- TS6 and TS12 state the same side effects for the rejected path: no
+  route-back write set, no worktree/branch cleanup and no route-back commit.
+  The single `implement: failed` status write and its own commit — the
+  terminal FR2/AC2 require, which cannot exist unpersisted — are the only
+  side effects. TS12 also checks the wording of that path and its named halt.
+- TS9 and TS16 state the same file scope: the same five implementation paths,
+  the same per-task evidence records, the same comment-and-prose-only
+  constraint on `commit-docs.sh` and `develop/SKILL.md`, no frozen file and no
+  `marketplace.json` entry. TS16 also checks the byte-identity of the frozen
+  files, the `plugin.json` version and that no new checker, validator rule,
+  script or test module was added.
 - **Per-task evidence records are structural, not scope creep** (restated in
   rework round 2; see that section below). `agents/implementer.md` obliges
   EVERY task to write `test-docs/{feature}/{taskNNNN}.tests.yaml`, so one such
@@ -118,7 +119,7 @@ rewritten; these state how each is read against the reworked documents):
 ### Rework Round 2 Scenarios
 
 Added by the round-2 rework for task0005. Every scenario above (TS1–TS16)
-stands and none is rewritten.
+stands.
 
 **Scope note for TS15** (the scenario is not rewritten; this states how it is
 read after round 2): TS15's "no `red_reason` text and no `tests` list changed"
@@ -183,9 +184,9 @@ comment-only, and no new checker, validator rule, script or test module.
 
 | ID | Criterion | How to Verify |
 |----|-----------|---------------|
-| AC1 | Step I.2.c states the admissibility condition as "no task has status `merged` AND no task has status `in_progress`", and its write set still resets `failed` tasks to `pending` | TS1, plus TS2–TS4 reasoning |
+| AC1 | Step I.2.c states the admissibility condition as "no task has status `merged` AND no task has status `in_progress`", states the `in_progress` side as the union of two sources (workflow.yaml reports the task as `in_progress`, or the last-event-per-task rule of Step I.2.b reports the task as in-flight), and its write set still resets `failed` tasks to `pending` | TS1, plus TS2–TS4 reasoning |
 | AC2 | Step I.2.c states that when the condition is not met, `implement` is set to `failed` and the run stops on develop Step B stop condition 3 | TS5 |
-| AC3 | Step I.2.c places the gate decision before any `commit-docs.sh` invocation and before route-back cleanup, and says nothing is committed on the rejected path | TS6 |
+| AC3 | Step I.2.c places the gate decision before any `commit-docs.sh` invocation and before route-back cleanup, and says that on the rejected path the route-back write set, the worktree/branch cleanup and the route-back commit are not performed, and that the terminal status write (setting `implement` to `failed`) and its commit are the only side effects | TS6 |
 | AC4 | The Branch & Worktree Model section no longer lists the I.2.c route-back commit among its exit-4 recovery cases and states the unreachability justification in its place | TS7, TS8 |
 | AC5 | No new checker, validator rule or script is introduced, and `em-workflow/scripts/validate-worker-output.py`, `em-workflow/references/workflow-patch.md` and `em-workflow/references/contracts/*` are byte-identical to their pre-change content | TS9, TS10 |
 | AC6 | `em-workflow/.claude-plugin/plugin.json` reads version `0.1.37` and the root `.claude-plugin/marketplace.json` is unmodified | TS9, plus a direct read of the version field |
@@ -216,19 +217,29 @@ end to end.
 - [ ] TS2 / TS3 / TS4: walk the edited Step I.2.c text against the three
       workflow.yaml states (failed-only, stale `in_progress`, all-`pending` or
       empty) and confirm the documented decision matches the expected one in
-      the table above.
-- [ ] TS6: read the rejected path top-down and confirm no side-effecting
-      instruction (refresh, tip capture, write set, cleanup, `commit-docs.sh`)
-      is reachable from it.
+      the table above. For the failed-only state (TS2) and the all-`pending` or
+      empty state (TS4), the last-event-per-task rule of Step I.2.b reports no
+      in-flight task.
+- [ ] TS6: read the rejected path top-down and confirm the only side effects
+      reachable from it are the terminal status write (setting `implement` to
+      `failed`) and its commit via `commit-docs.sh` — no route-back write set,
+      no worktree/branch cleanup and no route-back commit.
 - [ ] TS8: confirm the unreachability justification names the widened gate as
       the guaranteeing condition, and that the gate surface and the exit-4
       surface of the document state the same thing.
 - [ ] TS9: run a changed-file listing for the integration branch against
-      `base_branch`, drop the `feature-docs/` paths, and confirm the three
-      expected implementation paths plus one
+      `base_branch`, drop the `feature-docs/` paths, and confirm the five
+      expected implementation paths
+      (`em-workflow/references/implement-phase.md`,
+      `em-workflow/scripts/commit-docs.sh`,
+      `em-workflow/skills/develop/SKILL.md`,
+      `em-workflow/.claude-plugin/plugin.json` and
+      `tests/test_implement_routeback_gate.py`) plus one
       `test-docs/routeback-gate-postcondition/{taskNNNN}.tests.yaml` per task in
       `workflow.yaml` — and nothing else; confirm no added file is a checker,
-      validator or script.
+      validator or script; confirm the diff of `commit-docs.sh` contains comment
+      lines only and the diff of `develop/SKILL.md` changes only the text of the
+      exit-4 recovery paragraph.
 - [ ] TS11: diff `tests/test_implement_routeback_gate.py` against its
       pre-change state and confirm no assertion was removed or skipped to
       reach green.
