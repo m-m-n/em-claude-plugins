@@ -1,0 +1,42 @@
+feature: routeback-spec-realign
+collected_at: '2026-12-25T02:26:39+09:00'
+session_ids:
+- 01a2a8de-52e3-7506-95cc-9983eae2e36c
+- 01a2a8e6-8d10-7715-9696-4124a9675b32
+- 01a2a8f0-f049-76d6-b1ab-f6b5c2ee882d
+- 01a2a8f2-7809-71a6-98f8-3baa03e87d0d
+- 01a2a8f9-695c-700c-ac70-f5dbd3748342
+- 01a2a916-829d-73cb-8243-4075889e8350
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: 'Codex 事前調査が使えず（fallback_matrix:jev_only_usable）、最終の判定を省いて full にした。タスク記述だけの判定は 0.1（文言の変更）だった。'
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 0.1
+        confidence: 0.91
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.92
+          '1': 0.07
+          '2': 0.01
+          '3': 0.0
+      observed_at: '2026-12-25T01:25:11+09:00'
+    pre_survey_estimate: null
+follow_up_drafts: []
+lessons_candidates:
+- 'タスク記述だけの判定は文言の変更（score 0.1）だったが、事前調査が使えないため full で走り、タスク 0 件の implement を含む全工程を通した。'
+- 'agy と Codex が全観点で rate_limited になり、review は Claude の代替レビュアーと評価役だけで行った。'
+- 'verify のテストは 1 回の discover では 600 秒以内に終わらず、残りをモジュール別に分けて実行した。'
