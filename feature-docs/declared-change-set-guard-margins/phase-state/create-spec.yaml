@@ -1,11 +1,11 @@
 schema_version: 1
 feature: declared-change-set-guard-margins
 phase: create-spec
-status: initialized
+status: dispatching
 generation: 1
-base_revision: 8da0b83b83650b5909761ea2c6052848b78779d6
-last_input_digest: null
-active_request_id: null
+base_revision: 9acb54e1a7ea713cb9224e616f1b5e7a121fc92f
+last_input_digest: sha256:ba307d211ebd7e3451c20f5b3ebfda9b75c1ae3d1759db761532274231fc9acf
+active_request_id: create-spec-run-0001
 packets: {}
 answers:
   create-spec.feature-identity:
@@ -17,10 +17,122 @@ answers:
     - derive_from_task_description
     freeform: null
     normalized_answer: 'feature name derived from the task description: declared-change-set-guard-margins'
-worker_runs: []
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:ba307d211ebd7e3451c20f5b3ebfda9b75c1ae3d1759db761532274231fc9acf
+  output_digest: null
+  dispatch_digest_inputs:
+    .claude-plugin/marketplace.json: sha256:d8a75e20071c9ab131da30ea7db0b83285ac3a7b710ddbb86f52872f5986cbcf
+    .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-review/.claude-plugin/plugin.json: sha256:688cbee0e35646dae6d00dd4955cba2834e1c75ba28663f273b9a7fff5578f52
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/contracts/designer-contract.md: sha256:66c261a417fcb0dc329de35ac28d67352941bd7313477850ff721663f722e36b
+    em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
+    em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/contracts/worker-envelope.md: sha256:f8aa969491f32288b95c113442abe35d2aa6e897b5a5b54e13fdcf337dbc5a59
+    em-workflow/references/implement-phase.md: sha256:73a01b7329c9e480a34fda2871de9efc7f50834520b2dbe0467708f9b4b8ada9
+    em-workflow/references/phase-state.md: sha256:9cb5574b830410670bdf28667e7782d27b00928f81cf15c58803c1dcd4816880
+    em-workflow/references/phases/create-plan-phase.md: sha256:c69e1f277479b3d27c6b3abca496bbded533d64abb13d994ce3b3640ea58157c
+    em-workflow/references/phases/create-spec-phase.md: sha256:72cfcd7e1975721c7ab14625c3d9b41d295775296a66fe97240c544d6f161ed2
+    em-workflow/references/review-phase.md: sha256:a91891ebc41997d1488946b5924d62ffece4505c653deea81f379b14c662b107
+    em-workflow/references/review-protocol.md: sha256:d3f9d68efbba5066cd7a7849d3ab2b85642972349ddd51c359772558f3fc312e
+    em-workflow/references/rework-task-synthesis.md: sha256:aa8106a5521f747c8dc9239f743cddf8f497431d111080fdd330d5623694deca
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+    em-workflow/references/workflow-schema.md: sha256:973a30b30ae09499ae7931ff0ec0b35bd10a456800bcd993dfebc58079431263
+    em-workflow/skills/develop/SKILL.md: sha256:dbcc3bfc8c9d94dabec39b8c607cee104a71e2e4a81707a0f00777dcab30ee33
+    feature-docs/plugin-version-test-consolidation/SPEC.md: sha256:b8ce3a37fdbeaf0df2245ad402870c8e912a8063f508aa11135564f7c1062bdc
+    feature-docs/spec-file-set-completeness/SPEC.md: sha256:b1b04ecac8f0a367d484d87c560b1cf74c8476bf65a364e53eecfe19d8daa1fe
+    feature-docs/spec-file-set-completeness/reviews/round1.yaml: sha256:78a94aecf047207f811080be478d3c2375f0787d9da658f7e11b9a26035dee20
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_change_set_derivation.py: sha256:34da1119b70bee08c6a5625b777454f430d196541999a9788f4f1cd6101b39b2
+    tests/test_declared_change_set_invariants.py: sha256:5300396e2093cb5e197b8adbc838caeea16680f03815ec402b85beb2db0ac398
+    tests/test_deviation_auto_addition.py: sha256:33849b92d7596c5c2f1ca9640765a85985f6aeab5b0f78bba96d645524deccfe
+    tests/test_llm_led_review_user_docs.py: sha256:16d44cec0972f7bc62c7997e73a62d4c41a4ca0c1bf2b6b629ed58f8da6a8441
+    tests/test_marketplace_version_match.py: sha256:098998dde324b4d9bc4a5603a6c21bc03fba9e225e8154b4e41386235079d4d8
+    tests/test_plugin_version_bump_workflow.py: sha256:0faa1febf696e7a510902984b0783aefd88f593717b323fa0682e2a41fa681fd
+    tests/test_requirements_template_declared_change_set.py: sha256:b9919eab635da57d8aff3e4c7af3f8290ba4ea4c2daf4e19328790864f704f3e
+    tests/test_retire_muse_spark_user_docs.py: sha256:59ab3bd10681fe6420e98001f0cfe8b89ffefcf1337d3fb9548dbb4541092342
+    tests/test_spec_template_declared_change_set.py: sha256:78ea553d2f3c2125e015e263d8a8d47cc38b9156797c7b43894cf9f067a4bfdc
+    tests/test_threat_model_review_phase.py: sha256:8b336c944dc3a7da1c1f2a342777e771be617f8d2244ab618fad666ce458b164
 artifacts: []
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
-resolved_input_cache: {}
+resolved_input_cache:
+  reference_scan_targets:
+    generation_digest: sha256:7adadd19feb69ac4c1dc9b4f8e7a68ba564fac2ae2454d7fea5ef6f4feb85dec
+    resolved_at_generation: 1
+    paths:
+    - .claude-plugin/marketplace.json
+    - .claude/rules/core-plugin-version-bump.md
+    - em-review/.claude-plugin/plugin.json
+    - em-workflow/references/contracts/analyst-contract.md
+    - em-workflow/references/contracts/designer-contract.md
+    - em-workflow/references/contracts/planner-contract.md
+    - em-workflow/references/contracts/rework-planner-contract.md
+    - em-workflow/references/contracts/spec-writer-contract.md
+    - em-workflow/references/contracts/worker-envelope.md
+    - em-workflow/references/implement-phase.md
+    - em-workflow/references/phase-state.md
+    - em-workflow/references/phases/create-plan-phase.md
+    - em-workflow/references/phases/create-spec-phase.md
+    - em-workflow/references/review-phase.md
+    - em-workflow/references/review-protocol.md
+    - em-workflow/references/rework-task-synthesis.md
+    - em-workflow/references/templates/requirements-document.md
+    - em-workflow/references/templates/spec-document.md
+    - em-workflow/references/workflow-schema.md
+    - em-workflow/skills/develop/SKILL.md
+    - feature-docs/plugin-version-test-consolidation/SPEC.md
+    - feature-docs/spec-file-set-completeness/SPEC.md
+    - feature-docs/spec-file-set-completeness/reviews/round1.yaml
+    - tests/test_change_set_derivation.py
+    - tests/test_declared_change_set_invariants.py
+    - tests/test_deviation_auto_addition.py
+    - tests/test_llm_led_review_user_docs.py
+    - tests/test_marketplace_version_match.py
+    - tests/test_plugin_version_bump_workflow.py
+    - tests/test_requirements_template_declared_change_set.py
+    - tests/test_retire_muse_spark_user_docs.py
+    - tests/test_spec_template_declared_change_set.py
+    - tests/test_threat_model_review_phase.py
+    digests:
+      .claude-plugin/marketplace.json: sha256:d8a75e20071c9ab131da30ea7db0b83285ac3a7b710ddbb86f52872f5986cbcf
+      .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+      em-review/.claude-plugin/plugin.json: sha256:688cbee0e35646dae6d00dd4955cba2834e1c75ba28663f273b9a7fff5578f52
+      em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+      em-workflow/references/contracts/designer-contract.md: sha256:66c261a417fcb0dc329de35ac28d67352941bd7313477850ff721663f722e36b
+      em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
+      em-workflow/references/contracts/rework-planner-contract.md: sha256:05937cd73ae807ed1c19fe9346fc071b1fea87ba6f848e9fc2559fb47814fd46
+      em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+      em-workflow/references/contracts/worker-envelope.md: sha256:f8aa969491f32288b95c113442abe35d2aa6e897b5a5b54e13fdcf337dbc5a59
+      em-workflow/references/implement-phase.md: sha256:73a01b7329c9e480a34fda2871de9efc7f50834520b2dbe0467708f9b4b8ada9
+      em-workflow/references/phase-state.md: sha256:9cb5574b830410670bdf28667e7782d27b00928f81cf15c58803c1dcd4816880
+      em-workflow/references/phases/create-plan-phase.md: sha256:c69e1f277479b3d27c6b3abca496bbded533d64abb13d994ce3b3640ea58157c
+      em-workflow/references/phases/create-spec-phase.md: sha256:72cfcd7e1975721c7ab14625c3d9b41d295775296a66fe97240c544d6f161ed2
+      em-workflow/references/review-phase.md: sha256:a91891ebc41997d1488946b5924d62ffece4505c653deea81f379b14c662b107
+      em-workflow/references/review-protocol.md: sha256:d3f9d68efbba5066cd7a7849d3ab2b85642972349ddd51c359772558f3fc312e
+      em-workflow/references/rework-task-synthesis.md: sha256:aa8106a5521f747c8dc9239f743cddf8f497431d111080fdd330d5623694deca
+      em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+      em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
+      em-workflow/references/workflow-schema.md: sha256:973a30b30ae09499ae7931ff0ec0b35bd10a456800bcd993dfebc58079431263
+      em-workflow/skills/develop/SKILL.md: sha256:dbcc3bfc8c9d94dabec39b8c607cee104a71e2e4a81707a0f00777dcab30ee33
+      feature-docs/plugin-version-test-consolidation/SPEC.md: sha256:b8ce3a37fdbeaf0df2245ad402870c8e912a8063f508aa11135564f7c1062bdc
+      feature-docs/spec-file-set-completeness/SPEC.md: sha256:b1b04ecac8f0a367d484d87c560b1cf74c8476bf65a364e53eecfe19d8daa1fe
+      feature-docs/spec-file-set-completeness/reviews/round1.yaml: sha256:78a94aecf047207f811080be478d3c2375f0787d9da658f7e11b9a26035dee20
+      tests/test_change_set_derivation.py: sha256:34da1119b70bee08c6a5625b777454f430d196541999a9788f4f1cd6101b39b2
+      tests/test_declared_change_set_invariants.py: sha256:5300396e2093cb5e197b8adbc838caeea16680f03815ec402b85beb2db0ac398
+      tests/test_deviation_auto_addition.py: sha256:33849b92d7596c5c2f1ca9640765a85985f6aeab5b0f78bba96d645524deccfe
+      tests/test_llm_led_review_user_docs.py: sha256:16d44cec0972f7bc62c7997e73a62d4c41a4ca0c1bf2b6b629ed58f8da6a8441
+      tests/test_marketplace_version_match.py: sha256:098998dde324b4d9bc4a5603a6c21bc03fba9e225e8154b4e41386235079d4d8
+      tests/test_plugin_version_bump_workflow.py: sha256:0faa1febf696e7a510902984b0783aefd88f593717b323fa0682e2a41fa681fd
+      tests/test_requirements_template_declared_change_set.py: sha256:b9919eab635da57d8aff3e4c7af3f8290ba4ea4c2daf4e19328790864f704f3e
+      tests/test_retire_muse_spark_user_docs.py: sha256:59ab3bd10681fe6420e98001f0cfe8b89ffefcf1337d3fb9548dbb4541092342
+      tests/test_spec_template_declared_change_set.py: sha256:78ea553d2f3c2125e015e263d8a8d47cc38b9156797c7b43894cf9f067a4bfdc
+      tests/test_threat_model_review_phase.py: sha256:8b336c944dc3a7da1c1f2a342777e771be617f8d2244ab618fad666ce458b164
+    truncated: false
 last_error: null
