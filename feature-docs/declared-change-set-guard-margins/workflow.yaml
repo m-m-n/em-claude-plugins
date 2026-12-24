@@ -122,7 +122,7 @@ workflow:
   - AC-10
   failed_items: []
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: Sentence rule for G1 and paragraph rule for G3 in the invariants module
