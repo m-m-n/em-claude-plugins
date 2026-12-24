@@ -1,11 +1,11 @@
 schema_version: 1
 feature: declared-change-set-guard-margins
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 007ac0731c67dea3a8787e5f6e7c483943930ca6
 last_input_digest: sha256:d12222b110dd15d9c3f7400433c9df121225c9a890dc3077d7f9864dd4b5e01e
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -59,7 +59,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: declared-change-set-guard-margins-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:d12222b110dd15d9c3f7400433c9df121225c9a890dc3077d7f9864dd4b5e01e
   base_workflow_blob: 47b229bc73b75e2c6b556dcf4b6cc95581c8d19e
 progress_fingerprint: null
