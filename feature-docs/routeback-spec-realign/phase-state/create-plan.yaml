@@ -5,14 +5,14 @@ status: dispatching
 generation: 1
 base_revision: 36e9123311df7d5e1529f2fd6c49f1cc24de7422
 last_input_digest: sha256:428079cce13671e60f623efcfbd22bea43ff361ca0a65fc2e35a9233e12bf7c2
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:428079cce13671e60f623efcfbd22bea43ff361ca0a65fc2e35a9233e12bf7c2
-  output_digest: null
+  output_digest: sha256:af434e39d17ea829e08a539a79fad64f0f04cce278c32ce9ef7eb4dcb1ccb8f2
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
     em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
@@ -25,6 +25,7 @@ worker_runs:
     feature-docs/routeback-spec-realign/REQUIREMENTS.md: sha256:10e1c68c095c35e87525cc9521e1896ca9b85ae9a8babe72cfa011c7eecfc658
     feature-docs/routeback-spec-realign/SPEC.md: sha256:efbef455630f1ce0a805cf2d8e133f6deb68034d551fb7158f27908ce0683592
     feature-docs/routeback-spec-realign/workflow.yaml: sha256:23fdf58e139f1f735727a53bc4a1bca6cb1a9255a2d4e985d2286ea96f562497
+  self_write_set: []
 artifacts: []
 other_feature_doc_fixes: []
 orchestrator_doc_edits: []
