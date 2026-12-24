@@ -1,0 +1,55 @@
+task_id: task0004
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_llm_led_review_user_docs.TestEmReviewEntryUnchanged.test_em_review_entry_matches_pre_task_identity_and_shape
+      - tests.test_llm_led_review_user_docs.TestEmReviewMatcherDetectionPower.test_matcher_accepts_the_synthetic_baseline_entry
+    red_confirmed: true
+    red_reason: >-
+      With the synthetic baseline description made of the two substrings and the
+      full-text comparison still in place,
+      test_matcher_accepts_the_synthetic_baseline_entry failed with an
+      AssertionError showing the sample text is not equal to the pinned full
+      description. The marketplace entry check passed before and after.
+  AC-2:
+    tests:
+      - tests.test_llm_led_review_user_docs.TestEmReviewMatcherDetectionPower.test_matcher_accepts_a_rewritten_description_keeping_both_substrings
+    red_confirmed: true
+    red_reason: >-
+      Failed against the full-text comparison with an AssertionError showing the
+      rewritten text is not equal to the pinned full description.
+  AC-3:
+    tests:
+      - tests.test_llm_led_review_user_docs.TestEmReviewMatcherDetectionPower.test_matcher_rejects_an_altered_identity_field
+      - tests.test_llm_led_review_user_docs.TestEmReviewMatcherDetectionPower.test_matcher_rejects_a_description_lacking_one_substring
+    red_confirmed: false
+    red_reason: >-
+      The full-text comparison already rejected these entries, so both tests
+      passed before the check changed; no red state occurred.
+  AC-4:
+    tests:
+      - tests.test_llm_led_review_user_docs.TestEmReviewMatcherDetectionPower.test_matcher_rejects_an_altered_identity_field
+      - tests.test_llm_led_review_user_docs.TestEmReviewMatcherDetectionPower.test_matcher_rejects_an_unexpected_extra_key
+      - tests.test_llm_led_review_user_docs.TestEmReviewMatcherDetectionPower.test_matcher_rejects_a_removed_key
+    red_confirmed: false
+    red_reason: >-
+      The exact field and key set checks are unchanged, so these tests passed
+      before the check changed; no red state occurred.
+  AC-5:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      Checked by reading the module docstring, the comments above the em-review
+      constants and the two docstrings. The tests under tests/ that mention this
+      module were searched by path and filename; none reads this wording, so
+      there is no executable red.
+  AC-6:
+    tests:
+      - tests.test_llm_led_review_user_docs.TestOwnModuleStdlibOnly.test_only_standard_library_imports
+      - tests.test_tests_yaml_id_resolution
+    red_confirmed: false
+    red_reason: >-
+      Guards existing behaviour (test IDs, imports, record resolution, suite
+      result, diff scope); no red state occurred.
