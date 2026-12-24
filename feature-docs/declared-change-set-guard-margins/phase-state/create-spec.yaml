@@ -3,9 +3,9 @@ feature: declared-change-set-guard-margins
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: f68ad0ece9726f2f3c00e668ee9e9164b501f4b3
+base_revision: e809192dabec991bc089ef100d6ffb8071d1dd95
 last_input_digest: sha256:97f22620a460628cfbc35cbd5bf9958321e729dc18e63d8b07d017c93b373c67
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -130,9 +130,9 @@ worker_runs:
     tests/test_threat_model_review_phase.py: sha256:8b336c944dc3a7da1c1f2a342777e771be617f8d2244ab618fad666ce458b164
   self_write_set: []
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:97f22620a460628cfbc35cbd5bf9958321e729dc18e63d8b07d017c93b373c67
-  output_digest: null
+  output_digest: sha256:25b4d6162a4c59a4205384de02a3b60090acee93f6d03c60fd315210f54bbe7d
   dispatch_digest_inputs:
     .claude-plugin/marketplace.json: sha256:d8a75e20071c9ab131da30ea7db0b83285ac3a7b710ddbb86f52872f5986cbcf
     .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
@@ -169,9 +169,10 @@ worker_runs:
     tests/test_retire_muse_spark_user_docs.py: sha256:59ab3bd10681fe6420e98001f0cfe8b89ffefcf1337d3fb9548dbb4541092342
     tests/test_spec_template_declared_change_set.py: sha256:78ea553d2f3c2125e015e263d8a8d47cc38b9156797c7b43894cf9f067a4bfdc
     tests/test_threat_model_review_phase.py: sha256:8b336c944dc3a7da1c1f2a342777e771be617f8d2244ab618fad666ce458b164
+  self_write_set: []
 artifacts: []
 patches: []
-progress_fingerprint: sha256:d820f174172561fbad987f7e190ea0b6eb5a185be5850968a1952aefc8360232
+progress_fingerprint: sha256:484edf882f23dcf4473584cdebfcc3a631dca2864f4da4f6ce9d3a5544c48b6a
 stale_redispatch_count: 0
 resolved_input_cache:
   reference_scan_targets:
