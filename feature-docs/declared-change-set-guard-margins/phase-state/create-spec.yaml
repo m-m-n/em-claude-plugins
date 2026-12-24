@@ -3,20 +3,20 @@ feature: declared-change-set-guard-margins
 phase: create-spec
 status: awaiting_answers
 generation: 1
-base_revision: bb368309a3fbcd50a4da3e98fe03eddb99ac9bd1
+base_revision: 808d49c94cf49dbad86a634c3e547570589ee803
 last_input_digest: sha256:ba307d211ebd7e3451c20f5b3ebfda9b75c1ae3d1759db761532274231fc9acf
 active_request_id: create-spec-run-0001
 packets:
   create-spec-q0001:
-    status: issued
+    status: answered
     issued_at: '2026-12-25T01:31:25+09:00'
     questions:
     - question_id: requirement.g1.judgement-unit
-      status: issued
+      status: answered
     - question_id: requirement.ssot-guard.missing-artifacts
-      status: issued
+      status: answered
     - question_id: requirement.em-review.description-pin
-      status: issued
+      status: answered
 answers:
   create-spec.feature-identity:
     packet_id: null
@@ -27,6 +27,66 @@ answers:
     - derive_from_task_description
     freeform: null
     normalized_answer: 'feature name derived from the task description: declared-change-set-guard-margins'
+  requirement.g1.judgement-unit:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-25T01:33:05+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - same_sentence
+    freeform: null
+    normalized_answer: G1 detects a rule only when one sentence (after splitting on paragraphs and list
+      items) holds all three token kinds. A rule split over two sentences is not detected; this is stated
+      as a known limit in the docstring. The sentence splitter must handle periods inside file names,
+      sentence ends followed by emphasis marks, and the Japanese full stop.
+    resolution_note: 'gate: create-spec.requirement-clarification (policy action codex_consultation, record_as_assumption);
+      option chosen: same_sentence; option not chosen: same_block_narrow_tokens. Codex consultation: no
+      answer - agy exited 75 (usage limit) and codex exited 1 (usage limit). Opus escalation: ran and
+      chose same_sentence. Key points: the goal is that adding feature-docs/ once near an existing exclude/ignore
+      statement does not turn the suite red, and same_block_narrow_tokens keeps that failure for the create-spec-phase
+      paragraph that already holds excluded and containment. Counterargument considered: a rule split
+      over two sentences is missed silently; accepted and recorded as a known limit. A prototype measured
+      zero detections on the current documents for both options. The orchestrator judged and adopted this.'
+  requirement.ssot-guard.missing-artifacts:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-25T01:33:05+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - add_to_enumeration
+    freeform: null
+    normalized_answer: TASK.md and THREAT-MODEL.md are added to the enumerations of both templates and
+      to FEATURE_DOCS_MEMBERS of both template test modules. The guard carries no exception list.
+    resolution_note: 'gate: create-spec.requirement-clarification (policy action codex_consultation, record_as_assumption);
+      option chosen: add_to_enumeration; option not chosen: exempt_in_guard. Codex consultation: no answer
+      - agy exited 75 (usage limit) and codex exited 1 (usage limit). Opus escalation: ran and chose add_to_enumeration.
+      Key points: both are real artifacts named by the owning documents, and an exception would make the
+      guard justify the first gap it finds. Counterargument considered: TASK.md replaces the two documents
+      that carry the enumeration and the templates widen the change; accepted because the declaration
+      is a superset assertion and the templates are outside the documents the task forbids changing. The
+      orchestrator judged and adopted this.'
+  requirement.em-review.description-pin:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-25T01:33:05+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - relax_surviving_pin
+    freeform: null
+    normalized_answer: tests/test_llm_led_review_user_docs.py checks the em-review description by stable
+      substrings instead of the full text. The name / author / category / source and key-set pins stay,
+      the existing negative proof with a different description still fails the check, and the docstrings
+      that describe the full-text pin are updated. This replaces the statement in the plugin-version-test-consolidation
+      SPEC that the description pin stays.
+    resolution_note: 'gate: create-spec.requirement-clarification (policy action codex_consultation, record_as_assumption);
+      option chosen: relax_surviving_pin; option not chosen: drop_item. Codex consultation: no answer
+      - agy exited 75 (usage limit) and codex exited 1 (usage limit). Opus escalation: ran and chose relax_surviving_pin.
+      Key points: the original finding is about pinning the description of an independent plugin, which
+      survives in this module, and the literal has already needed one unrelated update. Counterargument
+      considered: the module docstring and the plugin-version-test-consolidation SPEC state that the description
+      pin stays, so drop_item has the smaller side effect; accepted because that SPEC line only lists
+      what the version-check removal leaves alone, and the change is test-only and easy to revert. The
+      orchestrator judged and adopted this.'
 worker_runs:
 - request_id: create-spec-run-0001
   status: needs_user_input
