@@ -3,9 +3,9 @@ feature: declared-change-set-guard-margins
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 4111bc4b96a51315af3e136cf589d5a8a523b71f
+base_revision: dce28d01bd5857a36f0e870bee9e44848379136c
 last_input_digest: sha256:e1a6999c01bc12e2a692bb6aa557d24d06a5563ffd35031260fcacd5a5b9e4c9
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -171,14 +171,23 @@ worker_runs:
     tests/test_threat_model_review_phase.py: sha256:8b336c944dc3a7da1c1f2a342777e771be617f8d2244ab618fad666ce458b164
   self_write_set: []
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:e1a6999c01bc12e2a692bb6aa557d24d06a5563ffd35031260fcacd5a5b9e4c9
-  output_digest: null
+  output_digest: sha256:0527ce4fdeae366a75f551962463951300dbacb59f7a73e62b5814b4a5ede649
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
     em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
-artifacts: []
+  self_write_set:
+  - feature-docs/declared-change-set-guard-margins/REQUIREMENTS.md
+  - feature-docs/declared-change-set-guard-margins/SPEC.md
+artifacts:
+- path: feature-docs/declared-change-set-guard-margins/REQUIREMENTS.md
+  sha256: sha256:5624a86cc7706159f6180d172350c572a00e3043c1de034f41a4bcf3a677cfda
+  produced_by: create-spec-run-0003
+- path: feature-docs/declared-change-set-guard-margins/SPEC.md
+  sha256: sha256:a260dacf656f7e678a2288d9e41ac26feb65d0ccb45ccbfe463336474afdc8ee
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: sha256:484edf882f23dcf4473584cdebfcc3a631dca2864f4da4f6ce9d3a5544c48b6a
 stale_redispatch_count: 0
