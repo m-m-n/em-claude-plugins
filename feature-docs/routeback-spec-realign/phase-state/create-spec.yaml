@@ -3,9 +3,9 @@ feature: routeback-spec-realign
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 3cfdbb4621b99997a9ca14897882acd530ea5c00
-last_input_digest: sha256:7b87612df6a2c921a70adf55ddc917b14f08697204abf428d2c8eac876d3c11b
-active_request_id: null
+base_revision: 31135df3ac2cc24a745d15575215b4544fdf84b8
+last_input_digest: sha256:d12342142075db9ceb5064b205345057436ecf916375ef39914b69b5a667d55f
+active_request_id: create-spec-run-0002
 packets: {}
 answers: {}
 worker_runs:
@@ -32,6 +32,14 @@ worker_runs:
     test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
     tests/test_implement_routeback_gate.py: sha256:33a5c638e691d33a47fd71bd7cc006d1b62beff2902254f0fb766a03a7b7f029
   self_write_set: []
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:d12342142075db9ceb5064b205345057436ecf916375ef39914b69b5a667d55f
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:40ace2beeb59c708b155945c8b4dc13d34f1d9cd55e22c8c6bec58a73faed963
+    em-workflow/references/templates/spec-document.md: sha256:a5d0106c39a5df7dc2365357a9546588275ed6c7a1651c866e75fa327a7fa592
 artifacts: []
 patches: []
 progress_fingerprint: null
