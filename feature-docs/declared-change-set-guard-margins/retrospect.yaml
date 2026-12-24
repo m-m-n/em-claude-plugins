@@ -1,0 +1,38 @@
+feature: declared-change-set-guard-margins
+collected_at: '2026-12-25T06:10:35+09:00'
+session_ids:
+- 01a2a9e2-8f29-7281-97d9-c0424ac9f093
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: 'fallback_matrix:jev_only_usable による決定。Codex 事前調査が使えず、最終の Jev 判定も省かれたため、タスク記述だけの判定（score 1.14）のまま full にした。'
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.14
+        confidence: 0.86
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.86
+          '2': 0.14
+          '3': 0.0
+      observed_at: '2026-12-25T01:25:59+09:00'
+    pre_survey_estimate: null
+follow_up_drafts: []
+lessons_candidates:
+- 'タスク記述だけの判定は score 1.14（小さなテスト変更）だったが、事前調査が使えないため full で走った。'
+- 'agy と Codex は create-spec の相談から review まで利用上限で使えず、相談は Opus エスカレーション、review は Claude の代替レビュアーだけで行った。'
+- '全テストの実行に 1 時間近くかかる。implement では 4 タスクとも merged より先に failed が journal に記録され、verify では 1 時間の待機上限で 1 回打ち切られた。'
+- 'FR5 の抽出対象を大文字の .md に限る判断は task0002 の計画だけに書かれ、SPEC に無かったため、review で medium の spec 指摘になった。'
