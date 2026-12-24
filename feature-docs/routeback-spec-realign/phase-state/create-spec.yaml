@@ -5,14 +5,14 @@ status: dispatching
 generation: 1
 base_revision: 3cfdbb4621b99997a9ca14897882acd530ea5c00
 last_input_digest: sha256:7b87612df6a2c921a70adf55ddc917b14f08697204abf428d2c8eac876d3c11b
-active_request_id: create-spec-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:7b87612df6a2c921a70adf55ddc917b14f08697204abf428d2c8eac876d3c11b
-  output_digest: null
+  output_digest: sha256:c8dea96ca851a14df88394871f639470050cfeb57a9a29b4ac4c4020d48a9356
   dispatch_digest_inputs:
     /tmp/claude-1000/s/077919493444/scratchpad/pr6-implement-phase-extract.md: sha256:c8717898c01731cfb0c41e2e8ac68a92a95c861aa3d161b01249ee10f35ca567
     /tmp/claude-1000/s/077919493444/scratchpad/pr6-other-files.diff: sha256:3c545e0919707f480cf9034953c896fe4cb142fc538f6f3876de4c88b31eeec5
@@ -31,6 +31,7 @@ worker_runs:
     feature-docs/routeback-gate-postcondition/workflow.yaml: sha256:a499aab499a572f3721f455a8785fc6ef9fbc9caaf8eeb1d6b4c765abf7bbbc3
     test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
     tests/test_implement_routeback_gate.py: sha256:33a5c638e691d33a47fd71bd7cc006d1b62beff2902254f0fb766a03a7b7f029
+  self_write_set: []
 artifacts: []
 patches: []
 progress_fingerprint: null
