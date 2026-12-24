@@ -88,7 +88,7 @@ workflow:
   base_commit: 1637c75d5c7754319acd303f146d9851d210b38e
   completed_at_commit: 5aa9c824aef105c293951c4463bca923b9826abf
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
@@ -167,8 +167,15 @@ tasks:
     status: merged
     branch: em-workflow/declared-change-set-guard-margins/task0004
 review:
-  status: pending
+  status: in_progress
   rounds_completed: 0
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - spec
+    discretionary: []
+    cross_validation: false
 requirements:
   FR1:
     title: G1 の検出を 1 文の中の共起にする
