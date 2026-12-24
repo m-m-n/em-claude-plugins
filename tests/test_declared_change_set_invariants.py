@@ -11,19 +11,18 @@ Covers task0004 Acceptance Criteria
 - AC-1 (FR6, NFR1) / G1 / TS-8: no verify-side exclusion rule exists in the
   six named phase/protocol documents or under `references/contracts/`, where
   a rule is one sentence holding an exclusion word, an artifact root and a
-  change-set/verification word; the scan is non-vacuous and the known create-spec-phase near miss ("excluding
-  the HEAD layer" / "the worker's change set", about scope-snapshot staleness
-  detection, not about the observed change set at verification time) is not
-  reported.
+  change-set/verification word; the scan is non-vacuous and the known
+  create-spec-phase near miss ("excluding the HEAD layer" / "the worker's
+  change set", about scope-snapshot staleness detection, not about the
+  observed change set at verification time) is not reported.
 - AC-2 (FR7) / G2 / TS-9: the already-consistent recycled-task-id-consistency
   feature-docs still enumerate `test-docs/recycled-task-id-consistency/**` in
   SPEC.md's FR8 and AC-8 statements and in REQUIREMENTS.md's FR8 constraint,
   read by explicit literal path (never by wildcard).
 - AC-3 (NFR2) / G3 / TS-11: the default-membership enumeration (Contract MK:
   co-occurrence of BOTH root literals in one paragraph, never a single
-  literal) carries in a
-  subset of the two template paths across the whole plugin directory;
-  `review-phase.md` and `implement-phase.md` are confirmed non-carriers.
+  literal) carries in a subset of the two template paths across the whole
+  plugin directory; `review-phase.md` and `implement-phase.md` are confirmed non-carriers.
 - AC-4 (NFR6) / G4 / TS-12: no module under `tests/` combines a wildcard/glob
   scan of SPEC paths under `feature-docs/` with a requirement that the
   Declared Change Set section be present; this module itself reads existing
