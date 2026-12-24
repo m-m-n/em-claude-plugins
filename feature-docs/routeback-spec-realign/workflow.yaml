@@ -163,7 +163,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: dff13136fe12eee378e5edeee1099d0003bc9dfb
 - id: implement
   status: pending
   base_commit: 00115b63f317cde16518e35a74e7359b3501095a
@@ -191,98 +192,116 @@ requirements:
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests: []
+    tests:
+    - TS-1
   FR2:
     title: 再スコープの根拠の明記
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests: []
+    tests:
+    - TS-1
   FR3:
     title: Decision structure 図と Data Flow 図の更新
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests: []
+    tests:
+    - TS-2
   FR4:
     title: ゲートの `in_progress` 側を union として記述
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests: []
+    tests:
+    - TS-3
   FR5:
     title: union が要求された経緯の記録
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests: []
+    tests:
+    - TS-3
   FR6:
     title: テストシナリオの前提を union に合わせる
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests: []
+    tests:
+    - TS-4
   FR7:
     title: 到達不能性の理由が参照するゲート条件の整合
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests: []
+    tests:
+    - TS-4
   FR8:
     title: 宣言済みファイルスコープの拡張
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests: []
+    tests:
+    - TS-5
   FR9:
     title: 「コメント・プロズのみ」の制約の明記
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests: []
+    tests:
+    - TS-5
   FR10:
     title: VERIFICATION.md の rework 節の整合
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests: []
+    tests:
+    - TS-5
+    - TS-6
   NFR1:
     title: 変更範囲
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests: []
+    tests:
+    - TS-7
   NFR2:
     title: ID と過去の記録の保持
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests: []
+    tests:
+    - TS-7
   NFR3:
     title: 3 文書の相互整合
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests: []
+    tests:
+    - TS-1
+    - TS-3
+    - TS-5
+    - TS-6
   NFR4:
     title: テストスイートの green 維持
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests: []
+    tests:
+    - TS-8
 batch:
   review_rework_count: 0
   review_rework:
