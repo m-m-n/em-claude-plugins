@@ -197,7 +197,8 @@ workflow:
   - AC-9
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 97ffda16ee66669c727d774c4a91b9a7d5c02728
 tasks: {}
 review:
   status: completed
