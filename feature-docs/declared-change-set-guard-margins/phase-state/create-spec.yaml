@@ -1,7 +1,7 @@
 schema_version: 1
 feature: declared-change-set-guard-margins
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: dce28d01bd5857a36f0e870bee9e44848379136c
 last_input_digest: sha256:e1a6999c01bc12e2a692bb6aa557d24d06a5563ffd35031260fcacd5a5b9e4c9
