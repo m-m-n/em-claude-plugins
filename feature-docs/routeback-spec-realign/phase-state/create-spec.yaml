@@ -1,7 +1,7 @@
 schema_version: 1
 feature: routeback-spec-realign
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 31135df3ac2cc24a745d15575215b4544fdf84b8
 last_input_digest: sha256:d12342142075db9ceb5064b205345057436ecf916375ef39914b69b5a667d55f

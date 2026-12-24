@@ -1,0 +1,294 @@
+schema_version: 1
+feature: routeback-spec-realign
+created: '2026-12-25'
+base_branch: main
+goal: '# em-workflow: routeback-gate-postcondition の SPEC.md を実装に合わせて改訂する
+
+
+  ## やりたいこと（必須）
+
+
+  `feature-docs/routeback-gate-postcondition/SPEC.md`（および対応する REQUIREMENTS.md / VERIFICATION.md）を、PR #6
+  で実際に実装された I.2.c の挙動に合わせて改訂する。
+
+
+  ## 背景・なぜ（必須）
+
+
+  PR https://github.com/m-m-n/em-claude-plugins/pull/6 のレビュー round 2 で spec 観点（Claude + クロスモデル）が検出した 4
+  件。batch モードは仕様変更ゲート `rework.spec-change` を fail-closed で扱うため自動解決できず、rework cap も到達していたため deferred で完了させた。記録は
+  `feature-docs/routeback-gate-postcondition/reviews/round2.yaml` の `298809a29d50c663`（high）/ `ab26af4afc0af665`（high）/
+  `cc9c0ab026ca8a32`（medium）/ `fdedc8f16de14808`（medium）。
+
+
+  実装は round 1 のレビュー指摘に従って正しい方向へ動いたが、その結果 SPEC が実装より古くなった。乖離は 3 点。
+
+
+  ### 1. 拒否パスがコミットする（`298809a29d50c663`, high）
+
+
+  SPEC FR3 は「the rejected path commits nothing and mutates nothing」、AC3 は「says nothing is committed on
+  the rejected path」、TS6 は「no `commit-docs.sh` call and no cleanup step can be reached after the gate
+  rejects」と書いている。
+
+
+  一方 FR2 / AC2 は「Step I.2.c **sets** the `implement` step to `failed`」を要求する。統合 worktree はターンを跨いで未コミット状態を持たない（Branch
+  & Worktree Model の NFR2）ため、status を書けば必然的にコミットが伴う。実装は FR2 を採り、拒否パスで `reset --hard` → `TERMINAL_TIP`
+  取得 → `commit-docs.sh` を実行する形になった。FR3 / AC3 / TS6 は未修正のまま残っている。
+
+
+  ### 2. ゲートの情報源が 2 つになった（`cc9c0ab026ca8a32`, `ab26af4afc0af665`）
+
+
+  SPEC NFR2 は「Route-back admissibility is decided from `workflow.yaml` task statuses **alone**」、AC1 /
+  FR1 も admissibility を 2 項条件として固定している。
+
+
+  実装は round 1 の architecture 指摘（in-flight 判定の権威は journal であって workflow.yaml status ではない）に応じて、`in_progress`
+  側を「workflow.yaml が `in_progress` を報告する、または Step I.2.b の last-event-per-task ルールが in-flight を報告する」の union
+  にした。ゲートが厳しくなる方向なので OBJ1 は破られないが、NFR2 の "alone" と矛盾する。
+
+
+  ### 3. ファイルスコープが宣言より広い（`fdedc8f16de14808`, medium）
+
+
+  SPEC の File Structure「Files this change may touch」は implement-phase.md / Branch & Worktree Model 文書
+  / plugin.json / tests/ の 4 つのみを挙げ、TS9 も同じリストを検査する。
+
+
+  実装は `em-workflow/scripts/commit-docs.sh`（RECOVERY CONTRACT ヘッダのコメント追記）と `em-workflow/skills/develop/SKILL.md`（exit-4
+  リカバリ段落の追記）にも触れている。この拡張自体は必要（3 SSOT を揃えないと exit-4 の契約が矛盾する）だが、SPEC がそれを認めていない。両ファイルとも SPEC の凍結リスト（validate-worker-output.py
+  / workflow-patch.md / references/contracts/\*）には含まれず、変更もコメント・プロズのみなので AC5 と凍結 3 ファイルの byte-identity
+  は保たれている。破れているのは宣言済みスコープの方。
+
+
+  なおクロスモデル spec レビュアーはこれを「凍結ファイルの変更（NFR1 違反）」と high で報告したが、SPEC の凍結リストにこの 2 ファイルは含まれないため誤読と判断し、スコープ宣言の問題として
+  medium に統合してある。
+
+
+  ## 受け入れ条件 / 完了の定義（必須）
+
+
+  - [ ] FR3 / AC3 / TS6 が「route-back の write set・worktree/branch cleanup・route-back コミットは行わない。terminal
+  status write とその commit のみが副作用」へ再スコープされ、その根拠（統合 worktree はターン跨ぎで未コミット状態を持たないため FR2 の書き込みは必然的にコミットを伴う）が
+  SPEC に明記されている
+
+  - [ ] SPEC の Decision structure 図の「nothing committed, no cleanup started」行が同じ再スコープに合わせて更新されている
+
+  - [ ] NFR2 / FR1 / AC1 が union（workflow.yaml task status と Step I.2.b の last-event-per-task ルール）を含む形へ改訂され、round
+  1 で union が要求された経緯が SPEC に残っている
+
+  - [ ] File Structure「Files this change may touch」に `em-workflow/scripts/commit-docs.sh`（コメントのみ）と `em-workflow/skills/develop/SKILL.md`（exit-4
+  リカバリ段落のみ）が追加され、TS9 のファイルリストと NFR1 が同じ範囲へ更新されている
+
+  - [ ] 「実行行は変更しない / コメント・プロズのみ」という制約が NFR1 に明記されている
+
+  - [ ] SPEC 改訂後、`feature-docs/routeback-gate-postcondition/` の REQUIREMENTS.md / VERIFICATION.md と矛盾しない
+
+  - [ ] `python3 -m unittest discover -s tests` が通る
+
+
+  ## スコープ外（任意）
+
+
+  - exit-4 recovery の適用範囲を全称スコープへ戻す件（`2394334a18ac6901` / `397c2a098d705a55`）。別タスクで起票済み
+
+  - abort phase 選択肢の terminal 等値主張の件（`dbb12002e43e113d`）。別タスクで起票済み
+
+  - FR4 の「列挙から削除」に対し実装が carve-out として言及を残している文言のズレ（`17748248197b0ec6`）。実害なしと判定済みで、記録に残すに留める
+
+
+  ## 制約・前提（任意）
+
+
+  - PR #6 がマージされていることが前提
+
+  - 実装側（`em-workflow/references/implement-phase.md`）は原則いじらない。SPEC を実装に合わせる方向で改訂する。ただし exit-4 スコープの別タスクと同時に走る場合は競合に注意
+
+  - `em-workflow/references/workflow-patch.md` と `em-workflow/scripts/validate-worker-output.py` は凍結
+
+  - feature-docs のみの変更で済むならプラグイン version bump は不要
+
+
+  ## 追加の指示
+
+
+  - 不明点は Codex に相談し、比較的良いと判断した選択肢を採用する。
+
+  - 相談内容は Notion（タスクページのコメント）に記録する。
+
+  - 実装完了後、integration ブランチを remote に push し、base_branch に対して gh pr create で PR を作成する。integration ブランチはローカル・リモートとも残し、base_branch
+  へは自動マージしない。
+
+  '
+parent_branch: em-workflow/routeback-spec-realign/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.92
+      '1': 0.07
+      '2': 0.01
+      '3': 0.0
+  at: '2026-12-25T01:25:34+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: markdown-python
+      build_command: ''
+      test_command: python3 -m unittest discover -s tests
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 62c0fa3675bfdb463038f4c94c365059ed0fd5f2
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: '既存の 3 文書の記述を直すだけの変更で、UI、データモデル、design-system の入力が無い。Design-system candidates: 0.'
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  residual_critical_high: 0
+  needs_rework: false
+  rework_pending_round: null
+requirements:
+  FR1:
+    title: 拒否パスの副作用の再スコープ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: 再スコープの根拠の明記
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: Decision structure 図と Data Flow 図の更新
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: ゲートの `in_progress` 側を union として記述
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: union が要求された経緯の記録
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: テストシナリオの前提を union に合わせる
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: 到達不能性の理由が参照するゲート条件の整合
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: 宣言済みファイルスコープの拡張
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR9:
+    title: 「コメント・プロズのみ」の制約の明記
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR10:
+    title: VERIFICATION.md の rework 節の整合
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: 変更範囲
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: ID と過去の記録の保持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: 3 文書の相互整合
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR4:
+    title: テストスイートの green 維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
