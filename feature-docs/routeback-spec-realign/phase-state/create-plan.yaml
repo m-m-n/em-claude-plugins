@@ -3,9 +3,9 @@ feature: routeback-spec-realign
 phase: create-plan
 status: dispatching
 generation: 1
-base_revision: 36e9123311df7d5e1529f2fd6c49f1cc24de7422
-last_input_digest: sha256:428079cce13671e60f623efcfbd22bea43ff361ca0a65fc2e35a9233e12bf7c2
-active_request_id: null
+base_revision: 7e6543bf1f23f6508cf7f8d56ac51223eb3ef293
+last_input_digest: sha256:ed04b7e31ca3c7cbca6cdcbf7006d8ac062184b95457791ea49af68ee218b3d7
+active_request_id: create-plan-run-0002
 packets: {}
 answers: {}
 worker_runs:
@@ -26,6 +26,25 @@ worker_runs:
     feature-docs/routeback-spec-realign/SPEC.md: sha256:efbef455630f1ce0a805cf2d8e133f6deb68034d551fb7158f27908ce0683592
     feature-docs/routeback-spec-realign/workflow.yaml: sha256:23fdf58e139f1f735727a53bc4a1bca6cb1a9255a2d4e985d2286ea96f562497
   self_write_set: []
+- request_id: create-plan-run-0002
+  status: dispatched
+  input_digest: sha256:ed04b7e31ca3c7cbca6cdcbf7006d8ac062184b95457791ea49af68ee218b3d7
+  output_digest: null
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:8451e3052cf1aadb14b4797bc3db1a57fa9260e45774d3ac1734e0eef70fb895
+    em-workflow/references/workflow-schema.md: sha256:973a30b30ae09499ae7931ff0ec0b35bd10a456800bcd993dfebc58079431263
+    em-workflow/skills/plan-writing/SKILL.md: sha256:7015b00b9cbdabd1bd1402b111c777ab7217a6779395d9ac487e56c485d3d1da
+    feature-docs/routeback-gate-postcondition/REQUIREMENTS.md: sha256:c45d8510cadb0846ebb8ff3f38142ec51c1159650e881f41235f1c8e0e7b9f7c
+    feature-docs/routeback-gate-postcondition/SPEC.md: sha256:e00024b4495f8d486d0f4cfdbec3d3ff682ce09f1870dc05ae1d54a6371c598f
+    feature-docs/routeback-gate-postcondition/VERIFICATION.md: sha256:20fb1fd2ccd4928cf30bc8f4886d80aada250fb3dec90b153a8640699bc0f994
+    feature-docs/routeback-spec-realign/REQUIREMENTS.md: sha256:10e1c68c095c35e87525cc9521e1896ca9b85ae9a8babe72cfa011c7eecfc658
+    feature-docs/routeback-spec-realign/SPEC.md: sha256:efbef455630f1ce0a805cf2d8e133f6deb68034d551fb7158f27908ce0683592
+    feature-docs/routeback-spec-realign/workflow.yaml: sha256:23fdf58e139f1f735727a53bc4a1bca6cb1a9255a2d4e985d2286ea96f562497
 artifacts: []
 other_feature_doc_fixes: []
 orchestrator_doc_edits: []
