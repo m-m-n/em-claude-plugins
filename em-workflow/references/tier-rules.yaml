@@ -8,7 +8,7 @@
 #
 # This file references two external skills by path and reproduces no
 # sentence from either (NFR5):
-#   - ~/.claude/skills/jev       question wording + Jev invocation contract
+#   - ~/.claude/skills/jev       Jev invocation contract
 #   - typesafe:typesafe-ai      model-behaviour guidance behind Jev
 #
 # Scope: this file answers ONLY "which tier". What each tier removes from a
