@@ -1,0 +1,138 @@
+schema_version: 1
+feature: verify-component-name-check
+created: 2026-12-26
+base_branch: main
+goal: |-
+  # develop の verify が workflow.yaml の component 名を検証せずに Bash のコマンド行へ埋め込む
+
+  ## 脆弱性の概要 (必須)
+
+  develop の verify フェーズは、`workflow.yaml` の `project.components` のキー（component 名）を、形を確かめず、引用符も付けずに Bash のコマンド行へ埋め込みます。
+
+  ## 参照 (必須)
+
+  - CVE / GHSA ID: 該当なし
+  - アドバイザリ URL: 該当なし
+  - severity: medium
+  - 該当パッケージ: 該当なし（em-workflow の自前コード）
+  - 現在のバージョン: feature `e2e-dedicated-emulator` の統合ブランチ（`em-workflow/e2e-dedicated-emulator/integration`）。main には未マージ
+  - 修正済みバージョン: 無し
+
+  ## 攻撃シナリオ (必須)
+
+  1. 攻撃者が、`project.components` のキーにシェルの記号を含む `workflow.yaml` を、リポジトリの `em-workflow/<feature>/integration` ブランチに入れて配る。verify より前の step は `completed`、verify は `pending` にしておく
+  2. 利用者がそのリポジトリを取得し、`/em-workflow:develop <feature>` を実行する
+  3. verify の手順 3 で、実行者が component 名をそのまま `--component {component}` に入れて Bash を呼ぶと、キーの中の文字列が、承認ゲートに出ないままシェルで実行される
+
+  `run-connected-e2e.py` は component 名の形を確かめますが、その検査は Bash がコマンド行を解釈した後にしか働きません。
+
+  未確認の点: 攻撃を通しで再現してはいません。レビューでコードと文書を読んで確かめた範囲です。`destructive-guard.py` がこの呼び出しにどう答えるかも確かめていません。
+
+  ## 影響範囲 (必須)
+
+  - 利用者の端末で、利用者の権限で任意のコマンドが動く可能性がある
+  - 成り立つのは、細工された feature を利用者が再開し、実行者が不自然なキーをそのまま貼り付けた場合に限られる。そのためレビューの評価で high から medium に下げた
+  - merge スキルの手順 10 は、`merge-preflight.py` が先に component 名の形を確かめるので対象外
+
+  ## 完了の定義 (必須)
+
+  - [ ] 攻撃シナリオが成立しない（component 名の全体が `[A-Za-z0-9][A-Za-z0-9_.-]{0,63}` に一致しないときは、Bash を呼ばずに E2E の失敗とする）
+  - [ ] 修正版に追随している（修正版が無い場合は暫定緩和策の欄に対応を記載）
+  - [ ] 呼び出し形の `{component}` が二重引用符で囲まれている
+  - [ ] 上の 2 点を確かめる文書テストがある
+
+  ## 該当箇所 (任意)
+
+  - `em-workflow/skills/develop/SKILL.md` の「verify フェーズ」の手順 3（`run-connected-e2e.py` の呼び出し形）
+  - 同じ形の検査の参考: `em-workflow/scripts/run-connected-e2e.py` と `em-workflow/scripts/merge-preflight.py` の `COMPONENT_RE`
+  - 出どころ: `feature-docs/e2e-dedicated-emulator/reviews/round1.yaml` の stable\_id `5814ae8ce7221efa`
+
+  ## 暫定緩和策 (任意)
+
+  信頼できないリポジトリの feature を develop で再開しない。
+
+  ## 追加指示（起動時）
+
+  - 実装完了後、integration ブランチを remote に push し、gh pr create で base_branch への PR を作成する。integration ブランチはローカル・リモートとも残す（base_branch へ自動マージしない）。
+  - 不明点は Codex に相談し、比較的良いと判断した選択肢を採用する。
+  - その議論内容を Notion に記録する。
+parent_branch: em-workflow/verify-component-name-check/integration
+tier: minimal
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.01
+      '1': 0.93
+      '2': 0.06
+      '3': 0.0
+    description_plus_code:
+      '0': 0.01
+      '1': 0.98
+      '2': 0.01
+      '3': 0.0
+  at: '2026-12-26T01:03:17+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - IMPLEMENTATION.md
+  - design step
+  - SPEC.md (replaced by TASK.md)
+  - task split
+  - VERIFICATION.md
+  - task-level parallelism
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: Python / Markdown
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - TASK.md
+  status: completed
+  completed_at_commit: 758b4df328e18b99aca15e3bf59bd1e826926dd3
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: minimal tier subtracts this step; the change has no UI and no design-system candidate
+- id: create-plan
+  artifacts:
+  - TASK.md
+  status: pending
+- id: implement
+  status: pending
+  base_commit: null
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+requirements: {}
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

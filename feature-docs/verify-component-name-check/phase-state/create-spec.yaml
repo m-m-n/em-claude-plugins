@@ -1,7 +1,7 @@
 schema_version: 1
 feature: verify-component-name-check
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: fa4cf949493b40490c4f234c97d8b6c4499c28e0
 last_input_digest: sha256:75249c57efbcd708bf98b9ceb97fdabe8135d105499c35c9e4600a7144220c4e
