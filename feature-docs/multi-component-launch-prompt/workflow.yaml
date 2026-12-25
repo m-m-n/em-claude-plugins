@@ -93,7 +93,7 @@ workflow:
   base_commit: 3e329ba00382270bd10187215e43b25c0b754b8b
   completed_at_commit: f6ec878d89d5712eccbd03fd218aef5cd5223d4d
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
@@ -164,8 +164,16 @@ tasks:
     status: merged
     branch: em-workflow/multi-component-launch-prompt/task0002
 review:
-  status: pending
+  status: in_progress
   rounds_completed: 0
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
 requirements:
   FR1:
     title: 複数の component で起動プロンプトを作る
