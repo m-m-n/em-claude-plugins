@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tier tool (em-workflow plugin): the deterministic tier evaluator, and the
-five subcommands that run the fixed-procedure parts of develop's tier
+subcommands that run the fixed-procedure parts of develop's tier
 decision and tier upgrade around it (feature-docs/tier-verify-retrospect-scripts,
 task0001; FR1, FR2, FR5, FR6, NFR1 to NFR4, NFR6; it replaces the evaluator's
 former stand-alone script of feature-docs/tier-decision-staged-jev).
@@ -11,6 +11,8 @@ and pre-survey calls and hands their raw output files here.
 
 Usage (long options only, `--option value` or `--option=value`):
 
+  tier.py request --description FILE
+                  [--first-reading FILE --pre-survey FILE] [--rules PATH]
   tier.py decide --description-status N [--description-output FILE]
                  --pre-survey-status N [--pre-survey-output FILE]
                  [--final-status N --final-output FILE] [--rules PATH]
@@ -26,9 +28,16 @@ error code, optionally followed by a colon, a space and one option or field
 name -- never an input value, an input path or file text (NFR4). An argument
 error exits 2; every other failure exits 1. Nothing is written on a failure
 (NFR3). Error codes: argument-error, workflow-unreadable, workflow-invalid,
-tier-invalid, tier-not-upgraded, tier-not-direct, decision-invalid, decision-not-decided,
-record-invalid, forbidden-content, guard-unavailable, write-failed and
-internal-error.
+tier-invalid, tier-not-upgraded, tier-not-direct, decision-invalid,
+decision-not-decided, record-invalid, forbidden-content, guard-unavailable,
+write-failed, rules-invalid, input-unusable and internal-error.
+
+request: prints the request of one judgement call, built from the rule table's
+`question_set` and the task description file. With the raw output files of the
+first call and of the pre-survey it is the request of the final call, whose
+`state` carries both objects as well. A file `decide` would not accept as
+usable, and an unreadable or blank description, is `input-unusable`; a rule
+table without a complete `question_set` is `rules-invalid`.
 
 decide: from the raw output of the `description_only` judgement call, of the
 pre-survey and, on the second call, of the `description_plus_code` judgement
@@ -583,6 +592,8 @@ ERR_RECORD_INVALID = "record-invalid"
 ERR_FORBIDDEN_CONTENT = "forbidden-content"
 ERR_GUARD_UNAVAILABLE = "guard-unavailable"
 ERR_WRITE_FAILED = "write-failed"
+ERR_RULES_INVALID = "rules-invalid"
+ERR_INPUT_UNUSABLE = "input-unusable"
 ERR_INTERNAL = "internal-error"
 
 # The tiers `workflow.yaml` can be upgraded between.
@@ -997,6 +1008,71 @@ def _read_pre_survey(status_is_zero, path, rules):
     if names is None or parsed is None or not all(name in parsed for name in names):
         return Survey(False, None)
     return Survey(True, parsed)
+
+
+def _question(rules):
+    """The model name and the one question of the rule table's
+    `question_set`."""
+    question_set = rules.get("question_set") if isinstance(rules, dict) else None
+    if not isinstance(question_set, dict):
+        raise Failure(ERR_RULES_INVALID)
+    descriptions = question_set.get("bucket_descriptions")
+    if not isinstance(descriptions, dict):
+        raise Failure(ERR_RULES_INVALID)
+    model = question_set.get("model")
+    instructions = question_set.get("instructions")
+    criteria = [descriptions.get(bucket) for bucket in ("0", "1", "2", "3")]
+    if not all(
+        isinstance(text, str) and text.strip()
+        for text in (model, instructions, *criteria)
+    ):
+        raise Failure(ERR_RULES_INVALID)
+    return model, {
+        "type": "score",
+        "instructions": instructions,
+        "criteria": criteria,
+    }
+
+
+def _read_description(path):
+    try:
+        with open(path, "rb") as stream:
+            text = stream.read().decode("utf-8")
+    except (OSError, ValueError):
+        text = ""
+    if not text.strip():
+        raise Failure(ERR_INPUT_UNUSABLE, "--description")
+    return text
+
+
+def command_request(argv):
+    options = parse_arguments(
+        argv,
+        required=("description",),
+        optional=("first-reading", "pre-survey", "rules"),
+    )
+    final_names = ("first-reading", "pre-survey")
+    final = any(name in options for name in final_names)
+    if final:
+        for name in final_names:
+            if name not in options:
+                raise Failure(ERR_ARGUMENT, "--" + name)
+    try:
+        rules = _load_rules(options.get("rules", str(DEFAULT_RULES_PATH)))
+    except Exception:
+        raise Failure(ERR_RULES_INVALID) from None
+    model, question = _question(rules)
+    state = {"task_description": _read_description(options["description"])}
+    if final:
+        if not _read_judgement(True, options["first-reading"]).usable:
+            raise Failure(ERR_INPUT_UNUSABLE, "--first-reading")
+        pre_survey = _read_pre_survey(True, options["pre-survey"], rules)
+        if not pre_survey.usable:
+            raise Failure(ERR_INPUT_UNUSABLE, "--pre-survey")
+        text, _ = _read_output(True, options["first-reading"])
+        state["first_reading"] = _parse_object(text)
+        state["code_survey"] = pre_survey.estimate
+    return {"model": model, "state": state, "questions": {"change_size": question}}
 
 
 def _basis_entries(calls):
@@ -1476,6 +1552,7 @@ def command_upgrade_complete(argv):
 # --- entry point ------------------------------------------------------------
 
 COMMANDS = {
+    "request": command_request,
     "decide": command_decide,
     "record": command_record,
     "leave-direct": command_leave_direct,

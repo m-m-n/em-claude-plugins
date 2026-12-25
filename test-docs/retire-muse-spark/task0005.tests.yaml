@@ -54,7 +54,7 @@ acceptance_tests:
   AC-2:
     tests:
       - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_names_readonly_wrappers_as_the_routes_in_chain_order
-      - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_routes_are_exactly_the_agy_and_codex_wrappers
+      - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_routes_are_exactly_the_four_entries
       - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_routes_comment_states_the_agy_then_codex_order
       - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_pre_survey_names_no_retired_harness_term
       - tests.test_tier_rules.TestExternalSkillsNamedByPathNotReproduced.test_route_matchers_reject_the_litellm_route_put_back
