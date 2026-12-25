@@ -3,9 +3,9 @@ feature: e2e-dedicated-emulator
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: bb17cf51a4fd3aa655fcb4602f13de2844afb6ab
+base_revision: 129299a8e012c3a20031772cd7d280677a9e2471
 last_input_digest: sha256:f6e0636827d450852ae304c024e496ba19d8510184cbdd2ae98907e88bc91c13
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -137,13 +137,23 @@ worker_runs:
   output_digest: sha256:7d104a14c4b93246dbd9a83243dcde8d8d63176b848d6bea1fe81ed7eb321a54
   self_write_set: []
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:f6e0636827d450852ae304c024e496ba19d8510184cbdd2ae98907e88bc91c13
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/requirements-document.md: sha256:f2157c128a8d01f35b589f1e06eb30e8fd0510df4fc79707b07d9898697fbe59
     em-workflow/references/templates/spec-document.md: sha256:571e83ed695da639b01ee71e3d8351b3d5dd73e3f887951e2d8c69eca86d379f
-artifacts: []
+  output_digest: sha256:178e14e2c2614873d0b0655e5c864d7789a0a44c9d56d160a3d8d8e044d37936
+  self_write_set:
+  - feature-docs/e2e-dedicated-emulator/REQUIREMENTS.md
+  - feature-docs/e2e-dedicated-emulator/SPEC.md
+artifacts:
+- path: feature-docs/e2e-dedicated-emulator/REQUIREMENTS.md
+  sha256: sha256:5fb8b594994b858ee672f76871d9d040680b6e3b947db6319500245b35a0e70f
+  produced_by: create-spec-run-0003
+- path: feature-docs/e2e-dedicated-emulator/SPEC.md
+  sha256: sha256:3b87a2a72e077140223d1f17d54d21f387700682beaee4820f28b398dbf8991d
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
