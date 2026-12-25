@@ -200,7 +200,7 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: failed
+    status: merged
     branch: em-workflow/user-behavior-driven-design/task0003
 review:
   status: pending
