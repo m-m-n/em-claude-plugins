@@ -156,7 +156,7 @@ tasks:
     - NFR1
     - NFR2
     - NFR4
-    status: in_progress
+    status: merged
     branch: em-workflow/interrupted-planner-plan-repair/task0002
   task0003:
     title: Adoption recording rules in phase-state.md
