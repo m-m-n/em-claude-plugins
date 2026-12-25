@@ -1,0 +1,47 @@
+task_id: task0002
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_multi_component_commands_docs.TestReading
+    red_confirmed: true
+    red_reason: "R1 to R4 subtests failed with no matching sentence in implementer.md and SKILL.md"
+  AC-2:
+    tests:
+      - tests.test_multi_component_commands_docs.TestRunning
+    red_confirmed: true
+    red_reason: "E1 to E5 subtests failed with no matching sentence in Step 4 opening and the gate"
+  AC-3:
+    tests:
+      - tests.test_multi_component_commands_docs.TestCdPrefixForm
+    red_confirmed: true
+    red_reason: "C1 to C3 subtests failed with no matching sentence; the hook denial item check guards unchanged text and passed before the change"
+  AC-4:
+    tests:
+      - tests.test_multi_component_commands_docs.TestSchemaComponentsBlock
+    red_confirmed: true
+    red_reason: "count, scope and shapes subtests failed on an empty comment text of the components block"
+  AC-5:
+    tests:
+      - tests.test_multi_component_commands_docs.TestConsistency
+    red_confirmed: true
+    red_reason: "string and object shape and every component subtests failed for all three documents"
+  AC-6:
+    tests:
+      - tests.test_implementer_untrusted_data_rule
+      - tests.test_implementer_cd_chain_docs
+      - tests.test_implementer_cd_prefix_exclusion_docs
+      - tests.test_implementer_cd_prefix_build_format_docs
+      - tests.test_implementer_build_format_both_excluded_docs
+      - tests.test_implementer_suite_runs
+      - tests.test_implementer_tests_yaml_record_contract
+      - tests.test_canonical_worktree_path_docs
+      - tests.test_worktree_skill_instruction_source
+    red_confirmed: false
+    red_reason: "a dedicated new module is out of scope, but the existing modules listed here detect changed wording in the edited sections; no red state occurred for this change. implement-phase.md is absent from the diff"
+  AC-7:
+    tests:
+      - tests.test_multi_component_commands_docs.TestStdlibOnly
+    red_confirmed: false
+    red_reason: "the new module imported only the standard library from its first version; no red state exists. The no-new-failure part is the final run"

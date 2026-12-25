@@ -63,6 +63,12 @@ project:
                                    # own files (read-only input to design);
                                    # em_workflow / none: empty
   components:
+    # One or more components may be written, one entry for each buildable
+    # component.
+    # The build, test and format commands of every component reach the
+    # implementer of every task.
+    # One component gives JSON strings, and two or more give JSON objects keyed
+    # by component name.
     main:                          # one entry per buildable component
       language: {language}
       build_command: "{cmd}"       # free-form shell — MUST be a single-line
