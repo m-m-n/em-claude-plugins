@@ -136,8 +136,8 @@ tasks:
     - config-infra
     complexity: high
     requirements: []
-    status: pending
-    branch: null
+    status: in_progress
+    branch: em-workflow/verify-component-name-check/task0001
     notes: null
 review:
   status: pending
