@@ -1,0 +1,49 @@
+task_id: task0003
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_designer_presentation_principles_docs.PrinciplesStep.test_step_sits_between_d1_and_d2
+      - tests.test_designer_presentation_principles_docs.PrinciplesStep.test_states_the_four_principles
+      - tests.test_designer_presentation_principles_docs.PrinciplesStep.test_applied_before_presentation_and_tokens
+      - tests.test_designer_presentation_principles_docs.PrinciplesStep.test_input_is_the_behavior_record
+    red_confirmed: true
+    red_reason: "all four errored with ValueError: substring not found (no D1b heading)"
+  AC-2:
+    tests:
+      - tests.test_designer_presentation_principles_docs.PrinciplesStep.test_existing_design_system_is_followed
+      - tests.test_designer_presentation_principles_docs.PrinciplesStep.test_continues_without_a_behavior_record
+    red_confirmed: true
+    red_reason: "both errored with ValueError: substring not found (no D1b heading)"
+  AC-3:
+    tests:
+      - tests.test_designer_presentation_principles_docs.IntentRecord.test_d4_records_the_intent_in_decisions
+      - tests.test_designer_presentation_principles_docs.IntentRecord.test_design_md_structure_stays
+      - tests.test_designer_presentation_principles_docs.IntentRecord.test_implementers_still_never_read_mockups
+    red_confirmed: true
+    red_reason: "test_d4_records_the_intent_in_decisions failed: 'intent of the presentation decided by the D1b principles' not found in the D4 slice; the other two guard retained text and passed before the change"
+  AC-4:
+    tests:
+      - tests.test_designer_presentation_principles_docs.PrincipleCheck.test_d5_checks_against_the_principles
+      - tests.test_designer_presentation_principles_docs.PrincipleCheck.test_d5_does_not_repeat_the_principles
+      - tests.test_designer_presentation_principles_docs.PrincipleCheck.test_d5_keeps_its_existing_rules
+      - tests.test_designer_visual_review_docs.VisualReviewDocs.test_designer_process
+    red_confirmed: true
+    red_reason: "test_d5_checks_against_the_principles failed: 'against the four principles in D1b' not found in the D5 slice; the others guard retained rules and passed before the change"
+  AC-5:
+    tests:
+      - tests.test_designer_presentation_principles_docs.UnchangedParts.test_tools_line
+      - tests.test_designer_presentation_principles_docs.UnchangedParts.test_returns_no_packet_and_no_patch
+      - tests.test_designer_presentation_principles_docs.UnchangedParts.test_write_policy_scope
+    red_confirmed: false
+    red_reason: "the criterion is that existing text stays unchanged, so the tests passed before the change; no red state occurred"
+  AC-6:
+    tests:
+      - tests.test_designer_presentation_principles_docs.UnchangedParts.test_artifact_rules_do_not_hold_the_principles
+    red_confirmed: false
+    red_reason: "a guard against adding to the Design Artifact Rules, so it passed before the change; the unchanged section and the absence of general design knowledge were checked on the diff"
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: "the criterion is a full-suite comparison with the baseline (python3 test/run-tests.py); there is no executable red to observe"
