@@ -97,7 +97,7 @@ workflow:
   base_commit: 4b6f7bed9a3cbdc22db06dc5af60e73ddff5adce
   completed_at_commit: f5a78f3556e16a7ed884228e3bc5bd5ff681e046
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
@@ -181,8 +181,17 @@ tasks:
     status: merged
     branch: em-workflow/interrupted-planner-plan-repair/task0003
 review:
-  status: pending
+  status: in_progress
   rounds_completed: 0
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
 requirements:
   FR1:
     title: Adoption and rewriting of an interrupted planner's plan
