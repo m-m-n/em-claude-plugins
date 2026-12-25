@@ -127,7 +127,7 @@ tasks:
     - NFR2
     - NFR3
     - NFR5
-    status: in_progress
+    status: failed
     branch: em-workflow/multi-component-launch-prompt/task0001
   task0002:
     title: implementer documents and schema for one or more components
@@ -160,7 +160,7 @@ tasks:
     - FR10
     - NFR4
     - NFR5
-    status: in_progress
+    status: merged
     branch: em-workflow/multi-component-launch-prompt/task0002
 review:
   status: pending
