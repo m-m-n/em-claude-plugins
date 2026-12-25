@@ -107,7 +107,7 @@ workflow:
   base_commit: 7e08a74425a0ebc4ace90e8044ecddd64d4a4705
   completed_at_commit: 8fa3b244348d07a5706a99e6c76d3ee113313c49
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
@@ -204,8 +204,16 @@ tasks:
     status: merged
     branch: em-workflow/user-behavior-driven-design/task0003
 review:
-  status: pending
+  status: in_progress
   rounds_completed: 0
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: false
 requirements:
   FR1:
     title: 行動からの推論を行う対象
