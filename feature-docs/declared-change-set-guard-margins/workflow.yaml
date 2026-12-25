@@ -1,0 +1,344 @@
+schema_version: 1
+feature: declared-change-set-guard-margins
+created: '2026-12-25'
+base_branch: main
+goal: |
+  # em-workflow: 宣言変更集合の横断ガードの誤検知マージンと SSOT 整合検査の欠如
+
+  ## やりたいこと
+  PR #9 が追加した `tests/test_declared_change_set_invariants.py` の 2 つの横断ガードを誤検知しにくい形に絞り、あわせて「列挙 ⇔ 所有 SSOT」の整合を検査するガードを 1 本足す。`tests/test_spec_file_set_completeness_version_bump.py` の em-review エントリ全文ピンも緩める。
+
+  ## 背景・なぜ
+  PR #9 (feature: spec-file-set-completeness) のレビューで、comprehensive / architecture 観点が medium 4 件を指摘した。critical/high ではないため auto-fix ゲートに載らず未解決のまま完了している。round 記録は `feature-docs/spec-file-set-completeness/reviews/round1.yaml`。
+
+  ### 1. G1 除外ルール検出器の誤検知マージン（stable_id `5bffb33fde8523db`）
+  `_has_verify_side_exclusion_rule` は 6 本のフェーズ/プロトコル文書と `em-workflow/references/contracts/` 配下全ファイルの散文を、±400 文字ウィンドウ内の 3 トークン連言（`exclud|subtract|ignor|除外` × `feature-docs/|test-docs/` × `change set|変更集合|containment|verification`）で走査する。レビュアーの実測で、3 つのうち 2 つを既に満たすウィンドウが 5 文書に 9 箇所ある（review-phase.md 2 件、create-spec-phase.md 4 件、implement-phase.md 2 件、create-plan-phase.md 1 件）。既存の exclude/ignore 記述の近傍に `feature-docs/` を 1 回書き足すだけで誤検知で赤になる。これらの文書は PR #9 が「変更しない」と宣言した対象で、モジュールの docstring も「走査対象文書を編集して直すな」と明記しているため、無関係なドキュメント編集をした後続タスクが matcher 側を直すしかなくなる。
+
+  ### 2. G3 carrier 判定の近接条件欠如（stable_id `e5a64966d87d55ad`）
+  `_carries_default_membership_enumeration` は 2 つのルートリテラルがファイル内のどこかに両方あれば carrier と判定する。近接条件が無いため、`feature-docs/{feature}/**` を既に持つ `em-workflow/references/review-phase.md` に `test-docs/{feature}/**` が 1 度登場しただけで subset 検査が落ちる。NFR2 が禁じているのは「列挙の第 3 の再掲」であって 2 リテラルの併記ではないので、matcher が守りたい不変条件より広い。
+
+  ### 3. 列挙 ⇔ 所有 SSOT の整合検査が無い（stable_id `0ac64def3f86b019`）
+  feature-docs メンバー列挙は 2 テンプレートの本文と 2 テストモジュールの `FEATURE_DOCS_MEMBERS` に計 4 箇所複製されている。テンプレート本文は生成主体（各フェーズドキュメント / `references/phase-state.md`）を「引用のみ」としているが、引用先と列挙内容が一致しているかを機械的に確認するテストが無い。フェーズドキュメント側が成果物を追加してもどのテストも赤にならず、テンプレートだけが静かに古くなる。`IMPLEMENTATION.md` の欠落が導入時点で発生していたのがその実例。
+
+  ### 4. em-review マニフェストの全文ピン（stable_id `364b882bcfc1a603`）
+  `tests/test_spec_file_set_completeness_version_bump.py` の `EXPECTED_EM_REVIEW_ENTRY` が marketplace.json の em-review エントリを description 全文まで verbatim で固定し、完全一致を要求する。em-review は独立プラグインで、em-workflow のバージョン bump とは無関係に description を更新しうる。同モジュールは em-workflow 側の description については「無関係なリワードで陳腐化する」として安定サブストリングのアンカーに留めており、方針が内部で矛盾している。「この機能では触らない」という一時的なスコープ制約が、恒久的なクロスプラグイン結合として残る。
+
+  ## 受け入れ条件 / 完了の定義
+  - [ ] G1 の検出が段落単位など構造に寄った条件になり、現在 2-of-3 に当たっている 9 箇所が回帰サンプルとして負の証明側に固定されている
+  - [ ] G3 の carrier 判定に近接または構造の条件が入り、「2 リテラルが遠く離れて併記されているだけのサンプルは carrier ではない」という負の証明が 1 本ある
+  - [ ] 所有 SSOT 側に現れる feature-docs 成果物名の集合が両テンプレートの列挙に含まれることを検査するガードが 1 本ある
+  - [ ] em-review エントリの検査が「存在すること・name/category/source が不変であること・version キーを持たないこと」に絞られ、description は安定サブストリングのアンカーになっている
+  - [ ] `python3 -m unittest discover -s tests` が通る
+  - [ ] プラグイン配下を変更する場合は同じ変更に version bump を含める
+
+  ## スコープ外
+  既定メンバー列挙への `IMPLEMENTATION.md` 追加（別タスクで対応）。
+
+  ## 制約・前提
+  - 該当箇所: `tests/test_declared_change_set_invariants.py`、`tests/test_spec_file_set_completeness_version_bump.py`
+  - PR #9 がマージされた後に着手する
+  - 走査対象のフェーズ/プロトコル文書は変更しない（PR #9 の FR6 / NFR1 が禁じている）。直すのは matcher 側
+parent_branch: em-workflow/declared-change-set-guard-margins/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.86
+      '2': 0.14
+      '3': 0.0
+  at: '2026-12-25T01:26:29+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 4a268e682554695cfd1894a60d891a60cea3b57c
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: '変更はテストコードとテンプレート文書 2 件の列挙だけで、UI や見た目の判断が無い。design-system 候補は 0 件（create-spec.design-step:
+    decide_autonomously → skip）'
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 2233d5b787cd9622d3bf5d360d2f6509a073e6d0
+- id: implement
+  status: completed
+  base_commit: 1637c75d5c7754319acd303f146d9851d210b38e
+  completed_at_commit: 5aa9c824aef105c293951c4463bca923b9826abf
+- id: review
+  status: completed
+  completed_at_commit: 529dd8c5ab9d6591caea20fb4f8b7a06734c8b2b
+- id: verify
+  status: completed
+  completed_at_commit: 3ca5a36ae587c7cc09f233a64e9eaa753eabf32c
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - TS-13
+  - TS-14
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+  - AC-5
+  - AC-6
+  - AC-7
+  - AC-8
+  - AC-9
+  - AC-10
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: 18451cf4b5fb31671e031df0d33a98ef7bae23ce
+tasks:
+  task0001:
+    title: Sentence rule for G1 and paragraph rule for G3 in the invariants module
+    plan: tasks/task0001.md
+    files:
+    - tests/test_declared_change_set_invariants.py
+    skills: []
+    domains: []
+    complexity: medium
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - NFR1
+    - NFR2
+    - NFR4
+    status: merged
+    branch: em-workflow/declared-change-set-guard-margins/task0001
+  task0002:
+    title: Enumeration guard and the two missing members in the templates
+    plan: tasks/task0002.md
+    files:
+    - tests/test_declared_change_set_invariants.py
+    - em-workflow/references/templates/spec-document.md
+    - em-workflow/references/templates/requirements-document.md
+    - tests/test_spec_template_declared_change_set.py
+    - tests/test_requirements_template_declared_change_set.py
+    skills: []
+    domains: []
+    complexity: medium
+    requirements:
+    - FR5
+    - FR7
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    status: merged
+    branch: em-workflow/declared-change-set-guard-margins/task0002
+  task0003:
+    title: Align the copied G1 and G3 matchers of the deviation module
+    plan: tasks/task0003.md
+    files:
+    - tests/test_deviation_auto_addition.py
+    skills: []
+    domains: []
+    complexity: low
+    requirements:
+    - FR4
+    - NFR1
+    - NFR2
+    - NFR4
+    status: merged
+    branch: em-workflow/declared-change-set-guard-margins/task0003
+  task0004:
+    title: Check the em-review description by two substrings
+    plan: tasks/task0004.md
+    files:
+    - tests/test_llm_led_review_user_docs.py
+    skills: []
+    domains: []
+    complexity: low
+    requirements:
+    - FR6
+    - NFR2
+    - NFR3
+    - NFR4
+    status: merged
+    branch: em-workflow/declared-change-set-guard-margins/task0004
+review:
+  status: completed
+  rounds_completed: 1
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - spec
+    discretionary: []
+    cross_validation: false
+  perspectives:
+    comprehensive: completed
+    security: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: G1 の検出を 1 文の中の共起にする
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-14
+  FR2:
+    title: G1 の回帰サンプル
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+    - TS-4
+    - TS-14
+  FR3:
+    title: G3 の carrier 判定に近接条件を入れる
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+    - TS-6
+    - TS-14
+  FR4:
+    title: 複製された matcher をそろえる
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    tests:
+    - TS-7
+    - TS-14
+  FR5:
+    title: 列挙と所有 SSOT の整合ガード
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-8
+    - TS-9
+    - TS-14
+  FR6:
+    title: em-review エントリの description を部分文字列で確かめる
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0004
+    tests:
+    - TS-10
+    - TS-11
+    - TS-14
+  FR7:
+    title: TASK.md と THREAT-MODEL.md を列挙に加える
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-8
+    - TS-12
+    - TS-14
+  NFR1:
+    title: 走査対象の文書を変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-1
+    - TS-13
+  NFR2:
+    title: 標準ライブラリだけを使う
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-14
+  NFR3:
+    title: version を手で変えない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    - task0004
+    tests:
+    - TS-13
+  NFR4:
+    title: 既存のテスト ID を保つ
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    - task0004
+    tests:
+    - TS-14
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

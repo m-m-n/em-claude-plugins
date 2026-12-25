@@ -1,0 +1,38 @@
+task_id: task0003
+baseline_failures: []          # 4a: python3 test/run-tests.py -> all four units passed
+final_failures: []             # python3 test/run-tests.py after implementation and after this record
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_deviation_auto_addition.TestCopiedMatchersJudgeBySentenceAndParagraph.test_exclusion_matcher_does_not_join_two_sentences
+    red_confirmed: true
+    red_reason: "Run against the previous G1 copy: AssertionError: True is not false, for the subtests of the Japanese full stop, the period followed by an emphasis marker, the period followed by a closing parenthesis, the blank line, the bullet list item start and the indented numbered list item start."
+  AC-2:
+    tests:
+      - tests.test_deviation_auto_addition.TestCopiedMatchersJudgeBySentenceAndParagraph.test_exclusion_matcher_detects_a_one_sentence_violation
+    red_confirmed: false
+    red_reason: "The previous G1 copy already detected these samples (it joined the whole text and looked at a window), so no red state occurred. The test guards the new sentence split against ending a sentence too early."
+  AC-3:
+    tests:
+      - tests.test_deviation_auto_addition.TestCopiedMatchersJudgeBySentenceAndParagraph.test_carrier_matcher_ignores_roots_in_separate_paragraphs
+      - tests.test_deviation_auto_addition.TestCopiedMatchersJudgeBySentenceAndParagraph.test_carrier_matcher_accepts_roots_in_one_paragraph
+    red_confirmed: true
+    red_reason: "Run against the previous G3 copy, test_carrier_matcher_ignores_roots_in_separate_paragraphs failed with AssertionError: True is not false for both subtests. test_carrier_matcher_accepts_roots_in_one_paragraph passed before the change, which is the behaviour to keep."
+  AC-4:
+    tests:
+      - tests.test_deviation_auto_addition.TestMatchersFlagSyntheticSamples.test_exclusion_matcher_requires_artifact_root_and_change_set_tokens_too
+      - tests.test_deviation_auto_addition.TestMatchersFlagSyntheticSamples.test_carrier_matcher_requires_both_literals_not_just_one
+      - tests.test_deviation_auto_addition.TestNoExclusionRuleStated.test_no_verify_side_exclusion_rule_found
+      - tests.test_deviation_auto_addition.TestAC6DerivationCitationAndNoGlobEnumeration.test_whole_document_never_enumerates_both_root_globs_together
+    red_confirmed: false
+    red_reason: "These existing tests keep their judgement across the change; no red state occurred for them."
+  AC-5:
+    tests: []
+    red_confirmed: false
+    red_reason: "Comment and docstring text, checked by reading. No existing test reads this text and no executable check can be made to fail for it."
+  AC-6:
+    tests:
+      - tests.test_deviation_auto_addition.TestModuleIsDiscoverableAndImportsStdlibOnly.test_this_module_only_imports_standard_library_modules
+      - tests.test_tests_yaml_id_resolution
+    red_confirmed: false
+    red_reason: "A dedicated new test is out of scope, but the existing import-restriction test and record check detect a new import or an unresolvable ID; no red state occurred for this change. The diff scope and the preserved test IDs are checked by reading the diff."

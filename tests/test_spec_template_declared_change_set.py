@@ -94,7 +94,9 @@ TEST_DOCS_ROOT_LITERAL = "test-docs/{feature}/**"
 FEATURE_DOCS_MEMBERS = (
     "REQUIREMENTS.md",
     "SPEC.md",
+    "TASK.md",
     "IMPLEMENTATION.md",
+    "THREAT-MODEL.md",
     "workflow.yaml",
     "phase-state/",
     "tasks/",

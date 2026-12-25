@@ -9,9 +9,9 @@ the next action -- across `em-workflow/README.md`,
 Covers task0005 Acceptance Criteria
 (feature-docs/llm-led-review/tasks/task0005.md):
 
-- AC-1: the em-review marketplace entry's identity fields (`name`,
-  `description`, `author`, `category`, `source`) and key set stay pinned to
-  their pre-task values.
+- AC-1: the em-review marketplace entry's identity fields (`name`, `author`,
+  `category`, `source`) and key set stay pinned to their pre-task values, and
+  its `description` contains two pinned substrings.
 - AC-2: both em-workflow descriptions state the new composition and no
   longer describe the review step as a Claude reviewer with conditional
   cross-model validation.
@@ -72,20 +72,11 @@ SKILL_PATH = REPO_ROOT / "em-workflow" / "skills" / "review" / "SKILL.md"
 # requires it to advance whenever the em-review plugin's own contents change
 # (task0008.md).
 EXPECTED_EM_REVIEW_NAME = "em-review"
-# Refreshed by task0008 of retire-muse-spark (FR2, FR9): the description no
-# longer names the vertex-review plugin, Vertex AI, Meta Muse or the LiteLLM
-# harness and names the cross-model chain (agy, codex).
-EXPECTED_EM_REVIEW_DESCRIPTION = (
-    "Standalone version of the em-workflow review phase. "
-    "/em-review:multi-review reviews the current git diff (whole "
-    "codebase when no diff) with two-layer dynamic perspective "
-    "selection, skill-injected generic reviewers (Claude + "
-    "conditional cross-model validation via the Antigravity CLI "
-    "(Gemini, Claude Opus) and the Codex CLI), "
-    "cross-model agreement scoring, and bounded auto-fix (≤ 3 loops, skip "
-    "with --report-only). Never commits; records default to /tmp "
-    "(--records <dir> to override). Also reviews GitHub PRs by "
-    "number/URL (report-only)."
+# The description is checked by two substrings, not by its full text: the
+# rest of the wording may be rewritten.
+EXPECTED_EM_REVIEW_DESCRIPTION_SUBSTRINGS = (
+    "Standalone version of the em-workflow review phase",
+    "/em-review:multi-review reviews the current git diff",
 )
 EXPECTED_EM_REVIEW_AUTHOR = {"name": "em"}
 EXPECTED_EM_REVIEW_CATEGORY = "code-review"
@@ -166,16 +157,16 @@ def _marketplace_entry(data, name):
 
 
 def _assert_em_review_entry_matches(test, entry):
-    """The em-review matcher (task0008.md repair): the key set and every
-    identity field (name, description, author, category, source) are
-    pinned to their pre-task literal values exactly -- an edit to any of
-    them, including the description, is precisely what this guard exists
-    to catch. `version` is excepted from the literal pin, since
-    `.claude/rules/core-plugin-version-bump.md` requires it to change over
-    time."""
+    """The em-review matcher (task0008.md repair): the key set and the
+    name, author, category and source fields are pinned to their pre-task
+    literal values exactly. The description must contain both substrings of
+    `EXPECTED_EM_REVIEW_DESCRIPTION_SUBSTRINGS`. `version` is excepted from
+    the literal pin, since `.claude/rules/core-plugin-version-bump.md`
+    requires it to change over time."""
     test.assertEqual(set(entry.keys()), EXPECTED_EM_REVIEW_ENTRY_KEYS)
     test.assertEqual(entry.get("name"), EXPECTED_EM_REVIEW_NAME)
-    test.assertEqual(entry.get("description"), EXPECTED_EM_REVIEW_DESCRIPTION)
+    for substring in EXPECTED_EM_REVIEW_DESCRIPTION_SUBSTRINGS:
+        test.assertIn(substring, entry.get("description"))
     test.assertEqual(entry.get("author"), EXPECTED_EM_REVIEW_AUTHOR)
     test.assertEqual(entry.get("category"), EXPECTED_EM_REVIEW_CATEGORY)
     test.assertEqual(entry.get("source"), EXPECTED_EM_REVIEW_SOURCE)
@@ -200,8 +191,9 @@ def _find_bullet(text, prefix):
 
 class TestEmReviewEntryUnchanged(unittest.TestCase):
     """AC-1, AC-2, AC-4: the em-review marketplace entry's identity fields
-    and key set stay pinned to their pre-task values (task0008.md repair of
-    the over-specified whole-entry snapshot comparison, which broke on the
+    and key set stay pinned to their pre-task values, and its description
+    contains the two pinned substrings (task0008.md repair of the
+    over-specified whole-entry snapshot comparison, which broke on the
     plugin's own required version bumps)."""
 
     def test_em_review_entry_matches_pre_task_identity_and_shape(self):
@@ -218,7 +210,10 @@ class TestEmReviewMatcherDetectionPower(unittest.TestCase):
 
     SYNTHETIC_ENTRY = {
         "name": EXPECTED_EM_REVIEW_NAME,
-        "description": EXPECTED_EM_REVIEW_DESCRIPTION,
+        "description": (
+            "Sample text. Standalone version of the em-workflow review phase, "
+            "so /em-review:multi-review reviews the current git diff here."
+        ),
         "author": EXPECTED_EM_REVIEW_AUTHOR,
         "category": EXPECTED_EM_REVIEW_CATEGORY,
         "source": EXPECTED_EM_REVIEW_SOURCE,
@@ -230,6 +225,33 @@ class TestEmReviewMatcherDetectionPower(unittest.TestCase):
         # negative proofs below are known to fail for the reason each one
         # claims, not because the fixture was already invalid.
         _assert_em_review_entry_matches(self, dict(self.SYNTHETIC_ENTRY))
+
+    def test_matcher_accepts_a_rewritten_description_keeping_both_substrings(self):
+        rewritten = dict(
+            self.SYNTHETIC_ENTRY,
+            description=(
+                "Wholly new wording: Standalone version of the em-workflow "
+                "review phase -- nothing else survives, yet "
+                "/em-review:multi-review reviews the current git diff today."
+            ),
+        )
+        _assert_em_review_entry_matches(self, rewritten)
+
+    def test_matcher_rejects_a_description_lacking_one_substring(self):
+        for label, description in (
+            (
+                "command sentence only",
+                "Sample text: /em-review:multi-review reviews the current git diff.",
+            ),
+            (
+                "standalone sentence only",
+                "Sample text: Standalone version of the em-workflow review phase.",
+            ),
+        ):
+            with self.subTest(label=label):
+                forged = dict(self.SYNTHETIC_ENTRY, description=description)
+                with self.assertRaises(AssertionError):
+                    _assert_em_review_entry_matches(self, forged)
 
     def test_matcher_rejects_an_altered_identity_field(self):
         for field, forged_value in (
@@ -248,6 +270,14 @@ class TestEmReviewMatcherDetectionPower(unittest.TestCase):
         forged = dict(self.SYNTHETIC_ENTRY, extra_field="unexpected")
         with self.assertRaises(AssertionError):
             _assert_em_review_entry_matches(self, forged)
+
+    def test_matcher_rejects_a_removed_key(self):
+        for key in sorted(EXPECTED_EM_REVIEW_ENTRY_KEYS):
+            with self.subTest(key=key):
+                forged = dict(self.SYNTHETIC_ENTRY)
+                del forged[key]
+                with self.assertRaises(AssertionError):
+                    _assert_em_review_entry_matches(self, forged)
 
 
 class TestEmReviewEntryLookupIsNonVacuous(unittest.TestCase):

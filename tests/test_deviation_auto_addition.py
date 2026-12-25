@@ -47,15 +47,23 @@ Matcher -> negative-proof inventory (every matcher this module adds):
 - `_states_no_new_phase_state_field` ->
   `TestMatchersFlagSyntheticSamples.
   test_no_new_field_matcher_requires_channel_reference_too`.
-- `_carries_default_membership_enumeration` (Contract MK shape, reused from
-  the repository-wide guard per Test Notes' "same method" instruction) ->
+- `_carries_default_membership_enumeration` (Contract MK shape; follows the
+  same paragraph rule as the guard in
+  `tests/test_declared_change_set_invariants.py`: both root literals in one
+  paragraph, paragraphs being separated by blank lines only) ->
   `TestMatchersFlagSyntheticSamples.
-  test_carrier_matcher_requires_both_literals_not_just_one`.
-- `_has_verify_side_exclusion_rule` (reused verbatim shape from the
-  repository-wide guard, `tests/test_declared_change_set_invariants.py`,
-  per Test Notes' "same method" instruction) ->
+  test_carrier_matcher_requires_both_literals_not_just_one`, and
+  `TestCopiedMatchersJudgeBySentenceAndParagraph.
+  test_carrier_matcher_ignores_roots_in_separate_paragraphs` /
+  `test_carrier_matcher_accepts_roots_in_one_paragraph`.
+- `_has_verify_side_exclusion_rule` (follows the same sentence rule as the
+  guard in `tests/test_declared_change_set_invariants.py`: all three kinds in
+  one sentence; a rule written across two sentences is not detected) ->
   `TestMatchersFlagSyntheticSamples.
-  test_exclusion_matcher_requires_artifact_root_and_change_set_tokens_too`.
+  test_exclusion_matcher_requires_artifact_root_and_change_set_tokens_too`,
+  and `TestCopiedMatchersJudgeBySentenceAndParagraph.
+  test_exclusion_matcher_does_not_join_two_sentences` /
+  `test_exclusion_matcher_detects_a_one_sentence_violation`.
 
 Every absence assertion's non-vacuity guard: the deviation-handling region
 is asserted located and non-empty (`TestDeviationRegionIsLocated`); the
@@ -151,19 +159,21 @@ def _derivation_section_of_create_plan_phase(text):
     start = text.index(DERIVATION_SECTION_HEADING)
     return text[start:]
 
-# --- Reused verbatim from tests/test_declared_change_set_invariants.py
-# (Test Notes: "reuse the existing repository-wide guard's matcher shape...
-# so this task's own module fails for the same reason the shared guard
-# would" -- TS-8's "same method" requirement). Kept as an independent copy
-# rather than an import: this task owns only implement-phase.md and its own
-# test module (C4), and the shared guard module belongs to a different,
-# already-merged feature.
+# --- Copies of the G1 and G3 matchers of
+# tests/test_declared_change_set_invariants.py. They follow the same rules as
+# the guard there (G1: by sentence; G3: by paragraph), so this module fails
+# for the same reason the shared guard would. Kept as an independent copy
+# rather than an import: a test module never imports another test module.
 EXCLUSION_WORD_RE = re.compile(r"exclud\w*|subtract\w*|ignor\w*|除外", re.IGNORECASE)
 ARTIFACT_ROOT_RE = re.compile(r"feature-docs/|test-docs/")
 CHANGE_SET_TOKEN_RE = re.compile(
     r"change set|変更集合|containment|verification", re.IGNORECASE
 )
-EXCLUSION_PROXIMITY_WINDOW = 400
+BLANK_LINE_RE = re.compile(r"\n[^\S\n]*\n")
+LIST_ITEM_START_RE = re.compile(r"[ \t]*(?:[-*+]|\d+[.)])\s")
+# `。`, or an ASCII period followed by optional closing characters and then
+# whitespace or the end of the block.
+SENTENCE_END_RE = re.compile(r"。|\.(?=[*_`)\]\"'”’]*(?:\s|\Z))")
 
 
 def _normalize_ws(text):
@@ -173,22 +183,43 @@ def _normalize_ws(text):
     return re.sub(r"\s+", " ", text)
 
 
+def _sentences(text):
+    """Split into blocks at blank lines and list item starts, then each block
+    into sentences. A line break inside a block is ordinary whitespace."""
+    for paragraph in BLANK_LINE_RE.split(text):
+        blocks = [[]]
+        for line in paragraph.split("\n"):
+            if LIST_ITEM_START_RE.match(line):
+                blocks.append([])
+            blocks[-1].append(line)
+        for block in blocks:
+            yield from SENTENCE_END_RE.split(_normalize_ws("\n".join(block)))
+
+
 def _has_verify_side_exclusion_rule(text):
-    text = _normalize_ws(text)
-    for match in EXCLUSION_WORD_RE.finditer(text):
-        start = max(0, match.start() - EXCLUSION_PROXIMITY_WINDOW)
-        end = min(len(text), match.end() + EXCLUSION_PROXIMITY_WINDOW)
-        window = text[start:end]
-        if ARTIFACT_ROOT_RE.search(window) and CHANGE_SET_TOKEN_RE.search(window):
-            return True
-    return False
+    """True when one sentence holds an exclusion word, an artifact root and a
+    change set token. A sentence ends at `。`, at an ASCII period followed by
+    whitespace (closing characters may come between) or by the end of its
+    block, and at the end of a block (blank line, list item start).
+
+    Known limit: a rule written across two sentences is not detected."""
+    return any(
+        EXCLUSION_WORD_RE.search(sentence)
+        and ARTIFACT_ROOT_RE.search(sentence)
+        and CHANGE_SET_TOKEN_RE.search(sentence)
+        for sentence in _sentences(text)
+    )
 
 
 def _carries_default_membership_enumeration(text):
     """Contract MK shape (C6c): a document is a carrier only when BOTH root
-    literals are enumerated together -- a single literal alone must not
-    trip this."""
-    return ROOT_LITERAL_FEATURE_DOCS in text and ROOT_LITERAL_TEST_DOCS in text
+    literals appear in the same paragraph -- a single literal alone must not
+    trip this. Only blank lines end a paragraph; a list item does not."""
+    return any(
+        ROOT_LITERAL_FEATURE_DOCS in paragraph
+        and ROOT_LITERAL_TEST_DOCS in paragraph
+        for paragraph in BLANK_LINE_RE.split(text)
+    )
 
 
 def _slice_region(text):
@@ -730,6 +761,102 @@ class TestTask0020MatchersFlagSyntheticSamples(unittest.TestCase):
         self.assertFalse(
             _states_resting_places_not_completion_report(partial_sample)
         )
+
+
+# --- The copied G1 and G3 matchers: sentence rule and paragraph rule.
+
+# Each sample carries the three kinds (exclusion word, artifact root, change
+# set token), split over two sentences.
+SPLIT_ACROSS_SENTENCE_END_SAMPLES = {
+    "japanese full stop": (
+        "`feature-docs/` の生成物は除外。変更集合は別に扱う。"
+    ),
+    "period followed by an emphasis marker": (
+        "**Files under `feature-docs/` are excluded.** The change set is "
+        "read next."
+    ),
+    "period followed by a closing parenthesis": (
+        "(Files under `feature-docs/` are excluded.) The change set is "
+        "read next."
+    ),
+    "blank line": (
+        "Files under `feature-docs/` are excluded\n\n"
+        "from the observed change set"
+    ),
+    "bullet list item start": (
+        "- files under `feature-docs/` are excluded\n"
+        "- the observed change set is read next"
+    ),
+    "indented numbered list item start": (
+        "Files under `feature-docs/` are excluded\n"
+        "  2) the observed change set is read next"
+    ),
+}
+
+ONE_SENTENCE_VIOLATION_SAMPLES = {
+    "file names inside the sentence": (
+        "Besides SPEC.md and .gitignore, files under `feature-docs/` are "
+        "excluded from the observed change set."
+    ),
+    "wrapped over several lines": (
+        "Files under `feature-docs/`\n"
+        "are excluded from the observed\n"
+        "change set."
+    ),
+    "wrapped onto a line that starts with an emphasis marker": (
+        "Files under `feature-docs/` are excluded from the\n"
+        "**observed** change set."
+    ),
+}
+
+SEPARATE_PARAGRAPH_ROOTS_SAMPLES = {
+    "one blank line": (
+        "Membership includes `feature-docs/{feature}/**`.\n\n"
+        "Membership includes `test-docs/{feature}/**`."
+    ),
+    "blank line holding only whitespace": (
+        "- `feature-docs/{feature}/**`\n   \n- `test-docs/{feature}/**`"
+    ),
+}
+
+ONE_PARAGRAPH_ROOTS_SAMPLES = {
+    "two adjacent list items": (
+        "- `feature-docs/{feature}/**`\n- `test-docs/{feature}/**`"
+    ),
+    "two sentences on two lines": (
+        "Membership includes `feature-docs/{feature}/**`.\n"
+        "It also includes `test-docs/{feature}/**`."
+    ),
+}
+
+
+class TestCopiedMatchersJudgeBySentenceAndParagraph(unittest.TestCase):
+    """Samples for the sentence rule of the G1 copy and the paragraph rule of
+    the G3 copy."""
+
+    def test_exclusion_matcher_does_not_join_two_sentences(self):
+        for label, sample in SPLIT_ACROSS_SENTENCE_END_SAMPLES.items():
+            with self.subTest(label):
+                self.assertFalse(_has_verify_side_exclusion_rule(sample))
+
+    def test_exclusion_matcher_detects_a_one_sentence_violation(self):
+        for label, sample in ONE_SENTENCE_VIOLATION_SAMPLES.items():
+            with self.subTest(label):
+                self.assertTrue(_has_verify_side_exclusion_rule(sample))
+
+    def test_carrier_matcher_ignores_roots_in_separate_paragraphs(self):
+        for label, sample in SEPARATE_PARAGRAPH_ROOTS_SAMPLES.items():
+            with self.subTest(label):
+                self.assertFalse(
+                    _carries_default_membership_enumeration(sample)
+                )
+
+    def test_carrier_matcher_accepts_roots_in_one_paragraph(self):
+        for label, sample in ONE_PARAGRAPH_ROOTS_SAMPLES.items():
+            with self.subTest(label):
+                self.assertTrue(
+                    _carries_default_membership_enumeration(sample)
+                )
 
 
 class TestModuleIsDiscoverableAndImportsStdlibOnly(unittest.TestCase):

@@ -1,0 +1,32 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests: [tests.test_declared_change_set_invariants.TestNoVerifySideExclusionRule.test_no_offender_found, tests.test_declared_change_set_invariants.TestNewMatchersFlagSyntheticViolations.test_verify_side_exclusion_matcher_flags_a_synthetic_violation, tests.test_declared_change_set_invariants.TestNewMatchersFlagSyntheticViolations.test_verify_side_exclusion_matcher_requires_the_artifact_root_token, tests.test_declared_change_set_invariants.TestNewMatchersFlagSyntheticViolations.test_verify_side_exclusion_matcher_requires_the_change_set_token]
+    red_confirmed: false
+    red_reason: "a dedicated new module is out of scope, but the existing tests in TestNoVerifySideExclusionRule and TestNewMatchersFlagSyntheticViolations detect an offending document, a missed one-sentence violation and a partial match; no red state occurred for this change."
+  AC-2:
+    tests: [tests.test_declared_change_set_invariants.TestExclusionRuleSentenceBoundaries.test_violation_naming_a_file_is_detected, tests.test_declared_change_set_invariants.TestExclusionRuleSentenceBoundaries.test_violation_wrapped_over_several_lines_is_detected, tests.test_declared_change_set_invariants.TestExclusionRuleSentenceBoundaries.test_violation_in_japanese_is_detected, tests.test_declared_change_set_invariants.TestExclusionRuleSentenceBoundaries.test_verification_file_name_counts_as_a_change_set_word, tests.test_declared_change_set_invariants.TestExclusionRuleSentenceBoundaries.test_gitignore_names_count_as_exclusion_words, tests.test_declared_change_set_invariants.TestExclusionRuleSentenceBoundaries.test_kinds_split_across_a_boundary_are_not_detected, tests.test_declared_change_set_invariants.TestExclusionRuleSentenceBoundaries.test_line_starting_with_an_emphasis_marker_is_not_a_list_item, tests.test_declared_change_set_invariants.TestExclusionRuleSentenceBoundaries.test_period_inside_a_name_ends_no_sentence]
+    red_confirmed: true
+    red_reason: "test_kinds_split_across_a_boundary_are_not_detected reported True is not false for every boundary, and test_violation_wrapped_over_several_lines_is_detected reported False is not true."
+  AC-3:
+    tests: [tests.test_declared_change_set_invariants.TestExclusionRuleNearMissRegressions.test_records_cover_every_measured_hit, tests.test_declared_change_set_invariants.TestExclusionRuleNearMissRegressions.test_each_record_covers_no_more_hits_than_its_exclusion_words, tests.test_declared_change_set_invariants.TestExclusionRuleNearMissRegressions.test_text_as_is_holds_two_kinds_and_is_not_detected, tests.test_declared_change_set_invariants.TestExclusionRuleNearMissRegressions.test_text_with_the_added_sentence_is_not_detected, tests.test_declared_change_set_invariants.TestExclusionRuleNearMissRegressions.test_added_sentence_stands_next_to_an_exclusion_sentence]
+    red_confirmed: true
+    red_reason: "test_text_with_the_added_sentence_is_not_detected reported True is not false for all ten records against the former matcher."
+  AC-4:
+    tests: [tests.test_declared_change_set_invariants.TestExclusionRuleThreeKindParagraphs.test_each_paragraph_holds_all_three_kinds_and_is_not_detected]
+    red_confirmed: false
+    red_reason: "The former matcher also detects none of the three paragraphs, because no 400-character window of theirs holds all three kinds; the test passed before the matcher changed."
+  AC-5:
+    tests: [tests.test_declared_change_set_invariants.TestCarrierMatcherParagraphRule.test_literals_in_separate_paragraphs_are_not_a_carrier, tests.test_declared_change_set_invariants.TestCarrierMatcherParagraphRule.test_literals_in_adjacent_list_items_are_a_carrier, tests.test_declared_change_set_invariants.TestCarrierMatcherParagraphRule.test_both_templates_are_carriers, tests.test_declared_change_set_invariants.TestNewMatchersFlagSyntheticViolations.test_carrier_matcher_flags_a_synthetic_sample_with_both_literals, tests.test_declared_change_set_invariants.TestNewMatchersFlagSyntheticViolations.test_carrier_matcher_requires_both_literals_not_just_one, tests.test_declared_change_set_invariants.TestNoThirdRestatementOfDefaultMembership.test_carrier_set_is_subset_of_the_two_templates]
+    red_confirmed: true
+    red_reason: "test_literals_in_separate_paragraphs_are_not_a_carrier reported True is not false."
+  AC-6:
+    tests: [tests.test_declared_change_set_invariants.TestExclusionRuleSentenceBoundaries.test_docstring_states_the_two_sentence_limit]
+    red_confirmed: true
+    red_reason: "test_docstring_states_the_two_sentence_limit reported that the sentence 'A rule written across two sentences is not detected' was not found in the docstring."
+  AC-7:
+    tests: [tests.test_declared_change_set_invariants.TestModuleIsDiscoverableAndImportsStdlibOnly.test_this_module_only_imports_standard_library_modules, tests.test_tests_yaml_id_resolution]
+    red_confirmed: false
+    red_reason: "a dedicated new module is out of scope, but the existing import-restriction test and test_tests_yaml_id_resolution detect a non-standard-library import and an unresolvable test ID; no red state occurred for this change. Test IDs and the diff scope were checked by reading the diff."

@@ -102,11 +102,13 @@ TOP_LEVEL_HEADINGS = (
 ROOT_FEATURE_DOCS = "feature-docs/{feature}/**"
 ROOT_TEST_DOCS = "test-docs/{feature}/**"
 
-# DM-2: the nine feature-docs members, verbatim.
+# DM-2: the eleven feature-docs members, verbatim.
 FEATURE_DOCS_MEMBERS = (
     "REQUIREMENTS.md",
     "SPEC.md",
+    "TASK.md",
     "IMPLEMENTATION.md",
+    "THREAT-MODEL.md",
     "workflow.yaml",
     "phase-state/",
     "tasks/",

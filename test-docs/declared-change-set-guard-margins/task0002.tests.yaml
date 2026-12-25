@@ -1,0 +1,47 @@
+task_id: task0002
+baseline_failures: []          # python3 test/run-tests.py on the untouched worktree: all units passed
+final_failures: []             # python3 test/run-tests.py after implementation and this record
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_spec_template_declared_change_set.TestEnumerationAndCitation.test_every_feature_docs_member_named
+      - tests.test_requirements_template_declared_change_set.TestEnumerationAndCitation.test_all_feature_docs_members_named
+    red_confirmed: true
+    red_reason: "member constants extended, templates unchanged: AssertionError, TASK.md not found in the section of either template"
+  AC-2:
+    tests:
+      - tests.test_declared_change_set_invariants.TestOwningDocumentExtraction.test_extraction_is_not_empty_and_holds_the_expected_names
+    red_confirmed: true
+    red_reason: "guard classes without the helpers: NameError, _extract_from_owning_documents is not defined"
+  AC-3:
+    tests:
+      - tests.test_declared_change_set_invariants.TestFeatureDocsNameExtraction.test_path_form_gives_the_name
+      - tests.test_declared_change_set_invariants.TestFeatureDocsNameExtraction.test_path_form_behind_a_project_root_placeholder_gives_the_name
+      - tests.test_declared_change_set_invariants.TestFeatureDocsNameExtraction.test_bare_form_gives_the_name
+      - tests.test_declared_change_set_invariants.TestFeatureDocsNameExtraction.test_file_under_a_member_directory_gives_the_directory
+      - tests.test_declared_change_set_invariants.TestFeatureDocsNameExtraction.test_names_outside_feature_docs_give_nothing
+    red_confirmed: true
+    red_reason: "guard classes without the helpers: NameError, _extract_feature_docs_names is not defined"
+  AC-4:
+    tests:
+      - tests.test_declared_change_set_invariants.TestTemplateEnumerationCoversOwnedArtifacts.test_spec_template_covers_every_extracted_name
+      - tests.test_declared_change_set_invariants.TestTemplateEnumerationCoversOwnedArtifacts.test_requirements_template_covers_every_extracted_name
+    red_confirmed: true
+    red_reason: "templates unchanged: AssertionError, missing TASK.md and THREAT-MODEL.md from both templates"
+  AC-5:
+    tests:
+      - tests.test_declared_change_set_invariants.TestEnumerationCoverageOnSyntheticTemplates.test_covering_template_reports_nothing
+      - tests.test_declared_change_set_invariants.TestEnumerationCoverageOnSyntheticTemplates.test_missing_member_is_reported_despite_another_paragraph
+      - tests.test_declared_change_set_invariants.TestEnumerationCoverageOnSyntheticTemplates.test_template_without_the_enumeration_paragraph_fails
+    red_confirmed: true
+    red_reason: "guard classes without the helpers: NameError, _missing_enumeration_members and _feature_docs_enumeration are not defined"
+  AC-6:
+    tests:
+      - tests.test_declared_change_set_invariants.TestOwningDocumentExtraction.test_no_outside_file_appears_in_path_form
+    red_confirmed: true
+    red_reason: "guard classes without the helpers: NameError, OWNING_DOC_PATHS is not defined"
+  AC-7:
+    tests:
+      - tests.test_declared_change_set_invariants.TestModuleIsDiscoverableAndImportsStdlibOnly.test_this_module_only_imports_standard_library_modules
+    red_confirmed: false
+    red_reason: "retention criterion with no executable red: the import check and the record ID resolution pass before and after; test IDs are only added and the diff file list is read from git"
