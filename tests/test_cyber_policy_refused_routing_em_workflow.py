@@ -173,8 +173,10 @@ REVIEW_PHASE_BASE_SHA256 = (
 # table names the one review of the rendered mockups.
 # Refreshed when the claude fable entry left the security, architecture and
 # comprehensive chains.
+# Refreshed by feature-docs/tier-size-bands: the README line on light changes now
+# names the `direct` tier.
 README_BASE_SHA256 = (
-    "95e6796af4461526a98b8bbd62ae65a9526ee52ef05787884805305acb61e1d5"
+    "6fbd59d353ff296555f0dea34ba542346d421acb26a7dde4ebf2865a13e277da"
 )
 
 README_HOP_ANCHOR = "R2b はスキップ理由が retryable なときだけチェーンを進める"

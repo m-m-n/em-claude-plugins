@@ -371,7 +371,7 @@ member on its own row.
 | `fallback_reason` | not carried -- `tier_decision` has no slot for it | folded into `rationale`'s fallback summary, not carried as its own member |
 | n/a -- fixed, never read from a persisted field | `by`: the orchestrator, the only agent Step A's tier-decision procedure ever dispatches as decider | not carried |
 | n/a -- derived from `tier` above | `reductions`: a projection of `tier` through `skills/develop/SKILL.md`'s Tier 削減表 (cited there, not restated) -- never a second enumeration of what a tier subtracts | not carried |
-| n/a -- the orchestrator's own summary of the decision, not a persisted field | not carried | `rationale`: a one-line summary of the final reading that decided the tier, or the fallback taken (from `fallback_reason`) |
+| n/a -- the orchestrator's own summary of the decision, not a persisted field | not carried | `rationale`: a one-line summary of the reading that decided the tier (the `description_only` one, saying that the pre-survey was unusable, when there was no final call), or the fallback taken (from `fallback_reason`) |
 
 Every basis identifier this table's source and targets carry (`bases[].basis`
 in the persisted record, and wherever `signals.tier_decision.bases` echoes

@@ -179,8 +179,16 @@ class TestDocuments(unittest.TestCase):
     def test_develop_describes_the_direct_flow(self):
         body = section(DEVELOP, "## direct フロー")
         for needed in ("model: sonnet", "behavior_changed", "matches_request",
-                       "tier.py", "leave-direct", "workflow.yaml", "Step C"):
+                       "tier.py", "leave-direct", "workflow.yaml", "Step C",
+                       "gitignore-guard", "TASK.md", "起点コミット", "再開",
+                       "`reductions`",
+                       "`feature-docs/{feature}/` 以外"):
             self.assertIn(needed, body)
+
+    def test_merge_reads_the_task_document_when_there_is_no_spec(self):
+        text = (PLUGIN / "skills" / "merge" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("`SPEC.md` も `TASK.md` も読めない", text)
+        self.assertIn("git show MERGE_HEAD:feature-docs/<name>/TASK.md", text)
 
     def test_create_spec_is_no_once_boundary_at_the_reduced_tier(self):
         body = section(DEVELOP, "## `--once` のフェーズ境界")
