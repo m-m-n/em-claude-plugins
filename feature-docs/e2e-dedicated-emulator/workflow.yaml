@@ -165,7 +165,8 @@ workflow:
   - TM-6
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 206e8b3cb282ee9281378f841a109eac5d5069df
 tasks:
   task0001:
     title: Runner script for connected device tests
