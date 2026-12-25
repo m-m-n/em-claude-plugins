@@ -196,9 +196,10 @@ def score_with(p0, p1, p2, p3, expectation_clear=0.5, confidence=0.6):
 
 
 DESCRIPTION_SCORE = score_with(0.10, 0.70, 0.15, 0.05)
-MINIMAL_SCORE = score_with(0.90, 0.05, 0.03, 0.02)
-REDUCED_SCORE = score_with(0.09, 0.90, 0.01, 0.00)
-FULL_SCORE = score_with(0.50, 0.30, 0.15, 0.05)
+DIRECT_SCORE = score_with(0.90, 0.05, 0.03, 0.02)
+MINIMAL_SCORE = score_with(0.09, 0.90, 0.01, 0.00)
+REDUCED_SCORE = score_with(0.50, 0.30, 0.15, 0.05)
+FULL_SCORE = score_with(0.05, 0.15, 0.30, 0.50)
 
 
 def judgement_text(score, answer_id="q1"):
@@ -406,15 +407,16 @@ class TestDescriptionCallUsability(WorkspaceTestCase):
 
 
 class TestPreSurveyUsability(WorkspaceTestCase):
-    def assert_jev_only_usable(self, result):
+    def assert_decided_on_the_first_reading(self, result):
         self.assertNotEqual(result["outcome"], "need_final_call")
         self.assertEqual(result["outcome"], "decided")
-        self.assertEqual(result["tier"], "full")
-        self.assertEqual(result["decided_by"], "fallback_matrix:jev_only_usable")
+        # DESCRIPTION_SCORE, the only reading there is, decides.
+        self.assertEqual(result["tier"], "reduced")
+        self.assertEqual(result["decided_by"], "threshold_rows:reduced")
         self.assertIs(result["codex_available"], False)
         self.assertIsNone(result["pre_survey_estimate"])
 
-    def test_ts2_unusable_pre_survey_forms_give_full_via_jev_only_usable(self):
+    def test_ts2_unusable_pre_survey_forms_decide_on_the_first_reading(self):
         description = self.usable_description()
         valid = json.dumps(pre_survey_object())
         forms = {
@@ -426,7 +428,7 @@ class TestPreSurveyUsability(WorkspaceTestCase):
         for label, (status, text) in forms.items():
             with self.subTest(form=label):
                 pre_survey = (status, self.write("pre-survey.out", text))
-                self.assert_jev_only_usable(self.decide(description, pre_survey))
+                self.assert_decided_on_the_first_reading(self.decide(description, pre_survey))
 
     def test_ts2_a_pre_survey_without_an_output_file_is_unusable(self):
         description = self.usable_description()
@@ -435,7 +437,7 @@ class TestPreSurveyUsability(WorkspaceTestCase):
             ("a path that does not exist", (0, str(self.inputs / "missing.out"))),
         ):
             with self.subTest(form=label):
-                self.assert_jev_only_usable(self.decide(description, pre_survey))
+                self.assert_decided_on_the_first_reading(self.decide(description, pre_survey))
 
     def test_ts2_each_missing_required_field_makes_the_pre_survey_unusable(self):
         self.assertIn("work_still_required", REQUIRED_PRE_SURVEY_NAMES)
@@ -445,13 +447,13 @@ class TestPreSurveyUsability(WorkspaceTestCase):
             with self.subTest(missing=name):
                 text = json.dumps(pre_survey_object(omit=name))
                 pre_survey = (0, self.write("pre-survey.out", text))
-                self.assert_jev_only_usable(self.decide(description, pre_survey))
+                self.assert_decided_on_the_first_reading(self.decide(description, pre_survey))
 
     def test_ts2_a_pre_survey_missing_a_field_is_not_no_work_even_when_work_is_false(self):
         description = self.usable_description()
         text = json.dumps(pre_survey_object(work_still_required=False, omit="files_expected"))
         pre_survey = (0, self.write("pre-survey.out", text))
-        self.assert_jev_only_usable(self.decide(description, pre_survey))
+        self.assert_decided_on_the_first_reading(self.decide(description, pre_survey))
 
     def test_non_vacuity_the_complete_pre_survey_is_usable(self):
         result = self.decide(self.usable_description(), self.usable_pre_survey())
@@ -527,10 +529,10 @@ class TestTrailingHarnessLine(WorkspaceTestCase):
         pre_survey = self.usable_pre_survey()
         final = (
             0,
-            self.write("final.out", judgement_text(MINIMAL_SCORE) + "\n[exited with code 0]\n"),
+            self.write("final.out", judgement_text(DIRECT_SCORE) + "\n[exited with code 0]\n"),
         )
         result = self.decide(description, pre_survey, final)
-        self.assertEqual(result["decided_by"], "threshold_rows:minimal")
+        self.assertEqual(result["decided_by"], "threshold_rows:direct")
 
 
 # ---------------------------------------------------------------------------
@@ -596,6 +598,7 @@ class TestNeedFinalCallOutcome(WorkspaceTestCase):
 class TestDecidedOutcome(WorkspaceTestCase):
     def test_ts4_three_usable_calls_decide_by_a_threshold_row(self):
         for label, score, tier_name in (
+            ("direct", DIRECT_SCORE, "direct"),
             ("minimal", MINIMAL_SCORE, "minimal"),
             ("reduced", REDUCED_SCORE, "reduced"),
             ("full", FULL_SCORE, "full"),
@@ -852,7 +855,7 @@ class TestDecideRuleTable(WorkspaceTestCase):
         result = self.decide(
             self.usable_description(), self.usable_pre_survey(), rules=rules
         )
-        self.assertEqual(result["decided_by"], "fallback_matrix:jev_only_usable")
+        self.assertEqual(result["decided_by"], "threshold_rows:full")
         self.assertIs(result["codex_available"], False)
 
     def test_an_unloadable_rule_table_gives_full_naming_the_table_not_its_path(self):
@@ -986,7 +989,6 @@ class TestRecordWrites(WorkspaceTestCase):
     def test_every_non_threshold_decided_by_writes_a_fallback_reason(self):
         for decided_by in (
             "fallback_matrix:jev_unusable",
-            "fallback_matrix:jev_only_usable",
             "fallback_matrix:malformed_input",
         ):
             with self.subTest(decided_by=decided_by):

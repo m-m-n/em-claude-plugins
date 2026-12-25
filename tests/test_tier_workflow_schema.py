@@ -6,7 +6,7 @@ Covers task0002 Acceptance Criteria
 (feature-docs/task-tier-reduction/tasks/task0002.md):
 
 - AC-1 (TS-12): the schema document defines the `tier` field with its
-  three-value domain (`full` / `reduced` / `minimal`), and the
+  four-value domain (`full` / `reduced` / `minimal` / `direct`), and the
   `tier_decision` block with exactly its four named sub-fields (`by`,
   `confidence`, `at`, `reductions`) -- no more and no fewer.
 - AC-2: the schema's worked "Full structure" example carries both `tier`
@@ -50,7 +50,7 @@ WRITE_OWNERSHIP_HEADING = "## Write ownership"
 # of subtractions applied.
 DECISION_SUBFIELDS = ["by", "confidence", "at", "reductions"]
 
-TIER_DOMAIN = ["full", "reduced", "minimal"]
+TIER_DOMAIN = ["full", "reduced", "minimal", "direct"]
 
 OLD_RESTRICTED_SENTENCE = (
     "`skipped` is valid ONLY for the `design` step (with `skipped_reason` "
@@ -177,14 +177,14 @@ class TestFullStructureCarriesTierAndDecisionBlock(SchemaDocTestCase):
         self.assertNotRegex(sample, r"(?m)^tier_decision:")
 
 
-# --- AC-1 (part 1): tier field's three-value domain -------------------
+# --- AC-1 (part 1): tier field's four-value domain -------------------
 
 
 class TestTierFieldDomain(SchemaDocTestCase):
-    def test_states_three_value_domain_in_order(self):
+    def test_states_four_value_domain_in_order(self):
         section = _norm(self._tier_section())
         match = re.search(
-            r"one of three values: `([a-z]+)`, `([a-z]+)`, or `([a-z]+)`",
+            r"one of four values: `([a-z]+)`, `([a-z]+)`, `([a-z]+)` or `([a-z]+)`",
             section,
         )
         self.assertIsNotNone(match)
@@ -200,11 +200,11 @@ class TestTierFieldDomain(SchemaDocTestCase):
 
     def test_negative_proof_wrong_order_fails_to_match_domain(self):
         synthetic = (
-            "`tier` is a top-level field holding one of three values: "
-            "`reduced`, `full`, or `minimal`."
+            "`tier` is a top-level field holding one of four values: "
+            "`reduced`, `full`, `minimal` or `direct`."
         )
         match = re.search(
-            r"one of three values: `([a-z]+)`, `([a-z]+)`, or `([a-z]+)`",
+            r"one of four values: `([a-z]+)`, `([a-z]+)`, `([a-z]+)` or `([a-z]+)`",
             synthetic,
         )
         self.assertIsNotNone(match)
@@ -216,7 +216,7 @@ class TestTierFieldDomain(SchemaDocTestCase):
             "`full` or `reduced`."
         )
         match = re.search(
-            r"one of three values: `([a-z]+)`, `([a-z]+)`, or `([a-z]+)`",
+            r"one of four values: `([a-z]+)`, `([a-z]+)`, `([a-z]+)` or `([a-z]+)`",
             synthetic,
         )
         self.assertIsNone(match)

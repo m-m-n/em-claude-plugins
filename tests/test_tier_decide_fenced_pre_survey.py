@@ -312,10 +312,10 @@ class TestAc1FencedOutputWithUsableDescription(DecideCase):
         self.assertNotEqual(result["outcome"], "no_work")
         self.assertEqual(result["outcome"], "decided")
 
-    def test_ac1_ts1_the_tier_is_full_by_the_jev_only_usable_fallback(self):
+    def test_ac1_ts1_the_first_reading_decides_the_tier(self):
         result = self.run_case()
-        self.assertEqual(result["tier"], "full")
-        self.assertEqual(result["decided_by"], "fallback_matrix:jev_only_usable")
+        self.assertEqual(result["decided_by"], "threshold_rows:" + result["tier"])
+        self.assertEqual(len(result["bases"]), 1)
 
     def test_ac1_ts1_codex_is_unavailable_and_the_estimate_is_null(self):
         result = self.run_case()

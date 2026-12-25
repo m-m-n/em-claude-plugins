@@ -35,6 +35,27 @@ This document does not restate the shapes it builds on — it cites them:
   (`references/contracts/spec-writer-contract.md`). Never writes
   `workflow.yaml`, never returns a question packet.
 
+### Single-context execution at the `reduced` tier
+
+At the `reduced` tier the orchestrator performs the `requirements-analyst`,
+`spec-writer` and `implementation-planner` roles itself, in one context from
+create-spec through create-plan. Wherever this document or
+`references/phases/create-plan-phase.md` dispatches one of these three
+workers, the orchestrator instead:
+
+1. reads the worker's definition under `agents/` and the skills its
+   frontmatter lists;
+2. does the worker's work inline under that definition and the worker's
+   contract, writing only the files the dispatch's `write_policy` allows and
+   not re-reading a document already in its context;
+3. writes the worker's structured result to a file outside the integration
+   worktree.
+
+Everything around the dispatch stays as written: the dispatch order and scope
+verification, `input_digest`, the `worker_runs` entry, the question loop,
+validation with `scripts/validate-worker-output.py`, and the commits.
+`rework-planner` and every worker of the later phases are still dispatched.
+
 ## 2. Inputs and preconditions
 
 - The task description supplied to `/em-workflow:develop`, the batch flag,
