@@ -1,12 +1,22 @@
 schema_version: 1
 feature: interrupted-planner-plan-repair
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: 1c001c9c9f2cc26a03c322792f4df2085e2ed495
 last_input_digest: sha256:b98a4fcfdaaba1d95e923c7058314b1d7fbd98191e41d89303f2a448e2c2191d
 active_request_id: create-spec-run-0002
-packets: {}
+packets:
+  create-spec-q0001:
+    status: issued
+    issued_at: '2026-12-25T23:36:29+09:00'
+    questions:
+    - question_id: requirement.interrupted-plan-provenance
+      status: issued
+    - question_id: requirement.interactive-scope
+      status: issued
+    - question_id: requirement.decision-means-and-regression-test
+      status: issued
 answers:
   create-spec.feature-identity:
     packet_id: null
@@ -78,7 +88,7 @@ worker_runs:
     tests/test_worker_contracts_planning.py: sha256:ef943650d23782652fbeccb644e3b7bab1d6f34f8e33b3d728ef4751519ca497
     tests/test_worker_return.py: sha256:a31ffe46575fdc7f9a113e60b9d483c25a812100fbb5c1b3691b70c9d6f512d6
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:b98a4fcfdaaba1d95e923c7058314b1d7fbd98191e41d89303f2a448e2c2191d
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -136,9 +146,11 @@ worker_runs:
     tests/test_worker_contracts_create_spec.py: sha256:723b5b1b97a43fc89f6d6b5a318bdb6639d3d663e7f1f71197a5f33aa9af3eab
     tests/test_worker_contracts_planning.py: sha256:ef943650d23782652fbeccb644e3b7bab1d6f34f8e33b3d728ef4751519ca497
     tests/test_worker_return.py: sha256:a31ffe46575fdc7f9a113e60b9d483c25a812100fbb5c1b3691b70c9d6f512d6
+  self_write_set: []
+  output_digest: sha256:8b8c40ad99f7b8c55584305428839e69199a5e0b5b33660160441f2a7ecba950
 artifacts: []
 patches: []
-progress_fingerprint: null
+progress_fingerprint: sha256:0f4b4010e76fb3e48a123b5b4d9d3bfb2cfbb6d698424f99167130ea23045ec2
 stale_redispatch_count: 0
 resolved_input_cache:
   reference_scan_targets:
