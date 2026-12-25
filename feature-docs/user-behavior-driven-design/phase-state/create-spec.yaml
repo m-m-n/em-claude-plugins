@@ -1,11 +1,11 @@
 schema_version: 1
 feature: user-behavior-driven-design
 phase: create-spec
-status: initialized
+status: dispatching
 generation: 1
-base_revision: 5be0079a0bb89fb932defdc260b6ee2fc73987a4
-last_input_digest: null
-active_request_id: null
+base_revision: 6a637387841bb5f9696f70f43053c43650a782d7
+last_input_digest: sha256:8e105a6681a50e077e6fa51225b2af63fc73c2cfb76cfb96f6403c9a45339ce8
+active_request_id: create-spec-run-0001
 packets: {}
 answers:
   create-spec.feature-identity:
@@ -17,7 +17,52 @@ answers:
     - derive_from_task_description
     freeform: null
     normalized_answer: 'feature name derived from the task description: user-behavior-driven-design'
-worker_runs: []
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:8e105a6681a50e077e6fa51225b2af63fc73c2cfb76cfb96f6403c9a45339ce8
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/agents/designer.md: sha256:5c93c820b600768e2de7ccfcb6c67258554cc8147acadcb62cb0e74d1d66a0d0
+    em-workflow/agents/implementation-planner.md: sha256:e986ee0c8016a448e594a966d98a31e8e080b31e95b37ed00f76187b1d5d74d7
+    em-workflow/agents/requirements-analyst.md: sha256:46d5124ca74675887049745ee2f7ecf5059201fe920505bd593e98031b45a73e
+    em-workflow/agents/spec-writer.md: sha256:a84ef9e674e8836edbe09af966ca092d0b72f3bcda7c1edd8e62437c2a3218cf
+    em-workflow/references/batch-policies.yaml: sha256:3db7e9f495465e180d69fe43baf60f1f41f631ea90f49fc68d33966cadb63ba9
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/contracts/designer-contract.md: sha256:66c261a417fcb0dc329de35ac28d67352941bd7313477850ff721663f722e36b
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/contracts/worker-envelope.md: sha256:f8aa969491f32288b95c113442abe35d2aa6e897b5a5b54e13fdcf337dbc5a59
+    em-workflow/references/gate-option-vocabulary.md: sha256:2e5e11b579159058cdd8a12cfd2643a3dcdd7fec638dea91995f376d6cc33be2
+    em-workflow/references/phase-state.md: sha256:9cb5574b830410670bdf28667e7782d27b00928f81cf15c58803c1dcd4816880
+    em-workflow/references/phases/create-plan-phase.md: sha256:c69e1f277479b3d27c6b3abca496bbded533d64abb13d994ce3b3640ea58157c
+    em-workflow/references/phases/create-spec-phase.md: sha256:72cfcd7e1975721c7ab14625c3d9b41d295775296a66fe97240c544d6f161ed2
+    em-workflow/references/question-packet-schema.md: sha256:84fa30beb49fb2ab6be2f02efd336cef2b2a56362dcd874880afd423a95e5d30
+    em-workflow/references/question-resolution.md: sha256:96abaad1034133a0e920b508bd2d52c1cf404c6c41e236c8fd060f2287bb9e24
+    em-workflow/references/templates/requirements-document.md: sha256:f2157c128a8d01f35b589f1e06eb30e8fd0510df4fc79707b07d9898697fbe59
+    em-workflow/references/templates/spec-document.md: sha256:571e83ed695da639b01ee71e3d8351b3d5dd73e3f887951e2d8c69eca86d379f
+    em-workflow/references/workflow-schema.md: sha256:aa85d253f3ea6863cae29605faf0dbfe5926f6db1935a5515d892c9d69bfa00d
+    em-workflow/scripts/render-mockups.py: sha256:f90185e7030e99d32543eade12cbef04e5bd5cff034b8e70be64be8a0f194107
+    em-workflow/scripts/validate-worker-output.py: sha256:466893e370ebd5509ea6b074ebffbdbcee53b6156cf4eb81112298c206c4e3cf
+    em-workflow/skills/design/SKILL.md: sha256:8bbf7dfb3a0bbabb510c6f3a70055d84352d8243ab62f3dd1c3818f470408929
+    em-workflow/skills/develop/SKILL.md: sha256:dbcc3bfc8c9d94dabec39b8c607cee104a71e2e4a81707a0f00777dcab30ee33
+    em-workflow/skills/plan-writing/SKILL.md: sha256:7015b00b9cbdabd1bd1402b111c777ab7217a6779395d9ac487e56c485d3d1da
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_assumptions_reversible_criterion.py: sha256:1169ee07ec0dacf35cde1b74b6f8bdc0b750a26db0f03b30f3f0b3c662c1d3ce
+    tests/test_design_skill_dev_server.py: sha256:0e4d728d586d71791a991c4fe520c4187dc5cda8c239dea50583a81034e0443e
+    tests/test_designer_mock_state_switch.py: sha256:e331dcfd4d40a64ec3b09a28cada0a06e0b579b14cec9d8152ec54b2a4229e5f
+    tests/test_designer_visual_review_docs.py: sha256:4fad009a85a24caac5f34b404ee66a62d9a0c00d4a6791ac66fd7881efd3cf80
+    tests/test_gate_option_vocabulary.py: sha256:9893e371c263140b9c3a3f92f883ff127eab92d7b4161622cbe268e8fdea16a9
+    tests/test_new_worker_agents.py: sha256:081323730e445cb20c04ebbd8cfd7b604e3175768e7c2c89545481921d371c5a
+    tests/test_planner_designer_worktree_docs.py: sha256:86b6a0aa847f1080b2beedb4b659846cad7f3bcc3f04fefb0d86986189ff9e63
+    tests/test_reference_impact_scan.py: sha256:48fda476968c36f4d0ef19d832e883b8dedf7eb5c06496f9c5c2589408e1eab8
+    tests/test_reference_sweep.py: sha256:4c08994ba6838ec7ff5f173711362d8dbb1353573789cd4d654323d9a416a3f1
+    tests/test_refitted_worker_agents.py: sha256:b619e4b9f2966a6a6bcaec8a4ea00eedcc232ce035d65936688088d10b7ee543
+    tests/test_requirements_template_declared_change_set.py: sha256:0be59753af5ff144eb1be5824d4519d170a3128f326440ae5b600d416e7a8af8
+    tests/test_scenario_id_spec_writer_docs.py: sha256:d2cbf07cbb4291d7f9dce8d23946724dcc2d38ca34aaff7884cd32292ce119fb
+    tests/test_spec_template_declared_change_set.py: sha256:b854b778946fb7b1cfb9173f33a2867b141ca63b75a97fc9a55517c839f8cc69
+    tests/test_worker_contract_docs.py: sha256:6614e497575aad1ed2cbe86aecbb729fea368bb46809e3494245ff0eea516859
+    tests/test_worker_contracts_create_spec.py: sha256:723b5b1b97a43fc89f6d6b5a318bdb6639d3d663e7f1f71197a5f33aa9af3eab
+    tests/test_worker_contracts_planning.py: sha256:ef943650d23782652fbeccb644e3b7bab1d6f34f8e33b3d728ef4751519ca497
 artifacts: []
 patches: []
 progress_fingerprint: null
