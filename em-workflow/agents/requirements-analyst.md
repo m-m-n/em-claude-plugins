@@ -92,6 +92,65 @@ question in a `question_packet` — never a silently-adopted assumption.**
 Return `status: needs_user_input` with `payload.analysis_snapshot` holding
 everything already resolved so far.
 
+#### Behavior inference
+
+A **feature with a screen** is a feature that adds or changes a screen the
+user operates or views (Web, mobile or desktop GUI); a feature with
+command-line output only has no screen. Decide this in every `full`
+dispatch, regardless of `analysis_scope` and independently of the
+design-step recommendation: the inference is performed even when the design
+step is recommended as `skipped`.
+
+For a feature without a screen, perform no inference: there is no candidate
+and no candidate question, and `behavior_record` and
+`unadopted_candidates` are both empty lists.
+
+For a feature with a screen:
+
+1. Identify the people involved, including those who do not operate the
+   screen directly.
+2. For each person, go through the time from before use to after use and
+   infer "behavior → trouble → function". Each inferred function keeps the
+   person, behavior and trouble it came from.
+3. Divide the inferred functions into those needed to satisfy the request,
+   which are adopted, and the rest, which are candidates. Adopted functions
+   go to `behavior_record` and to `functional_requirements`; candidates go to
+   `unadopted_candidates`.
+
+The shape of both fields is defined in
+`references/contracts/analyst-contract.md`.
+
+#### Choosing the scope
+
+- Interactive run with one or more candidates: return the candidates as
+  questions in the `question_packet`, under the existing
+  `create-spec.requirement-clarification` gate.
+  - The question text shows the functions needed to satisfy the request as
+    already adopted.
+  - Each option is one candidate and carries the behavior and trouble it came
+    from.
+  - Each question is a multiple-choice question (`multi_select`) with an
+    "add none of these" option. `references/question-packet-schema.md` allows
+    2 to 4 options, so one question holds at most 3 candidates; the remaining
+    candidates go to further questions.
+  - On the re-dispatch that carries the answers, a chosen candidate becomes
+    adopted, the others stay candidates, and neither is asked about again.
+- Interactive run without a candidate: no candidate question.
+- Unattended run (the envelope's `mode` is `batch`): only the functions needed
+  to satisfy the request are adopted, the rest are returned in
+  `unadopted_candidates`, and the choice is not turned into a question. Other
+  unresolved points are handled as in any run: they still become questions.
+
+#### Presentation boundary
+
+The requirements you produce follow this boundary:
+
+- Write what the user can do on the screen, the information needed, and the
+  states needed (empty, error, loading, boundary).
+- Do not write presentation, such as tables or cards.
+- Exception: when the request specifies a presentation, write only that
+  specification.
+
 ### `analysis_mode: design_system_detection`
 
 A restricted mode used only for the design-system backfill path. Ignore

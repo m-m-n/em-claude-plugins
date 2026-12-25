@@ -107,6 +107,15 @@ When requirements-analyst cannot proceed without user clarification, its
 - `reference_impact` — a list whose entries pair a symbol or string
   scheduled for deletion or renaming with the affected file paths;
   affected test files are included among those paths
+- `behavior_record` — list of `person`, `behavior`, `trouble`, `function`
+  entries, one per adopted function, grouped by person and ordered from before
+  use to after use; empty list when the feature has no screen
+- `unadopted_candidates` — list with the same four sub-fields and the same
+  ordering, holding the inferred functions that are not adopted, including a
+  candidate whose choice is still open; an inferred function is in exactly one
+  of the two lists; an entry has no FR / NFR ID and does not appear in
+  `functional_requirements`; empty list when there is no candidate or the
+  feature has no screen
 
 This payload is exclusive to `analysis_mode: full` (see the mode table
 below).
@@ -126,6 +135,10 @@ contain:
   - `test_scenarios`
   - `assumptions`
   - `design_step` — `status`, `skipped_reason`
+  - `behavior_record` — `person`, `behavior`, `trouble`, `function`; same
+    shape as in `analysis_snapshot` above
+  - `unadopted_candidates` — `person`, `behavior`, `trouble`, `function`;
+    same shape as in `analysis_snapshot` above
 - `project_detection` — `license`, `components`
 - `design_system_candidates`
 - `reference_impact` — same shape as in `analysis_snapshot` above (affected

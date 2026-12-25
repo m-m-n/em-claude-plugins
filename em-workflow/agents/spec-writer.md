@@ -90,6 +90,23 @@ particular:
   sections.
 - Every requirement with `status: tbd` in `requirements_analysis` carries a
   non-empty `tbd_reason` in both documents.
+- **Behavior record.** Write `requirements_analysis`'s `behavior_record` and
+  `unadopted_candidates` into the behavior record place of both
+  REQUIREMENTS.md and SPEC.md, as each template marks it. In the reduced tier
+  only SPEC.md is written, so the record is in SPEC.md only.
+  - Copy person, behavior, trouble and function from the fields in the order
+    given. Add no entry, no inference of your own and no link to a
+    requirement ID.
+  - When both lists are empty, write neither block in either document.
+  - When only `unadopted_candidates` is empty, write in the candidates place
+    that there is none.
+  - Candidates are not requirements: a candidate gets no FR / NFR ID and does
+    not enter `payload.spec_index.requirements`.
+- **Presentation boundary** (both documents). For a screen, write what the
+  user can do on the screen, the information needed and the states needed
+  (empty, error, loading, boundary). Do not write presentation, such as
+  tables or cards. When the request specifies a presentation, write only that
+  specification.
 
 ## Output
 
