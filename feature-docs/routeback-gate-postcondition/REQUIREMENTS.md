@@ -22,10 +22,15 @@ Model の exit-4 リカバリ列挙は、ゲートによって到達不能とな
 
 ### 1.3 スコープ
 
-対象は phase / model のプロトコル文書の記述と、プラグインの version ファイルである。
+対象は次の 5 つの実装パスである。変更できる内容の制約は NFR1 のとおり。
 
-- 対象: `implement-phase.md` Step I.2.c、Branch & Worktree Model 文書の exit-4 リカバリ列挙、
-  編集された記述を固定している既存テスト、`em-workflow/.claude-plugin/plugin.json`
+- 対象:
+    - `em-workflow/references/implement-phase.md`（Step I.2.c と、Branch & Worktree Model の
+      exit-4 リカバリ列挙）
+    - `em-workflow/scripts/commit-docs.sh`（コメントのみ）
+    - `em-workflow/skills/develop/SKILL.md`（exit-4 リカバリ段落のみ）
+    - `em-workflow/.claude-plugin/plugin.json`
+    - `tests/test_implement_routeback_gate.py`（編集された記述を固定している既存テスト）
 - 対象外: `scripts/validate-worker-output.py`、`references/workflow-patch.md`、
   `references/contracts/` 配下の worker contract、ルートの `.claude-plugin/marketplace.json`
 - 新規の機械的チェッカー・バリデータルール・スクリプトは追加しない。
@@ -70,10 +75,11 @@ Model の exit-4 リカバリ列挙は、ゲートによって到達不能とな
 
 **事前条件**:
 - workflow.yaml が存在し、タスクの status を保持している
+- Step I.2.b の last-event-per-task ルールで、タスクが in-flight かどうかを判定できる
 
 **基本フロー**:
-1. workflow.yaml のタスク status を読む
-2. status が `merged` のタスクが存在せず、かつ status が `in_progress` のタスクも存在しないことを確認する
+1. workflow.yaml のタスク status を読み、Step I.2.b の last-event-per-task ルールで in-flight のタスクを調べる
+2. status が `merged` のタスクが存在せず、かつ `in_progress` のタスクも存在しないことを確認する。`in_progress` 側は、workflow.yaml がタスクを `in_progress` と報告する、または Step I.2.b の last-event-per-task ルールがタスクを in-flight と報告する、のどちらか一方でも該当すれば「存在する」とする
 3. 条件を満たすので route back を受理する
 4. status が `failed` のタスクを `pending` にリセットする
 
@@ -93,13 +99,15 @@ Model の exit-4 リカバリ列挙は、ゲートによって到達不能とな
 **基本フロー**:
 1. ゲートが route back を拒否する
 2. `implement` ステップの status を `failed` にする
-3. develop Step B の停止条件 3（status が `failed` / `needs_update` のステップは利用者の介入を要する）で実行を停止する
+3. その書き込みをコミットする
+4. develop Step B の停止条件 3（status が `failed` / `needs_update` のステップは利用者の介入を要する）で実行を停止する
 
 **代替フロー**:
 - なし。代替の復旧経路・リトライループ・縮退した route back は提供しない。
 
 **事後条件**:
-- 何もコミットされておらず、route back のクリーンアップも開始されていない
+- route-back の write set・worktree/branch cleanup・route-back コミットは行われていない
+- terminal status write（`implement` を `failed` にする書き込み）とそのコミットのみが副作用である
 
 ## 4. 機能要件
 
@@ -107,9 +115,9 @@ Model の exit-4 リカバリ列挙は、ゲートによって到達不能とな
 
 | ID | 機能名 | 説明 | status |
 |----|--------|------|--------|
-| FR1 | Step I.2.c の route-back 受理ゲートの拡張 | 受理条件に `in_progress` の不在を加える | resolved |
+| FR1 | Step I.2.c の route-back 受理ゲートの拡張 | 受理条件に `in_progress` の不在を加える。`in_progress` 側は workflow.yaml の status と Step I.2.b の last-event-per-task ルールの union とする | resolved |
 | FR2 | ゲート拒否時の終端状態 | `implement: failed` + develop Step B 停止条件 3 | resolved |
-| FR3 | ゲート判定を全ての副作用より先行させる | commit-docs.sh 呼び出しとクリーンアップの前に判定する | resolved |
+| FR3 | ゲート判定を全ての副作用より先行させる | commit-docs.sh 呼び出しとクリーンアップの前に判定する。拒否された経路の副作用は terminal status write とそのコミットのみ | resolved |
 | FR4 | exit-4 リカバリ列挙のエントリを到達不能として削除 | 削除と理由の明記 | resolved |
 | FR5 | 文書のみの変更、機械的チェッカーは追加しない | テストは同一変更内で更新する | resolved |
 | FR6 | version bump のスコープ | plugin.json のみ 0.1.36 → 0.1.37 | resolved |
@@ -118,14 +126,18 @@ Model の exit-4 リカバリ列挙は、ゲートによって到達不能とな
 
 #### FR1: Step I.2.c の route-back 受理ゲートの拡張
 
-**説明**: `implement-phase.md` Step I.2.c は、workflow.yaml のどのタスクも status が `merged`
-ではなく、**かつ** どのタスクも status が `in_progress` ではない場合にのみ route back を受理する。
+**説明**: `implement-phase.md` Step I.2.c は、どのタスクも status が `merged` ではなく、**かつ**
+どのタスクも status が `in_progress` ではない場合にのみ route back を受理する。`merged` 側は
+workflow.yaml のタスク status から判定する。`in_progress` 側は 2 つの情報源の union とする。
+workflow.yaml がタスクを `in_progress` と報告する、または Step I.2.b の last-event-per-task ルールが
+タスクを in-flight と報告する、のどちらか一方でも該当すれば route back を拒否する。
 既存の write set は変更しない（status が `failed` のタスクを `pending` にリセットする）。拡張された
 条件と変更されない write set を組み合わせることで、`workflow-patch.md` の `replace_all` の受理条件が
 要求する「全て `pending`」の状態を、まだ実行中かもしれない作業のラベルを付け替えることなく成立させる。
 
 **入力**:
 - workflow.yaml のタスク status 一覧
+- Step I.2.b の last-event-per-task ルールによる in-flight 判定
 
 **出力**:
 - route back の受理可否
@@ -133,6 +145,8 @@ Model の exit-4 リカバリ列挙は、ゲートによって到達不能とな
 
 **ビジネスルール**:
 - 受理条件は `merged` の不在と `in_progress` の不在の連言である。
+- `in_progress` 側は、workflow.yaml の status と Step I.2.b の last-event-per-task ルールの union である。
+- last-event-per-task ルールは Step I.2.b が所有する。本書は引用だけを行い、内容を書き写さない。
 - write set は変更しない。
 
 #### FR2: ゲート拒否時の終端状態
@@ -145,20 +159,23 @@ Model の exit-4 リカバリ列挙は、ゲートによって到達不能とな
 
 | エラー | 条件 | 対応 |
 |--------|------|------|
-| route back 不可 | `merged` または `in_progress` のタスクが存在する | `implement` を `failed` にし、develop Step B 停止条件 3 で停止する |
+| route back 不可 | `merged` または `in_progress` のタスクが存在する（`in_progress` は FR1 の union で判定し、workflow.yaml の status と Step I.2.b の last-event-per-task ルールのどちらか一方でも該当すれば存在するとする） | `implement` を `failed` にし、develop Step B 停止条件 3 で停止する |
 
 #### FR3: ゲート判定を全ての副作用より先行させる
 
 **説明**: Step I.2.c のゲート判定は、いかなる commit-docs.sh 呼び出しよりも前、かつ route back の
-クリーンアップが始まるよりも前に、厳密に先行して行われる。これにより拒否された経路は何もコミットせず、
-何も変更しない。
+クリーンアップが始まるよりも前に、厳密に先行して行われる。拒否された経路では、route-back の
+write set・worktree/branch cleanup・route-back コミットは行わない。terminal status write
+（`implement` を `failed` にする書き込み）とそのコミットのみが副作用である。統合 worktree はターンを
+跨いで未コミット状態を持たないため、FR2 が要求するこの書き込みは必然的にコミットを伴う。
 
 #### FR4: exit-4 リカバリ列挙のエントリを到達不能として削除
 
 **説明**: Branch & Worktree Model 文書の exit-4 リカバリ列挙から I.2.c の route-back コミットを
-削除し、同文書に到達不能である理由を記述する。理由は次のとおり: 拡張されたゲートは `in_progress`
-のタスクが存在しない場合にのみ route back を進行させるため、この feature の implementer が実行中で
-あることはあり得ず、implementer はこの integration ブランチに対して merge-task.sh を呼ぶ唯一の
+削除し、同文書に到達不能である理由を記述する。理由は次のとおり: 拡張されたゲートは、FR1 の union で
+`in_progress` のタスクが存在しない場合（workflow.yaml の status と Step I.2.b の in-flight 判定の
+どちらにも該当するタスクが無い場合）にのみ route back を進行させるため、この feature の implementer が
+実行中であることはあり得ず、implementer はこの integration ブランチに対して merge-task.sh を呼ぶ唯一の
 呼び出し元である。drain の主張は正しいものとして扱う。
 
 #### FR5: 文書のみの変更、機械的チェッカーは追加しない
@@ -177,8 +194,8 @@ Model の exit-4 リカバリ列挙は、ゲートによって到達不能とな
 
 | ID | 名称 | 内容 | status |
 |----|------|------|--------|
-| NFR1 | 凍結ファイルの凍結維持 | `scripts/validate-worker-output.py`、`references/workflow-patch.md`、`references/contracts/` 配下の worker contract は本変更で修正しない。修正は phase / model の記述とプラグインの version ファイルに閉じる。 | resolved |
-| NFR2 | 独立した安全網の回復 | route back の受理可否は workflow.yaml のタスク status のみから判定するため、ゲートは「先行する drain ステップが正しく振る舞った」という仮定の言い換えではなく独立したチェックとなる。古い、あるいは回収されなかった `in_progress` エントリはゲート自身が捕捉する。 | resolved |
+| NFR1 | 凍結ファイルの凍結維持 | `scripts/validate-worker-output.py`、`references/workflow-patch.md`、`references/contracts/` 配下の worker contract は本変更で修正しない。修正は次の 5 つの実装パスに閉じる: `em-workflow/references/implement-phase.md`、`em-workflow/scripts/commit-docs.sh`、`em-workflow/skills/develop/SKILL.md`、`em-workflow/.claude-plugin/plugin.json`、`tests/test_implement_routeback_gate.py`。version フィールド（FR6）とテストの更新（FR5）を除き、実行行は変更せず、コメント・プロズのみを変更する。`em-workflow/scripts/commit-docs.sh` はコメント行だけ、`em-workflow/skills/develop/SKILL.md` は exit-4 リカバリ段落の文章だけが変更対象である。 | resolved |
+| NFR2 | 独立した安全網の回復 | route back の受理可否は、workflow.yaml のタスク status と、`in_progress` 側では Step I.2.b の last-event-per-task ルールも合わせた union（FR1）から判定する。そのため、ゲートは「先行する drain ステップが正しく振る舞った」という仮定の言い換えではなく独立したチェックとなる。古い、あるいは回収されなかった `in_progress` エントリはゲート自身が捕捉する。 | resolved |
 | NFR3 | テストスイートの green 維持 | 変更後に `python3 -m unittest discover -s tests` が pass する。green にするためにテストを skip したり削除したりしない。 | resolved |
 
 ### 5.1 パフォーマンス要件
@@ -214,6 +231,10 @@ NFR1 / NFR2 のとおり。
 
 - `scripts/validate-worker-output.py`、`references/workflow-patch.md`、
   `references/contracts/*` は変更しない（NFR1）。
+- 変更する実装パスは 1.3 の 5 つに限る。version フィールド（FR6）とテストの更新（FR5）を除き、
+  実行行は変更せず、コメント・プロズのみを変更する。`em-workflow/scripts/commit-docs.sh` は
+  コメント行だけ、`em-workflow/skills/develop/SKILL.md` は exit-4 リカバリ段落の文章だけが
+  変更対象である（NFR1）。
 - 新規の機械的チェッカー・バリデータルール・スクリプトは追加しない（FR5）。
 - ルートの `.claude-plugin/marketplace.json` は変更しない（FR6）。
 
@@ -242,9 +263,9 @@ NFR1 / NFR2 のとおり。
 
 ### 11.1 受け入れ基準
 
-- [ ] AC1: `implement-phase.md` Step I.2.c が受理条件を「どのタスクも status が `merged` ではなく、かつどのタスクも status が `in_progress` ではない」と記述し、その write set が引き続き `failed` のタスクを `pending` にリセットする。（FR1 / OBJ1）
+- [ ] AC1: `implement-phase.md` Step I.2.c が受理条件を「どのタスクも status が `merged` ではなく、かつどのタスクも status が `in_progress` ではない」と記述し、`in_progress` 側を 2 つの情報源の union（workflow.yaml がタスクを `in_progress` と報告する、または Step I.2.b の last-event-per-task ルールがタスクを in-flight と報告する）として記述し、その write set が引き続き `failed` のタスクを `pending` にリセットする。（FR1 / OBJ1）
 - [ ] AC2: Step I.2.c が、条件を満たさない場合に `implement` を `failed` にし、develop Step B 停止条件 3 で実行が停止すると記述している。（FR2 / OBJ2）
-- [ ] AC3: Step I.2.c がゲート判定をいかなる commit-docs.sh 呼び出しよりも前、かつ route back のクリーンアップよりも前に置き、拒否された経路では何もコミットされないと記述している。（FR3）
+- [ ] AC3: Step I.2.c がゲート判定をいかなる commit-docs.sh 呼び出しよりも前、かつ route back のクリーンアップよりも前に置き、拒否された経路では route-back の write set・worktree/branch cleanup・route-back コミットを行わず、terminal status write（`implement` を `failed` にする書き込み）とそのコミットのみが副作用であると記述している。（FR3）
 - [ ] AC4: Branch & Worktree Model 文書が exit-4 リカバリのケースとして I.2.c の route-back コミットを掲載しておらず、その代わりに到達不能性の根拠を記述している。（FR4 / OBJ3）
 - [ ] AC5: 新規のチェッカー・バリデータルール・スクリプトが導入されておらず、`scripts/validate-worker-output.py`、`references/workflow-patch.md`、`references/contracts/*` が変更前の内容とバイト単位で同一である。（FR5 / NFR1）
 - [ ] AC6: `em-workflow/.claude-plugin/plugin.json` の version が 0.1.37 であり、ルートの `.claude-plugin/marketplace.json` が未変更である。（FR6）
@@ -260,15 +281,15 @@ NFR1 / NFR2 のとおり。
 
 | ID | 対象 AC | 種別 | シナリオ |
 |----|---------|------|----------|
-| TS1 | AC1 | document-assertion | `implement-phase.md` Step I.2.c を読み、2 つの status 名（`merged`、`in_progress`）が route back の連言的なブロッカーとして現れること、および `failed` → `pending` が write set に残っていることを確認する。 |
-| TS2 | AC1 | edge-case | 一部のタスクが `failed` で、`merged` も `in_progress` も存在しない workflow.yaml について推論する: 記述されたゲートは route back を受理し、write set は `failed` タスクを `pending` にして `replace_all` の受理条件を満たす。 |
+| TS1 | AC1 | document-assertion | `implement-phase.md` Step I.2.c を読み、2 つの status 名（`merged`、`in_progress`）が route back の連言的なブロッカーとして現れること、`in_progress` 側が 2 つの情報源（workflow.yaml の status と Step I.2.b の last-event-per-task ルール）の union として書かれていること、および `failed` → `pending` が write set に残っていることを確認する。 |
+| TS2 | AC1 | edge-case | 一部のタスクが `failed` で、`merged` も `in_progress` も存在せず、Step I.2.b の last-event-per-task ルールが in-flight のタスクを報告しない workflow.yaml について推論する: 記述されたゲートは route back を受理し、write set は `failed` タスクを `pending` にして `replace_all` の受理条件を満たす。 |
 | TS3 | AC1 | edge-case | クラッシュした implementer が残した古い `in_progress` タスクを持つ workflow.yaml について推論する: 記述されたゲートは、drain ステップだけを根拠に受理するのではなく route back を拒否する。 |
-| TS4 | AC1 | edge-case | 全タスクが既に `pending`（あるいはタスクが存在しない）workflow.yaml について推論する: ゲートは route back を受理し、write set は no-op となる。 |
+| TS4 | AC1 | edge-case | 全タスクが既に `pending`（あるいはタスクが存在しない）で、Step I.2.b の last-event-per-task ルールが in-flight のタスクを報告しない workflow.yaml について推論する: ゲートは route back を受理し、write set は no-op となる。 |
 | TS5 | AC2 | document-assertion | Step I.2.c が拒否経路の終端をちょうど 1 つ（`implement: failed` と develop Step B 停止条件 3）だけ挙げ、リトライや縮退した代替を提示していないことを確認する。 |
-| TS6 | AC3 | edge-case | 編集後の記述で拒否経路を辿り、ゲートが拒否した後に commit-docs.sh 呼び出しにもクリーンアップステップにも到達し得ないこと、すなわち拒否された実行が worktree と git 履歴に触れないことを確認する。 |
-| TS7 | AC4 | document-assertion | Branch & Worktree Model 文書の exit-4 リカバリ節を I.2.c の route-back コミットのケースで grep する: 当該ケースが存在せず、到達不能性の根拠（`in_progress` タスクの不在 → 実行中の implementer の不在 → 並行する merge-task.sh 呼び出し元の不在）が存在する。 |
+| TS6 | AC3 | edge-case | 編集後の記述で拒否経路を辿り、ゲートが拒否した後に route-back の write set・worktree/branch cleanup・route-back コミットのいずれにも到達し得ないこと、および terminal status write（`implement` を `failed` にする書き込み）とそのコミットのみが副作用であることを確認する。 |
+| TS7 | AC4 | document-assertion | Branch & Worktree Model 文書の exit-4 リカバリ節を I.2.c の route-back コミットのケースで grep する: 当該ケースが存在せず、到達不能性の根拠（FR1 の union での `in_progress` タスクの不在、すなわち workflow.yaml の status と Step I.2.b の in-flight 判定のどちらにも該当が無いこと → 実行中の implementer の不在 → 並行する merge-task.sh 呼び出し元の不在）が存在する。 |
 | TS8 | AC4 | edge-case | 根拠のテキストが、drain ステップ単独ではなく拡張されたゲートに到達不能性を結び付けており、2 つの文書がどの条件で排他が保証されるかについて食い違わないことを確認する。 |
-| TS9 | AC5, AC6 | diff-scope | 変更のファイル一覧を確認する: phase の記述、Branch & Worktree Model 文書、編集された記述を固定するテスト、`em-workflow/.claude-plugin/plugin.json` のみに触れている。凍結ファイルも `marketplace.json` のエントリも現れない。 |
+| TS9 | AC5, AC6 | diff-scope | 変更のファイル一覧を確認する（`feature-docs/` 配下は検査対象外）: 実装パスは `em-workflow/references/implement-phase.md`、`em-workflow/scripts/commit-docs.sh`、`em-workflow/skills/develop/SKILL.md`、`em-workflow/.claude-plugin/plugin.json`、`tests/test_implement_routeback_gate.py` の 5 件のみである。ほかに `workflow.yaml` の登録タスクごとにちょうど 1 件の `test-docs/routeback-gate-postcondition/{taskNNNN}.tests.yaml` が付き、それ以外の `test-docs/` のパスは現れない。NFR1 の制約どおり、`commit-docs.sh` の差分はコメント行だけ、`develop/SKILL.md` の差分は exit-4 リカバリ段落の文章だけである。凍結ファイルも `marketplace.json` のエントリも現れない。 |
 | TS10 | AC7, AC5 | command | リポジトリルートから `python3 -m unittest discover -s tests` を実行し、skip も削除もされたテストがない状態で exit 0 となることを確認する。 |
 | TS11 | AC7 | edge-case | 旧 I.2.c あるいは旧 exit-4 の文言を assert していた既存テストがすべて同一変更内で更新され、編集された文がスイートを red にしないことを確認する。 |
 
