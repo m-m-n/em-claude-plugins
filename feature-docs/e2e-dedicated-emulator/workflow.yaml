@@ -1,0 +1,209 @@
+schema_version: 1
+feature: e2e-dedicated-emulator
+created: '2026-12-25'
+base_branch: main
+goal: |
+  # 無人のマージの端末テストが、専用のエミュレーターではなく USB でつながった実機で動いて止まる
+
+  種別: バグ
+
+  ## 現象 (必須)
+
+  `/em-workflow:merge --batch` が `android.e2e_test_command`（Gradle の `connectedDebugAndroidTest`）を、USB でつながっている実機で実行し、`verification_failed` で止まる。同じ端末テストは、develop の verify では専用のエミュレーターで全件成功している。
+
+  - 2026-12-25 20:57〜21:12 JST、personal-agent の feature `android-registration-chat` のマージで発生した。83 件中 70 件が失敗し、うち 69 件は `No compose hierarchies found in the app` だった。
+  - 実機のログでは、テストの画面が RESUMED の約 15 ミリ秒後に PAUSED、続けて STOPPED になっている。調査した時点の実機は、画面が消えてロックされていた。
+  - 同じコミット（`d46500fe`）の同じ APK を、エミュレーター（`Pixel_8_Pro_API_36`）だけに入れて `am instrument` で実行すると、83 件すべて成功した。
+
+  ## 再現手順 (必須)
+
+  1. 画面が消えてロックされた Android の実機を USB でつなぐ。エミュレーターは起動しない
+  2. `e2e_test_command` が `connectedDebugAndroidTest` で、全 step が完了した feature に対して `/em-workflow:merge --batch <feature>` を実行する
+  3. 端末テストが実機で動いて失敗し、`verification_failed` で終わる
+
+  ## 期待する挙動 (必須)
+
+  無人のマージでも、端末テストが verify と同じ条件（専用のエミュレーター）で動く。つながっている実機にはアプリを入れない。
+
+  ## 完了の定義 (必須)
+
+  - [ ] 実機がつながっていても、無人のマージの端末テストは専用のエミュレーターだけで動く
+  - [ ] エミュレーターが起動していない状態から始めても、端末テストを実行できる
+  - [ ] 再発を検出するテストがある
+
+  ## 該当箇所 (任意)
+
+  - `em-workflow/skills/merge/SKILL.md` の「10. 検証コマンド」。承認された文字列のまま実行し、別の形で再実行しないと定めている。端末の用意と選び方の決まりは無い
+  - `em-workflow/skills/develop/SKILL.md` の「verify フェーズ」。端末の用意と選び方の決まりは無い。verify の実行者は自分の判断でエミュレーターを起動し、`e2e_test_command` ではなく `adb -s emulator-5584` と `am instrument` で実行していた
+
+  ## 実害・発生条件 (任意)
+
+  - 端末テストを持つ feature を無人でマージできない
+  - つながっている実機に、開発中のアプリが入る
+  - 端末もエミュレーターも無い状態の `connectedDebugAndroidTest` は、このタスクの起票時には確かめていない
+parent_branch: em-workflow/e2e-dedicated-emulator/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.01
+      '1': 0.82
+      '2': 0.16
+      '3': 0.01
+    description_plus_code:
+      '0': 0.0
+      '1': 0.31
+      '2': 0.54
+      '3': 0.15
+  at: '2026-12-25T21:40:12+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: e2874031257de7d385801e430e5a6b54ab3e7745
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: スクリプトと文書の変更だけで、画面や見た目の変更が無いため
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  plan: null
+  perspectives: {}
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: 端末テストの実行スクリプト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: 承認と禁止パターンの確認
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: Android SDK の場所の決定
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: AVD の選択
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: 専用エミュレーターの起動と待機
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: 端末の固定と承認済み文字列の実行
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: 自分が起動したエミュレーターの停止
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: merge スキルの手順 10 での使用
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR9:
+    title: develop の verify フェーズでの使用
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR10:
+    title: 直接実行の規則の例外の明記
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: 承認の仕組みを弱めない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: 既存の feature との互換
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: 再発を検出する自動テスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

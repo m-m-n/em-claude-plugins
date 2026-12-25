@@ -1,9 +1,9 @@
 schema_version: 1
 feature: e2e-dedicated-emulator
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
-base_revision: 129299a8e012c3a20031772cd7d280677a9e2471
+base_revision: e2874031257de7d385801e430e5a6b54ab3e7745
 last_input_digest: sha256:f6e0636827d450852ae304c024e496ba19d8510184cbdd2ae98907e88bc91c13
 active_request_id: null
 packets:
