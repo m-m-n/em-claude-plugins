@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 66d9678ea15c12221df200014f2c282cb444ba6e
 last_input_digest: sha256:1a5761c8aa5cfe26a79f40593ea19ef5932a5293484484e147126a6df1161bf5
-active_request_id: create-spec-run-0005
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -259,13 +259,23 @@ worker_runs:
     em-workflow/references/templates/requirements-document.md: sha256:dcee9bf442d3789a361a010bec875c0de91ba441941053c13a62c53b8323ad84
     em-workflow/references/templates/spec-document.md: sha256:a9a7c6c0e99228cfe7dd1c1cee215465167d488009e6748046e8ab26fd93b469
 - request_id: create-spec-run-0005
-  status: dispatched
+  status: completed
   input_digest: sha256:1a5761c8aa5cfe26a79f40593ea19ef5932a5293484484e147126a6df1161bf5
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/requirements-document.md: sha256:dcee9bf442d3789a361a010bec875c0de91ba441941053c13a62c53b8323ad84
     em-workflow/references/templates/spec-document.md: sha256:a9a7c6c0e99228cfe7dd1c1cee215465167d488009e6748046e8ab26fd93b469
-artifacts: []
+  self_write_set:
+  - feature-docs/interrupted-planner-plan-repair/REQUIREMENTS.md
+  - feature-docs/interrupted-planner-plan-repair/SPEC.md
+  output_digest: sha256:0f245347a2a94c622bb08a066eff5adbbd3bf6134eb6918d95afb00ece2ff495
+artifacts:
+- path: feature-docs/interrupted-planner-plan-repair/REQUIREMENTS.md
+  sha256: sha256:e8db646aa40a86b35e9678bcc5c421eaded0c5c026456631e414444723006610
+  produced_by: create-spec-run-0005
+- path: feature-docs/interrupted-planner-plan-repair/SPEC.md
+  sha256: sha256:f8996878bae5bc0036203b5a1cff88be49d84201011162fed044a5562ca1936d
+  produced_by: create-spec-run-0005
 patches: []
 progress_fingerprint: sha256:0f4b4010e76fb3e48a123b5b4d9d3bfb2cfbb6d698424f99167130ea23045ec2
 stale_redispatch_count: 0
