@@ -1,0 +1,205 @@
+schema_version: 1
+feature: multi-component-launch-prompt
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 1f2669ed472a0528b91b152afed570b24b39c72a
+last_input_digest: sha256:c221ba3493e0399c1b7ea34c32b698534946cc11dfe81abc3bac711838dcb17c
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-25T12:24:31+09:00'
+    questions:
+    - question_id: requirement.command-scope
+      status: answered
+    - question_id: requirement.command-format
+      status: answered
+    - question_id: design-step.recommendation
+      status: answered
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-25T12:21:32+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - derive_from_task_description
+    freeform: null
+    normalized_answer: 'feature name derived from the task description: multi-component-launch-prompt'
+  requirement.command-scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-25T12:25:31+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - all_components
+    freeform: null
+    normalized_answer: component が 2 件以上のとき、どのタスクの起動プロンプトにも全 component の build / test / format を渡す。タスクに
+      component を指す項目は足さない。
+    resolution_note: 'gate: create-spec.requirement-clarification; the consultation chain was launched
+      and got no answer (agy exit 75: quota reached, codex exit 1: usage limit), so Codex gave no opinion;
+      the Opus escalation ran and chose this option; its reasoning: 今のデータにはタスクと component の対応が無く、planner_assigned
+      でも項目の無いタスクには全 component を渡すことになる。計画済みの workflow.yaml もそのまま動き、別の component を壊したこともタスク内で見つかる。not chosen:
+      planner_assigned（スキーマ、planner の契約、検証スクリプトまで変更が広がり、必要とする事例が無い）。残る欠点: 関係の無い component のテストも走り、タスクの実行時間が延びる'
+  requirement.command-format:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-25T12:25:31+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - json_object_by_component
+    freeform: null
+    normalized_answer: データ行は project_commands.build / .test / .format の 3 行のまま。component が 1 件なら今と同じ JSON
+      文字列、2 件以上なら component 名をキー、コマンドを値にした 1 行の JSON オブジェクトにする。値が空文字列の component は、そのコマンドが無いと読む。
+    resolution_note: 'gate: create-spec.requirement-clarification; the consultation chain was launched
+      and got no answer (agy exit 75: quota reached, codex exit 1: usage limit), so Codex gave no opinion;
+      the Opus escalation ran and chose this option; its reasoning: 復号した値がそのまま承認済み文字列になり、行数も識別行も変わらず、component
+      名の改行もエスケープされる。not chosen: lines_per_component（component 名が行頭側に生の文字で入り、名前の検査と拒否理由が新しく要る）、json_array（component
+      名が消え、どの component のコマンドを実行できなかったかを報告に書けない）'
+  design-step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-25T12:25:31+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: デザイン工程は省略する。
+    resolution_note: references/batch-policies.yaml の create-spec.design-step に従い、analyst の推奨（省略）を採用
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:9da764a097a9cdb4901ac2b47a16e1fc5c83618e9a46542ad15f2438759a9205
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/agents/implementer.md: sha256:a0d606aa30d75abb1f8c5356d69eccb41d667f116644c4168e51b70d256169de
+    em-workflow/hooks/queue_agent_index.py: sha256:537b6ab7267b71c219b16a5aa839a18bd22701f1da4e5bb95e3227f481f71665
+    em-workflow/references/command-execution-protocol.md: sha256:bc7e3b968f31253bb90f0dafcbda2964c0a670c0b6671afadb534f7290341028
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
+    em-workflow/references/implement-phase.md: sha256:73a01b7329c9e480a34fda2871de9efc7f50834520b2dbe0467708f9b4b8ada9
+    em-workflow/references/workflow-schema.md: sha256:973a30b30ae09499ae7931ff0ec0b35bd10a456800bcd993dfebc58079431263
+    em-workflow/scripts/build-launch-prompt.py: sha256:0683696be498128e6af1040493976c04498f2c212a5fb63a5270da8197493653
+    em-workflow/scripts/validate-worker-output.py: sha256:466893e370ebd5509ea6b074ebffbdbcee53b6156cf4eb81112298c206c4e3cf
+    em-workflow/skills/plan-writing/SKILL.md: sha256:7015b00b9cbdabd1bd1402b111c777ab7217a6779395d9ac487e56c485d3d1da
+    em-workflow/skills/worktree-task-workflow/SKILL.md: sha256:5740c95dbc8ad4ff3c1a844e40cd6cfa5adb0d4bb0b088034d1805b676f08599
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_assignment_payload_untrusted_section.py: sha256:5e93e68ff513f552dda947221fab7181abca4e8a08f7f59296bde50a52b0fcd9
+    tests/test_build_launch_prompt.py: sha256:2388d40b1c1e41384cb5e7c67c388f3eea836bdd55de1220c07eac877b26acf4
+    tests/test_final_path_correction_docs.py: sha256:863f38e7eef8eee871c8a56b63d659e198d20e06a1c7b3cf4684cd4d64675148
+    tests/test_implementer_build_format_both_excluded_docs.py: sha256:fc2a215964fedb6a9ca6699a4c07569707f8bdd624c13357ecde5eba5ea0e0f0
+    tests/test_implementer_cd_prefix_build_format_docs.py: sha256:c9d81ad7ae911de41c9a44174c574d9a15b6f8b83f70730a9dba6116229c89d0
+    tests/test_implementer_cd_prefix_exclusion_docs.py: sha256:f3efd9c49c52598dc8202e0faf2c361c48f349849cb387711a06c2a8611bf0f6
+    tests/test_implementer_suite_runs.py: sha256:56c728b2d289e659810719f382ffadc83092eb49857e8875ce7b7eb5f404abe5
+    tests/test_implementer_untrusted_data_rule.py: sha256:78053ff2a681f71038e34a0ae8f4b86ba01dcb51e5c55510b1a64b083d1deba7
+    tests/test_launch_prompt_script_docs.py: sha256:4f948e1ecdcb4f607c5a7198841015bf3ab39e83b3e9562845237df329059899
+    tests/test_queue_hooks_untrusted_assignment.py: sha256:d328067b9fadaa82a604f305979ebf8348dc6b4605c5d5fe49fb5910feb5ebc8
+    tests/test_tests_yaml_id_rules_docs.py: sha256:617b6ae57a7c076a6ad5ce679c9f84bb769a4a8be3d79ca81ee3ede54c080dc2
+    tests/test_worktree_skill_instruction_source.py: sha256:eac481a0d605d929bde9e87293566781a1e3cb021f2edf8fdac717f4f4dc637c
+  output_digest: sha256:5a8eca1f4519350a6d6041210c64bdb0947a7e5eb5f75f78f37675bd9d1ae7f1
+  self_write_set: []
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:caa684b90594979b10b300a63e7ee3fd54e938c4943c02f1d0a8851d2e2dddad
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/agents/implementer.md: sha256:a0d606aa30d75abb1f8c5356d69eccb41d667f116644c4168e51b70d256169de
+    em-workflow/hooks/queue_agent_index.py: sha256:537b6ab7267b71c219b16a5aa839a18bd22701f1da4e5bb95e3227f481f71665
+    em-workflow/references/command-execution-protocol.md: sha256:bc7e3b968f31253bb90f0dafcbda2964c0a670c0b6671afadb534f7290341028
+    em-workflow/references/contracts/analyst-contract.md: sha256:2f4394c4ef60bca84df8001158a691707e200124e264a1fc5e28b38a73dd13e9
+    em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
+    em-workflow/references/implement-phase.md: sha256:73a01b7329c9e480a34fda2871de9efc7f50834520b2dbe0467708f9b4b8ada9
+    em-workflow/references/workflow-schema.md: sha256:973a30b30ae09499ae7931ff0ec0b35bd10a456800bcd993dfebc58079431263
+    em-workflow/scripts/build-launch-prompt.py: sha256:0683696be498128e6af1040493976c04498f2c212a5fb63a5270da8197493653
+    em-workflow/scripts/validate-worker-output.py: sha256:466893e370ebd5509ea6b074ebffbdbcee53b6156cf4eb81112298c206c4e3cf
+    em-workflow/skills/plan-writing/SKILL.md: sha256:7015b00b9cbdabd1bd1402b111c777ab7217a6779395d9ac487e56c485d3d1da
+    em-workflow/skills/worktree-task-workflow/SKILL.md: sha256:5740c95dbc8ad4ff3c1a844e40cd6cfa5adb0d4bb0b088034d1805b676f08599
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_assignment_payload_untrusted_section.py: sha256:5e93e68ff513f552dda947221fab7181abca4e8a08f7f59296bde50a52b0fcd9
+    tests/test_build_launch_prompt.py: sha256:2388d40b1c1e41384cb5e7c67c388f3eea836bdd55de1220c07eac877b26acf4
+    tests/test_final_path_correction_docs.py: sha256:863f38e7eef8eee871c8a56b63d659e198d20e06a1c7b3cf4684cd4d64675148
+    tests/test_implementer_build_format_both_excluded_docs.py: sha256:fc2a215964fedb6a9ca6699a4c07569707f8bdd624c13357ecde5eba5ea0e0f0
+    tests/test_implementer_cd_prefix_build_format_docs.py: sha256:c9d81ad7ae911de41c9a44174c574d9a15b6f8b83f70730a9dba6116229c89d0
+    tests/test_implementer_cd_prefix_exclusion_docs.py: sha256:f3efd9c49c52598dc8202e0faf2c361c48f349849cb387711a06c2a8611bf0f6
+    tests/test_implementer_suite_runs.py: sha256:56c728b2d289e659810719f382ffadc83092eb49857e8875ce7b7eb5f404abe5
+    tests/test_implementer_untrusted_data_rule.py: sha256:78053ff2a681f71038e34a0ae8f4b86ba01dcb51e5c55510b1a64b083d1deba7
+    tests/test_launch_prompt_script_docs.py: sha256:4f948e1ecdcb4f607c5a7198841015bf3ab39e83b3e9562845237df329059899
+    tests/test_queue_hooks_untrusted_assignment.py: sha256:d328067b9fadaa82a604f305979ebf8348dc6b4605c5d5fe49fb5910feb5ebc8
+    tests/test_tests_yaml_id_rules_docs.py: sha256:617b6ae57a7c076a6ad5ce679c9f84bb769a4a8be3d79ca81ee3ede54c080dc2
+    tests/test_worktree_skill_instruction_source.py: sha256:eac481a0d605d929bde9e87293566781a1e3cb021f2edf8fdac717f4f4dc637c
+  output_digest: sha256:164fc09f48c8afd3bd2d6066ebcda519b73af9209e4467977c16cbd22f0944d3
+  self_write_set: []
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:c221ba3493e0399c1b7ea34c32b698534946cc11dfe81abc3bac711838dcb17c
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:f2157c128a8d01f35b589f1e06eb30e8fd0510df4fc79707b07d9898697fbe59
+    em-workflow/references/templates/spec-document.md: sha256:571e83ed695da639b01ee71e3d8351b3d5dd73e3f887951e2d8c69eca86d379f
+  output_digest: sha256:499e572ca29a15c92ca888c9d1f6a3853d400af65558d18cd27d36452d1ae4a6
+  self_write_set:
+  - feature-docs/multi-component-launch-prompt/REQUIREMENTS.md
+  - feature-docs/multi-component-launch-prompt/SPEC.md
+artifacts:
+- path: feature-docs/multi-component-launch-prompt/REQUIREMENTS.md
+  sha256: sha256:80f1087cab93ce4f001a59e582cce70782a456f916315be986e674f4756a6131
+  produced_by: create-spec-run-0003
+- path: feature-docs/multi-component-launch-prompt/SPEC.md
+  sha256: sha256:61916fe19ccc07988df7b39e4da298e05167f7d51468b69d4ead712e127c590d
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: sha256:2b6e6797a2de1322acb160f3d63d8ff1c14fde9d3feab084908ff38e48a890ca
+stale_redispatch_count: 0
+resolved_input_cache:
+  reference_scan_targets:
+    generation_digest: sha256:eb04206a1e576df19ed0bbd5e776084b02ac9293be4934843502bb1942ce7455
+    resolved_at_generation: 1
+    paths:
+    - em-workflow/agents/implementer.md
+    - em-workflow/hooks/queue_agent_index.py
+    - em-workflow/references/command-execution-protocol.md
+    - em-workflow/references/contracts/planner-contract.md
+    - em-workflow/references/implement-phase.md
+    - em-workflow/references/workflow-schema.md
+    - em-workflow/scripts/build-launch-prompt.py
+    - em-workflow/scripts/validate-worker-output.py
+    - em-workflow/skills/plan-writing/SKILL.md
+    - em-workflow/skills/worktree-task-workflow/SKILL.md
+    - tests/test_assignment_payload_untrusted_section.py
+    - tests/test_build_launch_prompt.py
+    - tests/test_final_path_correction_docs.py
+    - tests/test_implementer_build_format_both_excluded_docs.py
+    - tests/test_implementer_cd_prefix_build_format_docs.py
+    - tests/test_implementer_cd_prefix_exclusion_docs.py
+    - tests/test_implementer_suite_runs.py
+    - tests/test_implementer_untrusted_data_rule.py
+    - tests/test_launch_prompt_script_docs.py
+    - tests/test_queue_hooks_untrusted_assignment.py
+    - tests/test_tests_yaml_id_rules_docs.py
+    - tests/test_worktree_skill_instruction_source.py
+    digests:
+      em-workflow/agents/implementer.md: sha256:a0d606aa30d75abb1f8c5356d69eccb41d667f116644c4168e51b70d256169de
+      em-workflow/hooks/queue_agent_index.py: sha256:537b6ab7267b71c219b16a5aa839a18bd22701f1da4e5bb95e3227f481f71665
+      em-workflow/references/command-execution-protocol.md: sha256:bc7e3b968f31253bb90f0dafcbda2964c0a670c0b6671afadb534f7290341028
+      em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
+      em-workflow/references/implement-phase.md: sha256:73a01b7329c9e480a34fda2871de9efc7f50834520b2dbe0467708f9b4b8ada9
+      em-workflow/references/workflow-schema.md: sha256:973a30b30ae09499ae7931ff0ec0b35bd10a456800bcd993dfebc58079431263
+      em-workflow/scripts/build-launch-prompt.py: sha256:0683696be498128e6af1040493976c04498f2c212a5fb63a5270da8197493653
+      em-workflow/scripts/validate-worker-output.py: sha256:466893e370ebd5509ea6b074ebffbdbcee53b6156cf4eb81112298c206c4e3cf
+      em-workflow/skills/plan-writing/SKILL.md: sha256:7015b00b9cbdabd1bd1402b111c777ab7217a6779395d9ac487e56c485d3d1da
+      em-workflow/skills/worktree-task-workflow/SKILL.md: sha256:5740c95dbc8ad4ff3c1a844e40cd6cfa5adb0d4bb0b088034d1805b676f08599
+      tests/test_assignment_payload_untrusted_section.py: sha256:5e93e68ff513f552dda947221fab7181abca4e8a08f7f59296bde50a52b0fcd9
+      tests/test_build_launch_prompt.py: sha256:2388d40b1c1e41384cb5e7c67c388f3eea836bdd55de1220c07eac877b26acf4
+      tests/test_final_path_correction_docs.py: sha256:863f38e7eef8eee871c8a56b63d659e198d20e06a1c7b3cf4684cd4d64675148
+      tests/test_implementer_build_format_both_excluded_docs.py: sha256:fc2a215964fedb6a9ca6699a4c07569707f8bdd624c13357ecde5eba5ea0e0f0
+      tests/test_implementer_cd_prefix_build_format_docs.py: sha256:c9d81ad7ae911de41c9a44174c574d9a15b6f8b83f70730a9dba6116229c89d0
+      tests/test_implementer_cd_prefix_exclusion_docs.py: sha256:f3efd9c49c52598dc8202e0faf2c361c48f349849cb387711a06c2a8611bf0f6
+      tests/test_implementer_suite_runs.py: sha256:56c728b2d289e659810719f382ffadc83092eb49857e8875ce7b7eb5f404abe5
+      tests/test_implementer_untrusted_data_rule.py: sha256:78053ff2a681f71038e34a0ae8f4b86ba01dcb51e5c55510b1a64b083d1deba7
+      tests/test_launch_prompt_script_docs.py: sha256:4f948e1ecdcb4f607c5a7198841015bf3ab39e83b3e9562845237df329059899
+      tests/test_queue_hooks_untrusted_assignment.py: sha256:d328067b9fadaa82a604f305979ebf8348dc6b4605c5d5fe49fb5910feb5ebc8
+      tests/test_tests_yaml_id_rules_docs.py: sha256:617b6ae57a7c076a6ad5ce679c9f84bb769a4a8be3d79ca81ee3ede54c080dc2
+      tests/test_worktree_skill_instruction_source.py: sha256:eac481a0d605d929bde9e87293566781a1e3cb021f2edf8fdac717f4f4dc637c
+    truncated: false
+last_error: null

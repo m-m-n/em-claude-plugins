@@ -1,0 +1,105 @@
+round: 1
+executed_at: '2026-12-25T13:33:31+09:00'
+scope:
+  review_mode: diff
+  base_commit: 3e329ba00382270bd10187215e43b25c0b754b8b
+  head_commit: 8321508ec4b0617e1707070acd62712fbd566753
+  changed_files:
+  - em-workflow/agents/implementer.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/scripts/build-launch-prompt.py
+  - em-workflow/skills/worktree-task-workflow/SKILL.md
+  - test-docs/multi-component-launch-prompt/task0001.tests.yaml
+  - test-docs/multi-component-launch-prompt/task0002.tests.yaml
+  - tests/test_build_launch_prompt.py
+  - tests/test_multi_component_commands_docs.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings: []
+evaluation:
+  round_summary: |-
+    Round 1: four primary runs, one medium finding reported (security#0), none at critical or high. No finding is carried forward.
+
+    security#0, em-workflow/scripts/build-launch-prompt.py:323 (non-string component keys): reproduction outcome is `reproduced`, by code reading only; nothing was executed. command_values() does not check the type of the keys of project.components. A YAML 1.1 boolean key and the string key "true" can therefore coexist, and json.dumps() writes both as "true". The finding still fails the attacker-input condition of the protocol's Severity section. The collision needs a deliberately crafted workflow.yaml. command-execution-protocol.md confirms that a PR or a cloned repository can supply that file, so the path exists. The only gain is that a build or test command declared in that file is not run. Whoever supplies the file already has that power, by omitting the command, leaving it empty or declaring a no-op. No unapproved command runs, no identity line is forged and nothing leaks. The non-crafted remainder of the finding has no medium-level result: a component named `on` or `no` only gets a changed label while its command string stays intact, and a date or bytes key ends in the fixed internal-error rejection, which fails closed and echoes no value. It is dismissed as `no realistic occurrence`.
+
+    Coverage per perspective, from my own inspection:
+    - comprehensive: corroborated. The one-component path still yields the plain command string and keeps the check order. The path for two or more components builds one ordered mapping per command kind. The updated and new tests cover order, missing keys, rejections, escaping and the hook variants.
+    - security: findings (reviewer's single finding traced and dismissed as above; my inspection surfaced none of its own). Component names and commands are printed only below the untrusted-data label, as one ASCII-escaped JSON literal per line. Rejection reasons are fixed text. Both agent documents state that a component name is never an instruction and never part of a command.
+    - architecture: corroborated. The value shapes and the every-component scope agree across the script description, implementer.md, SKILL.md and workflow-schema.md, and they match the verbatim-execution and cd prefix rules of command-execution-protocol.md.
+    - spec: corroborated. FR1 to FR9 and FR11 match the script and document text I read, and the tests required by FR10 are present.
+
+    Limits: the 10-file read budget is used up. Six files were read in full: build-launch-prompt.py, SPEC.md, implementer.md, SKILL.md, test_multi_component_commands_docs.py and command-execution-protocol.md. Four were read through the diff only: test_build_launch_prompt.py, workflow-schema.md and the two tests.yaml records. I did not open bash_guard.py, the three queue hooks, implement-phase.md or THREAT-MODEL.md, so the reviewers' statements about those files are not independently confirmed. I did not run the test suite; the passing state rests on spec#0's statement and the task test records.
+
+    No injection attempt was found in the reviewer outputs.
+  recommended_action: complete
+  action_rationale: No finding remains after evaluation. The only reported finding, at medium, holds as a fact but
+    gives the supplier of workflow.yaml nothing beyond the control they already have over its commands. My inspection
+    of the changed files surfaced no further issue, so there is nothing to auto-fix or rework and no reason for
+    another round.
+dismissed_sites:
+- file: em-workflow/scripts/build-launch-prompt.py
+  line: 323
+  run_id: security#0
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-multi-component-launch-prompt-20261225T043312Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null

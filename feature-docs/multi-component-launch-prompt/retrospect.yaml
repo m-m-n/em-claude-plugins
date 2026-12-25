@@ -1,0 +1,41 @@
+feature: multi-component-launch-prompt
+collected_at: '2026-12-25T13:52:13+09:00'
+session_ids:
+- 01a2ab35-eb8b-711c-b111-c84d92df2c08
+- 01a2ab40-6aa0-70d9-82c6-d0e434b14451
+- 01a2ab4b-48ee-7165-b8e3-cfd5aa8ff63c
+- 01a2ab70-81ce-7759-9712-309bc82ff5ad
+- 01a2ab7a-5352-7719-b779-9cf1b1f87a76
+- 01a2ab8a-2882-7654-bb38-8ef6307f90bd
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: 'description_only の判定（score 1.53、confidence 0.53）だけが使えた。Codex 事前調査が使えず最終の判定呼び出しは飛ばし、fallback_matrix:jev_only_usable により full にした'
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.53
+        confidence: 0.53
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.47
+          '2': 0.53
+          '3': 0.0
+      observed_at: '2026-12-25T12:20:13+09:00'
+    pre_survey_estimate: null
+follow_up_drafts: []
+lessons_candidates:
+- implementer が自分のバックグラウンド処理の完了を待って止まった時点で、journal に failed（implementer stopped without a merged event）が 2 タスクとも記録された。エージェントは終了しておらず、再試行せずに待つと約 18 分後に両方とも merged になった
+- create-spec の質問 2 件と tier 決定の事前調査は、agy と codex の利用上限により Codex の意見を得られなかった。質問 2 件は Opus エスカレーションが決めた

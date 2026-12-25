@@ -1,0 +1,378 @@
+schema_version: 1
+feature: multi-component-launch-prompt
+created: '2026-12-25'
+base_branch: main
+goal: |
+  # em-workflow: project.components が 2 件以上の機能で build-launch-prompt.py が起動プロンプトを作れず、implement が始まらない
+
+  ## 現象 (必須)
+
+  `workflow.yaml` の `project.components` が 2 件以上ある機能で、implement フェーズの起動プロンプトが 1 件も作れず、実装が始まらない。
+
+  `build-launch-prompt.py` が、どのタスクでも終了コード 1 で次を返す。
+
+  ```txt
+  {"rejected": ["task0001"], "reason": "project.components must be a mapping with exactly one entry"}
+  ```
+
+  `references/workflow-schema.md` の `components` は「one entry per buildable component」で、複数の component を認めている。create-spec と create-plan もそのまま通るので、implement に入って初めて止まる。
+
+  ## 再現手順 (必須)
+
+  1. `project.components` に `go` と `android` の 2 件（どちらも build / test のコマンドつき）を持つ `workflow.yaml` で、create-plan まで終える
+  2. `/em-workflow:develop --batch --once <feature>` で implement に入る
+  3. 起動プロンプトの生成が全タスクで断られ、`implement` が `failed`（`failed_kind: decision`）になる
+
+  ## 期待する挙動 (必須)
+
+  component が複数ある機能でも、タスクごとの起動プロンプトに必要な build / test / format のコマンドが入り、implementer を起動できる。
+
+  ## 完了の定義 (必須)
+
+  - [ ] 再現手順で現象が起きない
+  - [ ] 再発を検出するテストがある
+  - [ ] component が 1 件の機能の起動プロンプトは今と同じ出力のまま
+  - [ ] スキーマ、起動プロンプト、implementer が読む `project_commands` の説明が、複数の component で食い違わない
+
+  ## 該当箇所 (任意)
+
+  - `em-workflow/scripts/build-launch-prompt.py` の `command_strings`（`len(components) != 1` で断る）
+  - `em-workflow/references/workflow-schema.md` の `components`
+  - `em-workflow/references/implement-phase.md` の Launch prompt（component の数での拒否は abort と決めている）
+
+  ## 実害・発生条件 (任意)
+
+  personal-agent の `android-registration-chat`（Go と Kotlin の 2 件）で 2026-12-25 に発生し、25 タスクが 1 件も始まらずに止まった。言語やビルドが 2 つ以上ある機能では必ず起きる。
+parent_branch: em-workflow/multi-component-launch-prompt/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.47
+      '2': 0.53
+      '3': 0.0
+  at: '2026-12-25T12:20:38+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: bd336060d602a14ad9dbd0242682c2f848a4318a
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: '変更はスクリプト、エージェント向けの文書、テストだけで、画面に関わる変更が無い。design-system 候補は 0 件（create-spec.design-step:
+    decide_autonomously → skip）'
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 83a372ef639fc3c61f301438e4db77d0b4387853
+- id: implement
+  status: completed
+  base_commit: 3e329ba00382270bd10187215e43b25c0b754b8b
+  completed_at_commit: f6ec878d89d5712eccbd03fd218aef5cd5223d4d
+- id: review
+  status: completed
+  completed_at_commit: 8321508ec4b0617e1707070acd62712fbd566753
+- id: verify
+  status: completed
+  completed_at_commit: cf1b6f55fc9c4b26e60e2e78f63f5598c59df4b2
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+  - AC-5
+  - AC-6
+  - AC-7
+  - AC-8
+  - AC-9
+  - AC-10
+  - AC-11
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: e268aab7520a76fc3c311cb803bb3b2e2763658c
+tasks:
+  task0001:
+    title: build-launch-prompt.py accepts one or more components
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/build-launch-prompt.py
+    - tests/test_build_launch_prompt.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR9
+    - FR10
+    - FR11
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR5
+    status: merged
+    branch: em-workflow/multi-component-launch-prompt/task0001
+  task0002:
+    title: implementer documents and schema for one or more components
+    plan: tasks/task0002.md
+    files:
+    - tests/test_multi_component_commands_docs.py
+    - em-workflow/agents/implementer.md
+    - em-workflow/skills/worktree-task-workflow/SKILL.md
+    - em-workflow/references/workflow-schema.md
+    - tests/test_implementer_untrusted_data_rule.py
+    - tests/test_implementer_cd_chain_docs.py
+    - tests/test_implementer_cd_prefix_exclusion_docs.py
+    - tests/test_implementer_cd_prefix_build_format_docs.py
+    - tests/test_implementer_build_format_both_excluded_docs.py
+    - tests/test_implementer_suite_runs.py
+    - tests/test_implementer_tests_yaml_record_contract.py
+    - tests/test_canonical_worktree_path_docs.py
+    - tests/test_worktree_skill_instruction_source.py
+    skills: []
+    domains:
+    - input-handling
+    - api-contract
+    complexity: high
+    requirements:
+    - FR2
+    - FR6
+    - FR7
+    - FR8
+    - FR9
+    - FR10
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/multi-component-launch-prompt/task0002
+review:
+  status: completed
+  rounds_completed: 1
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+  perspectives:
+    comprehensive: completed
+    security: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: 複数の component で起動プロンプトを作る
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+  FR2:
+    title: 渡すコマンドの範囲
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-1
+    - TS-9
+  FR3:
+    title: データ行の形
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-6
+  FR4:
+    title: component 1 件の出力の維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+    - TS-11
+  FR5:
+    title: 0 件と不正な形の拒否
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+    - TS-5
+  FR6:
+    title: implementer によるコマンドの読み方
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-8
+  FR7:
+    title: implementer による複数コマンドの実行
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-8
+  FR8:
+    title: cd 接頭辞の形で実行できないコマンドの扱い
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-8
+  FR9:
+    title: 説明の一致
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-9
+  FR10:
+    title: 再発を検出するテスト
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-1
+    - TS-7
+    - TS-8
+    - TS-9
+  FR11:
+    title: 2 件の拒否を固定している既存テストの更新
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+    - TS-10
+  NFR1:
+    title: コマンド文字列の完全一致
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-6
+  NFR2:
+    title: hook との両立
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-7
+  NFR3:
+    title: プロンプトへの行の混入防止
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+    - TS-7
+  NFR4:
+    title: 既存の文書テストの維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-11
+  NFR5:
+    title: テストの依存
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-11
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
