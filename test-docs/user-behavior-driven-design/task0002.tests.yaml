@@ -1,0 +1,47 @@
+task_id: task0002
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_behavior_record_spec_docs.TestSpecWriterRendering.test_ac1_writes_both_fields_into_the_record_place_of_both_documents
+      - tests.test_behavior_record_spec_docs.TestSpecWriterRendering.test_ac1_adds_nothing_of_its_own
+    red_confirmed: true
+    red_reason: "both tests failed: the write instruction and the copy rule were not found in the rendering section"
+  AC-2:
+    tests:
+      - tests.test_behavior_record_spec_docs.TestSpecWriterRendering.test_ac2_omits_both_blocks_when_both_lists_are_empty
+      - tests.test_behavior_record_spec_docs.TestSpecWriterRendering.test_ac2_says_none_when_only_the_candidate_list_is_empty
+      - tests.test_behavior_record_spec_docs.TestSpecWriterRendering.test_ac2_candidate_is_not_a_requirement
+    red_confirmed: true
+    red_reason: "all three tests failed: the omission, none-wording and no-ID sentences were not found in the rendering section"
+  AC-3:
+    tests:
+      - tests.test_behavior_record_spec_docs.TestSpecTemplate.test_ac3_blocks_sit_before_the_first_user_story
+      - tests.test_behavior_record_spec_docs.TestSpecTemplate.test_ac3_each_block_has_the_four_items
+      - tests.test_behavior_record_spec_docs.TestSpecTemplate.test_ac3_omission_for_a_feature_without_a_screen
+      - tests.test_behavior_record_spec_docs.TestSpecTemplate.test_ac3_candidates_are_not_requirements
+      - tests.test_behavior_record_spec_docs.TestSpecTemplate.test_ac3_heading_lines_of_the_section_are_unchanged
+    red_confirmed: true
+    red_reason: "label lookup raised ValueError; labels, omission instruction and statement were not found. The heading-lines test is a retention check and passed before the change"
+  AC-4:
+    tests:
+      - tests.test_behavior_record_spec_docs.TestRequirementsTemplate.test_ac4_two_subsections_follow_the_use_case_details
+      - tests.test_behavior_record_spec_docs.TestRequirementsTemplate.test_ac4_each_subsection_has_the_four_items
+      - tests.test_behavior_record_spec_docs.TestRequirementsTemplate.test_ac4_omission_for_a_feature_without_a_screen
+      - tests.test_behavior_record_spec_docs.TestRequirementsTemplate.test_ac4_candidates_are_not_requirements
+      - tests.test_behavior_record_spec_docs.TestRequirementsTemplate.test_ac4_top_level_headings_are_unchanged
+    red_confirmed: true
+    red_reason: "heading lookup raised ValueError: the 3.3 and 3.4 subsections did not exist. The top-level headings test is a retention check and passed before the change"
+  AC-5:
+    tests:
+      - tests.test_behavior_record_spec_docs.TestSpecWriterRendering.test_ac5_states_the_presentation_boundary_for_both_documents
+      - tests.test_behavior_record_spec_docs.TestSpecTemplate.test_ac5_functional_requirements_state_the_presentation_boundary
+      - tests.test_behavior_record_spec_docs.TestRequirementsTemplate.test_ac5_screen_design_field
+      - tests.test_behavior_record_spec_docs.TestRequirementsTemplate.test_ac5_responsive_field
+    red_confirmed: true
+    red_reason: "all four tests failed: the 6.1 and 6.3 fields still held the old placeholders and the boundary wording was absent elsewhere"
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: "the criterion is the whole-suite run compared with the baseline; no new failure existed to observe before the change"

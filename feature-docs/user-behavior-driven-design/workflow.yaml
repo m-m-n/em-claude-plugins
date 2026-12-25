@@ -1,0 +1,430 @@
+schema_version: 1
+feature: user-behavior-driven-design
+created: '2026-12-25'
+base_branch: main
+goal: |
+  # em-workflow: create-spec で利用者の行動から機能を推論し、design で行動に根ざした見せ方を選ぶ
+
+  ## やりたいこと (必須)
+
+  画面のある機能について、`create-spec` で利用者の行動から機能を推論し、`design` でその行動に根ざした見せ方を選べるようにします。
+
+  ## 背景・なぜ (必須)
+
+  - `designer` は成果物の形式と手順を細かく定めていますが、何を基準にデザインを選ぶかの記述がほとんどありません。描画後の見直し（D5）も、重なりや読みにくさなどの不備を探すことが中心です。
+  - `designer` は利用者に質問しません。画面を誰が、どんな場面で使い、何に困るかは、質問できる `create-spec` で確かめる必要があります。
+  - 要件のひな形には「画面に関する要件」という大まかな欄しかありません。
+  - 架空のサービス 4 件の HTML モックを「ユーザーの行動を推論して機能を考えて」という一文を添えた短い依頼で作ったところ、利用者の困りごとから機能と表現が生まれました。一方で、機能の範囲が広がりすぎる、関わる人の一部が抜ける、配色が似通うという弱点がありました。
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+  ### create-spec
+
+  - [ ] 画面のある機能で、`requirements-analyst` が、関わる人ごとに、利用前から利用後まで時間の順に「行動 → 困りごと → 機能」を推論する
+  - [ ] 推論した機能を候補として提示し、作る範囲を利用者が選べる
+  - [ ] 無人実行（`--batch`）では、依頼を満たすために必要な機能だけを採用し、残りを候補として記録する
+  - [ ] 仕様書に、採用した機能の元になった行動と困りごとが残る
+  - [ ] 仕様書に、表やカードなどの見せ方を書かない（依頼で指定された場合を除く）
+  - [ ] 画面のない機能では、この手順を行わない
+
+  ### design
+
+  - [ ] `designer` が次の 4 つの原則に沿って見せ方を決める
+    - 題材らしい表現は、飾りではなく利用者の困りごとから作る
+    - 珍しい操作は、見慣れた操作の続きに置く
+    - 強調色の意味は 1 つに絞る
+    - 別の題材でも通じる配色なら選び直す。既存のデザインシステムがある場合は、そちらに従う
+  - [ ] 決めた意図が `DESIGN.md` の Decisions に残る
+  - [ ] 描画したモックの見直し（D5）で、4 つの原則に沿っているかを確かめる
+
+  ### 効果の確認
+
+  - [ ] 同じ短い依頼を変更前と変更後の `develop` に渡して `design` まで進め、できたモックを、どちらが変更後かを伏せて利用者が比べられる
+  - [ ] 利用者が変更後のほうを良いと判断しなければ、変更を取り込まない
+
+  ## スコープ外 (任意)
+
+  - `create-spec` → `design` の順番の変更
+  - 情報の強弱、余計なラベルの削除、押しやすさ、コントラストなど、指示がなくても守られる一般的なデザイン知識の追記
+
+  ## 制約・前提 (任意)
+
+  - 対象は `agents/requirements-analyst.md`、要件と仕様書のひな形、`agents/designer.md` を中心とします。
+  - `requirements-analyst` は AskUserQuestion を使わず、未解決の点を question_packet で返す現在の契約を保ちます。
+  - `designer` は質問も確認待ちもしない現在の動作を保ちます。
+  - 実装担当はモックを読まないため、見せ方の意図は `DESIGN.md` を通して伝えます。
+parent_branch: em-workflow/user-behavior-driven-design/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.05
+      '1': 0.18
+      '2': 0.74
+      '3': 0.03
+    description_plus_code:
+      '0': 0.01
+      '1': 0.16
+      '2': 0.74
+      '3': 0.09
+  at: '2026-12-25T20:23:07+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: b8cb4626469c49d1b190e7c423c1c57e8f5167fb
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 変更の対象はエージェント定義、契約、仕様書のひな形で、この feature 自体は画面を持たないため、新しい見た目の決定が無い。
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 91ae870021758de1247844be51d259556bb17acc
+- id: implement
+  status: completed
+  base_commit: 7e08a74425a0ebc4ace90e8044ecddd64d4a4705
+  completed_at_commit: 8fa3b244348d07a5706a99e6c76d3ee113313c49
+- id: review
+  status: completed
+  completed_at_commit: 9e945ad77ab91de71593ffcf8f806f3d6b257711
+- id: verify
+  status: completed
+  completed_at_commit: fdf8f4f2d96137bcf59d560a36b9a29d678cc890
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - TS-13
+  - TS-14
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+  - AC-5
+  - AC-6
+  - AC-7
+  - AC-8
+  - AC-9
+  - AC-10
+  - AC-11
+  - AC-12
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: 7d825a84561c7c498e2ddb3b937e15cbe4f694cc
+tasks:
+  task0001:
+    title: Behavior inference and handover fields in requirements-analyst
+    plan: tasks/task0001.md
+    files:
+    - tests/test_behavior_inference_analyst_docs.py
+    - em-workflow/agents/requirements-analyst.md
+    - em-workflow/references/contracts/analyst-contract.md
+    - tests/test_new_worker_agents.py
+    - tests/test_reference_impact_scan.py
+    - tests/test_assumptions_reversible_criterion.py
+    - tests/test_gate_option_vocabulary.py
+    - tests/test_planner_code_reading.py
+    - tests/test_worker_contract_docs.py
+    - tests/test_reference_sweep.py
+    - tests/test_check_plugin_invariants.py
+    - tests/test_worker_contracts_create_spec.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR7
+    - NFR1
+    - NFR5
+    status: merged
+    branch: em-workflow/user-behavior-driven-design/task0001
+  task0002:
+    title: Behavior record in the specification documents
+    plan: tasks/task0002.md
+    files:
+    - tests/test_behavior_record_spec_docs.py
+    - em-workflow/agents/spec-writer.md
+    - em-workflow/references/templates/requirements-document.md
+    - em-workflow/references/templates/spec-document.md
+    - tests/test_new_worker_agents.py
+    - tests/test_scenario_id_spec_writer_docs.py
+    - tests/test_amend_other_feature_action.py
+    - tests/test_check_plugin_invariants.py
+    - tests/test_planner_code_reading.py
+    - tests/test_worker_contract_docs.py
+    - tests/test_reference_sweep.py
+    - tests/test_requirements_template_declared_change_set.py
+    - tests/test_spec_template_declared_change_set.py
+    - tests/test_declared_change_set_invariants.py
+    skills: []
+    domains:
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR5
+    - FR6
+    - FR7
+    - NFR5
+    status: merged
+    branch: em-workflow/user-behavior-driven-design/task0002
+  task0003:
+    title: Presentation principles in designer
+    plan: tasks/task0003.md
+    files:
+    - tests/test_designer_presentation_principles_docs.py
+    - em-workflow/agents/designer.md
+    - tests/test_refitted_worker_agents.py
+    - tests/test_designer_visual_review_docs.py
+    - tests/test_designer_mock_state_switch.py
+    - tests/test_planner_designer_worktree_docs.py
+    - tests/test_planner_code_reading.py
+    - tests/test_worker_contract_docs.py
+    skills: []
+    domains:
+    - ui
+    complexity: medium
+    requirements:
+    - FR8
+    - FR9
+    - FR10
+    - NFR2
+    - NFR3
+    - NFR4
+    - NFR5
+    status: merged
+    branch: em-workflow/user-behavior-driven-design/task0003
+review:
+  status: completed
+  rounds_completed: 1
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: false
+  perspectives:
+    comprehensive: completed
+    security: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: 行動からの推論を行う対象
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+  FR2:
+    title: 行動・困りごと・機能の推論
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+  FR3:
+    title: 対話での候補の提示と選択
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+  FR4:
+    title: 無人実行での採用
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+  FR5:
+    title: 推論結果の受け渡し
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-4
+    - TS-5
+  FR6:
+    title: 仕様書への記録
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-6
+  FR7:
+    title: 仕様書に見せ方を書かない
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-7
+  FR8:
+    title: 見せ方を決める 4 つの原則
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    tests:
+    - TS-8
+  FR9:
+    title: 意図の記録
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    tests:
+    - TS-9
+  FR10:
+    title: 描画後の見直しでの確認
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    tests:
+    - TS-10
+  FR11:
+    title: 効果の確認の手順と依頼文
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-14
+    - TS-15
+  FR12:
+    title: 取り込みの条件
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-14
+    - TS-16
+  NFR1:
+    title: requirements-analyst の契約の維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-4
+    - TS-11
+  NFR2:
+    title: designer の自律の維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    tests:
+    - TS-11
+  NFR3:
+    title: 意図を伝える経路の維持
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    tests:
+    - TS-9
+  NFR4:
+    title: 対象外の遵守
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0003
+    tests:
+    - TS-13
+  NFR5:
+    title: 既存テストとの整合
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-12
+  NFR6:
+    title: 効果の確認の安全
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-14
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

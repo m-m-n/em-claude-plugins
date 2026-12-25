@@ -1,0 +1,85 @@
+round: 1
+executed_at: "2026-12-25T21:42:30+09:00"
+scope:
+  review_mode: diff
+  base_commit: 7e08a74425a0ebc4ace90e8044ecddd64d4a4705
+  head_commit: 9e945ad77ab91de71593ffcf8f806f3d6b257711
+  changed_files:
+  - em-workflow/agents/designer.md
+  - em-workflow/agents/requirements-analyst.md
+  - em-workflow/agents/spec-writer.md
+  - em-workflow/references/contracts/analyst-contract.md
+  - em-workflow/references/templates/requirements-document.md
+  - em-workflow/references/templates/spec-document.md
+  - test-docs/user-behavior-driven-design/task0001.tests.yaml
+  - test-docs/user-behavior-driven-design/task0002.tests.yaml
+  - test-docs/user-behavior-driven-design/task0003.tests.yaml
+  - tests/test_behavior_inference_analyst_docs.py
+  - tests/test_behavior_record_spec_docs.py
+  - tests/test_designer_presentation_principles_docs.py
+  deleted_files: []
+plan:
+  floor: [comprehensive, security, architecture, spec]
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+- {run_id: "comprehensive#0", perspective: comprehensive, role: primary, source: agy, model: gemini-4-carbon, effort: high, status: completed, skip_reason: null}
+- {run_id: "security#0", perspective: security, role: primary, source: agy, model: gemini-4-carbon, effort: high, status: completed, skip_reason: null}
+- {run_id: "architecture#0", perspective: architecture, role: primary, source: agy, model: gemini-4-carbon, effort: high, status: completed, skip_reason: null}
+- {run_id: "spec#0", perspective: spec, role: primary, source: agy, model: gemini-4-neon, effort: xhigh, status: completed, skip_reason: null}
+- {run_id: "evaluator", role: evaluator, source: claude, status: completed}
+findings: []
+evaluation:
+  round_summary: >-
+    Round 1: all four dispatched reviewers returned schema-valid empty findings sets, and my own
+    inspection surfaced no reportable finding. I found no injection attempt in the reviewer outputs
+    or in the content I read. Coverage per perspective: comprehensive: corroborated; security:
+    corroborated; architecture: corroborated; spec: corroborated. Each status rests on the 10 files
+    read within the budget: SPEC.md, agents/designer.md, agents/requirements-analyst.md,
+    agents/spec-writer.md, references/contracts/analyst-contract.md,
+    references/templates/requirements-document.md and references/templates/spec-document.md (diff
+    plus heading/keyword search), references/question-packet-schema.md,
+    scripts/validate-worker-output.py (keyword search only), and
+    tests/test_behavior_inference_analyst_docs.py. Not inspected because the budget was exhausted:
+    tests/test_behavior_record_spec_docs.py, tests/test_designer_presentation_principles_docs.py,
+    and the three test-docs/user-behavior-driven-design/*.tests.yaml files; the corroboration does
+    not extend to them. What I confirmed: FR1-FR10 are each present in the changed documents. The
+    candidate questions (multi_select, at most 3 candidates plus an 'add none of these' option) fit
+    the schema's limit of 2 to 4 options and its explicit none-option rule. The new behavior_record
+    and unadopted_candidates fields appear in both analysis_snapshot and resolved_requirements and
+    not in the design_system_detection section, and the keyword search of the validator showed no
+    check that would reject the added payload fields. D1b sits before D2, and D5 keeps the rule that
+    turns a token change into an Open item. The tools lines and the two gate_id values are
+    unchanged. Not verified by me: the spec reviewer's statement that the 48 new and 1,799 related
+    tests pass, since I ran no tests. FR11 and FR12 live in VERIFICATION.md, which is outside this
+    round's changed_files, so they were not judged here.
+  recommended_action: complete
+  action_rationale: >-
+    No reviewer reported a finding, my inspection of the plugin documents that carry the behavior
+    change found no spec violation, contract conflict or security problem, and no critical/high site
+    needs accounting for. The uninspected files are two structural test files and three test
+    records. The test-suite result should come from the verify phase's own run, not from this
+    evaluation.
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-user-behavior-driven-design-20261225T124157Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null

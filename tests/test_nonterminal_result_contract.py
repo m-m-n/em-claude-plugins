@@ -278,7 +278,7 @@ PRE_FR13_STOP_REASON_CODES_DIGEST = (
 )
 PINNED_BULLET_DIGESTS = {
     # Refresh note: recomputed from the current document because a later feature edited the `step` bullet on purpose.
-    "step": "sha256:011317319132b149d435ea6717003e399aae926053ff244eb541ce85294dab89",
+    "step": "sha256:8b73edb286266faa65bb8f25d410931ffac498ec8f0a902ddc9763b7aff9770d",
     # emit-batch-result-script/task0002 keeps these three byte-identical to
     # the base commit.
     "feature": "sha256:b4cf773c15fef2469fafc9d0f90dadf50bba853c6f47e8fd8928277e0376faf8",

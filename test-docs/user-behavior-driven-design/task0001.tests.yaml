@@ -1,0 +1,52 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_behavior_inference_analyst_docs.TestBehaviorInference.test_ac1_people_time_order_and_origin
+    red_confirmed: true
+    red_reason: >-
+      Failed before the edit: 'including those who do not operate the screen directly' and the other phrases were not found in the full-mode section.
+  AC-2:
+    tests:
+      - tests.test_behavior_inference_analyst_docs.TestBehaviorInference.test_ac2_screen_definition
+      - tests.test_behavior_inference_analyst_docs.TestBehaviorInference.test_ac2_no_screen_means_no_inference
+      - tests.test_behavior_inference_analyst_docs.TestBehaviorInference.test_ac2_inferred_even_when_design_step_is_skipped
+    red_confirmed: true
+    red_reason: >-
+      All three failed before the edit with phrase not found in the full-mode section.
+  AC-3:
+    tests:
+      - tests.test_behavior_inference_analyst_docs.TestScopeChoice.test_ac3_candidate_questions_in_interactive_run
+    red_confirmed: true
+    red_reason: >-
+      Failed before the edit: 'Interactive run with one or more candidates' and the other phrases were not found.
+  AC-4:
+    tests:
+      - tests.test_behavior_inference_analyst_docs.TestScopeChoice.test_ac4_unattended_adoption
+      - tests.test_behavior_inference_analyst_docs.TestScopeChoice.test_ac4_silent_assumption_prohibition_stays
+    red_confirmed: true
+    red_reason: >-
+      test_ac4_unattended_adoption failed before the edit with phrase not found. test_ac4_silent_assumption_prohibition_stays pins an existing sentence and passed before the edit.
+  AC-5:
+    tests:
+      - tests.test_behavior_inference_analyst_docs.TestContractHandoverFields.test_ac5_snapshot_names_both_fields_with_sub_fields
+      - tests.test_behavior_inference_analyst_docs.TestContractHandoverFields.test_ac5_completed_names_both_fields_under_resolved_requirements
+      - tests.test_behavior_inference_analyst_docs.TestContractHandoverFields.test_ac5_detection_section_names_neither_field
+    red_confirmed: true
+    red_reason: >-
+      The snapshot and completed tests failed before the edit because neither field was named. The detection-section test is an absence check and passed before the edit.
+  AC-6:
+    tests:
+      - tests.test_behavior_inference_analyst_docs.TestBoundaryAndPins.test_ac6_presentation_boundary_with_exception
+      - tests.test_behavior_inference_analyst_docs.TestBoundaryAndPins.test_ac6_tools_line_is_unchanged
+      - tests.test_behavior_inference_analyst_docs.TestBoundaryAndPins.test_ac6_gate_ids_are_exactly_the_existing_two
+    red_confirmed: true
+    red_reason: >-
+      test_ac6_presentation_boundary_with_exception failed before the edit with phrase not found. The tools-line and gate-id tests pin unchanged values and passed before the edit.
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: >-
+      The outcome is the full-suite comparison by python3 test/run-tests.py against the baseline. No executable red exists for it: the baseline is green and the criterion only requires that no new failure appears.

@@ -728,7 +728,8 @@ the same not-owned-by-one-phase exemption this document already grants
 `backfill.yaml` above (see "## File layout"). One file per feature.
 `scripts/tier.py record` is the writer: it writes the record from the result
 of `scripts/tier.py decide`, and the orchestrator never writes this file
-itself.
+itself. `scripts/tier.py leave-direct` changes a recorded `direct` to
+`minimal`, and is the only change made to an existing record.
 
 ```yaml
 schema_version: 2
@@ -752,7 +753,7 @@ Every field:
 |---|---|
 | `schema_version` | Format version. Currently `2`. See "schema_version 1 compatibility" below for a record written before this task. |
 | `feature` | Feature name, matches `feature-docs/{feature}/`. |
-| `tier` | The decided tier: `full` \| `reduced` \| `minimal`. |
+| `tier` | The decided tier: `full` \| `reduced` \| `minimal` \| `direct`. |
 | `bases` | Always present, may be empty. Ordered list with one entry per judgement-skill call that was made and usable: the `description_only` entry always precedes the `description_plus_code` entry when both are present; an entry is absent when its call was not made or was unusable. Each entry: `basis` (one of `references/tier-rules.yaml`'s `decision_basis` values, cited here, not restated), `score` (the judgement skill's score object, verbatim; its member definitions belong to `references/tier-rules.yaml`, cited here, not restated), `observed_at` (when that reading was observed). |
 | `pre_survey_estimate` | Present only when the Codex pre-survey was usable; absent when it was not run or was unusable. The Codex readonly pre-survey's output, echoed verbatim; its member definitions belong to `references/tier-rules.yaml`, cited here, not restated. |
 | `decided_at` | When the tier itself was decided. |

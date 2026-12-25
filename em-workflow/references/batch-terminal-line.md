@@ -110,7 +110,9 @@ The model reacts to the rule the line names:
   raised in Step A.5, including the command-approval refusal-pattern hard
   fail, also takes `no-step`.
   When `state` is `completed` the value is always `retrospect` — the
-  final workflow step, which a completed run has always reached. Because
+  final workflow step, which a completed run has always reached; a
+  completed `direct` tier run, whose `retrospect` step is `skipped`, passes
+  the same value. Because
   Step C is not a `workflow.yaml` step, a turn that executes Step C takes
   its value from whichever precedence rule applies rather than from the
   general rule: normal completion is `retrospect` (the `state` `completed`

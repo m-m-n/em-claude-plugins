@@ -52,7 +52,7 @@ SKILL_PATH = PLUGIN_ROOT / "skills" / "develop" / "SKILL.md"
 PHASE_STATE_PATH = PLUGIN_ROOT / "references" / "phase-state.md"
 
 PROCEDURE_HEADING = "### tier 決定"
-NEXT_STEP_HEADING_RE = re.compile(r"(?m)^## Step ")
+NEXT_STEP_HEADING_RE = re.compile(r"(?m)^## (?:Step |direct )")
 
 PERSISTENCE_START = "## tier decision persistence"
 PERSISTENCE_END = "## tier upgrade completion record"

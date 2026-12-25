@@ -1,0 +1,65 @@
+schema_version: 2
+feature: user-behavior-driven-design
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.75
+    confidence: 0.69
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.05
+      '1': 0.18
+      '2': 0.74
+      '3': 0.03
+  observed_at: '2026-12-25T20:16:11+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.92
+    confidence: 0.73
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.01
+      '1': 0.16
+      '2': 0.74
+      '3': 0.09
+  observed_at: '2026-12-25T20:23:07+09:00'
+pre_survey_estimate:
+  added_test_cases_approx: 20
+  body_change_kind: wording_or_rule_addition
+  caller_and_dependency_count: 16
+  change_containment: multiple_modules
+  changed_lines_approx: 350
+  changes_behavior: true
+  changes_external_contract: false
+  covering_tests_exist: true
+  files_expected:
+  - em-workflow/agents/requirements-analyst.md
+  - em-workflow/references/contracts/analyst-contract.md
+  - em-workflow/agents/spec-writer.md
+  - em-workflow/references/templates/requirements-document.md
+  - em-workflow/references/templates/spec-document.md
+  - em-workflow/agents/designer.md
+  - tests/test_scenario_id_spec_writer_docs.py
+  - tests/test_behavior_driven_spec_design_docs.py
+  new_dependencies_needed: false
+  new_files_needed: true
+  new_functions_needed: false
+  spillover_modules:
+  - em-workflow/references/contracts/analyst-contract.md
+  - em-workflow/agents/spec-writer.md
+  - em-workflow/references/phases/create-spec-phase.md
+  - tests/test_scenario_id_spec_writer_docs.py
+  test_change_kind: new_behavior_tests
+  work_still_required: true
+decided_at: '2026-12-25T20:23:07+09:00'
