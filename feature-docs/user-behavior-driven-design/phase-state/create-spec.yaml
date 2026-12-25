@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 3d373731e2860899d46966de03e73b51cd09339f
 last_input_digest: sha256:691a542bc8d171216f66120dc0a5ce745a0505ab0b301d7c3073fd9b08c558c1
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -102,7 +102,7 @@ worker_runs:
   output_digest: sha256:7aa22582768151a09e9e3e2baa8b7cc8f69203f65b2a34bae5504f242b7be788
   self_write_set: []
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:691a542bc8d171216f66120dc0a5ce745a0505ab0b301d7c3073fd9b08c558c1
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -146,9 +146,11 @@ worker_runs:
     tests/test_worker_contract_docs.py: sha256:6614e497575aad1ed2cbe86aecbb729fea368bb46809e3494245ff0eea516859
     tests/test_worker_contracts_create_spec.py: sha256:723b5b1b97a43fc89f6d6b5a318bdb6639d3d663e7f1f71197a5f33aa9af3eab
     tests/test_worker_contracts_planning.py: sha256:ef943650d23782652fbeccb644e3b7bab1d6f34f8e33b3d728ef4751519ca497
+  output_digest: sha256:5d04231b78d48e43b2794f44dc1d82cdac0c92e869439bf226db6a3b6f1f34d7
+  self_write_set: []
 artifacts: []
 patches: []
-progress_fingerprint: sha256:25cb0940edf56ec9244ac0f57414dc5cea20921485ff18fc900871e507afb778
+progress_fingerprint: sha256:9783964a5633a5d13eeb53ab8b6309c00d766d99bd332e3363f4f949986a21f3
 stale_redispatch_count: 0
 resolved_input_cache:
   reference_scan_targets:
