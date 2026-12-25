@@ -125,7 +125,8 @@ workflow:
   - AC-11
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: e268aab7520a76fc3c311cb803bb3b2e2763658c
 tasks:
   task0001:
     title: build-launch-prompt.py accepts one or more components
