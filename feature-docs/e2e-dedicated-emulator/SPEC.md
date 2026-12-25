@@ -30,7 +30,9 @@
 - **FR2:** 承認と禁止パターンの確認
   - スクリプトは、`bash_guard.py` と同じ承認一覧（リポジトリの git common dir をキーにしたもの）、同じ前後の空白の扱い、同じ禁止パターンで `e2e_test_command` を判定します。
   - 承認済みで、かつ禁止パターンに当たらないコマンドだけを実行します。
-  - 未承認、禁止パターンに該当、承認一覧を読めない、のどれかなら、エミュレーターを起動せず、コマンドも実行せずに失敗とし、理由を出力します。
+  - スクリプトは、`destructive-guard.py` にも、integration worktree を作業ディレクトリとして `e2e_test_command` を判定させます。判定が `allow` のコマンドだけを実行します。`deny`、`ask`、判定の出力なし、異常終了、読めない出力は、どれも実行しません。
+  - 先頭にある環境変数代入に `ANDROID_SERIAL` があるコマンドは実行しません。
+  - 未承認、禁止パターンに該当、承認一覧を読めない、`destructive-guard.py` の判定が `allow` ではない、先頭に `ANDROID_SERIAL` の代入がある、のどれかなら、エミュレーターを起動せず、コマンドも実行せずに失敗とし、理由を出力します。
   - スクリプトは承認を記録しません。
 - **FR3:** Android SDK の場所の決定
   - スクリプトは、承認済み文字列の先頭にある環境変数代入の `ANDROID_HOME` が指す SDK を使います。
@@ -74,14 +76,14 @@
     - `em-workflow/references/command-execution-protocol.md` の直接実行の規則
   - 例外の内容は次の 3 点です。
     1. 接続端末テストの `e2e_test_command` は、FR1 のスクリプトが実行します。
-    2. 承認と禁止パターンの判定は、スクリプトが `bash_guard.py` と同じ基準で行います。
+    2. 承認と禁止パターンの判定は、スクリプトが `bash_guard.py` と同じ基準で行います。あわせて `destructive-guard.py` の判定を使い、`allow` のコマンドだけを実行します。それ以外の hook は、この文字列を検査しません。
     3. `ANDROID_SERIAL` は子プロセスの環境として渡し、文字列は変えません。
   - hook による強制を説明している `em-workflow/references/workflow-schema.md` と `em-workflow/README.md` の記述は、この例外と矛盾しないようにします。
   - `em-workflow/references/merge-result.md` の `verification_failed` の条件には、端末テストの端末を用意できなかった場合が含まれることを書きます。
 
 ### Non-Functional Requirements
 
-- **NFR1 - 承認の仕組みを弱めない:** スクリプトを経由しても、承認されていない文字列と、禁止パターンに当たる文字列は実行されません。コマンド文字列をスクリプトの引数で渡す手段を作りません。`bash_guard.py` の hook としての判定は変えません。
+- **NFR1 - 承認の仕組みを弱めない:** スクリプトを経由しても、承認されていない文字列と、禁止パターンに当たる文字列、`destructive-guard.py` が `allow` としない文字列は実行されません。コマンド文字列をスクリプトの引数で渡す手段を作りません。`bash_guard.py` と `destructive-guard.py` の hook としての判定は変えません。
 - **NFR2 - 既存の feature との互換:** `workflow.yaml` の項目、既存の `e2e_test_command` の文字列、記録済みの承認は、変更も再承認もせずにそのまま使えます。
 - **NFR3 - 再発を検出する自動テスト:** 再発を検出するテストを `tests/` に置き、`python3 test/run-tests.py` で実行できるようにします。テストは標準ライブラリだけを使い、偽の SDK（`emulator` と `adb`）と偽のテストコマンドを使います。実機、実際のエミュレーター、実際の承認一覧には触れず、CPU に負荷をかける条件を使いません。
 
@@ -114,7 +116,7 @@ develop の verify フェーズ ─┘                    │
 ### Data Flow
 
 1. component 名を受け取り、`workflow.yaml` からその component の `e2e_test_command` を読みます（FR1）。
-2. 接続端末テストであること、承認済みであること、禁止パターンに当たらないことを確かめます（FR1、FR2）。
+2. 接続端末テストであること、承認済みであること、禁止パターンに当たらないこと、`destructive-guard.py` の判定が `allow` であること、先頭に `ANDROID_SERIAL` の代入が無いことを確かめます（FR1、FR2）。
 3. Android SDK の場所を決めます（FR3）。
 4. 名前順で最初の AVD を選びます（FR4）。
 5. 空いているポートを指定し、自分のエミュレーターを `-read-only` で起動します（FR5）。
@@ -144,6 +146,7 @@ HTTP の API は該当なしです。スクリプトの入出力は次のとお�
 
 **Internal Dependencies:**
 - `bash_guard.py`: 承認一覧、前後の空白の扱い、禁止パターンの基準を合わせます（FR2）。
+- `destructive-guard.py`: `e2e_test_command` の判定に使います（FR2）。
 - `workflow.yaml`: component の `e2e_test_command` を読みます（FR1）。
 
 **External Dependencies:**
@@ -221,7 +224,7 @@ path that never materializes is not a violation.
   - 操作: それぞれの component でスクリプトを呼びます。
   - 期待する結果: 前の 3 つはエミュレーター上で実行され、後の 2 つはエミュレーターもコマンドも起動せずに 0 以外で終わります。
 - [ ] TS-4: 承認されていないコマンドを実行しない（FR2、NFR1）
-  - 前提: 未承認の接続端末テスト、承認一覧にあるが禁止パターンに当たる接続端末テスト、壊れた承認一覧の 3 通りを用意します。
+  - 前提: 未承認の接続端末テスト、承認一覧にあるが禁止パターンに当たる接続端末テスト、壊れた承認一覧、`destructive-guard.py` が `deny` とする承認済みの接続端末テスト、`destructive-guard.py` が判定を出力しない承認済みの接続端末テスト、先頭に `ANDROID_SERIAL` の代入がある承認済みの接続端末テストの 6 通りを用意します。
   - 操作: それぞれでスクリプトを呼びます。
   - 期待する結果: エミュレーターもコマンドも起動せず、承認一覧のファイルは変わらず、理由を出力して 0 以外で終わります。
 - [ ] TS-5: SDK の場所を決める（FR3）
@@ -273,7 +276,7 @@ path that never materializes is not a violation.
 
 ## Security Considerations
 
-- **Authorization:** 承認済みで、かつ禁止パターンに当たらないコマンドだけを実行します。判定の基準は `bash_guard.py` と同じです。スクリプトは承認を記録しません（FR2、NFR1）。
+- **Authorization:** 承認済みで、禁止パターンに当たらず、`destructive-guard.py` の判定が `allow` のコマンドだけを実行します。承認と禁止パターンの基準は `bash_guard.py` と同じです。スクリプトは承認を記録しません（FR2、NFR1）。
 - **Input Validation:** スクリプトはコマンド文字列を引数で受け取りません（FR1、NFR1）。`ANDROID_HOME` の代入の値はシェルや eval を使わずに読み、`$HOME` と `${HOME}` 以外は展開しません（FR3）。
 
 ## Error Handling
@@ -285,7 +288,7 @@ path that never materializes is not a violation.
 | 条件 | エミュレーターの起動 | コマンドの実行 | 要件 |
 |------|----------------------|----------------|------|
 | `e2e_test_command` が接続端末テストではない | しません | しません | FR1 |
-| 未承認、禁止パターンに該当、または承認一覧を読めない | しません | しません | FR2 |
+| 未承認、禁止パターンに該当、承認一覧を読めない、`destructive-guard.py` の判定が `allow` ではない、または先頭に `ANDROID_SERIAL` の代入がある | しません | しません | FR2 |
 | `ANDROID_HOME` が決まらない、または `emulator/emulator` が見つからない | しません | しません | FR3 |
 | AVD が 1 つも無い | しません | しません | FR4 |
 | 上限時間までに起動が完了しない、またはエミュレーターが途中で終了した | します。終了する前に停止します | しません | FR5、FR7 |
@@ -305,7 +308,7 @@ path that never materializes is not a violation.
 - [ ] **AC-1**（FR1、FR5、FR6）: 実機がつながっている状態でスクリプトを呼ぶと、承認済み文字列の子プロセスが受け取る `ANDROID_SERIAL` は、その呼び出しが起動したエミュレーターの serial であり、実機の serial ではありません。
 - [ ] **AC-2**（FR1、FR5）: エミュレーターが 1 つも起動していない状態から、1 回の呼び出しだけで、起動、起動完了の待機、テストの実行、停止まで進みます。テストは起動完了を確かめた後に始まります。
 - [ ] **AC-3**（FR1）: 接続端末テストのタスク名を含まない `e2e_test_command` の component を指定すると、エミュレーターを起動せず、コマンドも実行せずに、0 以外の終了コードで終わります。
-- [ ] **AC-4**（FR2、NFR1）: `e2e_test_command` が未承認、禁止パターンに該当、または承認一覧を読めないとき、エミュレーターを起動せず、コマンドも実行せず、承認一覧も変えずに、理由を出力して 0 以外の終了コードで終わります。
+- [ ] **AC-4**（FR2、NFR1）: `e2e_test_command` が未承認、禁止パターンに該当、承認一覧を読めない、`destructive-guard.py` の判定が `allow` ではない、または先頭に `ANDROID_SERIAL` の代入があるとき、エミュレーターを起動せず、コマンドも実行せず、承認一覧も変えずに、理由を出力して 0 以外の終了コードで終わります。
 - [ ] **AC-5**（FR3）: 承認済み文字列の先頭の `ANDROID_HOME` の代入が、実行環境の `ANDROID_HOME` より優先されます。代入が無ければ実行環境の値が使われます。値の `$HOME` と `${HOME}` は展開され、コマンド置換などのそれ以外の構文は評価されません。SDK か `emulator` の実行ファイルが見つからなければ、テストを実行せずに 0 以外の終了コードで終わります。
 - [ ] **AC-6**（FR4）: AVD が複数あるときは名前順で最初のものが起動されます。AVD が無ければ、テストを実行せずに 0 以外の終了コードで終わります。
 - [ ] **AC-7**（FR5、FR7）: 同じ AVD のエミュレーターが既に動いていても、別のポートで自分のエミュレーターを `-read-only` で起動して使い、既に動いていたものは終了後も動いたままになります。
@@ -314,7 +317,7 @@ path that never materializes is not a violation.
 - [ ] **AC-10**（FR8）: merge スキルの手順 10 に、接続端末テストの `e2e_test_command` だけをスクリプトの呼び出しに置き換えること、それ以外は承認された文字列のまま直接実行すること、スクリプトの 0 以外の終了コードを `verification_failed` とすることが書かれています。スクリプトの呼び出し形は 600000 以下の timeout を持ちます。`reason` の種類は 28 個のままです。
 - [ ] **AC-11**（FR9）: develop の verify フェーズに、接続端末テストの `e2e_test_command` は同じスクリプトで実行し、別の端末や別の形では実行しないこと、それ以外は承認された文字列のまま直接実行すること、未承認で失敗したら Step A.5 を再実行することが書かれています。
 - [ ] **AC-12**（FR10）: merge スキルと `command-execution-protocol.md` に、接続端末テストに限った例外が FR10 の 3 点とともに書かれ、merge スキルのスクリプト失敗の規則、`merge-result.md` の `verification_failed` の条件、`workflow-schema.md`、`README.md` の記述がその例外と矛盾しません。
-- [ ] **AC-13**（NFR1、NFR2）: `bash_guard.py` の hook としての判定、`workflow.yaml` のスキーマの項目、承認一覧の形式が変わらず、`bash_guard.py` と `merge-preflight.py` の既存のテストが通ります。
+- [ ] **AC-13**（NFR1、NFR2）: `bash_guard.py` と `destructive-guard.py` の hook としての判定、`workflow.yaml` のスキーマの項目、承認一覧の形式が変わらず、`bash_guard.py` と `merge-preflight.py` の既存のテストが通ります。
 - [ ] **AC-14**（NFR3）: 端末の固定、または専用エミュレーターの起動を外すと失敗するテストが `tests/` にあり、`python3 test/run-tests.py` が、実機も実際のエミュレーターも無い環境で全件成功します。
 
 ## Open Questions

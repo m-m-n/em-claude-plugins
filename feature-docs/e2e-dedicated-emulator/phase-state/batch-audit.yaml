@@ -35,3 +35,26 @@ records:
     turn); Opus escalation: not run; 要点: 事例の環境の AVD は 1 個だけで、名前順の先頭なら verify と merge が同じ AVD になる。調査時に、別のセッションが同じ
     AVD を -read-only で動かしているのを確かめた。使い回すとアプリの導入が競合し、相手の終了で端末が消えるので、必ず自分で起動する。not chosen: workflow_field（リポジトリに環境固有の
     AVD 名を書くことになり、スキーマと create-spec まで変更が広がる）'
+- question_id: create-plan.android-serial-assignment
+  packet_id: null
+  answered_at: '2026-12-25T22:22:46+09:00'
+  source: batch-codex-consultation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: 先頭にある環境変数代入に ANDROID_SERIAL があるコマンドは、エミュレーターを起動する前に拒否する。
+  normalized_answer: 先頭にある環境変数代入に ANDROID_SERIAL があるコマンドは、エミュレーターを起動する前に拒否する。
+  resolution_note: 'gate: create-plan の未解決点（gate_id なし）; Codex consulted: yes (harness: agy, 1 turn);
+    Opus escalation: not run; options: 既知の制限として残す / 起動前に拒否する; choice: 起動前に拒否する。要点: 実機への導入は取り返しがつかない場合があり、先頭の代入は
+    ANDROID_HOME を読む処理で既に見ている。反論: 実例が無く、export や env での上書きは防げない。その制限は脅威モデルに記録する。'
+- question_id: create-plan.other-guards
+  packet_id: null
+  answered_at: '2026-12-25T22:22:46+09:00'
+  source: batch-codex-consultation
+  answer_mode: freeform
+  selected_option_ids: []
+  freeform: destructive-guard.py の判定をスクリプトの中でも使い、allow のコマンドだけを実行する。
+  normalized_answer: destructive-guard.py の判定をスクリプトの中でも使い、allow のコマンドだけを実行する。
+  resolution_note: 'gate: create-plan の未解決点（gate_id なし）; Codex consulted: yes (harness: agy, 1 turn);
+    Opus escalation: not run; options: bash_guard.py の基準だけにする / destructive-guard.py の判定も使う / 呼び出し元の文書で別の手順を求める;
+    choice: destructive-guard.py の判定も使う。要点: 直接実行なら掛かっていた判定がスクリプト経由で外れるのを防ぐ。確かめた事実: 接続端末テストの代表的な形 4 件の判定はどれも
+    allow。反論: 対話実行で ask になる形も拒否になり、残りの hook は文字列を検査しない。その制限は脅威モデルに記録する。'

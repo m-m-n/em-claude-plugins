@@ -26,7 +26,15 @@ worker_runs:
     feature-docs/e2e-dedicated-emulator/workflow.yaml: sha256:dad47e56940afaf14f7f6ec1e511a57b89770e9bdbbee70cf1d22c96f503f316
 artifacts: []
 other_feature_doc_fixes: []
-orchestrator_doc_edits: []
+orchestrator_doc_edits:
+- path: feature-docs/e2e-dedicated-emulator/SPEC.md
+  sha256: sha256:69cf6e75a87392c379b5d818ca58485c27371bd0461277d6ce2bc1a3bd7a6fe0
+  reason: 未解決だった 2 点の相談の結果を FR2、FR10、NFR1、AC-4 に反映した。destructive-guard.py の判定が allow のコマンドだけを実行し、先頭に ANDROID_SERIAL
+    の代入があるコマンドを拒否する。
+- path: feature-docs/e2e-dedicated-emulator/REQUIREMENTS.md
+  sha256: sha256:1c28750908ae5892b9f5f768142bc58c40c5f7a6c2d880ba2150ee9e16976e01
+  reason: 未解決だった 2 点の相談の結果を FR2、FR10、NFR1、AC-4 に反映した。destructive-guard.py の判定が allow のコマンドだけを実行し、先頭に ANDROID_SERIAL
+    の代入があるコマンドを拒否する。
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
