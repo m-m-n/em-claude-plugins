@@ -1,7 +1,7 @@
 schema_version: 1
 feature: e2e-dedicated-emulator
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
 base_revision: 7ddcf4d655797df4c212c038947eecc70df192d8
 last_input_digest: sha256:c54f9c7a38ef7a58b35c2b74c35fa5c02394a8ff2b5ec9a6d60a2d3ccbfc21ff
@@ -101,7 +101,7 @@ orchestrator_doc_edits:
     の計画は -no-window を付けない方針だったため採用していない。
 patches:
 - patch_id: e2e-dedicated-emulator-p0003
-  status: validated
+  status: applied
   base_input_digest: sha256:c54f9c7a38ef7a58b35c2b74c35fa5c02394a8ff2b5ec9a6d60a2d3ccbfc21ff
   base_workflow_blob: 236944e93af44cda6d25c494bde830dca28ac13d
 progress_fingerprint: null
