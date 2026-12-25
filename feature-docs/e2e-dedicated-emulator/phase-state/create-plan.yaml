@@ -1,11 +1,11 @@
 schema_version: 1
 feature: e2e-dedicated-emulator
 phase: create-plan
-status: dispatching
+status: applying_patch
 generation: 1
 base_revision: 7ddcf4d655797df4c212c038947eecc70df192d8
 last_input_digest: sha256:c54f9c7a38ef7a58b35c2b74c35fa5c02394a8ff2b5ec9a6d60a2d3ccbfc21ff
-active_request_id: create-plan-run-0003
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -40,7 +40,7 @@ worker_runs:
     feature-docs/e2e-dedicated-emulator/SPEC.md: sha256:69cf6e75a87392c379b5d818ca58485c27371bd0461277d6ce2bc1a3bd7a6fe0
     feature-docs/e2e-dedicated-emulator/workflow.yaml: sha256:dad47e56940afaf14f7f6ec1e511a57b89770e9bdbbee70cf1d22c96f503f316
 - request_id: create-plan-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:c54f9c7a38ef7a58b35c2b74c35fa5c02394a8ff2b5ec9a6d60a2d3ccbfc21ff
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
@@ -54,26 +54,56 @@ worker_runs:
     feature-docs/e2e-dedicated-emulator/REQUIREMENTS.md: sha256:8d0bd7fb71473d4738d4214e74f15b36a535bf7270d2deabcb75704bb09f099d
     feature-docs/e2e-dedicated-emulator/SPEC.md: sha256:327da02125fccfad51363241ea3c021a683c55b2c2264ed8e65ae48d9b2afc40
     feature-docs/e2e-dedicated-emulator/workflow.yaml: sha256:dad47e56940afaf14f7f6ec1e511a57b89770e9bdbbee70cf1d22c96f503f316
-artifacts: []
+  self_write_set:
+  - feature-docs/e2e-dedicated-emulator/IMPLEMENTATION.md
+  - feature-docs/e2e-dedicated-emulator/THREAT-MODEL.md
+  - feature-docs/e2e-dedicated-emulator/VERIFICATION.md
+  - feature-docs/e2e-dedicated-emulator/tasks/task0001.md
+  - feature-docs/e2e-dedicated-emulator/tasks/task0002.md
+  - feature-docs/e2e-dedicated-emulator/tasks/task0003.md
+  output_digest: sha256:0b7a923c94a4520809a6edba94cffe093fe439c0a859f3e8c286b6e449ad0e96
+artifacts:
+- path: feature-docs/e2e-dedicated-emulator/IMPLEMENTATION.md
+  sha256: sha256:6e2bf58a1af25a45822e635fa2157d1eb79d683d1c9c67b32eb29833df169a99
+  produced_by: create-plan-run-0003
+- path: feature-docs/e2e-dedicated-emulator/VERIFICATION.md
+  sha256: sha256:7bebe20a68c7c47b7fab03ae24e606d43bde59f07a0ddbca29ee1b7bb778a773
+  produced_by: create-plan-run-0003
+- path: feature-docs/e2e-dedicated-emulator/THREAT-MODEL.md
+  sha256: sha256:d44f2e1db7483a51b293dfaad5b2190494ef801989c5a9b2581071030f18a733
+  produced_by: create-plan-run-0003
+- path: feature-docs/e2e-dedicated-emulator/tasks/task0001.md
+  sha256: sha256:dc1d99e0d50f3b145b66889d271fde47d03ba325bbc0cad8eafada7d5a312a62
+  produced_by: create-plan-run-0003
+- path: feature-docs/e2e-dedicated-emulator/tasks/task0002.md
+  sha256: sha256:1211e407e795830dc2f9cf63f7b6f116a78333bbed4431a9517c0c6d779f0aac
+  produced_by: create-plan-run-0003
+- path: feature-docs/e2e-dedicated-emulator/tasks/task0003.md
+  sha256: sha256:70b6746586309e6535658e69edcb8fec8b2412e235da379064ffb4dc773d0998
+  produced_by: create-plan-run-0003
 other_feature_doc_fixes: []
 orchestrator_doc_edits:
 - path: feature-docs/e2e-dedicated-emulator/SPEC.md
   sha256: sha256:69cf6e75a87392c379b5d818ca58485c27371bd0461277d6ce2bc1a3bd7a6fe0
-  reason: 未解決だった 2 点の相談の結果を FR2、FR10、NFR1、AC-4 に反映した。destructive-guard.py の判定が allow
-    のコマンドだけを実行し、先頭に ANDROID_SERIAL の代入があるコマンドを拒否する。
+  reason: 未解決だった 2 点の相談の結果を FR2、FR10、NFR1、AC-4 に反映した。destructive-guard.py の判定が allow のコマンドだけを実行し、先頭に ANDROID_SERIAL
+    の代入があるコマンドを拒否する。
 - path: feature-docs/e2e-dedicated-emulator/REQUIREMENTS.md
   sha256: sha256:1c28750908ae5892b9f5f768142bc58c40c5f7a6c2d880ba2150ee9e16976e01
-  reason: 未解決だった 2 点の相談の結果を FR2、FR10、NFR1、AC-4 に反映した。destructive-guard.py の判定が allow
-    のコマンドだけを実行し、先頭に ANDROID_SERIAL の代入があるコマンドを拒否する。
+  reason: 未解決だった 2 点の相談の結果を FR2、FR10、NFR1、AC-4 に反映した。destructive-guard.py の判定が allow のコマンドだけを実行し、先頭に ANDROID_SERIAL
+    の代入があるコマンドを拒否する。
 - path: feature-docs/e2e-dedicated-emulator/SPEC.md
   sha256: sha256:327da02125fccfad51363241ea3c021a683c55b2c2264ed8e65ae48d9b2afc40
-  reason: 専用エミュレーターの起動引数に -no-window を足した（FR5、AC-7）。画面の無い環境で実際に起動したところ、-no-window
-    が無いと異常終了し、付けると起動が完了した。create-plan-run-0002 の計画は -no-window を付けない方針だったため採用していない。
+  reason: 専用エミュレーターの起動引数に -no-window を足した（FR5、AC-7）。画面の無い環境で実際に起動したところ、-no-window が無いと異常終了し、付けると起動が完了した。create-plan-run-0002
+    の計画は -no-window を付けない方針だったため採用していない。
 - path: feature-docs/e2e-dedicated-emulator/REQUIREMENTS.md
   sha256: sha256:8d0bd7fb71473d4738d4214e74f15b36a535bf7270d2deabcb75704bb09f099d
-  reason: 専用エミュレーターの起動引数に -no-window を足した（FR5、AC-7）。画面の無い環境で実際に起動したところ、-no-window
-    が無いと異常終了し、付けると起動が完了した。create-plan-run-0002 の計画は -no-window を付けない方針だったため採用していない。
-patches: []
+  reason: 専用エミュレーターの起動引数に -no-window を足した（FR5、AC-7）。画面の無い環境で実際に起動したところ、-no-window が無いと異常終了し、付けると起動が完了した。create-plan-run-0002
+    の計画は -no-window を付けない方針だったため採用していない。
+patches:
+- patch_id: e2e-dedicated-emulator-p0003
+  status: validated
+  base_input_digest: sha256:c54f9c7a38ef7a58b35c2b74c35fa5c02394a8ff2b5ec9a6d60a2d3ccbfc21ff
+  base_workflow_blob: 236944e93af44cda6d25c494bde830dca28ac13d
 progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache: {}
