@@ -125,6 +125,24 @@ needs: screen composition, component appearance, state visuals, token gaps.
 Whatever existing assets already answer is NOT a decision — record it as
 "follows existing" in DESIGN.md and move on.
 
+### D1b: Presentation principles
+
+Apply these before any presentation is decided and before tokens are drafted.
+The input is the behavior record in SPEC.md or REQUIREMENTS.md (who does what,
+which trouble they meet, which function answers it). Candidates not adopted get
+no design decision.
+
+1. Build expression specific to the subject from the user's troubles, not from
+   decoration.
+2. Place an unfamiliar operation as a continuation of a familiar one.
+3. Limit the accent color to one meaning.
+4. If the color scheme would also work for a different subject, choose again.
+
+- With an existing design system, follow it: the color scheme is the system's,
+  and principle 4 does not start a new choice of colors.
+- When the documents hold no behavior record, do not stop. Judge from the user
+  profile and the UI requirements, and record those grounds in DESIGN.md.
+
 ### D2: tokens.yaml (only when needed)
 
 - No design system at all → create `design-system/tokens.yaml` from
@@ -143,7 +161,13 @@ artifact rules (token CSS variables, mandatory SPEC states).
 ### D4: DESIGN.md
 
 Write/update `feature-docs/{feature}/DESIGN.md`. Every D1 inventory entry
-ends up either resolved (a decision) or an explicit Open item:
+ends up either resolved (a decision) or an explicit Open item.
+
+Record the intent of the presentation decided by the D1b principles in
+Decisions: which presentation answers which trouble it comes from, and the
+meaning given to the accent color. Word it specifically enough that
+implementation-planner can write the intent into a task plan without looking at
+the mockup.
 
 ```markdown
 # Design: {feature}
@@ -177,6 +201,8 @@ into numbered images, top to bottom.
   overflowing content, crowding, uneven alignment or spacing, text that is
   hard to read, weak visual hierarchy, a state SPEC.md requires that is
   missing or looks the same as another, anything that contradicts DESIGN.md.
+- Also check what is visible against the four principles in D1b. The decisions
+  of D1 to D4 are not made again.
 - Fix what you find in the mockup itself, and update DESIGN.md when a decision
   changed. Use existing tokens only. A problem that needs a token change
   becomes an Open item in DESIGN.md.
