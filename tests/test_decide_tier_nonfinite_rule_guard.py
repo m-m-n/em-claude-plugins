@@ -248,7 +248,7 @@ class TestAC1ToleranceDefects(unittest.TestCase):
         # The only difference from the defective cases above is the
         # tolerance value; an in-range wide tolerance admits the score.
         result = dt.decide(self.payload, with_tolerance(self.rules, 3))
-        self.assertEqual(result["decided_by"], "threshold_rows:minimal")
+        self.assertEqual(result["decided_by"], "threshold_rows:full")
 
     def test_zero_tolerance_is_valid_and_decides_by_a_threshold_row(self):
         # The decimal sum is exactly 1 in both inputs; the binary sum of
@@ -305,7 +305,7 @@ class TestAC2NonFiniteFloors(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.rules = dt._load_rules(TIER_RULES_PATH)
-        cls.payload = build_payload(0, 0, 0, 1.0)
+        cls.payload = build_payload(0, 0, 1.0, 0)
 
     def _assert_defect_naming(self, rules, member_key):
         result = dt.decide(self.payload, rules)
@@ -313,38 +313,38 @@ class TestAC2NonFiniteFloors(unittest.TestCase):
         self.assertEqual(result["decided_by"], DECIDED_BY_MALFORMED, result)
         self.assertIn(member_key, result["reason"])
 
-    def test_non_finite_bucket0_floor_on_the_minimal_row_is_a_defect(self):
+    def test_non_finite_bucket0_floor_on_the_direct_row_is_a_defect(self):
         for label, floor in (("nan", NAN), ("+inf", POS_INF), ("-inf", NEG_INF)):
             with self.subTest(floor=label):
-                rules, member = with_floor(self.rules, "minimal", floor)
+                rules, member = with_floor(self.rules, "direct", floor)
                 self.assertEqual(member, "bucket0_floor")
                 self._assert_defect_naming(rules, "bucket0_floor")
 
-    def test_non_finite_sum_floor_on_the_reduced_row_is_a_defect(self):
+    def test_non_finite_sum_floor_on_the_minimal_row_is_a_defect(self):
         for label, floor in (("nan", NAN), ("+inf", POS_INF), ("-inf", NEG_INF)):
             with self.subTest(floor=label):
-                rules, member = with_floor(self.rules, "reduced", floor)
+                rules, member = with_floor(self.rules, "minimal", floor)
                 self.assertEqual(member, "bucket0_1_sum_floor")
                 self._assert_defect_naming(rules, "bucket0_1_sum_floor")
 
     def test_the_reason_names_the_row_of_the_defective_floor(self):
-        rules, _ = with_floor(self.rules, "reduced", NAN)
+        rules, _ = with_floor(self.rules, "minimal", NAN)
         result = dt.decide(self.payload, rules)
-        self.assertIn("reduced", result["reason"])
+        self.assertIn("minimal", result["reason"])
 
-    def test_non_vacuity_unmodified_table_gives_the_full_row(self):
+    def test_non_vacuity_unmodified_table_gives_the_fallthrough_row(self):
         result = dt.decide(self.payload, self.rules)
-        self.assertEqual(result["tier"], "full")
-        self.assertEqual(result["decided_by"], "threshold_rows:full")
+        self.assertEqual(result["tier"], "reduced")
+        self.assertEqual(result["decided_by"], "threshold_rows:reduced")
 
     def test_a_non_finite_floor_on_a_row_that_is_not_reached_is_not_detected(self):
-        rules, _ = with_floor(self.rules, "reduced", NAN)
+        rules, _ = with_floor(self.rules, "minimal", NAN)
         payload = build_payload(0.9, 0.05, 0.03, 0.02)
         result = dt.decide(payload, rules)
-        self.assertEqual(result["decided_by"], "threshold_rows:minimal")
+        self.assertEqual(result["decided_by"], "threshold_rows:direct")
 
     def test_non_vacuity_the_same_row_is_detected_once_it_is_reached(self):
-        rules, _ = with_floor(self.rules, "reduced", NAN)
+        rules, _ = with_floor(self.rules, "minimal", NAN)
         result = dt.decide(build_payload(0.1, 0.1, 0.4, 0.4), rules)
         self.assertEqual(result["decided_by"], DECIDED_BY_MALFORMED)
         self.assertIn("bucket0_1_sum_floor", result["reason"])
@@ -352,7 +352,7 @@ class TestAC2NonFiniteFloors(unittest.TestCase):
     def test_finite_floors_outside_the_unit_interval_are_not_defects(self):
         for label, floor in (("negative", -0.5), ("above one", 5), ("huge int", 10**400)):
             with self.subTest(floor=label):
-                rules, _ = with_floor(self.rules, "minimal", floor)
+                rules, _ = with_floor(self.rules, "direct", floor)
                 result = dt.decide(self.payload, rules)
                 self.assertTrue(
                     result["decided_by"].startswith("threshold_rows:"), result
@@ -379,11 +379,11 @@ class TestAC3ExactSumBoundary(unittest.TestCase):
     def setUpClass(cls):
         cls.rules = dt._load_rules(TIER_RULES_PATH)
 
-    def test_the_boundary_case_from_the_report_is_minimal(self):
+    def test_the_boundary_case_from_the_report_is_direct(self):
         # Binary arithmetic gives 1 - (0.80 + 0.18) = 0.020000000000000018.
         result = dt.decide(build_payload(0.80, 0.18, 0, 0), self.rules)
-        self.assertEqual(result["decided_by"], "threshold_rows:minimal")
-        self.assertEqual(result["tier"], "minimal")
+        self.assertEqual(result["decided_by"], "threshold_rows:direct")
+        self.assertEqual(result["tier"], "direct")
 
     def test_sums_at_the_lower_boundary_pass(self):
         for probabilities in ((0.5, 0.3, 0.1, 0.08), (0.4, 0.3, 0.2, 0.08)):
@@ -441,15 +441,15 @@ class TestAC3ExactSumBoundary(unittest.TestCase):
 
     def test_non_vacuity_a_clearly_valid_sum_still_decides(self):
         result = dt.decide(build_payload(0.9, 0.05, 0.03, 0.02), self.rules)
-        self.assertEqual(result["decided_by"], "threshold_rows:minimal")
+        self.assertEqual(result["decided_by"], "threshold_rows:direct")
 
     def test_the_threshold_row_comparisons_are_unchanged(self):
         # The exact-decimal change applies to the four-bucket sum check
         # only; the rows still compare against their floors as before.
         result = dt.decide(build_payload(0.5, 0.35, 0.1, 0.05), self.rules)
-        self.assertEqual(result["decided_by"], "threshold_rows:reduced")
+        self.assertEqual(result["decided_by"], "threshold_rows:minimal")
         result = dt.decide(build_payload(0.5, 0.3, 0.15, 0.05), self.rules)
-        self.assertEqual(result["decided_by"], "threshold_rows:full")
+        self.assertEqual(result["decided_by"], "threshold_rows:reduced")
 
 
 # ---------------------------------------------------------------------------
@@ -644,8 +644,10 @@ def non_comment_digest(text):
 # gained the codex and litellm entries.
 # Refreshed again by retire-muse-spark (FR5) when the pre-survey dropped the
 # litellm route (feature-docs/retire-muse-spark/tasks/task0005.md).
+# Refreshed again by feature-docs/tier-size-bands when the threshold rows and
+# the jev_only_usable action changed.
 BASE_NON_COMMENT_DIGEST = (
-    "0003606fc0222720c748992c6c115da71403aa2722551f0e248564978f247147"
+    "5473082c2c83e79d825d3fe979b502eede5d5a46b14696388988ebf92730994b"
 )
 
 
@@ -773,7 +775,6 @@ EVALUATOR_CONSTANTS = (
     "SAFEST_TIER",
     "DECIDED_BY_MALFORMED",
     "DECIDED_BY_JEV_UNUSABLE",
-    "DECIDED_BY_JEV_ONLY_USABLE",
     "ROW_METADATA_KEYS",
     "BUCKET_KEYS",
     "THRESHOLD_MEMBERS",

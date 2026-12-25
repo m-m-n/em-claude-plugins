@@ -137,10 +137,11 @@ class TestNoHardcodedRowIdentifiersOrThresholdLiterals(unittest.TestCase):
         self.assertIsNone(self.ROW_ID_EQUALITY.search(self.source))
 
 
-class TestRenamedThresholdMemberDoesNotMatch(unittest.TestCase):
+class TestRenamedThresholdMemberIsADefect(unittest.TestCase):
     """A rules table whose row keeps its recognizable `id` ("minimal") but
     has had its floor field renamed must not match via a stale literal
-    default and must not match at all -- the row becomes unsatisfiable."""
+    default, and must not fall through to a later row either: the table is
+    defective and the decision is `full`."""
 
     RENAMED_RULES = (
         "threshold_rows:\n"
@@ -161,18 +162,18 @@ class TestRenamedThresholdMemberDoesNotMatch(unittest.TestCase):
             payload = build_payload(p0=0.95, p1=0.03, p2=0.01, p3=0.01)
             result = dt.decide(payload, rules)
             self.assertEqual(result["tier"], "full")
-            self.assertEqual(result["decided_by"], "threshold_rows:full")
-            self.assertNotEqual(result["decided_by"], "threshold_rows:minimal")
+            self.assertEqual(result["decided_by"], "fallback_matrix:malformed_input")
+            self.assertIn("bucket0_minimum", result["reason"])
 
-    def test_non_vacuity_same_score_matches_minimal_against_the_real_table(self):
+    def test_non_vacuity_same_score_matches_a_row_of_the_real_table(self):
         # Proves the rename above (not something else) is what blocked the
         # match: the identical score against the real default rules table
-        # DOES resolve to minimal.
+        # DOES resolve by a row.
         rules = dt._load_rules(TIER_RULES_PATH)
         payload = build_payload(p0=0.95, p1=0.03, p2=0.01, p3=0.01)
         result = dt.decide(payload, rules)
-        self.assertEqual(result["tier"], "minimal")
-        self.assertEqual(result["decided_by"], "threshold_rows:minimal")
+        self.assertEqual(result["tier"], "direct")
+        self.assertEqual(result["decided_by"], "threshold_rows:direct")
 
 
 # ---------------------------------------------------------------------------
@@ -233,12 +234,12 @@ class TestUnrecognizedRowIdentifierStillEvaluatesItsComparisons(unittest.TestCas
 class TestOnlyAMemberlessRowIsUnconditional(unittest.TestCase):
     def test_a_row_with_no_extra_field_beyond_metadata_is_unconditional(self):
         rules = dt._load_rules(TIER_RULES_PATH)
-        # A valid score satisfying neither minimal nor reduced still reaches
-        # `full`, which declares no threshold member.
+        # A valid score satisfying no other row still reaches `reduced`,
+        # which declares no threshold member.
         payload = build_payload(p0=0.10, p1=0.10, p2=0.40, p3=0.40)
         result = dt.decide(payload, rules)
-        self.assertEqual(result["tier"], "full")
-        self.assertEqual(result["decided_by"], "threshold_rows:full")
+        self.assertEqual(result["tier"], "reduced")
+        self.assertEqual(result["decided_by"], "threshold_rows:reduced")
 
 
 # ---------------------------------------------------------------------------

@@ -219,54 +219,54 @@ class TestAC1ThresholdRowsOverFinalBucketProbabilities(unittest.TestCase):
     def _decide(self, **kwargs):
         return dt.decide(build_payload(**kwargs), self.rules)
 
-    def test_ts1_low_first_bucket_high_second_bucket_is_reduced(self):
+    def test_ts1_low_first_bucket_high_second_bucket_is_minimal(self):
         result = self._decide(p0=0.09, p1=0.90, p2=0.01, p3=0.00)
-        self.assertEqual(result["tier"], "reduced")
-        self.assertEqual(result["decided_by"], "threshold_rows:reduced")
+        self.assertEqual(result["tier"], "minimal")
+        self.assertEqual(result["decided_by"], "threshold_rows:minimal")
 
-    def test_ts2_moderate_first_bucket_with_high_sum_is_reduced(self):
+    def test_ts2_moderate_first_bucket_with_high_sum_is_minimal(self):
         # Under the old rule table this was forced to full by a P(0) floor
-        # on the reduced row; that floor is removed (task plan Design).
+        # on the minimal row; that floor is removed (task plan Design).
         result = self._decide(p0=0.37, p1=0.59, p2=0.03, p3=0.01)
+        self.assertEqual(result["tier"], "minimal")
+        self.assertEqual(result["decided_by"], "threshold_rows:minimal")
+
+    def test_ts3_high_first_bucket_is_direct_with_expectation_clear(self):
+        result = self._decide(p0=0.85, p1=0.10, p2=0.05, p3=0.00, expectation_clear=0.1)
+        self.assertEqual(result["tier"], "direct")
+        self.assertEqual(result["decided_by"], "threshold_rows:direct")
+
+    def test_ts3_high_first_bucket_is_direct_without_expectation_clear(self):
+        result = self._decide(p0=0.85, p1=0.10, p2=0.05, p3=0.00)
+        self.assertEqual(result["tier"], "direct")
+        self.assertEqual(result["decided_by"], "threshold_rows:direct")
+
+    def test_ts4_low_probabilities_is_reduced(self):
+        result = self._decide(p0=0.50, p1=0.30, p2=0.15, p3=0.05)
         self.assertEqual(result["tier"], "reduced")
         self.assertEqual(result["decided_by"], "threshold_rows:reduced")
 
-    def test_ts3_high_first_bucket_is_minimal_with_expectation_clear(self):
-        result = self._decide(p0=0.85, p1=0.10, p2=0.05, p3=0.00, expectation_clear=0.1)
-        self.assertEqual(result["tier"], "minimal")
-        self.assertEqual(result["decided_by"], "threshold_rows:minimal")
-
-    def test_ts3_high_first_bucket_is_minimal_without_expectation_clear(self):
-        result = self._decide(p0=0.85, p1=0.10, p2=0.05, p3=0.00)
-        self.assertEqual(result["tier"], "minimal")
-        self.assertEqual(result["decided_by"], "threshold_rows:minimal")
-
-    def test_ts4_low_probabilities_is_full(self):
-        result = self._decide(p0=0.50, p1=0.30, p2=0.15, p3=0.05)
-        self.assertEqual(result["tier"], "full")
-        self.assertEqual(result["decided_by"], "threshold_rows:full")
-
-    def test_boundary_bucket0_exactly_at_minimal_floor_is_minimal(self):
+    def test_boundary_bucket0_exactly_at_direct_floor_is_direct(self):
         result = self._decide(p0=0.80, p1=0.10, p2=0.05, p3=0.05)
-        self.assertEqual(result["tier"], "minimal")
+        self.assertEqual(result["tier"], "direct")
 
-    def test_boundary_bucket_sum_exactly_at_reduced_floor_is_reduced(self):
+    def test_boundary_bucket_sum_exactly_at_minimal_floor_is_minimal(self):
         result = self._decide(p0=0.50, p1=0.35, p2=0.10, p3=0.05)
-        self.assertEqual(result["tier"], "reduced")
-
-    def test_row_order_first_match_wins_minimal_over_reduced(self):
-        # bucket0=0.90 alone satisfies minimal; bucket0+1 also clears
-        # reduced's floor -- minimal must win because it is evaluated first.
-        result = self._decide(p0=0.90, p1=0.05, p2=0.03, p3=0.02)
         self.assertEqual(result["tier"], "minimal")
 
-    def test_non_vacuity_reversing_the_reduced_and_full_expectations_would_fail(self):
-        full_case = self._decide(p0=0.50, p1=0.30, p2=0.15, p3=0.05)
-        reduced_case = self._decide(p0=0.09, p1=0.90, p2=0.01, p3=0.00)
+    def test_row_order_first_match_wins_direct_over_minimal(self):
+        # bucket0=0.90 alone satisfies direct; bucket0+1 also clears
+        # minimal's floor -- direct must win because it is evaluated first.
+        result = self._decide(p0=0.90, p1=0.05, p2=0.03, p3=0.02)
+        self.assertEqual(result["tier"], "direct")
+
+    def test_non_vacuity_reversing_the_minimal_and_reduced_expectations_would_fail(self):
+        otherwise_case = self._decide(p0=0.50, p1=0.30, p2=0.15, p3=0.05)
+        minimal_case = self._decide(p0=0.09, p1=0.90, p2=0.01, p3=0.00)
         with self.assertRaises(AssertionError):
-            self.assertEqual(full_case["tier"], "reduced")
+            self.assertEqual(otherwise_case["tier"], "minimal")
         with self.assertRaises(AssertionError):
-            self.assertEqual(reduced_case["tier"], "full")
+            self.assertEqual(minimal_case["tier"], "reduced")
 
 
 # ---------------------------------------------------------------------------
@@ -334,7 +334,7 @@ class TestAC2ProbabilityValidation(unittest.TestCase):
     def test_non_vacuity_a_valid_four_bucket_score_is_not_full(self):
         result = self._decide(p0=0.85, p1=0.05, p2=0.05, p3=0.05)
         self.assertNotEqual(result["decided_by"], "fallback_matrix:malformed_input")
-        self.assertEqual(result["tier"], "minimal")
+        self.assertEqual(result["tier"], "direct")
 
 
 # ---------------------------------------------------------------------------
@@ -369,10 +369,10 @@ class TestAC3LegacyReadingsRejected(unittest.TestCase):
         self.assertEqual(result["tier"], "full")
         self.assertEqual(result["decided_by"], "fallback_matrix:malformed_input")
 
-    def test_non_vacuity_the_same_final_score_without_readings_reaches_minimal(self):
+    def test_non_vacuity_the_same_final_score_without_readings_reaches_direct(self):
         payload = build_payload(p0=0.90, p1=0.05, p2=0.03, p3=0.02)
         result = dt.decide(payload, self.rules)
-        self.assertEqual(result["tier"], "minimal")
+        self.assertEqual(result["tier"], "direct")
 
     def test_readings_disagree_absent_from_evaluator_source(self):
         text = DECIDE_TIER_SCRIPT.read_text(encoding="utf-8")
@@ -411,36 +411,36 @@ class TestAC3LegacyReadingsRejected(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# AC-4: codex_available=false forces full via jev_only_usable.
+# AC-4: codex_available=false evaluates the rows on the given reading.
 # ---------------------------------------------------------------------------
 
 
-class TestAC4CodexUnavailableForcesFull(unittest.TestCase):
+class TestAC4CodexUnavailableStillEvaluatesTheRows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.rules = dt._load_rules(TIER_RULES_PATH)
 
-    def test_codex_unavailable_with_would_be_minimal_score_gives_full(self):
+    def test_codex_unavailable_decides_by_a_threshold_row(self):
         payload = build_payload(p0=0.95, p1=0.03, p2=0.01, p3=0.01, codex_available=False)
         result = dt.decide(payload, self.rules)
-        self.assertEqual(result["tier"], "full")
-        self.assertEqual(result["decided_by"], "fallback_matrix:jev_only_usable")
-        self.assertFalse(result["decided_by"].startswith("threshold_rows:"))
+        self.assertEqual(result["tier"], "direct")
+        self.assertEqual(result["decided_by"], "threshold_rows:direct")
+        self.assertIs(result["observed"]["codex_available"], False)
 
-    def test_non_vacuity_same_score_with_codex_available_reaches_minimal(self):
+    def test_non_vacuity_same_score_with_codex_available_reaches_direct(self):
         payload = build_payload(p0=0.95, p1=0.03, p2=0.01, p3=0.01, codex_available=True)
         result = dt.decide(payload, self.rules)
-        self.assertEqual(result["tier"], "minimal")
-        self.assertEqual(result["decided_by"], "threshold_rows:minimal")
+        self.assertEqual(result["tier"], "direct")
+        self.assertEqual(result["decided_by"], "threshold_rows:direct")
 
-    def test_rules_jev_only_usable_row_action_is_full(self):
+    def test_rules_jev_only_usable_row_evaluates_the_threshold_rows(self):
         fallback_matrix = self.rules.get("fallback_matrix")
         row = next(r for r in fallback_matrix if r.get("id") == "jev_only_usable")
-        self.assertEqual(row.get("action"), "full")
+        self.assertEqual(row.get("action"), "evaluate_threshold_rows")
 
     def test_non_vacuity_forged_row_action_would_be_detected_as_different(self):
-        forged_row = {"id": "jev_only_usable", "action": "evaluate_threshold_rows"}
-        self.assertNotEqual(forged_row.get("action"), "full")
+        forged_row = {"id": "jev_only_usable", "action": "full"}
+        self.assertNotEqual(forged_row.get("action"), "evaluate_threshold_rows")
 
 
 # ---------------------------------------------------------------------------
@@ -468,11 +468,11 @@ class TestAC5JevUnavailableForcesFull(unittest.TestCase):
         self.assertEqual(result["tier"], "full")
         self.assertEqual(result["decided_by"], "fallback_matrix:jev_unusable")
 
-    def test_non_vacuity_jev_available_true_with_same_score_reaches_minimal(self):
+    def test_non_vacuity_jev_available_true_with_same_score_reaches_direct(self):
         payload = build_payload(p0=0.95, p1=0.03, p2=0.01, p3=0.01,
                                  jev_available=True, codex_available=True)
         result = dt.decide(payload, self.rules)
-        self.assertEqual(result["tier"], "minimal")
+        self.assertEqual(result["tier"], "direct")
 
     def test_jev_exit_codes_classifies_1_2_75_as_unusable(self):
         exit_codes = self.rules.get("jev_exit_codes")
@@ -502,20 +502,17 @@ class TestAC6RuleTableShapeAndDefects(unittest.TestCase):
     def _declared_members(self, row):
         return {k: v for k, v in row.items() if k not in dt.ROW_METADATA_KEYS}
 
-    def test_exactly_three_threshold_rows_minimal_reduced_full_in_order(self):
+    def test_exactly_four_threshold_rows_in_order(self):
         rows = self.rules.get("threshold_rows")
-        self.assertEqual(len(rows), 3)
-        self.assertEqual([row.get("id") for row in rows], ["minimal", "reduced", "full"])
-
-        minimal_members = self._declared_members(rows[0])
-        reduced_members = self._declared_members(rows[1])
-        full_members = self._declared_members(rows[2])
-
-        self.assertEqual(len(minimal_members), 1)
-        self.assertEqual(list(minimal_members.values())[0], 0.80)
-        self.assertEqual(len(reduced_members), 1)
-        self.assertEqual(list(reduced_members.values())[0], 0.85)
-        self.assertEqual(full_members, {})
+        self.assertEqual(
+            [(row.get("id"), row.get("tier"), self._declared_members(row)) for row in rows],
+            [
+                ("full", "full", {"bucket3_floor": 0.50}),
+                ("direct", "direct", {"bucket0_floor": 0.80}),
+                ("minimal", "minimal", {"bucket0_1_sum_floor": 0.85}),
+                ("reduced", "reduced", {}),
+            ],
+        )
 
     def test_probability_sum_tolerance_declared_as_0_02(self):
         self.assertEqual(self.rules.get("probability_sum_tolerance"), 0.02)
@@ -541,34 +538,34 @@ class TestAC6RuleTableShapeAndDefects(unittest.TestCase):
         result = dt.decide(payload, broken_rules)
         self.assertEqual(result["tier"], "full")
         self.assertIn("probability_sum_tolerance", result["reason"])
-        self.assertNotEqual(result["decided_by"], "threshold_rows:minimal")
+        self.assertNotEqual(result["decided_by"], "threshold_rows:direct")
 
-    def test_non_vacuity_same_score_against_the_real_rules_reaches_minimal(self):
+    def test_non_vacuity_same_score_against_the_real_rules_reaches_direct(self):
         payload = build_payload(p0=0.90, p1=0.05, p2=0.03, p3=0.02)
         result = dt.decide(payload, self.rules)
-        self.assertEqual(result["tier"], "minimal")
+        self.assertEqual(result["tier"], "direct")
 
     def test_missing_threshold_row_lower_bound_gives_full_naming_it(self):
         broken_rules = copy.deepcopy(self.rules)
         member_key = None
         for row in broken_rules["threshold_rows"]:
-            if row.get("id") == "minimal":
+            if row.get("id") == "direct":
                 member_key = next(
                     key for key in row if key not in dt.ROW_METADATA_KEYS
                 )
                 row[member_key] = None
-        self.assertIsNotNone(member_key, "fixture must locate the minimal row")
+        self.assertIsNotNone(member_key, "fixture must locate the direct row")
 
         payload = build_payload(p0=0.95, p1=0.02, p2=0.02, p3=0.01)
         result = dt.decide(payload, broken_rules)
         self.assertEqual(result["tier"], "full")
         self.assertIn(member_key, result["reason"])
-        self.assertNotEqual(result["decided_by"], "threshold_rows:minimal")
+        self.assertNotEqual(result["decided_by"], "threshold_rows:direct")
 
-    def test_non_vacuity_the_unmodified_row_still_matches_minimal(self):
+    def test_non_vacuity_the_unmodified_row_still_matches_direct(self):
         payload = build_payload(p0=0.95, p1=0.02, p2=0.02, p3=0.01)
         result = dt.decide(payload, self.rules)
-        self.assertEqual(result["tier"], "minimal")
+        self.assertEqual(result["tier"], "direct")
 
 
 class TestEvaluatorHasNoProcessNetworkOrModelFacility(unittest.TestCase):
@@ -675,7 +672,7 @@ class TestCliDegradedInput(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         data = _strict_json_loads(result.stdout)
-        self.assertEqual(data["tier"], "minimal")
+        self.assertEqual(data["tier"], "direct")
         self.assertEqual(data["bases"][-1]["score"], payload["final_score"])
 
     def test_cli_never_blocks_waiting_for_more_input(self):
