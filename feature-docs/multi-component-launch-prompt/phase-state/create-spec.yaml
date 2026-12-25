@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 808b43ea2a97324d0950817effceb43a08a94561
 last_input_digest: sha256:caa684b90594979b10b300a63e7ee3fd54e938c4943c02f1d0a8851d2e2dddad
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -100,7 +100,7 @@ worker_runs:
   output_digest: sha256:5a8eca1f4519350a6d6041210c64bdb0947a7e5eb5f75f78f37675bd9d1ae7f1
   self_write_set: []
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:caa684b90594979b10b300a63e7ee3fd54e938c4943c02f1d0a8851d2e2dddad
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -128,9 +128,11 @@ worker_runs:
     tests/test_queue_hooks_untrusted_assignment.py: sha256:d328067b9fadaa82a604f305979ebf8348dc6b4605c5d5fe49fb5910feb5ebc8
     tests/test_tests_yaml_id_rules_docs.py: sha256:617b6ae57a7c076a6ad5ce679c9f84bb769a4a8be3d79ca81ee3ede54c080dc2
     tests/test_worktree_skill_instruction_source.py: sha256:eac481a0d605d929bde9e87293566781a1e3cb021f2edf8fdac717f4f4dc637c
+  output_digest: sha256:164fc09f48c8afd3bd2d6066ebcda519b73af9209e4467977c16cbd22f0944d3
+  self_write_set: []
 artifacts: []
 patches: []
-progress_fingerprint: sha256:e3e934641ee0ef3a84332338885741aea6dbe34fec88af1278501358000ae373
+progress_fingerprint: sha256:2b6e6797a2de1322acb160f3d63d8ff1c14fde9d3feab084908ff38e48a890ca
 stale_redispatch_count: 0
 resolved_input_cache:
   reference_scan_targets:
