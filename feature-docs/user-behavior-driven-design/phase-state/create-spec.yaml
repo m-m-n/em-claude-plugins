@@ -1,12 +1,20 @@
 schema_version: 1
 feature: user-behavior-driven-design
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: 6a637387841bb5f9696f70f43053c43650a782d7
 last_input_digest: sha256:8e105a6681a50e077e6fa51225b2af63fc73c2cfb76cfb96f6403c9a45339ce8
-active_request_id: create-spec-run-0001
-packets: {}
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: issued
+    issued_at: '2026-12-25T20:27:58+09:00'
+    questions:
+    - question_id: effect-check.run-owner
+      status: issued
+    - question_id: effect-check.request-set
+      status: issued
 answers:
   create-spec.feature-identity:
     packet_id: null
@@ -19,7 +27,7 @@ answers:
     normalized_answer: 'feature name derived from the task description: user-behavior-driven-design'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:8e105a6681a50e077e6fa51225b2af63fc73c2cfb76cfb96f6403c9a45339ce8
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -63,9 +71,11 @@ worker_runs:
     tests/test_worker_contract_docs.py: sha256:6614e497575aad1ed2cbe86aecbb729fea368bb46809e3494245ff0eea516859
     tests/test_worker_contracts_create_spec.py: sha256:723b5b1b97a43fc89f6d6b5a318bdb6639d3d663e7f1f71197a5f33aa9af3eab
     tests/test_worker_contracts_planning.py: sha256:ef943650d23782652fbeccb644e3b7bab1d6f34f8e33b3d728ef4751519ca497
+  output_digest: sha256:7aa22582768151a09e9e3e2baa8b7cc8f69203f65b2a34bae5504f242b7be788
+  self_write_set: []
 artifacts: []
 patches: []
-progress_fingerprint: null
+progress_fingerprint: sha256:25cb0940edf56ec9244ac0f57414dc5cea20921485ff18fc900871e507afb778
 stale_redispatch_count: 0
 resolved_input_cache:
   reference_scan_targets:
