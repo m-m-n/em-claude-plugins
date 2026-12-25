@@ -1,18 +1,18 @@
 schema_version: 1
 feature: verify-component-name-check
 phase: create-plan
-status: dispatching
+status: applying_patch
 generation: 1
 base_revision: 935e5c1f78ad749d812cdd64dcc9ccec487e2336
 last_input_digest: sha256:8c2bbba2820f2f796432fd5ff3c935eca8a1d729553b9fc8e92980886646d055
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:8c2bbba2820f2f796432fd5ff3c935eca8a1d729553b9fc8e92980886646d055
-  output_digest: null
+  output_digest: sha256:d4750cb0db2ff85c2ddfd4c7b5b86dffebb6334fd68b638eee42ecb12fa1ec38
   dispatch_digest_inputs:
     feature-docs/verify-component-name-check/TASK.md: sha256:90ab7cbde483cd2444e86cfbc5b375f15a7746fa4c6e858505cc57b2b5744705
     feature-docs/verify-component-name-check/workflow.yaml: sha256:e7a0e9d3f433c92a73a7e8ed5814609d8230f09fbdb0c0bde7b95ec80417b8fa
@@ -24,9 +24,22 @@ worker_runs:
     plugin:references/templates/threat-model.md: sha256:8451e3052cf1aadb14b4797bc3db1a57fa9260e45774d3ac1734e0eef70fb895
     plugin:references/workflow-schema.md: sha256:4f6850e67ea3389409e6a0ec7614fc224c5c24aa62f2113acde29ffe4e2bb3cb
     plugin:skills/plan-writing/SKILL.md: sha256:7015b00b9cbdabd1bd1402b111c777ab7217a6779395d9ac487e56c485d3d1da
-artifacts: []
+  self_write_set:
+  - feature-docs/verify-component-name-check/TASK.md
+  - feature-docs/verify-component-name-check/THREAT-MODEL.md
+artifacts:
+- path: feature-docs/verify-component-name-check/THREAT-MODEL.md
+  sha256: sha256:b3fb0f2ec118406ab783062b1545df090955f83f62d07d87318a7d0a57c48ae2
+  produced_by: create-plan-run-0001
+- path: feature-docs/verify-component-name-check/TASK.md
+  sha256: sha256:b51b834a04269e819145c2508841fa3b528000457b6aff9848b105aaa304c53e
+  produced_by: create-plan-run-0001
 other_feature_doc_fixes: []
-patches: []
+patches:
+- patch_id: create-plan-p0001
+  status: validated
+  base_input_digest: sha256:8c2bbba2820f2f796432fd5ff3c935eca8a1d729553b9fc8e92980886646d055
+  base_workflow_blob: c908bfdca58fdd3d3f466e5cacec833fd6fb94a1
 progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache: {}

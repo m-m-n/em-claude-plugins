@@ -13,3 +13,4 @@
 - 手順 3 の呼び出し形は `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/run-connected-e2e.py --project-root "{project_root}" --feature {feature} --component "{component}"` である。
 - 足したテストと直したテストは、`SKILL.md` の変更前に失敗し、変更後に成功する。
 - `python3 test/run-tests.py` が成功する。
+- TM-1: 手順 3 は、component 名の全体を `[A-Za-z0-9][A-Za-z0-9_.-]{0,63}` と照合する検査を呼び出し形より前に書き、一致しないときは Bash を呼ばずに E2E の失敗とすると定め、呼び出し形の `{component}` を二重引用符で囲んでいる。
