@@ -181,8 +181,8 @@ tasks:
     status: merged
     branch: em-workflow/interrupted-planner-plan-repair/task0003
 review:
-  status: in_progress
-  rounds_completed: 0
+  status: completed
+  rounds_completed: 1
   plan:
     floor:
     - comprehensive
@@ -192,6 +192,14 @@ review:
     - spec
     discretionary: []
     cross_validation: true
+  perspectives:
+    comprehensive: completed
+    security: completed
+    performance: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
 requirements:
   FR1:
     title: Adoption and rewriting of an interrupted planner's plan
