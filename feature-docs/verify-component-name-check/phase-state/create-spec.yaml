@@ -1,0 +1,37 @@
+schema_version: 1
+feature: verify-component-name-check
+phase: create-spec
+status: completed
+generation: 1
+base_revision: fa4cf949493b40490c4f234c97d8b6c4499c28e0
+last_input_digest: sha256:75249c57efbcd708bf98b9ceb97fdabe8135d105499c35c9e4600a7144220c4e
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:75249c57efbcd708bf98b9ceb97fdabe8135d105499c35c9e4600a7144220c4e
+  output_digest: sha256:8c93e4dde1c9154aeee021e0b0d44f6e029eef507088620897c7b5fa598debbf
+  dispatch_digest_inputs:
+    .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/command-execution-protocol.md: sha256:1f014edd6a60b29715520289ebee6a8e34a383118df9fe6883dcd7d726c96b0c
+    em-workflow/references/contracts/analyst-contract.md: sha256:3561accc050f278ee26c3e38c7d2af6a2134f50837a5be9e9552f8d3778e1f3a
+    em-workflow/scripts/merge-preflight.py: sha256:793425e9190877a64c2fd7eb9535e887e0b45c6ce785ffff01d409334ca1ec26
+    em-workflow/scripts/run-connected-e2e.py: sha256:17dcb946bbf308c58e2d00e3e965aef2f504532b5471774fa4920a6c7ff2aa08
+    em-workflow/skills/develop/SKILL.md: sha256:67c72849c1f9051ed6d6f917e33697fb1ba63e60760ed9b043074c45134bdc02
+    em-workflow/skills/merge/SKILL.md: sha256:9121b164c2e10234aacfbb58a568a1adeeff6c4c56c98a1dac4a9b6a1587f8ef
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_connected_e2e_docs.py: sha256:11a2ee13b595c54d80ddd42c10d2e65d9fa6eec530b0e958b7c65bba6e23cb6a
+  self_write_set: []
+artifacts:
+- path: feature-docs/verify-component-name-check/TASK.md
+  sha256: sha256:90ab7cbde483cd2444e86cfbc5b375f15a7746fa4c6e858505cc57b2b5744705
+  produced_by: orchestrator
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
