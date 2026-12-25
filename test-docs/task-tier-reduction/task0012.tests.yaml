@@ -28,7 +28,7 @@ acceptance_tests:
     tests:
       - tests.test_tier_evaluator_contract.TestNoHardcodedRowIdentifiersOrThresholdLiterals.test_no_get_call_supplies_a_numeric_default
       - tests.test_tier_evaluator_contract.TestNoHardcodedRowIdentifiersOrThresholdLiterals.test_no_row_identifier_equality_branch
-      - tests.test_tier_evaluator_contract.TestRenamedThresholdMemberDoesNotMatch.test_renamed_member_row_never_matches_even_with_generous_score
+      - tests.test_tier_evaluator_contract.TestRenamedThresholdMemberIsADefect.test_renamed_member_row_never_matches_even_with_generous_score
     red_confirmed: true
     red_reason: >-
       Against the pre-change decide-tier.py: the numeric-default regex

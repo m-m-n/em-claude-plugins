@@ -1,0 +1,55 @@
+schema_version: 2
+feature: verify-component-name-check
+tier: minimal
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.05
+    confidence: 0.93
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.01
+      '1': 0.93
+      '2': 0.06
+      '3': 0.0
+  observed_at: '2026-12-26T00:58:09+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.0
+    confidence: 0.98
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.01
+      '1': 0.98
+      '2': 0.01
+      '3': 0.0
+  observed_at: '2026-12-26T01:03:17+09:00'
+pre_survey_estimate:
+  added_test_cases_approx: 2
+  body_change_kind: wording_or_rule_addition
+  caller_and_dependency_count: 3
+  change_containment: single_module
+  changed_lines_approx: 25
+  changes_behavior: true
+  changes_external_contract: false
+  covering_tests_exist: true
+  files_expected:
+  - em-workflow/skills/develop/SKILL.md
+  - tests/test_connected_e2e_docs.py
+  new_dependencies_needed: false
+  new_files_needed: false
+  new_functions_needed: false
+  spillover_modules: []
+  test_change_kind: extend_existing_one_to_one
+  work_still_required: true
+decided_at: '2026-12-26T01:03:17+09:00'

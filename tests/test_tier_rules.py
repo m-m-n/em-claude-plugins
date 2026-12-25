@@ -147,11 +147,14 @@ class TestRulesFileStructure(unittest.TestCase):
 
 
 # retire-muse-spark task0005 (FR5, NFR4): the pre-survey walks two harnesses,
-# agy then codex. `routes` carries exactly those two wrappers, the comment
+# agy then codex; pre-survey-sonnet-fallback added agy's sonnet and Claude's
+# sonnet after them. `routes` carries exactly those four entries, the comment
 # above the group states the same order, and no text names the retired entry.
 EXPECTED_ROUTES = [
     "em-workflow/scripts/run_agy_exec.py",
     "em-workflow/scripts/run_codex_exec.sh readonly -m gpt-6.3-astra --effort high",
+    "em-workflow/scripts/run_agy_exec.py --model claude-sonnet-5-5 --effort medium",
+    'Task(subagent_type="Explore", model: sonnet)',
 ]
 _ROUTES_BLOCK_RE = re.compile(r"(?m)^    routes:\n((?:      - .*\n)+)")
 _RETIRED_ROUTE_TERMS = ("litellm", "muse-spark", "muse_guard")
@@ -164,16 +167,19 @@ def route_entries(text):
     if not match:
         return []
     return [
-        line.strip()[2:].strip().strip('"') for line in match.group(1).splitlines()
+        line.strip()[2:].strip().strip("\"'") for line in match.group(1).splitlines()
     ]
 
 
 def routes_comment_states_agy_then_codex(text):
     """The comment above `codex_output_schema:` states the walk order as
-    agy then codex, in whitespace-collapsed text."""
+    agy, codex and the two sonnet entries, in whitespace-collapsed text."""
     head = text.split("codex_output_schema:", 1)[0]
     comment = re.sub(r"\s+", " ", re.sub(r"(?m)^\s*#", "", head))
-    return "`routes` order (agy, then codex) and runs on the first one" in comment
+    return (
+        "`routes` order (agy, codex, agy's sonnet, then Claude's sonnet) and "
+        "runs on the first one" in comment
+    )
 
 
 def names_a_retired_route_term(text):
@@ -202,14 +208,14 @@ class TestExternalSkillsNamedByPathNotReproduced(unittest.TestCase):
         self.assertIn("typesafe:typesafe-ai", self.text)
 
     def test_names_readonly_wrappers_as_the_routes_in_chain_order(self):
-        # retire-muse-spark task0005 AC-2: two routes, agy then codex.
-        routes = [f'- "{route}"' for route in EXPECTED_ROUTES]
-        positions = [self.text.index(r) for r in routes]
+        # retire-muse-spark task0005 AC-2: agy then codex; then the two sonnet
+        # entries of pre-survey-sonnet-fallback.
+        positions = [self.text.index(route) for route in EXPECTED_ROUTES]
         self.assertEqual(positions, sorted(positions))
         self.assertEqual(route_entries(self.text), EXPECTED_ROUTES)
 
-    def test_routes_are_exactly_the_agy_and_codex_wrappers(self):
-        self.assertEqual(len(route_entries(self.text)), 2)
+    def test_routes_are_exactly_the_four_entries(self):
+        self.assertEqual(len(route_entries(self.text)), 4)
         self.assertNotIn("--litellm", self.text)
 
     def test_routes_comment_states_the_agy_then_codex_order(self):
@@ -232,12 +238,12 @@ class TestExternalSkillsNamedByPathNotReproduced(unittest.TestCase):
             '--litellm muse-spark"\n',
         )
         self.assertNotEqual(route_entries(forged), EXPECTED_ROUTES)
-        self.assertEqual(len(route_entries(forged)), 3)
+        self.assertEqual(len(route_entries(forged)), 5)
         self.assertTrue(names_a_retired_route_term(forged))
 
     def test_route_matchers_reject_the_old_comment_order(self):
         forged = self.text.replace(
-            "(agy, then codex)", "(agy, then codex, then litellm)"
+            "(agy, codex, agy's sonnet,", "(agy, codex, litellm, agy's sonnet,"
         )
         self.assertNotEqual(forged, self.text)
         self.assertFalse(routes_comment_states_agy_then_codex(forged))
@@ -245,7 +251,7 @@ class TestExternalSkillsNamedByPathNotReproduced(unittest.TestCase):
 
     def test_route_matchers_reject_a_reordered_pair(self):
         forged = self.text.replace(
-            "(agy, then codex)", "(codex, then agy)"
+            "(agy, codex, agy's sonnet,", "(codex, agy, agy's sonnet,"
         )
         self.assertNotEqual(forged, self.text)
         self.assertFalse(routes_comment_states_agy_then_codex(forged))

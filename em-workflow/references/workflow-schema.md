@@ -35,7 +35,7 @@ parent_branch: em-workflow/{feature}/integration
                                    # workflow-owned integration branch; task branches
                                    # fork from & merge into it (see implement-phase.md
                                    # Branch & Worktree Model)
-tier: full                         # full | reduced | minimal; upgrade-only
+tier: full                         # full | reduced | minimal | direct; upgrade-only
                                    # (see "## `tier` and `tier_decision`"
                                    # below)
 tier_decision:                     # sibling record; exactly 4 sub-fields
@@ -375,6 +375,9 @@ under the main working tree and everything after `&&` is an approved string
 exactly. An approved string with a lone `&`, `;`, `||` or line break at its
 top level is not covered by that form.
 Details: `references/command-execution-protocol.md`.
+The hook judges the string when it is run directly, and for a connected device
+test the runner script `run-connected-e2e.py` applies the same criteria (the
+exception in `references/command-execution-protocol.md`).
 
 Schema consequences:
 
@@ -648,8 +651,9 @@ IMPLEMENTATION.md's Agent index contract.
 
 ## `tier` and `tier_decision`
 
-`tier` is a top-level field holding one of three values: `full`, `reduced`,
-or `minimal`. Its write owner is the orchestrator, exactly like every other
+`tier` is a top-level field holding one of four values: `full`, `reduced`,
+`minimal` or `direct`. `direct` appears only in the file a finished direct run
+writes (`skills/develop/SKILL.md`, direct フロー). Its write owner is the orchestrator, exactly like every other
 field of this file -- the single-writer rule stated in "## Write ownership"
 above is unchanged and is not restated here.
 

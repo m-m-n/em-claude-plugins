@@ -1,6 +1,6 @@
 # tier-rules.yaml - Tier decision rules (em-workflow SSOT, FR1)
 #
-# The single place holding the Jev question set, the three threshold rows,
+# The single place holding the Jev question set, the four threshold rows,
 # the Codex pre-survey output schema, and the availability fallback matrix.
 # Consumed by scripts/tier.py, whose evaluator is deterministic and performs
 # no model inference (NFR1) and no invocation of its own (the orchestrator
@@ -8,7 +8,7 @@
 #
 # This file references two external skills by path and reproduces no
 # sentence from either (NFR5):
-#   - ~/.claude/skills/jev       question wording + Jev invocation contract
+#   - ~/.claude/skills/jev       Jev invocation contract
 #   - typesafe:typesafe-ai      model-behaviour guidance behind Jev
 #
 # Scope: this file answers ONLY "which tier". What each tier removes from a
@@ -26,6 +26,9 @@ question_set:
   skill: "~/.claude/skills/jev"
   invocation_flags: ["--json-input", "--json-output"]
   question_design_reference: "typesafe:typesafe-ai"
+  # `scripts/tier.py request` builds both requests from the members below.
+  model: "jev-latest"
+  instructions: "How large is the change needed to complete this task?"
   bucket_descriptions:
     "0": >-
       Only a wording or rule-text change: no new logic, and no test
@@ -42,21 +45,23 @@ question_set:
 
 # -----------------------------------------------------------------------
 # 2. threshold_rows - evaluated in this fixed order; the first match wins.
-#    Inputs come ONLY from the final Jev call's score object's
-#    `probabilities` map, over buckets `"0"` to `"3"`. The first
-#    (description-only) reading, `expectation_clear` and `confidence` are
-#    never expressed as a threshold anywhere in this file or in
-#    scripts/tier.py (AC-4).
+#    Inputs come ONLY from one Jev score object's `probabilities` map, over
+#    buckets `"0"` to `"3"`: the final call's, or the first
+#    (description-only) call's when the pre-survey is unusable (section 4).
+#    `expectation_clear` and `confidence` are never expressed as a threshold
+#    anywhere in this file or in scripts/tier.py (AC-4).
 #
 #    scripts/tier.py reads each row by the threshold members it
-#    declares (bucket0_floor, bucket0_1_sum_floor), never by its `id`. A
+#    declares (bucket3_floor, bucket0_floor, bucket0_1_sum_floor), never by
+#    its `id`. A
 #    row declaring no threshold member at all is the only unconditional
 #    fallthrough; a row declaring at least one member always has its
 #    comparisons evaluated, including a row whose `id` the evaluator does
 #    not otherwise recognize. Every floor compared against is read from
 #    the row itself -- the evaluator carries no numeric default for any of
-#    them, so a renamed or removed member makes the row not match rather
-#    than reverting to a stale literal.
+#    them. A member name the evaluator does not know, or a member with no
+#    numeric floor, is a rule-table defect: the evaluator gives full, naming
+#    the member in the reason, and never falls through to a later row.
 #
 #    scripts/tier.py validates the four-bucket probabilities (all of
 #    "0"-"3" present, each finite and in [0, 1], sum within
@@ -70,27 +75,30 @@ question_set:
 #    inspected.
 # -----------------------------------------------------------------------
 threshold_rows:
-  - id: minimal
+  - id: full
     order: 1
-    tier: minimal
+    tier: full
+    bucket3_floor: 0.50
+    description: >-
+      P(3) at or above 0.50 -> the tier that removes nothing.
+  - id: direct
+    order: 2
+    tier: direct
     bucket0_floor: 0.80
     description: >-
-      P(0) at or above 0.80 -> the tier that removes the most.
-  - id: reduced
-    order: 2
-    tier: reduced
+      P(0) at or above 0.80 -> the orchestrator makes the change itself.
+  - id: minimal
+    order: 3
+    tier: minimal
     bucket0_1_sum_floor: 0.85
     description: >-
-      P(0)+P(1) at or above 0.85 -> the middle tier. No floor on P(0)
-      alone.
-  - id: full
-    order: 3
-    tier: full
+      P(0)+P(1) at or above 0.85 -> one task, no specification document. No
+      floor on P(0) alone.
+  - id: reduced
+    order: 4
+    tier: reduced
     description: >-
-      Otherwise -> the tier that removes nothing. Also reached when a row
-      above needed a member that was absent from the input: the row does
-      not match and evaluation falls through here (fail-safe, never
-      fail-open).
+      Otherwise -> the standard tier.
 
 # The maximum absolute difference between the four-bucket probability sum
 # and 1 that scripts/tier.py still accepts. The difference is judged
@@ -105,8 +113,8 @@ probability_sum_tolerance: 0.02
 #    output contract. Codex reports observed facts only; it makes no
 #    size judgment and no tier judgment of its own. "Codex" here and in the
 #    `codex_*` keys names this pre-survey; it walks the harnesses in
-#    `routes` order (agy, then codex) and runs on the first
-#    one that answers.
+#    `routes` order (agy, codex, agy's sonnet, then Claude's sonnet) and
+#    runs on the first one that answers.
 # -----------------------------------------------------------------------
 codex_output_schema:
   role: >-
@@ -116,6 +124,8 @@ codex_output_schema:
     routes:
       - "em-workflow/scripts/run_agy_exec.py"
       - "em-workflow/scripts/run_codex_exec.sh readonly -m gpt-6.3-astra --effort high"
+      - "em-workflow/scripts/run_agy_exec.py --model claude-sonnet-5-5 --effort medium"
+      - 'Task(subagent_type="Explore", model: sonnet)'
     output_schema: "em-workflow/references/pre-survey-output-schema.json"
     forbidden: >-
       the raw `agy` command is never invoked directly for this
@@ -177,11 +187,10 @@ fallback_matrix:
     jev_usable: true
     codex_usable: false
     decision_basis: description_only
-    action: full
+    action: evaluate_threshold_rows
     reason: >-
       Codex pre-survey unusable, so the final Jev call is skipped and the
-      tier that removes nothing is used regardless of what the first
-      reading would have decided
+      threshold rows are evaluated on the first reading
   - id: jev_unusable
     jev_usable: false
     codex_usable: any

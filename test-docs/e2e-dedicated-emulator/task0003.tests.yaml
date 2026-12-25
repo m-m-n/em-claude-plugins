@@ -1,0 +1,42 @@
+task_id: task0003
+baseline_failures: []          # python3 test/run-tests.py before any change: 4 of 4 units OK
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac1_states_the_definition_of_a_connected_device_test
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac1_runs_it_through_the_runner_with_the_component_name
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac1_forbids_a_self_chosen_device_and_another_form
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac1_other_e2e_commands_run_directly_as_approved
+    red_confirmed: true
+    red_reason: "marker not found in verify item 3, e.g. 'python3${CLAUDE_PLUGIN_ROOT}/scripts/run-connected-e2e.py'"
+  AC-2:
+    tests:
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac2_call_follows_the_cd_and_return_of_item_2
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac2_call_has_the_longest_timeout
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac2_exit_code_decides
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac2_code_3_returns_to_the_root_then_runs_step_a5
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac2_other_non_zero_codes_are_a_failed_run
+    red_confirmed: true
+    red_reason: "marker not found in verify item 3, e.g. 'Bashのtimeoutは600000'; the code 3 order test errored with 'substring not found'"
+  AC-3:
+    tests:
+      - tests.test_connected_e2e_docs.TestProtocolException.test_ac3_exception_comes_after_the_existing_bullets
+      - tests.test_connected_e2e_docs.TestProtocolException.test_ac3_exception_is_limited_to_connected_device_tests
+      - tests.test_connected_e2e_docs.TestProtocolException.test_ac3_exception_names_both_callers_and_the_runner
+      - tests.test_connected_e2e_docs.TestProtocolException.test_ac3_exception_states_the_three_points
+      - tests.test_connected_e2e_docs.TestProtocolException.test_ac3_exception_keeps_the_ban_on_environment_assignments
+      - tests.test_connected_e2e_docs.TestProtocolException.test_ac3_architecture_item_points_to_the_exception
+      - tests.test_connected_e2e_docs.TestProtocolException.test_ac3_runtime_enforcement_section_points_to_the_exception
+    red_confirmed: true
+    red_reason: "'exception subsection not found'; both pointer regexes did not match"
+  AC-4:
+    tests:
+      - tests.test_connected_e2e_docs.TestSchemaAndReadme.test_ac4_schema_names_the_exception_and_cites_the_protocol
+      - tests.test_connected_e2e_docs.TestSchemaAndReadme.test_ac4_readme_item_names_the_exception_and_cites_the_protocol
+    red_confirmed: true
+    red_reason: "schema section had no sentence naming the connected device test (0 != 1); README item lacked '直接実行する場合'"
+  AC-5:
+    tests: []
+    red_confirmed: false
+    red_reason: "a no-new-failure comparison of the whole suite (python3 test/run-tests.py); it has no executable red. Existing modules that read the four documents stay unchanged and pass"

@@ -49,6 +49,10 @@ This document does not restate the shapes it builds on — it cites them:
 - **Orchestrator**: the question loop, patch validation and application,
   `workflow.yaml`, and every commit.
 
+At the `reduced` tier the orchestrator performs the planner role itself:
+`references/phases/create-spec-phase.md`, "Single-context execution at the
+`reduced` tier".
+
 ## 2. Preconditions
 
 - The `create-spec` step is `completed`.

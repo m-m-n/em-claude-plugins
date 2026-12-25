@@ -1,0 +1,98 @@
+feature: e2e-dedicated-emulator
+collected_at: '2026-12-26T00:10:03+09:00'
+session_ids:
+- 01a2ad32-c62e-768c-934e-ed90a412d781
+- 01a2ad46-001a-75ef-b3fd-ddcf68c10c9e
+- 01a2ad52-ff10-7693-882a-160d51e1468c
+- 01a2ad6f-0c10-716d-90bb-afe2a27e1f62
+- 01a2ad9b-1710-721c-bd38-46a777f8133b
+- 01a2adae-6688-7558-a0a2-547ec5b25f34
+- 01a2adbf-c775-751e-9440-7abbe15fd474
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses:
+  - task: task0003
+    files:
+    - 'tests/test_cyber_policy_refused_routing_em_workflow.py is outside expected_files and contradicts AC-5 (no existing test module is changed). It pins a sha256 of the whole em-workflow/README.md (minus one phrase), so the README edit that AC-4 requires cannot pass without it. With the old digest, three tests failed: test_removing_the_insertion_restores_the_base_commit_content, test_forged_readme_with_an_extra_edit_is_rejected_by_the_pin and test_forged_readme_without_the_new_value_is_rejected. Only README_BASE_SHA256 and its comment changed, as the module''s comment history does for earlier README edits; no assertion was changed.'
+    - The plan and IMPLEMENTATION.md did not anticipate this digest pin. Any other task that edits em-workflow/README.md would need the digest recomputed.
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: 'description_plus_code の読みで最も確率が高いのはバケット 2（0.54）で、事前調査も新しいスクリプトの追加、複数モジュールへの波及、外部契約の変更を見込んだため full とした。'
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.16
+        confidence: 0.81
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.01
+          '1': 0.82
+          '2': 0.16
+          '3': 0.01
+      observed_at: '2026-12-25T21:36:10+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.83
+        confidence: 0.54
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.31
+          '2': 0.54
+          '3': 0.15
+      observed_at: '2026-12-25T21:40:06+09:00'
+    pre_survey_estimate:
+      added_test_cases_approx: 45
+      body_change_kind: new_logic
+      caller_and_dependency_count: 19
+      change_containment: multiple_modules
+      changed_lines_approx: 1000
+      changes_behavior: true
+      changes_external_contract: true
+      covering_tests_exist: true
+      files_expected:
+      - em-workflow/scripts/android-emulator.py
+      - em-workflow/scripts/merge-preflight.py
+      - em-workflow/hooks/bash_guard.py
+      - em-workflow/skills/merge/SKILL.md
+      - em-workflow/skills/develop/SKILL.md
+      - em-workflow/references/command-execution-protocol.md
+      - em-workflow/references/workflow-schema.md
+      - em-workflow/references/merge-result.md
+      - tests/test_android_emulator.py
+      - tests/test_merge_skill_doc.py
+      - tests/test_merge_preflight.py
+      - tests/test_bash_guard_android_serial.py
+      - tests/test_develop_verify_emulator_docs.py
+      new_dependencies_needed: false
+      new_files_needed: true
+      new_functions_needed: true
+      spillover_modules:
+      - em-workflow/scripts/merge-preflight.py
+      - em-workflow/hooks/bash_guard.py
+      - em-workflow/references/command-execution-protocol.md
+      - em-workflow/references/workflow-schema.md
+      - em-workflow/references/merge-result.md
+      - em-workflow/README.md
+      test_change_kind: new_behavior_tests
+      work_still_required: true
+follow_up_drafts: []
+lessons_candidates:
+- 'em-workflow/README.md 全体のハッシュ値を固定する既存テストを計画が見落とし、「既存のテストを変えない」という受け入れ条件と衝突した。README を変えるタスクは、このテストを files に含める必要がある。'
+- 'create-plan の worker の実行中に、別の feature の操作で共有の .git/config が変わり、git_binding_changed で 1 回停止した。再実行で解消した。'
+- 'バックグラウンド実行の完了を待っていた implementer 2 件が、merged の前に failed と記録された。再試行はせず、完了報告を待って merged に直した。'
+- '1 回目の計画は -no-window を付けない方針だったが、画面の無い環境で実際に起動すると異常終了した。外部ツールの起動条件は、計画の前に実測する。'

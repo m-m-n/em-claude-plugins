@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tier tool (em-workflow plugin): the deterministic tier evaluator, and the
-four subcommands that run the fixed-procedure parts of develop's tier
+subcommands that run the fixed-procedure parts of develop's tier
 decision and tier upgrade around it (feature-docs/tier-verify-retrospect-scripts,
 task0001; FR1, FR2, FR5, FR6, NFR1 to NFR4, NFR6; it replaces the evaluator's
 former stand-alone script of feature-docs/tier-decision-staged-jev).
@@ -11,10 +11,13 @@ and pre-survey calls and hands their raw output files here.
 
 Usage (long options only, `--option value` or `--option=value`):
 
+  tier.py request --description FILE
+                  [--first-reading FILE --pre-survey FILE] [--rules PATH]
   tier.py decide --description-status N [--description-output FILE]
                  --pre-survey-status N [--pre-survey-output FILE]
                  [--final-status N --final-output FILE] [--rules PATH]
   tier.py record --feature-dir DIR [--decision FILE]
+  tier.py leave-direct --feature-dir DIR
   tier.py upgrade --workflow FILE --trigger review|verify --origin-id ID
                   --recorded-at-commit SHA
   tier.py upgrade-complete --feature-dir DIR
@@ -25,9 +28,16 @@ error code, optionally followed by a colon, a space and one option or field
 name -- never an input value, an input path or file text (NFR4). An argument
 error exits 2; every other failure exits 1. Nothing is written on a failure
 (NFR3). Error codes: argument-error, workflow-unreadable, workflow-invalid,
-tier-invalid, tier-not-upgraded, decision-invalid, decision-not-decided,
-record-invalid, forbidden-content, guard-unavailable, write-failed and
-internal-error.
+tier-invalid, tier-not-upgraded, tier-not-direct, decision-invalid,
+decision-not-decided, record-invalid, forbidden-content, guard-unavailable,
+write-failed, rules-invalid, input-unusable and internal-error.
+
+request: prints the request of one judgement call, built from the rule table's
+`question_set` and the task description file. With the raw output files of the
+first call and of the pre-survey it is the request of the final call, whose
+`state` carries both objects as well. A file `decide` would not accept as
+usable, and an unreadable or blank description, is `input-unusable`; a rule
+table without a complete `question_set` is `rules-invalid`.
 
 decide: from the raw output of the `description_only` judgement call, of the
 pre-survey and, on the second call, of the `description_plus_code` judgement
@@ -64,6 +74,10 @@ is checked by that same function before the doc-redaction check and before
 anything is written; a refusal is `decision-invalid`, without a field name, and
 nothing is created.
 
+leave-direct: changes `tier` of the existing `phase-state/tier.yaml` from
+`direct` to `minimal` and keeps every other member. The record is read as
+`record` reads it; an absent record or another tier is `tier-not-direct`.
+
 upgrade: from `workflow.yaml` and the trigger, it returns the ordered
 write_set of a one-step tier upgrade (`minimal` to `reduced`, `reduced` to
 `full`; an empty write_set for `full` or no tier) and writes nothing.
@@ -85,9 +99,9 @@ nothing is written: there is no fallback to another loader.
 
 Evaluator part. The rest of this docstring describes the carried-over
 evaluator: the functions and constants from `_load_rules` to `_finite_safe`
-below. It turns one already-collected final-reading score object plus the two
-tool availability booleans into one of the three run tiers -- `full` /
-`reduced` / `minimal` -- with zero model inference (NFR1).
+below. It turns one already-collected score object plus the two tool
+availability booleans into one of the four run tiers -- `full` / `reduced` /
+`minimal` / `direct` -- with zero model inference (NFR1).
 
 Input of the evaluator's `decide(payload, rules)` function:
     {
@@ -99,9 +113,9 @@ Input of the evaluator's `decide(payload, rules)` function:
         "confidence": 0.75
       }
     }
-  `final_score` is required when both flags are true; it may be absent or
-  null otherwise, and is then ignored (an unusable Jev/Codex call already
-  decides the tier before `final_score` is examined). `expectation_clear`
+  `final_score` is the reading to decide from: the final call's, or the first
+  call's when `codex_available` is false. It is required when `jev_available`
+  is true and ignored otherwise. `expectation_clear`
   and `confidence` are recorded verbatim but never used as a threshold
   member -- the tier is decided from `probabilities` alone.
 
@@ -125,10 +139,7 @@ Decision order (IMPLEMENTATION.md SC-1):
   (0) input shape: not an object, legacy `readings` present, or a flag
       missing/non-boolean gives full as invalid input.
   (1) `jev_available` false gives full via the `jev_unusable` fallback.
-  (2) `codex_available` false gives full via the `jev_only_usable`
-      fallback -- the final Jev call is skipped, so `final_score` is never
-      examined in this case, regardless of what it would have decided.
-  (3) `final_score.probabilities` is validated: buckets `"0"`-`"3"` all
+  (2) `final_score.probabilities` is validated: buckets `"0"`-`"3"` all
       present and no other key, each a finite real number in [0, 1], and
       the four-bucket sum within `probability_sum_tolerance` of 1 -- a
       failure gives full with the offending bucket or the computed sum in
@@ -136,7 +147,7 @@ Decision order (IMPLEMENTATION.md SC-1):
       exact decimal values (each number taken at its shortest round-trip
       decimal text, the digits it was written with), so a difference equal
       to the tolerance passes and any larger difference fails.
-  (4) `threshold_rows` are evaluated top-down; the first row whose declared
+  (3) `threshold_rows` are evaluated top-down; the first row whose declared
       members all match wins.
 
 Row interpretation is data-driven: a threshold row is read for the
@@ -144,18 +155,17 @@ threshold members it declares -- not for its `id` -- and the evaluator
 carries no numeric default for any of them (NFR1). A row declaring no
 threshold member at all is the only unconditional fallthrough. A row
 declaring at least one member always has its declared comparisons
-evaluated. A row declaring a member with no numeric floor in the rule
-table, or a non-finite floor (NaN, +Infinity or -Infinity) on a row the
+evaluated. A row declaring a member the evaluator does not know,
+a member with no numeric floor in the rule table, or a non-finite floor (NaN, +Infinity or -Infinity) on a row the
 evaluator reaches, is a rule-table defect. So is a
 `probability_sum_tolerance` that is missing, non-numeric, non-finite or
 negative (zero is valid). Every rule-table defect gives full immediately
 with a reason naming the member, rather than falling through to the next
 row. A row the evaluator never reaches is never inspected.
 
-`decided_by` vocabulary (IMPLEMENTATION.md SC-3): `threshold_rows:minimal`,
-`threshold_rows:reduced`, `threshold_rows:full` when a threshold row
-decided the tier; `fallback_matrix:jev_unusable` and
-`fallback_matrix:jev_only_usable` for the two named fallbacks;
+`decided_by` vocabulary (IMPLEMENTATION.md SC-3): `threshold_rows:` followed
+by the row's id when a threshold row decided the tier;
+`fallback_matrix:jev_unusable` for the named fallback;
 `fallback_matrix:malformed_input` for every other case (invalid input,
 legacy input, rule-table defects, and failed probability validation) --
 consumers rely on only the `threshold_rows:` prefix distinction and never
@@ -196,14 +206,13 @@ DEFAULT_RULES_PATH = SCRIPT_DIR.parent / "references" / "tier-rules.yaml"
 # unresolved condition on the decision path (fail-safe, never fail-open).
 SAFEST_TIER = "full"
 
-# The single decided_by value used for every fallback that is NOT one of
-# the two named availability fallbacks below (SC-3): invalid input shape,
+# The single decided_by value used for every fallback that is NOT the
+# named availability fallback below (SC-3): invalid input shape,
 # legacy `readings` input, rule-table defects, and failed probability
 # validation all funnel into this one value. No consumer depends on its
 # exact text.
 DECIDED_BY_MALFORMED = "fallback_matrix:malformed_input"
 DECIDED_BY_JEV_UNUSABLE = "fallback_matrix:jev_unusable"
-DECIDED_BY_JEV_ONLY_USABLE = "fallback_matrix:jev_only_usable"
 
 # Fields every threshold row carries that are NOT a threshold member -- the
 # row's own bookkeeping, not something to compare an observation against.
@@ -221,6 +230,10 @@ BUCKET_KEYS = ("0", "1", "2", "3")
 # refers to; the FLOOR each member is compared against is always read from
 # the row, never from a default supplied here.
 THRESHOLD_MEMBERS = {
+    "bucket3_floor": {
+        "buckets": ("3",),
+        "label": "probabilities['3']",
+    },
     "bucket0_floor": {
         "buckets": ("0",),
         "label": "probabilities['0']",
@@ -367,8 +380,8 @@ def evaluate_row(row, values):
     Returns one of:
       ("match", reason)   -- the row's tier is the decision.
       ("no_match", None)  -- continue to the next row.
-      ("defect", reason)  -- the row declares a member with no numeric
-                             floor, or a non-finite floor, in the rule
+      ("defect", reason)  -- the row declares a member the evaluator does
+                             not know, or one with no numeric floor, or a non-finite floor, in the rule
                              table; the caller must stop and return
                              SAFEST_TIER immediately, naming the member,
                              rather than falling through.
@@ -382,10 +395,14 @@ def evaluate_row(row, values):
     for member_key in declared_keys:
         spec = THRESHOLD_MEMBERS.get(member_key)
         if spec is None:
-            # An unrecognized (e.g. renamed) threshold member: the
-            # evaluator carries no correspondence and no numeric default
-            # for it, so this row can never be satisfied.
-            return ("no_match", None)
+            # An unrecognized (e.g. renamed) threshold member. A later row
+            # may remove more than this one, so falling through would be
+            # fail-open.
+            return (
+                "defect",
+                f"threshold row {row.get('id', '?')!r} declares an unknown "
+                f"member {member_key!r}",
+            )
 
         floor = _numeric(row.get(member_key))
         if floor is None:
@@ -420,7 +437,7 @@ def evaluate_thresholds(rules, values):
     match wins.
 
     Returns (tier, row_id, reason, ok). `ok` is False when the rule table
-    itself is defective (a declared member with no floor, a matched row
+    itself is defective (an unknown member, a member with no floor, a matched row
     with no usable `id`, no threshold_rows to evaluate at all, or no row
     matched and no fallthrough row exists) -- `tier` and `row_id` are then
     None and `reason` names the defect. `row_id` is the matched row's `id`
@@ -520,13 +537,6 @@ def decide(payload, rules):
             observed,
         )
 
-    if not codex_available:
-        return _safest_result(
-            "Codex pre-survey unusable; the final Jev call is skipped",
-            DECIDED_BY_JEV_ONLY_USABLE,
-            observed,
-        )
-
     tolerance = None
     if isinstance(rules, dict):
         tolerance = _numeric(rules.get("probability_sum_tolerance"))
@@ -575,15 +585,22 @@ ERR_WORKFLOW_UNREADABLE = "workflow-unreadable"
 ERR_WORKFLOW_INVALID = "workflow-invalid"
 ERR_TIER_INVALID = "tier-invalid"
 ERR_TIER_NOT_UPGRADED = "tier-not-upgraded"
+ERR_TIER_NOT_DIRECT = "tier-not-direct"
 ERR_DECISION_INVALID = "decision-invalid"
 ERR_DECISION_NOT_DECIDED = "decision-not-decided"
 ERR_RECORD_INVALID = "record-invalid"
 ERR_FORBIDDEN_CONTENT = "forbidden-content"
 ERR_GUARD_UNAVAILABLE = "guard-unavailable"
 ERR_WRITE_FAILED = "write-failed"
+ERR_RULES_INVALID = "rules-invalid"
+ERR_INPUT_UNUSABLE = "input-unusable"
 ERR_INTERNAL = "internal-error"
 
+# The tiers `workflow.yaml` can be upgraded between.
 TIERS = ("minimal", "reduced", "full")
+TIER_DIRECT = "direct"
+# The tiers a decision and a tier record can hold.
+RECORD_TIERS = (TIER_DIRECT,) + TIERS
 # The tier an upgrade leads to, by the current tier; `full` has none.
 UPGRADE_TARGET = {"minimal": "reduced", "reduced": "full"}
 # The tier an upgrade came from, by the tier it ended in.
@@ -993,6 +1010,71 @@ def _read_pre_survey(status_is_zero, path, rules):
     return Survey(True, parsed)
 
 
+def _question(rules):
+    """The model name and the one question of the rule table's
+    `question_set`."""
+    question_set = rules.get("question_set") if isinstance(rules, dict) else None
+    if not isinstance(question_set, dict):
+        raise Failure(ERR_RULES_INVALID)
+    descriptions = question_set.get("bucket_descriptions")
+    if not isinstance(descriptions, dict):
+        raise Failure(ERR_RULES_INVALID)
+    model = question_set.get("model")
+    instructions = question_set.get("instructions")
+    criteria = [descriptions.get(bucket) for bucket in ("0", "1", "2", "3")]
+    if not all(
+        isinstance(text, str) and text.strip()
+        for text in (model, instructions, *criteria)
+    ):
+        raise Failure(ERR_RULES_INVALID)
+    return model, {
+        "type": "score",
+        "instructions": instructions,
+        "criteria": criteria,
+    }
+
+
+def _read_description(path):
+    try:
+        with open(path, "rb") as stream:
+            text = stream.read().decode("utf-8")
+    except (OSError, ValueError):
+        text = ""
+    if not text.strip():
+        raise Failure(ERR_INPUT_UNUSABLE, "--description")
+    return text
+
+
+def command_request(argv):
+    options = parse_arguments(
+        argv,
+        required=("description",),
+        optional=("first-reading", "pre-survey", "rules"),
+    )
+    final_names = ("first-reading", "pre-survey")
+    final = any(name in options for name in final_names)
+    if final:
+        for name in final_names:
+            if name not in options:
+                raise Failure(ERR_ARGUMENT, "--" + name)
+    try:
+        rules = _load_rules(options.get("rules", str(DEFAULT_RULES_PATH)))
+    except Exception:
+        raise Failure(ERR_RULES_INVALID) from None
+    model, question = _question(rules)
+    state = {"task_description": _read_description(options["description"])}
+    if final:
+        if not _read_judgement(True, options["first-reading"]).usable:
+            raise Failure(ERR_INPUT_UNUSABLE, "--first-reading")
+        pre_survey = _read_pre_survey(True, options["pre-survey"], rules)
+        if not pre_survey.usable:
+            raise Failure(ERR_INPUT_UNUSABLE, "--pre-survey")
+        text, _ = _read_output(True, options["first-reading"])
+        state["first_reading"] = _parse_object(text)
+        state["code_survey"] = pre_survey.estimate
+    return {"model": model, "state": state, "questions": {"change_size": question}}
+
+
 def _basis_entries(calls):
     return [
         {"basis": basis, "score": call.score, "observed_at": call.observed_at}
@@ -1067,7 +1149,10 @@ def command_decide(argv):
         result["outcome"] = OUTCOME_NEED_FINAL_CALL
         return result
 
-    final_score = final.score if final is not None and final.usable else None
+    # Without a usable pre-survey there is no final call: the first reading
+    # is the one the threshold rows are evaluated on.
+    reading = final if pre_survey.usable else description
+    final_score = reading.score if reading is not None and reading.usable else None
     payload = {
         "jev_available": jev_available,
         "codex_available": pre_survey.usable,
@@ -1153,7 +1238,7 @@ def _checked_record(source, feature, code):
     tier = record.get("tier")
     if type(version) is not int or version not in (1, 2):
         raise Failure(code)
-    if not isinstance(tier, str) or tier not in TIERS:
+    if not isinstance(tier, str) or tier not in RECORD_TIERS:
         raise Failure(code)
     recorded_feature = record.get("feature")
     if not isinstance(recorded_feature, str) or recorded_feature != feature:
@@ -1225,7 +1310,7 @@ def _is_basis_entry(entry):
 
 def _validate_decided(decision):
     """The members of a `decided` decision, after the SC-1 shape check."""
-    tier = _require(decision, "tier", lambda v: isinstance(v, str) and v in TIERS)
+    tier = _require(decision, "tier", lambda v: isinstance(v, str) and v in RECORD_TIERS)
     decided_by = _require(decision, "decided_by", lambda v: isinstance(v, str) and v)
     reason = _require(decision, "reason", lambda v: isinstance(v, str))
     bases = _require(
@@ -1320,6 +1405,20 @@ def command_record(argv):
 
     _write_atomic(target, text)
     return {"written": True, "tier": tier, "record": record}
+
+
+# --- leave-direct -----------------------------------------------------------
+
+
+def command_leave_direct(argv):
+    options = parse_arguments(argv, required=("feature-dir",))
+    directory, feature = _feature_directory(options["feature-dir"])
+    record = _read_existing_record(directory, feature)
+    if record is None or record["tier"] != TIER_DIRECT:
+        raise Failure(ERR_TIER_NOT_DIRECT)
+    record["tier"] = "minimal"
+    _write_atomic(os.path.join(directory, TIER_RECORD_FILE), _dump_yaml(record))
+    return {"written": True, "tier": record["tier"], "record": record}
 
 
 # --- upgrade ----------------------------------------------------------------
@@ -1453,8 +1552,10 @@ def command_upgrade_complete(argv):
 # --- entry point ------------------------------------------------------------
 
 COMMANDS = {
+    "request": command_request,
     "decide": command_decide,
     "record": command_record,
+    "leave-direct": command_leave_direct,
     "upgrade": command_upgrade,
     "upgrade-complete": command_upgrade_complete,
 }

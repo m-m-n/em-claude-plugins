@@ -52,7 +52,7 @@ SKILL_PATH = PLUGIN_ROOT / "skills" / "develop" / "SKILL.md"
 PHASE_STATE_PATH = PLUGIN_ROOT / "references" / "phase-state.md"
 
 PROCEDURE_HEADING = "### tier 決定"
-NEXT_STEP_HEADING_RE = re.compile(r"(?m)^## Step ")
+NEXT_STEP_HEADING_RE = re.compile(r"(?m)^## (?:Step |direct )")
 
 PERSISTENCE_START = "## tier decision persistence"
 PERSISTENCE_END = "## tier upgrade completion record"
@@ -240,7 +240,7 @@ STEP2_PHRASES = (
 
 STEP3_PHRASES = (
     "読み取り専用の事前調査を 1 回行う",
-    "ハーネスは agy → codex の順に試し",
+    "ハーネスは agy → codex → agy の sonnet → Claude の sonnet の順に試し",
     "`invocation.routes` に従う",
     "Codex consultation procedure の step 1（Availability probe）と step 2（Wrapper invocation）に従う",
     'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/run_agy_exec.py"',

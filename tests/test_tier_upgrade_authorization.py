@@ -505,12 +505,12 @@ def _attributes_documents_to_their_owning_steps(section):
         )
         and _contains(
             section,
-            "複数タスクが同一ファイルを宣言しなかったとき、create-plan 自身が "
+            "タスクが 1 つだったとき、create-plan 自身が "
             "`reduced` tier でその作成を省いたことにより未作成のままである",
         )
         and _contains(
             section,
-            "複数タスクが同一ファイルを宣言して IMPLEMENTATION.md を維持した"
+            "複数タスクで IMPLEMENTATION.md を維持した"
             "場合は作成済みである",
         )
         and _contains(
