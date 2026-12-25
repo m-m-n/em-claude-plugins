@@ -645,9 +645,10 @@ def non_comment_digest(text):
 # Refreshed again by retire-muse-spark (FR5) when the pre-survey dropped the
 # litellm route (feature-docs/retire-muse-spark/tasks/task0005.md).
 # Refreshed again by feature-docs/tier-size-bands when the threshold rows and
-# the jev_only_usable action changed.
+# the jev_only_usable action changed, and by
+# feature-docs/pre-survey-sonnet-fallback (question text, pre-survey routes).
 BASE_NON_COMMENT_DIGEST = (
-    "5473082c2c83e79d825d3fe979b502eede5d5a46b14696388988ebf92730994b"
+    "91a323a66932e98470c651e25add795baedc42fea89f98498f9592b2cd476e0f"
 )
 
 
