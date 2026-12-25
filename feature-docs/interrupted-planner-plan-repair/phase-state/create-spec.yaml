@@ -1,7 +1,7 @@
 schema_version: 1
 feature: interrupted-planner-plan-repair
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 66d9678ea15c12221df200014f2c282cb444ba6e
 last_input_digest: sha256:1a5761c8aa5cfe26a79f40593ea19ef5932a5293484484e147126a6df1161bf5

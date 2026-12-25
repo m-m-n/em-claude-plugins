@@ -43,3 +43,15 @@ records:
     や読み取りが失敗したときは、何も引き取らずに失敗を返す。テストは、一時ディレクトリの実際の git リポジトリに状態を作ってスクリプトを実行し、判定結果を確かめる。文書が呼び出し手順を定めていることも、これまでの文書テストの形で確かめる。
   resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy が 1 回で回答（Codex 相談の手順の先頭の入口。終了コード 0）; Opus
     の相談: していない; 選ばなかった案: document_rule（文言の有無しか確かめられず、判定の誤りを検出できない）'
+- question_id: create-spec.command-approval
+  packet_id: null
+  answered_at: '2026-12-25T23:57:17+09:00'
+  source: batch-decision-table
+  answer_mode: single_select
+  selected_option_ids:
+  - auto_record
+  freeform: null
+  normalized_answer: all project.components commands already approved; nothing newly recorded
+  resolution_note: 'gate: create-spec.command-approval (policy: auto_record); commands: python3 test/run-tests.py
+    (project.components.main.test_command, already approved in bash_guard --list); build / format / e2e empty; refusal
+    patterns: none'
