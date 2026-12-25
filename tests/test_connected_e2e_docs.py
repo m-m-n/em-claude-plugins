@@ -128,9 +128,21 @@ class TestDevelopVerifyItem(_Base):
         self.holds(
             "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/" + RUNNER,
             '--project-root "{project_root}" --feature {feature} '
-            "--component {component}",
+            '--component "{component}"',
             PROTOCOL_CITATION,
         )
+
+    def test_component_name_outside_the_pattern_fails_without_bash(self):
+        self.holds(
+            "component 名の全体が `[A-Za-z0-9][A-Za-z0-9_.-]{0,63}` "
+            "に一致しないときは、Bash を呼ばずに E2E の失敗とする",
+        )
+
+    def test_component_name_check_comes_before_the_call(self):
+        pattern = _squash("`[A-Za-z0-9][A-Za-z0-9_.-]{0,63}`")
+        call = _squash("python3 ${CLAUDE_PLUGIN_ROOT}/scripts/" + RUNNER)
+        self.assertIn(pattern, self.text)
+        self.assertLess(self.text.index(pattern), self.text.index(call))
 
     def test_ac1_forbids_a_self_chosen_device_and_another_form(self):
         self.holds(

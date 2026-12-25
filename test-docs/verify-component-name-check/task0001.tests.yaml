@@ -1,0 +1,32 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_component_name_outside_the_pattern_fails_without_bash
+    red_confirmed: true
+    red_reason: "AssertionError: the sentence that fails a component name outside the pattern without calling Bash was not found in verify item 3"
+  AC-2:
+    tests:
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac1_runs_it_through_the_runner_with_the_component_name
+    red_confirmed: true
+    red_reason: "AssertionError: the call form with a double-quoted --component value was not found in verify item 3"
+  AC-3:
+    tests:
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_component_name_outside_the_pattern_fails_without_bash
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_component_name_check_comes_before_the_call
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac1_runs_it_through_the_runner_with_the_component_name
+    red_confirmed: true
+    red_reason: "All three failed with AssertionError before SKILL.md was changed and passed after the change"
+  AC-4:
+    tests: []
+    red_confirmed: false
+    red_reason: "The outcome is that python3 test/run-tests.py succeeds; it already succeeded before this change, so no red state occurred for this criterion"
+  TM-1:
+    tests:
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_component_name_outside_the_pattern_fails_without_bash
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_component_name_check_comes_before_the_call
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac1_runs_it_through_the_runner_with_the_component_name
+    red_confirmed: true
+    red_reason: "AssertionError in all three: the pattern, the failure without Bash and the quoted call form were absent from verify item 3"
