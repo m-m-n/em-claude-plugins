@@ -145,7 +145,7 @@ tasks:
     - FR7
     - NFR1
     - NFR5
-    status: in_progress
+    status: merged
     branch: em-workflow/user-behavior-driven-design/task0001
   task0002:
     title: Behavior record in the specification documents
