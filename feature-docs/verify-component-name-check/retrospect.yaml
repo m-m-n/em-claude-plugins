@@ -1,0 +1,75 @@
+feature: verify-component-name-check
+collected_at: '2026-12-26T02:17:23+09:00'
+session_ids:
+- 01a2adec-18c5-77ec-9f2e-26782ddaf676
+- 01a2adf3-7303-7772-9a14-448c957beeaa
+- 01a2adf8-6ae2-7662-834a-361f4b3b5562
+- 01a2ae1d-3c5b-72e5-b5ff-b1aa9e93c001
+- 01a2ae24-22e4-738b-9464-e584f038c813
+- 01a2ae34-7664-7749-ad42-4954abe11e29
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: minimal
+    rationale: 最終の読み（description_plus_code）がバケット 1（ルールの追加とテストの追加）を 0.98 としたため、minimal にした。
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.05
+        confidence: 0.93
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.01
+          '1': 0.93
+          '2': 0.06
+          '3': 0.0
+      observed_at: '2026-12-26T00:58:09+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.0
+        confidence: 0.98
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.01
+          '1': 0.98
+          '2': 0.01
+          '3': 0.0
+      observed_at: '2026-12-26T01:03:17+09:00'
+    pre_survey_estimate:
+      added_test_cases_approx: 2
+      body_change_kind: wording_or_rule_addition
+      caller_and_dependency_count: 3
+      change_containment: single_module
+      changed_lines_approx: 25
+      changes_behavior: true
+      changes_external_contract: false
+      covering_tests_exist: true
+      files_expected:
+      - em-workflow/skills/develop/SKILL.md
+      - tests/test_connected_e2e_docs.py
+      new_dependencies_needed: false
+      new_files_needed: false
+      new_functions_needed: false
+      spillover_modules: []
+      test_change_kind: extend_existing_one_to_one
+      work_still_required: true
+follow_up_drafts: []
+lessons_candidates:
+- 実装担当が時間のかかるテスト（python3 test/run-tests.py）をバックグラウンドで実行し、その完了を待つ間に一度止まった。journal に failed（implementer stopped without a merged event）が記録されたが、担当は後で再開し、merged まで進んだ。
+- python3 test/run-tests.py は verify フェーズで Bash の 600 秒の制限を超え、バックグラウンドで継続して終了コードを確かめた。
+- minimal tier には IMPLEMENTATION.md が無いが、実装担当には存在しない implementation_md_path が渡された。担当は TASK.md だけで実装した。

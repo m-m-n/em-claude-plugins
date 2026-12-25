@@ -125,7 +125,8 @@ workflow:
   - TM-1
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: e803820a644abc9050b2145af403490738e8ca4d
 tasks:
   task0001:
     title: verify フェーズの component 名の検査と引用符
