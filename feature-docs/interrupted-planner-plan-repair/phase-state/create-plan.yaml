@@ -5,12 +5,12 @@ status: dispatching
 generation: 1
 base_revision: f3e2d4a1c6a4ec80249a7f97eb456944968c33c5
 last_input_digest: sha256:20b775dc2065d8e0e85802dafd9d17d3b0afc2be596d3a7255921d7b9aeabcb8
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: failed
   input_digest: sha256:20b775dc2065d8e0e85802dafd9d17d3b0afc2be596d3a7255921d7b9aeabcb8
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
