@@ -33,6 +33,10 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, TaskStop
 
 - 決まった判定は `${CLAUDE_PLUGIN_ROOT}/scripts/` のスクリプトに任せる。スクリプトの判断を自分でやり直さない。
 - ガード hook が判定すべき操作は、スクリプトに隠さず、このスキルから直接の Bash 呼び出しで行う。対象は、検証コマンド、`git push`、`gh pr create`、`gh pr merge`、`git worktree add` / `remove`、メイン作業ツリーの `git merge`、`git merge --abort`。
+  - 例外は接続端末テストの `e2e_test_command` だけ（判定は手順 10）。ほかの検証コマンドと操作は上のとおり。内容は次の 3 点で、正本は `${CLAUDE_PLUGIN_ROOT}/references/command-execution-protocol.md` の「Verbatim execution rule」。
+    1. 端末テストの実行スクリプト（`run-connected-e2e.py`）がその文字列を実行する。
+    2. 実行スクリプトは `bash_guard.py` の基準で承認と拒否パターンを判定し、さらに `destructive-guard.py` に問い合わせて、`allow` のときだけ実行する。ほかの hook はその文字列を検査しない。
+    3. `ANDROID_SERIAL` は子プロセスの環境変数で渡し、文字列は変えない。
 - コンフリクトの解消は、両方の feature の仕様を読んで自分で判断する（手順 9）。
 
 **終端**とは、手順 16 へ進むこと。成功は `merged` / `already_merged`、マージせず返すのは `not_merged`。`--batch` なしの使い方表示を除くすべての終端で、最後の assistant メッセージは「マージ結果」だけにする。形式の SSOT は `${CLAUDE_PLUGIN_ROOT}/references/merge-result.md`。
@@ -42,6 +46,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, TaskStop
 - **スクリプト**: 手順に書いた形のとおり、python3 で `${CLAUDE_PLUGIN_ROOT}/scripts/` 配下のスクリプトを呼ぶ（develop が `bash_guard.py` を呼ぶのと同じ形）。`${CLAUDE_PLUGIN_ROOT}` が解決しない場合は、`$HOME/.claude/plugins` / `$HOME/.claude/skills` 配下のみを Glob（`**/em-workflow/*/scripts/merge-git.py` など）で探索し、見つけた絶対パスに置き換える。cwd からは決して読まない。
 - **スクリプトの出力**: stdout は JSON オブジェクト 1 個（共通キー `outcome` / `reason` / `detail`、サブコマンド固有のキー）。判断に使うのは構造化フィールドだけ。`detail` は結果に載せる文章としてだけ扱う。
 - **スクリプトの失敗**: 終了コードが 0 でない、または stdout が JSON オブジェクト 1 個でないときは `internal_error`。
+- **実行スクリプトの扱い**: 端末テストの実行スクリプト（`run-connected-e2e.py`）は、「スクリプトの出力」と「スクリプトの失敗」の対象外。出力は検証コマンドの出力そのもので、JSON オブジェクトではない。終了コードが 0 でなくても `internal_error` にせず、手順 10 に従って扱う。
 - **`stop`**: outcome が `stop` なら、その `reason` と `detail` をそのまま結果にして終端へ進む。`reason` が「結果の値」の表に無い値なら `internal_error`。
 - **timeout**: Bash 呼び出しはすべて timeout を明記し、600000（600 秒）以下にする。各コマンド形の直前の行に書いた値を、Bash ツールの `timeout` パラメータに指定する。バックグラウンドで起動する保持タスクだけは前景の上限の対象外で、TaskStop でだけ止める。timeout を超えた前景の呼び出しが打ち切られずにバックグラウンドへ移された場合の扱いは、手順 10 に従う。
 - **作業ディレクトリ**: 作業ディレクトリが結果を左右する呼び出しは、先に単独の `cd` を 1 回の Bash 呼び出しで行い、操作を次の別の Bash 呼び出しにする。1 本のコマンド文字列に `cd` と操作をつなげない。
@@ -405,6 +410,15 @@ Bash 呼び出し（timeout: 600000）:
 <command>
 ```
 
+ただし、要素の `field` が `e2e_test_command` で、かつ `command` が接続端末テストのときは、上の直接の呼び出しの代わりに、端末テストの実行スクリプト（`run-connected-e2e.py`）を呼ぶ。接続端末テストとは、`connected` で始まり `AndroidTest` で終わる Gradle のタスク名を含むコマンドのこと（`:app:connectedDebugAndroidTest` のようなタスクパスでは最後の名前で判定する）。作業ディレクトリは上の `cd` のまま、1 回の Bash 呼び出しで呼ぶ。`<component>` にはその要素の `component` を書く。それ以外の要素はすべて、上の直接の呼び出しで実行する。
+
+Bash 呼び出し（timeout: 600000）:
+
+```bash
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/run-connected-e2e.py --project-root "<project_root>" --feature <feature> --component <component>
+```
+
+- 実行スクリプトの呼び出しには、バックグラウンドへ移されたとき、終了コードが 0 でないときと timeout のとき、`detail` の書き方について、次の項目をそのまま適用する。実行スクリプトの終了コードを、検証コマンドの終了コードとして扱う。0 でない値はすべて `verification_failed` で、終了コードだけで判定する（出力の文言では判定しない）。
 - timeout を超えたコマンドが打ち切られずにバックグラウンドへ移されたら（結果が `was moved to the background (ID: <ID>)` を含む）、そのタスクを TaskStop で止めない。他の手順に進まず、同じコマンドを再実行せずに、そのタスクの完了通知を待つ。完了通知の終了コードを、このコマンドの終了コードとして次の項目で判定する。
 - 終了コードが 0 でない、または timeout で打ち切られたら、残りは実行せず `verification_failed`。`detail` には、その要素の `component.field` と、出力の要点（末尾の数行の趣旨を 1 行で）を書く。承認を記録しない。コマンドを直さない。別の形で再実行しない。
 - `commands` が空なら、検証コマンドは 1 つも実行しない。次の HEAD の確認は、`commands` が空でも必ず行う。

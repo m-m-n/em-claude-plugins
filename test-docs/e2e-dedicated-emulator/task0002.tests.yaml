@@ -1,0 +1,37 @@
+task_id: task0002
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_merge_skill_doc.TestConnectedDeviceTestRunner.test_ac1_and_ac2_step_10_calls_the_runner_and_keeps_the_direct_form
+      - tests.test_merge_skill_doc.TestDirectCommandForms.test_ac2_verification_commands_run_after_a_standalone_cd_exactly_as_given
+    red_confirmed: true
+    red_reason: "step 10 test failed before the document edit: the step lacked the condition terms and held 0 runner forms, expected 1"
+  AC-2:
+    tests:
+      - tests.test_merge_skill_doc.TestConnectedDeviceTestRunner.test_ac1_and_ac2_step_10_calls_the_runner_and_keeps_the_direct_form
+    red_confirmed: true
+    red_reason: "the same test failed before the document edit: the exit-code terms and the runner form were absent"
+  AC-3:
+    tests:
+      - tests.test_merge_skill_doc.TestConnectedDeviceTestRunner.test_ac3_the_role_section_keeps_the_rule_and_states_the_exception
+      - tests.test_merge_skill_doc.TestConnectedDeviceTestRunner.test_ac3_the_script_rules_exempt_the_runner_and_refer_to_step_10
+    red_confirmed: true
+    red_reason: "both failed before the document edit: the role section lacked the exception terms, and there were 0 runner exemption lines"
+  AC-4:
+    tests:
+      - tests.test_merge_skill_doc.TestConnectedDeviceTestRunner.test_ac4_the_runner_call_passes_only_the_contract_options
+      - tests.test_merge_skill_doc.TestDirectCommandForms.test_ac2_script_calls_are_the_closed_set_and_none_performs_a_guarded_operation
+    red_confirmed: true
+    red_reason: "both failed before the document edit: no runner form existed, and ('run-connected-e2e.py', None) was allowed but unused"
+  AC-5:
+    tests:
+      - tests.test_merge_skill_doc.TestConnectedDeviceTestRunner.test_ac5_the_contract_condition_includes_an_unprepared_device
+      - tests.test_merge_skill_doc.TestDocsAlignWithEmissionSites.test_ac1_the_verification_failed_condition_states_items_a_to_e
+    red_confirmed: true
+    red_reason: "the new test failed before the document edit: the Condition lacked the unprepared device phrase"
+  AC-6:
+    tests: []
+    red_confirmed: false
+    red_reason: "the outcome is the whole suite showing no new failure against the baseline; no executable red exists for it"
