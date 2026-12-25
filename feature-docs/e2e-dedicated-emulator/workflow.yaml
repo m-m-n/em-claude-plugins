@@ -186,6 +186,7 @@ tasks:
     - em-workflow/references/command-execution-protocol.md
     - em-workflow/references/workflow-schema.md
     - em-workflow/README.md
+    - "tests/test_cyber_policy_refused_routing_em_workflow.py"
     skills: []
     domains:
     - auth
@@ -195,7 +196,7 @@ tasks:
     - FR9
     - FR10
     - NFR3
-    status: failed
+    status: merged
     branch: em-workflow/e2e-dedicated-emulator/task0003
 review:
   status: pending
