@@ -1302,8 +1302,11 @@ verify step の status 遷移は対話時と変わらない）:
    承認された文字列を直接実行する。接続端末テスト（`connected` で始まり
    `AndroidTest` で終わる Gradle タスク名を含む `e2e_test_command`。
    `:app:connectedDebugAndroidTest` のようなタスクパスは末尾の名前で数える）
-   は、端末テストの実行スクリプトをコンポーネント名つきで
-   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/run-connected-e2e.py --project-root "{project_root}" --feature {feature} --component {component}`
+   は、端末テストの実行スクリプトで実行する。呼ぶ前に component 名を検査し、
+   component 名の全体が `[A-Za-z0-9][A-Za-z0-9_.-]{0,63}` に一致しないときは、
+   Bash を呼ばずに E2E の失敗とする（その名前をコマンド行に書かない）。
+   一致するときは、端末テストの実行スクリプトをコンポーネント名つきで
+   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/run-connected-e2e.py --project-root "{project_root}" --feature {feature} --component "{component}"`
    と呼んで実行する（直接実行の例外。
    `${CLAUDE_PLUGIN_ROOT}/references/command-execution-protocol.md` の
    "Verbatim execution rule"）。自分で選んだ端末で実行しない。
