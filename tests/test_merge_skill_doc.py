@@ -56,6 +56,13 @@ cells of merge-result.md and the failures kept out of them; the ownership
 sentence and the shape of the result-value table; the paths kept out of
 git_failed in the skill.
 
+Covers e2e-dedicated-emulator task0002 Acceptance Criteria
+(feature-docs/e2e-dedicated-emulator/tasks/task0002.md; the class
+TestConnectedDeviceTestRunner): step 10 runs a connected device test, and only
+that, through the runner script and judges it by the exit code; the exception
+stated in the role section and in the script rules; the runner call form; the
+verification_failed condition of merge-result.md.
+
 Method: whitespace-preserving text slices, presence assertions on stable
 tokens (reason codes, script names, command forms) and a few short phrases.
 Every absence assertion is paired with a forged-text case proving its matcher
@@ -139,6 +146,7 @@ ALLOWED_SCRIPT_CALLS = {
     ("merge-lock.py", "verify"),
     ("merge-ci-wait.py", None),
     ("merge-result.py", None),
+    ("run-connected-e2e.py", None),
 }
 
 FENCE_RE = re.compile(r"^(\s*)(```|~~~)\s*([A-Za-z0-9_+-]*)\s*$")
@@ -146,7 +154,7 @@ HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 INLINE_SPAN_RE = re.compile(r"`([^`\n]+)`")
 COMMAND_HEAD_RE = re.compile(r"^(git|gh|cd|python3)(\s|$)")
 SCRIPT_CALL_RE = re.compile(
-    r"^python3 \$\{CLAUDE_PLUGIN_ROOT\}/scripts/(merge-[a-z-]+\.py)(?:\s+([a-z][a-z-]*))?(?:\s|$)"
+    r"^python3 \$\{CLAUDE_PLUGIN_ROOT\}/scripts/(merge-[a-z-]+\.py|run-connected-e2e\.py)(?:\s+([a-z][a-z-]*))?(?:\s|$)"
 )
 TIMEOUT_RE = re.compile(r"timeout:\s*(\d+)")
 LOOP_WORD_RE = re.compile(r"\b(while|until)\b")
@@ -1065,7 +1073,13 @@ class TestScriptContractAgreement(SkillCase):
             self.assertIn(code, contract, code)
 
     def test_ac2_options_exist_in_every_other_decision_script_when_present(self):
-        for script in ("merge-preflight.py", "merge-git.py", "merge-pr.py", "merge-result.py"):
+        for script in (
+            "merge-preflight.py",
+            "merge-git.py",
+            "merge-pr.py",
+            "merge-result.py",
+            "run-connected-e2e.py",
+        ):
             path = SCRIPTS_DIR / script
             if not path.is_file():
                 continue
@@ -3282,6 +3296,187 @@ class TestLocalBaseFastForward(SkillCase):
     def test_the_prohibition_list_names_the_fast_forward_as_an_exception(self):
         forbidden = self.section("禁止")
         self.assertIn("手順 15 の `git pull --ff-only`", forbidden)
+
+
+# ---------------------------------------------------------------------------
+# e2e-dedicated-emulator task0002: connected device tests run through the
+# runner script (contracts C1 to C3 of that feature's IMPLEMENTATION.md)
+# ---------------------------------------------------------------------------
+
+RUNNER_FORM = (
+    "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/run-connected-e2e.py"
+    ' --project-root "<project_root>" --feature <feature> --component <component>'
+)
+RUNNER_OPTIONS = ["--project-root", "--feature", "--component"]
+RUNNER_CONDITION_TERMS = (
+    "`field` が `e2e_test_command`",
+    "かつ",
+    "接続端末テスト",
+    "`connected` で始まり `AndroidTest` で終わる Gradle のタスク名",
+    "`:app:connectedDebugAndroidTest`",
+    "最後の名前",
+    "`<component>` にはその要素の `component`",
+    "それ以外の要素はすべて",
+)
+RUNNER_EXIT_TERMS = (
+    "実行スクリプトの終了コードを、検証コマンドの終了コード",
+    "0 でない値はすべて `verification_failed`",
+    "終了コードだけで判定する",
+    "バックグラウンド",
+)
+EXCEPTION_TERMS = (
+    "例外は接続端末テストの `e2e_test_command` だけ",
+    "`run-connected-e2e.py`",
+    "`bash_guard.py`",
+    "`destructive-guard.py`",
+    "`allow` のときだけ実行する",
+    "ほかの hook はその文字列を検査しない",
+    "`ANDROID_SERIAL` は子プロセスの環境変数",
+    "文字列は変えない",
+    "references/command-execution-protocol.md",
+    "Verbatim execution rule",
+)
+GUARD_RULE = (
+    "ガード hook が判定すべき操作は、スクリプトに隠さず、このスキルから直接の Bash 呼び出しで行う。"
+    "対象は、検証コマンド、`git push`、`gh pr create`、`gh pr merge`、`git worktree add` / `remove`、"
+    "メイン作業ツリーの `git merge`、`git merge --abort`。"
+)
+DEVICE_CONDITION = "a connected device test whose device could not be prepared"
+
+
+def missing_terms(body, terms):
+    return ["lacks %r" % term for term in terms if body is None or term not in body]
+
+
+def step10_runner_problems(text):
+    """The ways step 10 departs from the runner rule: the condition and the
+    exit-code rule are stated, the runner form appears once with its own
+    timeout line, after the adjacent cd and direct blocks, and the step keeps
+    two worktree cd blocks and ends with the HEAD check."""
+    body = section(text, "10. ")
+    if body is None:
+        return ["no step 10"]
+    problems = missing_terms(body, RUNNER_CONDITION_TERMS + RUNNER_EXIT_TERMS)
+    blocks = bash_blocks(body)
+    bodies = [b.body for b in blocks]
+    runner = [i for i, b in enumerate(bodies) if b == [RUNNER_FORM]]
+    if len(runner) != 1:
+        return problems + ["%d runner forms in step 10, expected 1" % len(runner)]
+    if bodies[:2] != [['cd "<worktree_path>"'], ["<command>"]]:
+        problems.append("the direct form does not directly follow the worktree cd")
+    if runner[0] != 2:
+        problems.append("the runner form does not follow the direct form")
+    if bodies.count(['cd "<worktree_path>"']) != 2:
+        problems.append("step 10 does not hold exactly two worktree cd blocks")
+    if bodies[-3:-1] != [["git status --porcelain --untracked-files=no"], ["git rev-parse HEAD"]]:
+        problems.append("the HEAD check is not the last part of the step")
+    timeout = TIMEOUT_RE.search(line_before(body, blocks[runner[0]]))
+    if timeout is None or not 0 < int(timeout.group(1)) <= 600000:
+        problems.append("the runner form has no own timeout line of at most 600000")
+    return problems
+
+
+def role_exception_problems(text):
+    """The ways the role section departs from C3: the original rule and its
+    list stay, and the exception with its three points follows."""
+    body = section(text, "役割")
+    if body is None:
+        return ["no 役割 section"]
+    return missing_terms(body, (GUARD_RULE,) + EXCEPTION_TERMS)
+
+
+def script_rule_problems(text):
+    """The ways the script output / failure rules miss the runner exemption."""
+    body = section(text, "呼び出しの規則")
+    lines = [l for l in (body or "").split("\n") if "端末テストの実行スクリプト" in l]
+    if len(lines) != 1:
+        return ["%d runner exemption lines, expected 1" % len(lines)]
+    problems = missing_terms(
+        lines[0],
+        (
+            "「スクリプトの出力」と「スクリプトの失敗」の対象外",
+            "JSON オブジェクトではない",
+            "`internal_error` にせず",
+            "手順 10",
+        ),
+    )
+    if "`verification_failed`" in lines[0]:
+        problems.append("the exemption names the result code of step 10")
+    return problems
+
+
+def device_condition_problems(cells):
+    if cells is None or len(cells) != 3:
+        return ["the verification_failed row does not have 3 cells"]
+    return missing_terms(cells[1], (DEVICE_CONDITION,))
+
+
+class TestConnectedDeviceTestRunner(SkillCase):
+    def test_ac1_and_ac2_step_10_calls_the_runner_and_keeps_the_direct_form(self):
+        self.assertEqual(step10_runner_problems(self.text), [])
+
+    def test_ac1_and_ac2_the_step_10_matcher_fires_on_forged_texts(self):
+        def forged(prose, form=RUNNER_FORM, timeout="Bash 呼び出し（timeout: 600000）:"):
+            blocks = []
+            for line in ('cd "<worktree_path>"', "<command>"):
+                blocks += ["T（timeout: 1）:", "", "```bash", line, "```", ""]
+            blocks += [prose, "", timeout, "", "```bash", form, "```", ""]
+            for line in (
+                'cd "<worktree_path>"',
+                "git status --porcelain --untracked-files=no",
+                "git rev-parse HEAD",
+                'cd "<project_root>"',
+            ):
+                blocks += ["T（timeout: 1）:", "", "```bash", line, "```", ""]
+            return "\n".join(["### 10. x", ""] + blocks)
+
+        prose = " ".join(RUNNER_CONDITION_TERMS + RUNNER_EXIT_TERMS)
+        self.assertEqual(step10_runner_problems(forged(prose)), [])
+        for term in RUNNER_CONDITION_TERMS + RUNNER_EXIT_TERMS:
+            self.assertTrue(step10_runner_problems(forged(prose.replace(term, ""))), term)
+        self.assertTrue(step10_runner_problems(forged(prose, form="<command>")))
+        self.assertTrue(step10_runner_problems(forged(prose, timeout="text")))
+        self.assertTrue(
+            step10_runner_problems(forged(prose, timeout="T（timeout: 900000）:"))
+        )
+
+    def test_ac3_the_role_section_keeps_the_rule_and_states_the_exception(self):
+        self.assertEqual(role_exception_problems(self.text), [])
+
+    def test_ac3_the_role_matcher_fires_on_forged_texts(self):
+        valid = "## 役割\n\n" + "\n".join((GUARD_RULE,) + EXCEPTION_TERMS)
+        self.assertEqual(role_exception_problems(valid), [])
+        for term in (GUARD_RULE,) + EXCEPTION_TERMS:
+            self.assertTrue(role_exception_problems(valid.replace(term, "")), term)
+
+    def test_ac3_the_script_rules_exempt_the_runner_and_refer_to_step_10(self):
+        self.assertEqual(script_rule_problems(self.text), [])
+
+    def test_ac3_the_script_rule_matcher_fires_on_forged_texts(self):
+        line = (
+            "- 端末テストの実行スクリプトは「スクリプトの出力」と「スクリプトの失敗」の対象外。"
+            "JSON オブジェクトではない。`internal_error` にせず手順 10。"
+        )
+        self.assertEqual(script_rule_problems("## 呼び出しの規則\n\n" + line), [])
+        self.assertTrue(script_rule_problems("## 呼び出しの規則\n\n"))
+        for forged in (line.replace("手順 10", ""), line + "`verification_failed`"):
+            self.assertTrue(script_rule_problems("## 呼び出しの規則\n\n" + forged), forged)
+
+    def test_ac4_the_runner_call_passes_only_the_contract_options(self):
+        forms = [f for f in command_forms(self.text) if "run-connected-e2e.py " in f]
+        self.assertEqual(forms, [RUNNER_FORM])
+        self.assertEqual(re.findall(r"--[a-z-]+", forms[0]), RUNNER_OPTIONS)
+        self.assertEqual(SCRIPT_CALL_RE.match(forms[0]).group(1), "run-connected-e2e.py")
+        self.assertEqual(result_table_problems(self.text), [])
+
+    def test_ac5_the_contract_condition_includes_an_unprepared_device(self):
+        contract = CONTRACT_PATH.read_text(encoding="utf-8")
+        cells = contract_cells(contract, "verification_failed")
+        self.assertEqual(device_condition_problems(cells), [])
+
+    def test_ac5_the_device_condition_matcher_fires_on_forged_rows(self):
+        self.assertTrue(device_condition_problems(None))
+        self.assertTrue(device_condition_problems(["`x`", "A command failed", "the skill"]))
 
 
 if __name__ == "__main__":

@@ -1280,7 +1280,23 @@ verify step の status 遷移は対話時と変わらない）:
 3. `minimal` tier では TASK.md の Expected Result を評価する（pass/fail の
    判定基準は Expected Result への合致とする）。それ以外の tier では
    VERIFICATION.md の Test Scenarios / Success Criteria を評価し、E2E
-   コマンドがあれば同規律で実行。workflow.yaml で `status: excluded` の
+   コマンドがあれば同規律で実行。この同規律の実行は接続端末テストでない
+   `e2e_test_command` に適用し、接続端末テストでない `e2e_test_command` は、
+   承認された文字列を直接実行する。接続端末テスト（`connected` で始まり
+   `AndroidTest` で終わる Gradle タスク名を含む `e2e_test_command`。
+   `:app:connectedDebugAndroidTest` のようなタスクパスは末尾の名前で数える）
+   は、端末テストの実行スクリプトをコンポーネント名つきで
+   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/run-connected-e2e.py --project-root "{project_root}" --feature {feature} --component {component}`
+   と呼んで実行する（直接実行の例外。
+   `${CLAUDE_PLUGIN_ROOT}/references/command-execution-protocol.md` の
+   "Verbatim execution rule"）。自分で選んだ端末で実行しない。
+   `adb` と `am instrument` のような別の形でも実行しない。この呼び出しにも
+   2. の規律を適用し、単独の cd で integration worktree に移動してから呼び、
+   結果にかかわらず次の Bash 呼び出しでプロジェクトのルートに戻る。
+   Bash の timeout は 600000 にする。結果は終了コードで判定する。0 は成功、
+   3 は未承認で、hook の deny と同じく戻りを済ませてから Step A.5 を再実行
+   する。それ以外の 0 でないコードは E2E の失敗とする。
+   workflow.yaml で `status: excluded` の
    要件に紐づくシナリオは評価対象外とし、除外一覧（要件 ID +
    excluded_reason）としてレポートに明記する
 4. 結果サマリを workflow.yaml の verify step に記録する。orchestrator は
