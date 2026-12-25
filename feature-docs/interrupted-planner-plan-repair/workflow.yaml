@@ -177,7 +177,7 @@ tasks:
     - FR9
     - NFR1
     - NFR4
-    status: in_progress
+    status: merged
     branch: em-workflow/interrupted-planner-plan-repair/task0003
 review:
   status: pending
