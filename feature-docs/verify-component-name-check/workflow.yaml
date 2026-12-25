@@ -136,7 +136,7 @@ tasks:
     - config-infra
     complexity: high
     requirements: []
-    status: in_progress
+    status: merged
     branch: em-workflow/verify-component-name-check/task0001
     notes: null
 review:
