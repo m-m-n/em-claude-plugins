@@ -144,7 +144,8 @@ workflow:
   - TM-3
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 0cee0b129a2347a946f00d66deae518eb1a0ccb9
 tasks:
   task0001:
     title: Adoption decision script
