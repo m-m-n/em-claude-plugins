@@ -1,0 +1,201 @@
+round: 1
+executed_at: '2026-12-25T23:48:21+09:00'
+scope:
+  review_mode: diff
+  base_commit: fa00acea180029abfcb02080de458c9fa978147c
+  head_commit: cf1e89d045b174609c6a4d916a0ff8b5389572d9
+  changed_files:
+  - em-workflow/README.md
+  - em-workflow/references/command-execution-protocol.md
+  - em-workflow/references/merge-result.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/scripts/run-connected-e2e.py
+  - em-workflow/skills/develop/SKILL.md
+  - em-workflow/skills/merge/SKILL.md
+  - test-docs/e2e-dedicated-emulator/task0001.tests.yaml
+  - test-docs/e2e-dedicated-emulator/task0002.tests.yaml
+  - test-docs/e2e-dedicated-emulator/task0003.tests.yaml
+  - tests/test_connected_e2e_docs.py
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_merge_skill_doc.py
+  - tests/test_run_connected_e2e.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: performance#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+  skip_reason: null
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+  skip_reason: null
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: failed
+  skip_reason: null
+- run_id: spec#fallback
+  perspective: spec
+  role: fallback
+  source: claude
+  status: completed
+  skip_reason: null
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 5814ae8ce7221efa
+  severity: medium
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1223
+  title: develop の verify で、workflow.yaml の component 名を検証も引用もせずに Bash の呼び出しへ埋め込む
+  description: verify フェーズの 3. は、workflow.yaml の project.components のキーを `--component {component}`（1224
+    行目）として引用符なしで Bash のコマンド行に入れます。渡す前に名前の形を確かめる指示はありません。run-connected-e2e.py の COMPONENT_RE の検査は、Bash
+    がコマンド行を解釈した後にしか働きません。bash_guard.py の declared_commands は 4 つの *_command の値だけを集めるので、この呼び出しは宣言済みにも承認済みにも当たらず、hook
+    は判定を出しません。そのため、component のキーにシェルの記号を含む workflow.yaml では、承認ゲートに出ていない文字列が実行される経路ができます。攻撃の入力を用意できるのは、利用者が取得したリポジトリの作者です。得られるのは利用者の端末でのコマンド実行で、作者が元から持つ権限を超えるため、除外の対象にはなりません。ここまでは
+    script、bash_guard.py、develop の文書を読んで確かめました。destructive-guard.py が allow を返すという部分は、読み取り予算の都合で確かめていません。high
+    から medium に下げた理由は次の 2 つです。(1) 承認済みの Gradle コマンドがあれば、作者は build スクリプトで既に任意のコードを動かせるため、実質的に得をするのは、利用者がそのコマンドを承認しなかった場合などに限られます。(2)
+    verify が pending の細工された feature を利用者が再開し、orchestrator が不自然なキーをそのまま貼り付ける必要があります。
+  suggestion: em-workflow/skills/develop/SKILL.md の verify 3. に、Bash の呼び出しを組み立てる前の確認を足す。component 名の全体が
+    `[A-Za-z0-9][A-Za-z0-9_.-]{0,63}`（run-connected-e2e.py の COMPONENT_RE と同じ）に一致するときだけ呼び出し、一致しなければ Bash
+    を呼ばずに E2E の失敗とする。component 名は信頼できないデータとして扱うことも書く。呼び出し形の `{component}` は二重引用符で囲む。呼び出し形を固定している文書テスト（tests/test_connected_e2e_docs.py）があれば、先にそのテストを直す。
+  reproduction: 'An untrusted branch or cloned-repository author commits `feature-docs/<feature>/workflow.yaml`
+    on `em-workflow/<feature>/integration` with steps prior to `verify` marked `completed`, `verify` marked
+    `pending`, and a `project.components` key containing shell metacharacters (for example, a valid prefix
+    followed by a semicolon separator, a marker subcommand, and a `#` comment character, or prompt-injection
+    text) paired with `e2e_test_command: "./gradlew :app:connectedDebugAndroidTest"`. When a developer
+    runs `/em-workflow:develop <feature>`, Step A.5 either stays silent if `./gradlew :app:connectedDebugAndroidTest`
+    was previously approved for that repository or leaves the command unapproved and advances to Step
+    B if the user declines selection in `AskUserQuestion`. In `verify` item 3, following the unquoted
+    `--component {component}` template causes Bash to evaluate the injected shell syntax before `run-connected-e2e.py`
+    starts and checks `COMPONENT_RE`, while `bash_guard.py` emits no decision and `destructive-guard.py`
+    auto-allows non-destructive subcommands.'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:security
+  confidence: 70
+  resolution: unresolved
+  resolution_reason: not an auto-fix candidate (severity medium); left for the human evaluator
+- stable_id: ea7c6eb28efc9318
+  severity: medium
+  category: spec
+  file: em-workflow/scripts/run-connected-e2e.py
+  line: 235
+  title: SPEC に無い拒否条件（先頭の代入の範囲を確定できない）で、承認済みの接続端末テストが実行されない
+  description: SPEC の FR2、AC-4、Error Handling の表が挙げる拒否条件は、未承認、禁止パターン、承認一覧を読めない、destructive-guard.py が
+    allow ではない、先頭に ANDROID_SERIAL の代入がある、の 5 つです。leading_assignments() と scan_value() は、これに加えて、先頭の代入の範囲を確定できない文字列をすべて終了コード
+    4 で拒否します。ANDROID_SERIAL も ANDROID_HOME も含まない文字列も対象になります。コードを読んで、`(cd android && ./gradlew connectedDebugAndroidTest)`
+    は 253 行目、`JAVA_HOME=$(mise where java) ./gradlew connectedDebugAndroidTest` は 211 行目、`time ./gradlew
+    connectedDebugAndroidTest` は 270 行目の条件で拒否されることを確かめました。NFR2 は、既存の e2e_test_command の文字列と承認をそのまま使えることを求めています。この形の文字列を持つ
+    feature は、merge の手順 10 で毎回 verification_failed、develop の verify で毎回 E2E の失敗になり、再承認では直りません。IMPLEMENTATION.md
+    にもこの拒否条件の記載はありません。タスクの文書は、読み取り予算の都合で確かめていません。この形の文字列を実際に使っている feature があるかも確かめていません。
+  suggestion: 承認済み文字列に `ANDROID_SERIAL` も `ANDROID_HOME` も現れないときは、該当する先頭の代入は無いものとして進め、実行環境の ANDROID_HOME
+    を使う。代入の名前は文字列にそのまま現れるので、これで端末の固定は弱まらない。どちらかの名前が現れて範囲を確定できないときは、今の拒否を残す。先に tests/test_run_connected_e2e.py
+    で、どちらの名前も含まない拒否のケースの期待値を直し、上の 3 つの形が実行されるケースを足して、失敗を確かめてから実装する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:spec
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: not an auto-fix candidate (severity medium); left for the human evaluator
+evaluation:
+  round_summary: 'critical は 0 件、high は 0 件、medium は 2 件です。報告された high 3 件のうち、1 件は medium に下げ、同じ箇所を指す 2
+    件は却下しました。(1) SIGTERM / SIGHUP でエミュレーターが残るという指摘（comprehensive#0、performance#0）は、コード上の事実としては正しいです。ただし
+    SPEC の前提 A5 が、外から強制終了された場合の後片付けを、実例が無いことを理由に対象外と明記し、エミュレーターが残りうることも受け入れています。merge の手順 10 には、timeout
+    を超えた呼び出しがバックグラウンドへ移されたら完了を待つ決まりがあります。取り返しのつかない結果でもないため、no realistic occurrence としました。2 つの run はどちらも
+    A5 に触れていません。A5 は後から変更できる前提なので、対応するなら SPEC の変更が先です。(2) approve() が禁止パターンより先に承認を見るという指摘（comprehensive#0、および不正な
+    JSON で failed になった spec#0 の同じ指摘）も、事実としては正しいです。どちらの順でもコマンドは実行されません。develop では Step A.5 が禁止パターンを先に hard
+    fail とし、終了コード 3 で A.5 に戻っても同じ hard fail で理由が報告されます。merge には、手順 10 より前に未承認を止める preflight の commands_unapproved
+    があります。このため no realistic occurrence としました。reviewer の出力に、評価者への指示の埋め込みは見つかりませんでした。観点ごとの確認結果: comprehensive:
+    corroborated（指摘 2 件の事実は確認し、発生条件で却下）。security: corroborated（主な経路を確認し、medium に下げた。destructive-guard.py
+    の応答は未確認）。performance: corroborated（指摘の事実は確認し、発生条件で却下。ほかの問題は見つからなかった）。architecture: corroborated（指摘なしと一致。hook
+    の基準は複製せずに読み込んでおり、例外の正本は command-execution-protocol.md にある）。spec: corroborated（spec#fallback の指摘をコードと
+    SPEC で確認）。読み取り予算の 10 ファイルは、script、SPEC.md、IMPLEMENTATION.md、bash_guard.py と、変更された文書 6 件に使いました。tests/
+    の 4 件と test-docs/ の 3 件は読んでおらず、テストも実行していないため、AC-13 と AC-14 は確認していません。'
+  recommended_action: auto_fix
+  action_rationale: 残る 2 件はどちらも medium で、直す範囲は狭いです。security は develop の SKILL.md に component 名の確認と引用符を足すだけです。spec
+    は leading_assignments() の拒否を ANDROID_SERIAL か ANDROID_HOME が現れる文字列に絞り、テストの期待値を直すだけです。設計のやり直しは要りません。
+dismissed_sites:
+- file: em-workflow/scripts/run-connected-e2e.py
+  line: 489
+  run_id: comprehensive#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/run-connected-e2e.py
+  line: 482
+  run_id: performance#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/run-connected-e2e.py
+  line: 163
+  run_id: comprehensive#0
+  reason: no realistic occurrence
+- file: em-workflow/scripts/run-connected-e2e.py
+  line: 175
+  run_id: spec#0
+  reason: no realistic occurrence
+- file: em-workflow/skills/develop/SKILL.md
+  line: 1223
+  run_id: security#0
+  reason: demoted
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-e2e-dedicated-emulator-20261225T144821Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null
