@@ -145,7 +145,8 @@ tasks:
     - FR7
     - NFR1
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/user-behavior-driven-design/task0001
   task0002:
     title: Behavior record in the specification documents
     plan: tasks/task0002.md
@@ -173,7 +174,8 @@ tasks:
     - FR6
     - FR7
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/user-behavior-driven-design/task0002
   task0003:
     title: Presentation principles in designer
     plan: tasks/task0003.md
@@ -198,7 +200,8 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/user-behavior-driven-design/task0003
 review:
   status: pending
   rounds_completed: 0
