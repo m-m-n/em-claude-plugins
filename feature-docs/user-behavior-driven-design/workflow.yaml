@@ -143,7 +143,8 @@ workflow:
   - AC-12
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 7d825a84561c7c498e2ddb3b937e15cbe4f694cc
 tasks:
   task0001:
     title: Behavior inference and handover fields in requirements-analyst
