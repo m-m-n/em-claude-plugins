@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 8eefdceaa71d61fb12afb8286e43a1230e1d59f1
 last_input_digest: sha256:1a5761c8aa5cfe26a79f40593ea19ef5932a5293484484e147126a6df1161bf5
-active_request_id: create-spec-run-0004
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -252,7 +252,7 @@ worker_runs:
   self_write_set: []
   output_digest: sha256:a48ad5fe047fc20dddd6d668b44471835c6fdba4671c86dad4f952a5ee7d3292
 - request_id: create-spec-run-0004
-  status: dispatched
+  status: failed
   input_digest: sha256:1a5761c8aa5cfe26a79f40593ea19ef5932a5293484484e147126a6df1161bf5
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
