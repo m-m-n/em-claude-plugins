@@ -157,7 +157,8 @@ tasks:
     - NFR1
     - NFR2
     - NFR3
-    status: pending
+    status: in_progress
+    branch: em-workflow/e2e-dedicated-emulator/task0001
   task0002:
     title: Merge skill uses the runner in step 10
     plan: tasks/task0002.md
@@ -174,7 +175,8 @@ tasks:
     - FR8
     - FR10
     - NFR3
-    status: pending
+    status: in_progress
+    branch: em-workflow/e2e-dedicated-emulator/task0002
   task0003:
     title: Develop verify phase and the direct execution rules
     plan: tasks/task0003.md
@@ -193,7 +195,8 @@ tasks:
     - FR9
     - FR10
     - NFR3
-    status: pending
+    status: in_progress
+    branch: em-workflow/e2e-dedicated-emulator/task0003
 review:
   status: pending
   rounds_completed: 0
