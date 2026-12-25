@@ -175,7 +175,7 @@ tasks:
     - FR8
     - FR10
     - NFR3
-    status: failed
+    status: merged
     branch: em-workflow/e2e-dedicated-emulator/task0002
   task0003:
     title: Develop verify phase and the direct execution rules
