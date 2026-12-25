@@ -3,9 +3,9 @@ feature: e2e-dedicated-emulator
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 7200765b02602711d0d2391c532f415723796ff2
+base_revision: 5abb27e45d97e864a09fb75e2322d657c384783c
 last_input_digest: sha256:155cb7c6721564092a6ebf424b7e865bf46e48f44df709cb4e0c04e5b857ca1c
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -105,7 +105,7 @@ worker_runs:
   output_digest: sha256:6113343b5f0b85fe2d234e8d3849981eedc256a3592bfed567187705be714cc2
   self_write_set: []
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:155cb7c6721564092a6ebf424b7e865bf46e48f44df709cb4e0c04e5b857ca1c
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -134,6 +134,8 @@ worker_runs:
     tests/test_merge_skill_doc.py: sha256:33f0a1001ea57324bca272f3aa45a5217b2a9ca0ca6fbb3ebbf7e2b00e88694e
     tests/test_orchestrator_stay_at_root_docs.py: sha256:2f702f89bb020d5afd3c199648c743426ab582ceac7b2a804058c935c60389d5
     tests/test_verify_pass_resolution_procedure.py: sha256:64d841413ffcdb2c2879a2187f61dce7506663c05765e5cbf359516b24de265e
+  output_digest: sha256:7d104a14c4b93246dbd9a83243dcde8d8d63176b848d6bea1fe81ed7eb321a54
+  self_write_set: []
 artifacts: []
 patches: []
 progress_fingerprint: null
