@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 1bdba7b31e22d0ea59249b291a101aba322d5644
 last_input_digest: sha256:b98a4fcfdaaba1d95e923c7058314b1d7fbd98191e41d89303f2a448e2c2191d
-active_request_id: create-spec-run-0001
+active_request_id: null
 packets: {}
 answers:
   create-spec.feature-identity:
@@ -19,7 +19,7 @@ answers:
     normalized_answer: 'feature name derived from the task description: interrupted-planner-plan-repair'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: failed
   input_digest: sha256:b98a4fcfdaaba1d95e923c7058314b1d7fbd98191e41d89303f2a448e2c2191d
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
