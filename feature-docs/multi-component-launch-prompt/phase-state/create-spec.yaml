@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 1f2669ed472a0528b91b152afed570b24b39c72a
 last_input_digest: sha256:c221ba3493e0399c1b7ea34c32b698534946cc11dfe81abc3bac711838dcb17c
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -131,13 +131,23 @@ worker_runs:
   output_digest: sha256:164fc09f48c8afd3bd2d6066ebcda519b73af9209e4467977c16cbd22f0944d3
   self_write_set: []
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:c221ba3493e0399c1b7ea34c32b698534946cc11dfe81abc3bac711838dcb17c
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/requirements-document.md: sha256:f2157c128a8d01f35b589f1e06eb30e8fd0510df4fc79707b07d9898697fbe59
     em-workflow/references/templates/spec-document.md: sha256:571e83ed695da639b01ee71e3d8351b3d5dd73e3f887951e2d8c69eca86d379f
-artifacts: []
+  output_digest: sha256:499e572ca29a15c92ca888c9d1f6a3853d400af65558d18cd27d36452d1ae4a6
+  self_write_set:
+  - feature-docs/multi-component-launch-prompt/REQUIREMENTS.md
+  - feature-docs/multi-component-launch-prompt/SPEC.md
+artifacts:
+- path: feature-docs/multi-component-launch-prompt/REQUIREMENTS.md
+  sha256: sha256:80f1087cab93ce4f001a59e582cce70782a456f916315be986e674f4756a6131
+  produced_by: create-spec-run-0003
+- path: feature-docs/multi-component-launch-prompt/SPEC.md
+  sha256: sha256:61916fe19ccc07988df7b39e4da298e05167f7d51468b69d4ead712e127c590d
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: sha256:2b6e6797a2de1322acb160f3d63d8ff1c14fde9d3feab084908ff38e48a890ca
 stale_redispatch_count: 0
