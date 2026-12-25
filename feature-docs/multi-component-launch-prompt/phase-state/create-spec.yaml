@@ -1,7 +1,7 @@
 schema_version: 1
 feature: multi-component-launch-prompt
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 1f2669ed472a0528b91b152afed570b24b39c72a
 last_input_digest: sha256:c221ba3493e0399c1b7ea34c32b698534946cc11dfe81abc3bac711838dcb17c
