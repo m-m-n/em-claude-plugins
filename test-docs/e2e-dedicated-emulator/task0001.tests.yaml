@@ -1,0 +1,39 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_run_connected_e2e.DedicatedEmulatorTest.test_ac1_runs_on_own_emulator_with_real_device_connected
+      - tests.test_run_connected_e2e.DedicatedEmulatorTest.test_ac1_adb_is_only_addressed_to_own_serial
+    red_confirmed: true
+    red_reason: "before the script existed both failed with 2 != 0 (can't open file run-connected-e2e.py)"
+  AC-2:
+    tests:
+      - tests.test_run_connected_e2e.ApprovalAndKindTest
+    red_confirmed: true
+    red_reason: "before the script existed the exit code tests failed with 2 != 3 and 2 != 4. The two exit-2 tests (extra and malformed arguments) passed then, because python also exits with 2 for a missing script"
+  AC-3:
+    tests:
+      - tests.test_run_connected_e2e.GuardAndAssignmentTest
+    red_confirmed: true
+    red_reason: "before the script existed the refusal cases failed with 2 != 4"
+  AC-4:
+    tests:
+      - tests.test_run_connected_e2e.SdkAndAvdTest
+    red_confirmed: true
+    red_reason: "before the script existed the tests failed with 2 != 0 and 2 != 4"
+  AC-5:
+    tests:
+      - tests.test_run_connected_e2e.ExecutionTest
+    red_confirmed: true
+    red_reason: "before the script existed the tests failed with 2 != 0 and 2 != 1"
+  AC-6:
+    tests:
+      - tests.test_run_connected_e2e.LifecycleTest
+    red_confirmed: true
+    red_reason: "before the script existed the lifecycle tests failed; the wait limit test failed with '' != '60 300\\n'"
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: "the criterion is that the hooks stay unchanged and the suite shows no new failure; no executable check can be made to fail first. Verified by git diff of the three hook files and the final run of the suite; the existing bash_guard and merge-preflight tests exercise the unchanged hooks"
