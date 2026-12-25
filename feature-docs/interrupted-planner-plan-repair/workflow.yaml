@@ -131,7 +131,8 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/interrupted-planner-plan-repair/task0001
   task0002:
     title: Adoption procedure in create-plan-phase.md
     plan: tasks/task0002.md
@@ -155,7 +156,8 @@ tasks:
     - NFR1
     - NFR2
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/interrupted-planner-plan-repair/task0002
   task0003:
     title: Adoption recording rules in phase-state.md
     plan: tasks/task0003.md
@@ -175,7 +177,8 @@ tasks:
     - FR9
     - NFR1
     - NFR4
-    status: pending
+    status: in_progress
+    branch: em-workflow/interrupted-planner-plan-repair/task0003
 review:
   status: pending
   rounds_completed: 0
