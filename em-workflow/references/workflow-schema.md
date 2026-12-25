@@ -375,6 +375,9 @@ under the main working tree and everything after `&&` is an approved string
 exactly. An approved string with a lone `&`, `;`, `||` or line break at its
 top level is not covered by that form.
 Details: `references/command-execution-protocol.md`.
+The hook judges the string when it is run directly, and for a connected device
+test the runner script `run-connected-e2e.py` applies the same criteria (the
+exception in `references/command-execution-protocol.md`).
 
 Schema consequences:
 
