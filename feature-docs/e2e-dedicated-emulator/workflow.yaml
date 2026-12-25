@@ -157,7 +157,7 @@ tasks:
     - NFR1
     - NFR2
     - NFR3
-    status: in_progress
+    status: merged
     branch: em-workflow/e2e-dedicated-emulator/task0001
   task0002:
     title: Merge skill uses the runner in step 10
@@ -175,7 +175,7 @@ tasks:
     - FR8
     - FR10
     - NFR3
-    status: in_progress
+    status: failed
     branch: em-workflow/e2e-dedicated-emulator/task0002
   task0003:
     title: Develop verify phase and the direct execution rules
@@ -195,7 +195,7 @@ tasks:
     - FR9
     - FR10
     - NFR3
-    status: in_progress
+    status: failed
     branch: em-workflow/e2e-dedicated-emulator/task0003
 review:
   status: pending
