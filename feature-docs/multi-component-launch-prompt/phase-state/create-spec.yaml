@@ -1,12 +1,22 @@
 schema_version: 1
 feature: multi-component-launch-prompt
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: 8909d291fe36da7a6a50b1fab3a9ac19eb191a7e
 last_input_digest: sha256:9da764a097a9cdb4901ac2b47a16e1fc5c83618e9a46542ad15f2438759a9205
-active_request_id: create-spec-run-0001
-packets: {}
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: issued
+    issued_at: '2026-12-25T12:24:31+09:00'
+    questions:
+    - question_id: requirement.command-scope
+      status: issued
+    - question_id: requirement.command-format
+      status: issued
+    - question_id: design-step.recommendation
+      status: issued
 answers:
   create-spec.feature-identity:
     packet_id: null
@@ -19,7 +29,7 @@ answers:
     normalized_answer: 'feature name derived from the task description: multi-component-launch-prompt'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:9da764a097a9cdb4901ac2b47a16e1fc5c83618e9a46542ad15f2438759a9205
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -47,9 +57,11 @@ worker_runs:
     tests/test_queue_hooks_untrusted_assignment.py: sha256:d328067b9fadaa82a604f305979ebf8348dc6b4605c5d5fe49fb5910feb5ebc8
     tests/test_tests_yaml_id_rules_docs.py: sha256:617b6ae57a7c076a6ad5ce679c9f84bb769a4a8be3d79ca81ee3ede54c080dc2
     tests/test_worktree_skill_instruction_source.py: sha256:eac481a0d605d929bde9e87293566781a1e3cb021f2edf8fdac717f4f4dc637c
+  output_digest: sha256:5a8eca1f4519350a6d6041210c64bdb0947a7e5eb5f75f78f37675bd9d1ae7f1
+  self_write_set: []
 artifacts: []
 patches: []
-progress_fingerprint: null
+progress_fingerprint: sha256:e3e934641ee0ef3a84332338885741aea6dbe34fec88af1278501358000ae373
 stale_redispatch_count: 0
 resolved_input_cache:
   reference_scan_targets:
