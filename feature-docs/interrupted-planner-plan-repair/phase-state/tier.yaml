@@ -1,0 +1,78 @@
+schema_version: 2
+feature: interrupted-planner-plan-repair
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.39
+    confidence: 0.61
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.61
+      '2': 0.39
+      '3': 0.0
+  observed_at: '2026-12-25T23:17:50+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 2.11
+    confidence: 0.78
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.05
+      '2': 0.78
+      '3': 0.17
+  observed_at: '2026-12-25T23:26:07+09:00'
+pre_survey_estimate:
+  added_test_cases_approx: 30
+  body_change_kind: new_logic
+  caller_and_dependency_count: 16
+  change_containment: multiple_modules
+  changed_lines_approx: 600
+  changes_behavior: true
+  changes_external_contract: true
+  covering_tests_exist: true
+  files_expected:
+  - em-workflow/references/contracts/spec-writer-contract.md
+  - em-workflow/references/phase-state.md
+  - em-workflow/references/phases/create-plan-phase.md
+  - em-workflow/scripts/phase-state.py
+  - em-workflow/scripts/validate-worker-output.py
+  - tests/test_artifact_digest_docs.py
+  - tests/test_orchestrator_doc_edits_action_docs.py
+  - tests/test_scope_verify_dispatch_order_docs.py
+  - tests/test_scope_verify_precheck_order_docs.py
+  - tests/test_gate_option_vocabulary.py
+  - tests/test_phase_state_upsert.py
+  - tests/test_create_plan_interrupted_resume.py
+  new_dependencies_needed: false
+  new_files_needed: true
+  new_functions_needed: true
+  spillover_modules:
+  - em-workflow/references/batch-policies.yaml
+  - em-workflow/references/contracts/planner-contract.md
+  - em-workflow/references/phases/create-spec-phase.md
+  - em-workflow/references/artifact-digest.md
+  - em-workflow/agents/implementation-planner.md
+  - em-workflow/scripts/scope-verify.py
+  - em-workflow/scripts/self-write-digest.py
+  - em-workflow/scripts/worker-return.py
+  - em-workflow/scripts/check-plugin-invariants.py
+  - tests/test_digest_contract_alignment.py
+  - tests/test_batch_policies.py
+  - tests/test_phase_state_doc.py
+  - tests/test_phase_protocols.py
+  test_change_kind: new_behavior_tests
+  work_still_required: true
+decided_at: '2026-12-25T23:26:07+09:00'

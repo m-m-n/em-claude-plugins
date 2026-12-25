@@ -1,0 +1,394 @@
+schema_version: 1
+feature: interrupted-planner-plan-repair
+created: '2026-12-25'
+base_branch: main
+goal: |
+  # em-workflow: 中断した planner が書いた計画が --batch の再開で preserve になり、書式違反を直せず create-plan が止まり続ける
+
+  ## 現象 (必須)
+
+  create-plan の planner が途中で中断すると、`--batch` の再開で、その planner 自身が書いた計画が `preserve`（上書き禁止）で渡される。引き継いだ計画に検証の書式違反があると planner は直せずに `blocked` を返し、何度再実行しても同じ箇所で止まる。
+
+  停止時の記録: `stop_step: create-plan` / `stop_reason: unmapped_stop`
+
+  ## 再現手順 (必須)
+
+  1. `--batch` で create-plan を実行し、planner が IMPLEMENTATION.md と `tasks/*.md` の一部を書いた時点で実行を中断する。`phase-state/create-plan.yaml` の `artifacts` は空のまま、書かれたファイルは未追跡で残る
+  2. 残った計画の Files の箇条書きに、バッククォートの部分が 2 つある行を含める（例: パスの後の説明文にもバッククォートがある行）
+  3. `--batch` で再開する
+  4. 記録されたダイジェストが無いので `create-plan.artifact-overwrite` の `preserve_and_reuse` が選ばれ、planner が `blocked` を返して中断する
+  5. もう一度 `--batch` で再開しても、同じ箇所で止まる
+
+  ## 期待する挙動 (必須)
+
+  中断した planner 自身が書いた計画に書式違反があっても、`--batch` の再開で直して create-plan を完了できる。planner 以外が書いた・変更したファイルは、これまでどおり無断で上書きしない。
+
+  ## 完了の定義 (必須)
+
+  - [ ] 再現手順で現象が起きない
+  - [ ] 中断した計画をコミットして引き継いだ後の状態（`artifacts` が空で、直前の `worker_runs` が `blocked`）からの `--batch` の再開でも、create-plan を完了できる
+  - [ ] planner 以外が書いた・変更したファイルは、`--batch` で上書きされない
+  - [ ] 再発を検出するテストがある
+
+  ## 該当箇所 (任意)
+
+  em-workflow 1.7.17 で確認。
+
+  - `em-workflow/references/contracts/spec-writer-contract.md` の「How the orchestrator chooses each target's action before dispatch」— `replace_own` になるのは `artifacts` の最後の記録とダイジェストが一致するときだけ
+  - `em-workflow/references/batch-policies.yaml` の `create-plan.artifact-overwrite`
+  - `em-workflow/references/phase-state.md` の「Resume decision table」— `dispatching`（artifact present, no patch proposed）の行
+  - `em-workflow/scripts/validate-worker-output.py` の `extract_task_plan_files`
+
+  ## 実害・発生条件 (任意)
+
+  - personal-agent の vps-deploy: 2026-12-25 01:19 JST に planner が中断した。01:25 JST と 01:31 JST の 2 回、同じ箇所で止まった。書式違反は `tasks/task0001.md` の 17 行目と `tasks/task0004.md` の 14 行目の 2 行だけだった。手で直してコミットした（`f61802b`）
+  - personal-agent の browser-view: 同じ時刻に planner が中断し、途中の計画をコミットして引き継いだ。こちらは 01:34 JST に create-plan が完了した
+parent_branch: em-workflow/interrupted-planner-plan-repair/integration
+tier: full
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.61
+      '2': 0.39
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.05
+      '2': 0.78
+      '3': 0.17
+  at: '2026-12-25T23:26:07+09:00'
+  reductions: []
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: python
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - REQUIREMENTS.md
+  - SPEC.md
+  status: completed
+  completed_at_commit: 5edbfce03e76f8c1387db4d2895fb6cb4e036324
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: 画面を持たないワークフロー文書とスクリプトの修正であり、視覚的な設計判断が無い。
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 9f19382e5bf0ecda29b34f37ca0c1571d4c9855a
+- id: implement
+  status: completed
+  base_commit: 4b6f7bed9a3cbdc22db06dc5af60e73ddff5adce
+  completed_at_commit: f5a78f3556e16a7ed884228e3bc5bd5ff681e046
+- id: review
+  status: completed
+  completed_at_commit: 36fd051336038cfafad811f79986084b558fd2d5
+- id: verify
+  status: completed
+  completed_at_commit: 8514643410b3338e545c00c5365a666eba160cb3
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - TS-13
+  - TS-14
+  - TS-15
+  - TS-16
+  - AC-1
+  - AC-2
+  - AC-3
+  - AC-4
+  - AC-5
+  - AC-6
+  - AC-7
+  - AC-8
+  - AC-9
+  - AC-10
+  - AC-11
+  - AC-12
+  - AC-13
+  - AC-14
+  - AC-15
+  - AC-16
+  - AC-17
+  - AC-18
+  - TM-1
+  - TM-2
+  - TM-3
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: 0cee0b129a2347a946f00d66deae518eb1a0ccb9
+tasks:
+  task0001:
+    title: Adoption decision script
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/plan-adoption.py
+    - tests/test_plan_adoption.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - external-io
+    - data-persistence
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - FR9
+    - NFR2
+    - NFR3
+    - NFR4
+    status: merged
+    branch: em-workflow/interrupted-planner-plan-repair/task0001
+  task0002:
+    title: Adoption procedure in create-plan-phase.md
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/references/phases/create-plan-phase.md
+    - tests/test_plan_adoption_procedure_docs.py
+    - tests/test_recording_write_sites_docs.py
+    skills: []
+    domains:
+    - input-handling
+    - data-persistence
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR1
+    - FR4
+    - FR6
+    - FR7
+    - FR8
+    - FR9
+    - NFR1
+    - NFR2
+    - NFR4
+    status: merged
+    branch: em-workflow/interrupted-planner-plan-repair/task0002
+  task0003:
+    title: Adoption recording rules in phase-state.md
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/references/phase-state.md
+    - tests/test_plan_adoption_phase_state_docs.py
+    - tests/test_scope_verify_dispatch_order_docs.py
+    - tests/test_scope_verify_precheck_order_docs.py
+    - tests/test_git_binding_change_stop_create_spec_docs.py
+    skills: []
+    domains:
+    - data-persistence
+    complexity: medium
+    requirements:
+    - FR4
+    - FR8
+    - FR9
+    - NFR1
+    - NFR4
+    status: merged
+    branch: em-workflow/interrupted-planner-plan-repair/task0003
+review:
+  status: completed
+  rounds_completed: 1
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+  perspectives:
+    comprehensive: completed
+    security: completed
+    performance: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: Adoption and rewriting of an interrupted planner's plan
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-1
+    - TS-2
+    - TS-15
+  FR2:
+    title: Conditions for recognizing a plan left untracked
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-3
+  FR3:
+    title: Conditions for recognizing a plan already carried over without a record
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+    - TS-4
+    - TS-5
+  FR4:
+    title: Recording and committing the adoption
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-13
+    - TS-14
+    - TS-15
+  FR5:
+    title: Target paths of the adoption
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+  FR6:
+    title: Protection of files not written by the planner
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-5
+    - TS-7
+    - TS-8
+  FR7:
+    title: Adoption decision script
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-9
+    - TS-10
+  FR8:
+    title: Update of the documents that define the procedure
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    - task0003
+    tests:
+    - TS-13
+    - TS-14
+  FR9:
+    title: Tests that detect a recurrence
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-1
+    - TS-2
+  NFR1:
+    title: Preservation of the existing decision rules
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    - task0003
+    tests:
+    - TS-16
+  NFR2:
+    title: Safe handling of paths and input
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-11
+  NFR3:
+    title: Consistent digest calculation
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-12
+  NFR4:
+    title: Existing tests pass
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-16
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

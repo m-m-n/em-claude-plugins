@@ -1,0 +1,56 @@
+task_id: task0002
+baseline_failures: []          # 4a: python3 test/run-tests.py on the untouched worktree, no failure
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_plan_adoption_procedure_docs.TestAC1PartAndItsScope.test_the_part_follows_the_opening_paragraph_of_section_3
+      - tests.test_plan_adoption_procedure_docs.TestAC1PartAndItsScope.test_it_applies_only_to_a_batch_resume_with_a_phase_state_file
+      - tests.test_plan_adoption_procedure_docs.TestAC1PartAndItsScope.test_interactive_execution_keeps_its_handling
+      - tests.test_plan_adoption_procedure_docs.TestAC1PartAndItsScope.test_legacy_case_and_section_13_do_not_change
+    red_confirmed: true
+    red_reason: "on the unchanged document each failed with: section 3 holds no adoption part"
+  AC-2:
+    tests:
+      - tests.test_plan_adoption_procedure_docs.TestAC2Position.test_the_part_names_every_position_of_d2
+      - tests.test_plan_adoption_procedure_docs.TestAC2Position.test_the_clean_bullet_of_section_2_says_the_adoption_runs_first
+    red_confirmed: true
+    red_reason: "on the unchanged document both failed with: section 3 holds no adoption part"
+  AC-3:
+    tests:
+      - tests.test_plan_adoption_procedure_docs.TestAC3CallAndPaths.test_the_invocation_of_c1
+      - tests.test_plan_adoption_procedure_docs.TestAC3CallAndPaths.test_each_value_is_escaped_as_one_whole_argument
+      - tests.test_plan_adoption_procedure_docs.TestAC3CallAndPaths.test_no_returned_path_reaches_a_command_line
+    red_confirmed: true
+    red_reason: "on the unchanged document each failed with: section 3 holds no adoption part"
+  AC-4:
+    tests:
+      - tests.test_plan_adoption_procedure_docs.TestAC4Outcomes.test_a_script_failure_adopts_nothing_and_continues
+      - tests.test_plan_adoption_procedure_docs.TestAC4Outcomes.test_blocking_paths_abort_without_dispatching
+      - tests.test_plan_adoption_procedure_docs.TestAC4Outcomes.test_nothing_recognized_writes_nothing
+      - tests.test_plan_adoption_procedure_docs.TestAC4Outcomes.test_an_unrecognized_tracked_file_keeps_the_overwrite_decision
+      - tests.test_plan_adoption_procedure_docs.TestAC4Outcomes.test_the_outcomes_come_before_the_writes
+    red_confirmed: true
+    red_reason: "on the unchanged document each failed with: section 3 holds no adoption part"
+  AC-5:
+    tests:
+      - tests.test_plan_adoption_procedure_docs.TestAC5RecordingAndCommit.test_one_commit_holds_all_of_it
+      - tests.test_plan_adoption_procedure_docs.TestAC5RecordingAndCommit.test_the_artifact_record_of_each_recognized_file
+      - tests.test_plan_adoption_procedure_docs.TestAC5RecordingAndCommit.test_active_request_id_is_reset_and_no_self_write_set_is_written
+      - tests.test_plan_adoption_procedure_docs.TestAC5RecordingAndCommit.test_a_recording_failure_stops_the_phase_without_a_commit
+      - tests.test_plan_adoption_procedure_docs.TestAC5RecordingAndCommit.test_exit_4_follows_the_phase_state_recovery
+    red_confirmed: true
+    red_reason: "on the unchanged document each failed with: section 3 holds no adoption part"
+  AC-6:
+    tests:
+      - tests.test_plan_adoption_procedure_docs.TestAC6ActionRuleIsCited.test_the_action_rule_is_cited
+      - tests.test_plan_adoption_procedure_docs.TestAC6ActionRuleIsCited.test_no_action_is_named
+    red_confirmed: true
+    red_reason: "on the unchanged document both failed with: section 3 holds no adoption part. That the three named files are unchanged is checked by the commit's file list, which holds none of them"
+  AC-7:
+    tests:
+      - tests.test_plan_adoption_procedure_docs.TestAC5RecordingAndCommit.test_the_records_are_one_document_and_one_call
+      - tests.test_recording_write_sites_docs.TestAC5CreatePlanSection8.test_the_whole_document_runs_the_two_recording_calls_and_no_per_record_upsert
+      - tests.test_recording_write_sites_docs.TestAC5CreatePlanSection8.test_probe_fires_on_one_or_three_calls_and_on_a_per_record_upsert
+    red_confirmed: true
+    red_reason: "the new document test failed on the unchanged document (section 3 holds no adoption part). The former one-call check of the existing module failed on the changed document with 2 != 1; the two corrected tests were written after the document change"

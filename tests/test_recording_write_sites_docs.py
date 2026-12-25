@@ -42,6 +42,8 @@ UPSERT_MANY = "phase-state.py upsert-many"
 RULE_LABEL = "Failed recording write"
 RULE_LABEL_MARKUP = "**Failed recording write.**"
 PHASE_STATE_REFERENCE = "references/phase-state.md"
+ADOPTION_LABEL = "**Adoption of an interrupted planner's plan.**"
+ADOPTION_END = "**Resume after the planner's self-writes.**"
 UPSERT_MANY_INVOCATION = (
     "python3 {phase_state_script} upsert-many --file {phase_state_file} "
     "--records {records_file}"
@@ -207,6 +209,27 @@ def _fenced_lines(text):
 def _holds_per_record_upsert(text):
     """True when `text` runs `phase-state.py upsert` (not `upsert-many`)."""
     return PER_RECORD_UPSERT_RE.search(_norm(text)) is not None
+
+
+def _adoption_part(text):
+    """The adoption part of create-plan section 3, up to the paragraph that
+    follows it; empty when either is absent."""
+    start = text.find(ADOPTION_LABEL)
+    end = text.find(ADOPTION_END)
+    return text[start:end] if 0 <= start < end else ""
+
+
+def _create_plan_calls_are_the_two_recordings(text):
+    """True when `text` names the recording call twice, once in the adoption
+    part and once in the section 8 outcome bullet, and runs no per-record
+    upsert."""
+    bullet = _bullet(_section(text, "8. Validation", 2), CP_OK_BULLET_START)
+    return (
+        _count(text, UPSERT_MANY) == 2
+        and _count(_adoption_part(text), UPSERT_MANY) == 1
+        and _count(bullet, UPSERT_MANY) == 1
+        and not _holds_per_record_upsert(text)
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -411,9 +434,20 @@ class TestAC5CreatePlanSection8(unittest.TestCase):
         sentence = _sentence_with(CP_OK_BULLET, "`phase_state_write`", UPSERT_MANY)
         self.assertTrue(_has(sentence, "one `phase-state.py upsert-many` call"), sentence)
 
-    def test_the_whole_document_runs_the_call_once_and_no_per_record_upsert(self):
-        self.assertEqual(_count(_CREATE_PLAN, UPSERT_MANY), 1)
-        self.assertFalse(_holds_per_record_upsert(_CREATE_PLAN))
+    def test_the_whole_document_runs_the_two_recording_calls_and_no_per_record_upsert(self):
+        self.assertTrue(_create_plan_calls_are_the_two_recordings(_CREATE_PLAN))
+
+    def test_probe_fires_on_one_or_three_calls_and_on_a_per_record_upsert(self):
+        forged = {
+            "one call": _CREATE_PLAN.replace(
+                _adoption_part(_CREATE_PLAN), ADOPTION_LABEL + "\n\n", 1
+            ),
+            "three calls": _CREATE_PLAN + "\nRun `phase-state.py upsert-many`.\n",
+            "a per-record upsert": _CREATE_PLAN + "\nRun `phase-state.py upsert`.\n",
+        }
+        for name, text in forged.items():
+            with self.subTest(forged=name):
+                self.assertFalse(_create_plan_calls_are_the_two_recordings(text))
 
     def test_the_records_are_the_records_member_of_one_document_outside_the_worktree(self):
         sentence = _sentence_with(CP_OK_BULLET, "`phase_state_write`", "`records` member")

@@ -1,0 +1,70 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_plan_adoption.TestAC1UntrackedPlans.test_ac1_a_missing_condition_leaves_the_file_unrecognized
+      - tests.test_plan_adoption.TestAC1UntrackedPlans.test_ac1_every_untracked_plan_of_a_dispatched_run_is_recognized
+      - tests.test_plan_adoption.TestAC1UntrackedPlans.test_ac1_no_run_at_all_recognizes_nothing
+      - tests.test_plan_adoption.TestAC1UntrackedPlans.test_ac1_the_interrupted_run_is_the_last_one
+    red_confirmed: true
+    red_reason: "failed before the script existed: AssertionError, python3 could not open plan-adoption.py (exit 2)"
+  AC-2:
+    tests:
+      - tests.test_plan_adoption.TestAC2CarriedOverPlans.test_ac2_a_plan_corrected_in_a_later_commit_is_not_recognized
+      - tests.test_plan_adoption.TestAC2CarriedOverPlans.test_ac2_a_plan_followed_by_a_blocked_run_is_recognized
+      - tests.test_plan_adoption.TestAC2CarriedOverPlans.test_ac2_a_plan_with_no_following_run_is_recognized
+      - tests.test_plan_adoption.TestAC2CarriedOverPlans.test_ac2_an_add_on_a_merged_branch_is_found
+      - tests.test_plan_adoption.TestAC2CarriedOverPlans.test_ac2_an_interrupted_run_still_dispatched_is_recognized
+      - tests.test_plan_adoption.TestAC2CarriedOverPlans.test_ac2_no_run_that_lacks_the_path_leaves_it_unrecognized
+      - tests.test_plan_adoption.TestAC2CarriedOverPlans.test_ac2_removing_one_condition_leaves_the_plan_unrecognized
+      - tests.test_plan_adoption.TestAC2CarriedOverPlans.test_ac2_the_latest_adding_commit_is_the_one_judged
+    red_confirmed: true
+    red_reason: "failed before the script existed: AssertionError, python3 could not open plan-adoption.py (exit 2)"
+  AC-3:
+    tests:
+      - tests.test_plan_adoption.TestAC3TargetPaths.test_ac3_a_committed_symlink_at_a_target_path_is_not_recognized
+      - tests.test_plan_adoption.TestAC3TargetPaths.test_ac3_a_tracked_plan_behind_a_symlinked_tasks_directory_is_not_recognized
+      - tests.test_plan_adoption.TestAC3TargetPaths.test_ac3_an_untracked_symlink_at_a_target_path_is_blocking
+      - tests.test_plan_adoption.TestAC3TargetPaths.test_ac3_an_untracked_symlinked_tasks_directory_is_not_recognized
+      - tests.test_plan_adoption.TestAC3TargetPaths.test_ac3_tracked_files_outside_the_target_paths_are_not_recognized
+      - tests.test_plan_adoption.TestAC3TargetPaths.test_ac3_untracked_files_outside_the_target_paths_are_not_recognized
+    red_confirmed: true
+    red_reason: "failed before the script existed: AssertionError, python3 could not open plan-adoption.py (exit 2)"
+  AC-4:
+    tests:
+      - tests.test_plan_adoption.TestAC4BlockingPaths.test_ac4_a_staged_plan_is_blocking
+      - tests.test_plan_adoption.TestAC4BlockingPaths.test_ac4_an_uncommitted_change_of_a_carried_over_plan_is_blocking
+      - tests.test_plan_adoption.TestAC4BlockingPaths.test_ac4_an_unrelated_untracked_file_blocks_the_adoption
+      - tests.test_plan_adoption.TestAC4BlockingPaths.test_ac4_ignored_files_are_not_blocking
+      - tests.test_plan_adoption.TestAC4BlockingPaths.test_ac4_only_the_file_the_planner_wrote_is_recognized
+      - tests.test_plan_adoption.TestAC4BlockingPaths.test_ac4_uncommitted_and_staged_changes_block_the_adoption
+    red_confirmed: true
+    red_reason: "failed before the script existed: AssertionError, python3 could not open plan-adoption.py (exit 2)"
+  AC-5:
+    tests:
+      - tests.test_plan_adoption.TestAC5FileNamesAsData.test_ac5_a_name_that_is_not_utf8_is_listed_in_escaped_form
+      - tests.test_plan_adoption.TestAC5FileNamesAsData.test_ac5_shell_special_names_are_returned_unchanged
+    red_confirmed: true
+    red_reason: "failed before the script existed: AssertionError, python3 could not open plan-adoption.py (exit 2)"
+  AC-6:
+    tests:
+      - tests.test_plan_adoption.TestAC6ReadOnlyAndFailures.test_ac6_a_broken_or_foreign_phase_state_is_a_failure
+      - tests.test_plan_adoption.TestAC6ReadOnlyAndFailures.test_ac6_a_git_failure_is_a_failure
+      - tests.test_plan_adoption.TestAC6ReadOnlyAndFailures.test_ac6_a_missing_or_symlinked_phase_state_is_a_failure
+      - tests.test_plan_adoption.TestAC6ReadOnlyAndFailures.test_ac6_a_wrong_worktree_feature_or_argument_is_a_failure
+      - tests.test_plan_adoption.TestAC6ReadOnlyAndFailures.test_ac6_an_unreadable_candidate_is_a_failure
+    red_confirmed: true
+    red_reason: "failed before the script existed: AssertionError, python3 could not open plan-adoption.py (exit 2)"
+  AC-7:
+    tests:
+      - tests.test_plan_adoption.TestAC7DigestAndRecords.test_ac7_the_adoption_records_are_accepted_by_phase_state
+      - tests.test_plan_adoption.TestAC7DigestAndRecords.test_ac7_the_digest_equals_the_one_of_artifact_digest
+    red_confirmed: true
+    red_reason: "failed before the script existed: AssertionError, python3 could not open plan-adoption.py (exit 2)"
+  AC-8:
+    tests:
+      - tests.test_plan_adoption
+    red_confirmed: true
+    red_reason: "failed before the script existed: AssertionError, python3 could not open plan-adoption.py (exit 2)"

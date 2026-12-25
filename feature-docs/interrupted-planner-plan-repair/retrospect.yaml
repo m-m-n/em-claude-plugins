@@ -1,0 +1,106 @@
+feature: interrupted-planner-plan-repair
+collected_at: '2026-12-26T02:17:41+09:00'
+session_ids:
+- 01a2ad8f-f346-771f-8523-e74661e22be7
+- 01a2ad9d-d93e-77b8-9ee1-de56cec66367
+- 01a2adb0-e760-7534-8d1e-31706e0717d3
+- 01a2adb5-54bd-7027-9c57-bfc28c00d026
+- 01a2adc4-48d5-7665-ba39-ea8bd2fb6e41
+- 01a2ade0-5a3a-71f1-879d-dbab8ebc8696
+- 01a2ae15-a742-7223-b146-cadc1f11e0ad
+- 01a2ae24-de4d-72ea-8586-22efac05fe0e
+- 01a2ae34-7055-733a-9770-d44d40fbf758
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses:
+  - task: task0002
+    files:
+    - 'test-docs/worker-scope-verify-script/task0011.tests.yaml: outside expected_files. It names a test in tests/test_recording_write_sites_docs.py that I renamed to test_the_whole_document_runs_the_two_recording_calls_and_no_per_record_upsert, so I updated that one ID; without it tests/test_tests_yaml_id_resolution.py fails.'
+    - create-plan-phase.md writes the identifier create-plan.artifact-overwrite without backquotes. tests/test_threat_model_planner_contract.py pins the set of backquoted gate IDs in that document; the test is unchanged.
+    - The procedure cites the Resume decision table and the Dispatch order 'as references/phases/create-spec-phase.md gives them', because the table itself is defined in references/phase-state.md.
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: full
+    rationale: 最終読みのスコアは 2.11（確信度 0.78）で、事前調査も新しいロジックの追加・複数モジュールへの影響・外部契約の変更を見込んだため、full とした。
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.39
+        confidence: 0.61
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.61
+          '2': 0.39
+          '3': 0.0
+      observed_at: '2026-12-25T23:17:50+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 2.11
+        confidence: 0.78
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.05
+          '2': 0.78
+          '3': 0.17
+      observed_at: '2026-12-25T23:26:07+09:00'
+    pre_survey_estimate:
+      added_test_cases_approx: 30
+      body_change_kind: new_logic
+      caller_and_dependency_count: 16
+      change_containment: multiple_modules
+      changed_lines_approx: 600
+      changes_behavior: true
+      changes_external_contract: true
+      covering_tests_exist: true
+      files_expected:
+      - em-workflow/references/contracts/spec-writer-contract.md
+      - em-workflow/references/phase-state.md
+      - em-workflow/references/phases/create-plan-phase.md
+      - em-workflow/scripts/phase-state.py
+      - em-workflow/scripts/validate-worker-output.py
+      - tests/test_artifact_digest_docs.py
+      - tests/test_orchestrator_doc_edits_action_docs.py
+      - tests/test_scope_verify_dispatch_order_docs.py
+      - tests/test_scope_verify_precheck_order_docs.py
+      - tests/test_gate_option_vocabulary.py
+      - tests/test_phase_state_upsert.py
+      - tests/test_create_plan_interrupted_resume.py
+      new_dependencies_needed: false
+      new_files_needed: true
+      new_functions_needed: true
+      spillover_modules:
+      - em-workflow/references/batch-policies.yaml
+      - em-workflow/references/contracts/planner-contract.md
+      - em-workflow/references/phases/create-spec-phase.md
+      - em-workflow/references/artifact-digest.md
+      - em-workflow/agents/implementation-planner.md
+      - em-workflow/scripts/scope-verify.py
+      - em-workflow/scripts/self-write-digest.py
+      - em-workflow/scripts/worker-return.py
+      - em-workflow/scripts/check-plugin-invariants.py
+      - tests/test_digest_contract_alignment.py
+      - tests/test_batch_policies.py
+      - tests/test_phase_state_doc.py
+      - tests/test_phase_protocols.py
+      test_change_kind: new_behavior_tests
+      work_still_required: true
+follow_up_drafts: []
+lessons_candidates:
+- 同じリポジトリで並行する別 feature の push が共有の git 設定ファイルを変え、worker の dispatch 中の git_binding_changed による停止が 3 回起きた（create-spec 2 回、create-plan 1 回）。3 回目の起動で改善タスクを起票済み。
+- implement フェーズの自動セキュリティ確認が plan-adoption.py に中程度の指摘を 2 件出し（assume-unchanged / skip-worktree の変更が git status に出ない、shallow clone の境界コミットが由来の判定を満たしうる）、review フェーズで扱うとしたが、reviews/round1.yaml にはどちらの記録も無い。implement で出た指摘を次の起動の review へ渡す経路が無い。
+- task0002 で既存のテスト名を変えたため、その名前を参照する別 feature の test-docs の ID も直す必要があり、files の予測から外れた。

@@ -288,11 +288,13 @@ def _worker_return_rows(transitions):
 def _abandoned_rows(transitions):
     """The abandoned-dispatch row: the `dispatched` row that is neither the
     worker-return row, nor the failure-field row, nor the binding-change row."""
+    # interrupted-planner-plan-repair/task0003: the adoption row is left out too.
     return [
         r for r in _dispatched_lines(transitions)
         if "Worker returns" not in r
         and "`validator_failure`" not in r
         and "`binding_changed`" not in r
+        and "Adoption of an interrupted planner's plan" not in r
     ]
 
 

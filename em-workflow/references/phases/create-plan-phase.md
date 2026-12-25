@@ -71,7 +71,9 @@ At the `reduced` tier the orchestrator performs the planner role itself:
 - **The integration worktree must be clean before dispatch** — see
   `references/phases/create-spec-phase.md` ("Scope verification",
   design-input.md 5.11.3). Not clean → abort without dispatching, and
-  report the offending paths.
+  report the offending paths. On a `--batch` resume the adoption of section 3
+  ("Adoption of an interrupted planner's plan") runs before this check, and
+  the check then applies as written.
 - **`project.design_system`'s cross-product check must pass**
   (design-input.md 5.4.5): the combination of `kind` and whether
   `design-system/tokens.yaml` / `tokens.html` actually exist on disk must be
@@ -158,6 +160,74 @@ branch/worktree, `workflow.yaml`'s `create-plan` step status,
 phase-state's `last_input_digest`, the artifact bodies against their
 recorded digests, and whether the proposed patch is already applied — in
 that order, never from memory.
+
+**Adoption of an interrupted planner's plan.** This adoption applies only to a
+`--batch` resume where `phase-state/create-plan.yaml` exists. Interactive
+execution performs no adoption and keeps its handling. The Legacy feature
+compatibility case, where that file does not exist, and the correction
+dispatches of section 13 do not change.
+
+It is the first step of the phase that can act: it runs before the clean check
+of section 2, before the commit of section 2's reclassification gate, before
+the `in_progress` reset of section 3, before the action choice of section 4 and
+before the Precheck of the Dispatch order.
+
+Call the decision script, where `{adoption_script}` is
+`${CLAUDE_PLUGIN_ROOT}/scripts/plan-adoption.py`:
+
+```bash
+python3 {adoption_script} --worktree {integration worktree} --feature {feature}
+```
+
+Each substituted value is escaped for the shell as one whole argument, and no
+placeholder is left on the line that runs. In the JSON object the script
+prints, `recognized` lists the files that may be adopted, each with `path`,
+`sha256` and the `request_id` of its interrupted run. `blocking` lists the paths
+of the uncommitted changes and untracked files that prevent the adoption. The
+script is read-only and owns the conditions of recognition; they are not
+restated here.
+
+The outcome decides what follows:
+
+- On an exit code other than 0, adopt nothing and continue the existing
+  processing, which is the clean check of section 2 and then the
+  create-plan.artifact-overwrite decision.
+- When `blocking` is not empty, adopt nothing, commit nothing, abort without
+  dispatching and report the paths.
+- When both `recognized` and `blocking` are empty, write nothing and continue
+  the existing processing.
+- A tracked file that was not recognized keeps the
+  create-plan.artifact-overwrite decision, file by file, also when other files
+  are adopted.
+
+When `recognized` is not empty, record the adoption. The records are one
+`artifact` record for each recognized file, holding the returned `path` and
+`sha256`, with `produced_by` set to the returned `request_id`, and one
+`worker_run` record for each interrupted run that is still `dispatched`, which
+restates the stored entry in full and changes only `status`, to `failed`. The
+orchestrator writes them as one document with its file-writing tool outside the
+integration worktree and stores it with one `phase-state.py upsert-many` call.
+Then set `active_request_id` to null when it points at the interrupted run. No
+`self_write_set` is written for that run. The meaning of these records is in
+`references/phase-state.md`.
+
+On a `protocol_error` or an exit other than 0 from that call, do not commit,
+stop the phase and report.
+
+Then make one `commit-docs.sh` commit, with the expected base tip that a
+phase-state write requires. The commit holds the recognized untracked files,
+the `artifacts` records, the status change to `failed` and the
+`active_request_id` change. On exit 4, follow the Phase-state exit-4 recovery
+of `references/phase-state.md`.
+
+After the commit, apply the Resume decision table and the Dispatch order as
+`references/phases/create-spec-phase.md` gives them, and dispatch the planner
+with a new `request_id`. The action of each target still comes from
+`references/contracts/spec-writer-contract.md`, "How the orchestrator chooses
+each target's action before dispatch".
+
+No returned path is put on a command line by these steps. Where a path must be,
+the quoting rule of `references/artifact-digest.md` applies.
 
 **Resume after the planner's self-writes.** The orchestrator compares the
 recomputed `input_digest` with `last_input_digest` through the
