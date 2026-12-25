@@ -1,7 +1,7 @@
 schema_version: 1
 feature: interrupted-planner-plan-repair
 phase: create-plan
-status: dispatching
+status: applying_patch
 generation: 1
 base_revision: aa46e7710ad954be0300c34daef3c7bc0390619c
 last_input_digest: sha256:843a2b54215823818315e043e26ff1e521bc26afff5d91e3f043874aef89427c
@@ -25,7 +25,7 @@ worker_runs:
     feature-docs/interrupted-planner-plan-repair/SPEC.md: sha256:f8996878bae5bc0036203b5a1cff88be49d84201011162fed044a5562ca1936d
     feature-docs/interrupted-planner-plan-repair/workflow.yaml: sha256:438693c7ec28e5574589ecc4b3d61e104165562e4f721aa6428ad87342178ea1
 - request_id: create-plan-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:843a2b54215823818315e043e26ff1e521bc26afff5d91e3f043874aef89427c
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
@@ -39,8 +39,38 @@ worker_runs:
     feature-docs/interrupted-planner-plan-repair/REQUIREMENTS.md: sha256:e8db646aa40a86b35e9678bcc5c421eaded0c5c026456631e414444723006610
     feature-docs/interrupted-planner-plan-repair/SPEC.md: sha256:f8996878bae5bc0036203b5a1cff88be49d84201011162fed044a5562ca1936d
     feature-docs/interrupted-planner-plan-repair/workflow.yaml: sha256:438693c7ec28e5574589ecc4b3d61e104165562e4f721aa6428ad87342178ea1
-artifacts: []
-patches: []
+  self_write_set:
+  - feature-docs/interrupted-planner-plan-repair/IMPLEMENTATION.md
+  - feature-docs/interrupted-planner-plan-repair/THREAT-MODEL.md
+  - feature-docs/interrupted-planner-plan-repair/VERIFICATION.md
+  - feature-docs/interrupted-planner-plan-repair/tasks/task0001.md
+  - feature-docs/interrupted-planner-plan-repair/tasks/task0002.md
+  - feature-docs/interrupted-planner-plan-repair/tasks/task0003.md
+  output_digest: sha256:b78658592d311250bdde50063c2fc73e5f0d3307a13fbcb328da307cce55960c
+artifacts:
+- path: feature-docs/interrupted-planner-plan-repair/IMPLEMENTATION.md
+  sha256: sha256:b1e2ec58e7c2b93b3f7654a8e4d06e28ec539ef78932150039af92e8360a7e8a
+  produced_by: create-plan-run-0002
+- path: feature-docs/interrupted-planner-plan-repair/VERIFICATION.md
+  sha256: sha256:4b8f4669477dc9b48983fd2f580b97bf4b08c76fdec3df45ef601f08d7a4422c
+  produced_by: create-plan-run-0002
+- path: feature-docs/interrupted-planner-plan-repair/THREAT-MODEL.md
+  sha256: sha256:0d5098a9663a666a00cc4d73ff6f062fb9ac65512a1135404858e618f6c15925
+  produced_by: create-plan-run-0002
+- path: feature-docs/interrupted-planner-plan-repair/tasks/task0001.md
+  sha256: sha256:74836063f9718427c1ed203c0fe9e615b4a0c2140541eddf50cb0e6157f898d8
+  produced_by: create-plan-run-0002
+- path: feature-docs/interrupted-planner-plan-repair/tasks/task0002.md
+  sha256: sha256:d7b4fecb6751d598427b46bea2e8d34d50eac1283e33f3232b35c309ede729fa
+  produced_by: create-plan-run-0002
+- path: feature-docs/interrupted-planner-plan-repair/tasks/task0003.md
+  sha256: sha256:74b48d140bba5b1ef58ed40a94ce35bd1b902269d2cda6f06f2de00c18bf0eb0
+  produced_by: create-plan-run-0002
+patches:
+- patch_id: interrupted-planner-plan-repair-p0001
+  status: validated
+  base_input_digest: sha256:843a2b54215823818315e043e26ff1e521bc26afff5d91e3f043874aef89427c
+  base_workflow_blob: c69409b412d9f948627ee49d955224672856dc78
 progress_fingerprint: sha256:6d4548d56f29fdb3dbf8fa26eebbae5909172d064a74909f6e601233d65a71e5
 stale_redispatch_count: 0
 resolved_input_cache: {}
