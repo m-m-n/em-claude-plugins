@@ -1,0 +1,76 @@
+schema_version: 1
+feature: multi-component-launch-prompt
+phase: create-spec
+status: initialized
+generation: 1
+base_revision: 60a6c84bb70edcb101d385da0ca03df816ba7159
+last_input_digest: null
+active_request_id: null
+packets: {}
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-25T12:21:32+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - derive_from_task_description
+    freeform: null
+    normalized_answer: 'feature name derived from the task description: multi-component-launch-prompt'
+worker_runs: []
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache:
+  reference_scan_targets:
+    generation_digest: sha256:eb04206a1e576df19ed0bbd5e776084b02ac9293be4934843502bb1942ce7455
+    resolved_at_generation: 1
+    paths:
+    - em-workflow/agents/implementer.md
+    - em-workflow/hooks/queue_agent_index.py
+    - em-workflow/references/command-execution-protocol.md
+    - em-workflow/references/contracts/planner-contract.md
+    - em-workflow/references/implement-phase.md
+    - em-workflow/references/workflow-schema.md
+    - em-workflow/scripts/build-launch-prompt.py
+    - em-workflow/scripts/validate-worker-output.py
+    - em-workflow/skills/plan-writing/SKILL.md
+    - em-workflow/skills/worktree-task-workflow/SKILL.md
+    - tests/test_assignment_payload_untrusted_section.py
+    - tests/test_build_launch_prompt.py
+    - tests/test_final_path_correction_docs.py
+    - tests/test_implementer_build_format_both_excluded_docs.py
+    - tests/test_implementer_cd_prefix_build_format_docs.py
+    - tests/test_implementer_cd_prefix_exclusion_docs.py
+    - tests/test_implementer_suite_runs.py
+    - tests/test_implementer_untrusted_data_rule.py
+    - tests/test_launch_prompt_script_docs.py
+    - tests/test_queue_hooks_untrusted_assignment.py
+    - tests/test_tests_yaml_id_rules_docs.py
+    - tests/test_worktree_skill_instruction_source.py
+    digests:
+      em-workflow/agents/implementer.md: sha256:a0d606aa30d75abb1f8c5356d69eccb41d667f116644c4168e51b70d256169de
+      em-workflow/hooks/queue_agent_index.py: sha256:537b6ab7267b71c219b16a5aa839a18bd22701f1da4e5bb95e3227f481f71665
+      em-workflow/references/command-execution-protocol.md: sha256:bc7e3b968f31253bb90f0dafcbda2964c0a670c0b6671afadb534f7290341028
+      em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
+      em-workflow/references/implement-phase.md: sha256:73a01b7329c9e480a34fda2871de9efc7f50834520b2dbe0467708f9b4b8ada9
+      em-workflow/references/workflow-schema.md: sha256:973a30b30ae09499ae7931ff0ec0b35bd10a456800bcd993dfebc58079431263
+      em-workflow/scripts/build-launch-prompt.py: sha256:0683696be498128e6af1040493976c04498f2c212a5fb63a5270da8197493653
+      em-workflow/scripts/validate-worker-output.py: sha256:466893e370ebd5509ea6b074ebffbdbcee53b6156cf4eb81112298c206c4e3cf
+      em-workflow/skills/plan-writing/SKILL.md: sha256:7015b00b9cbdabd1bd1402b111c777ab7217a6779395d9ac487e56c485d3d1da
+      em-workflow/skills/worktree-task-workflow/SKILL.md: sha256:5740c95dbc8ad4ff3c1a844e40cd6cfa5adb0d4bb0b088034d1805b676f08599
+      tests/test_assignment_payload_untrusted_section.py: sha256:5e93e68ff513f552dda947221fab7181abca4e8a08f7f59296bde50a52b0fcd9
+      tests/test_build_launch_prompt.py: sha256:2388d40b1c1e41384cb5e7c67c388f3eea836bdd55de1220c07eac877b26acf4
+      tests/test_final_path_correction_docs.py: sha256:863f38e7eef8eee871c8a56b63d659e198d20e06a1c7b3cf4684cd4d64675148
+      tests/test_implementer_build_format_both_excluded_docs.py: sha256:fc2a215964fedb6a9ca6699a4c07569707f8bdd624c13357ecde5eba5ea0e0f0
+      tests/test_implementer_cd_prefix_build_format_docs.py: sha256:c9d81ad7ae911de41c9a44174c574d9a15b6f8b83f70730a9dba6116229c89d0
+      tests/test_implementer_cd_prefix_exclusion_docs.py: sha256:f3efd9c49c52598dc8202e0faf2c361c48f349849cb387711a06c2a8611bf0f6
+      tests/test_implementer_suite_runs.py: sha256:56c728b2d289e659810719f382ffadc83092eb49857e8875ce7b7eb5f404abe5
+      tests/test_implementer_untrusted_data_rule.py: sha256:78053ff2a681f71038e34a0ae8f4b86ba01dcb51e5c55510b1a64b083d1deba7
+      tests/test_launch_prompt_script_docs.py: sha256:4f948e1ecdcb4f607c5a7198841015bf3ab39e83b3e9562845237df329059899
+      tests/test_queue_hooks_untrusted_assignment.py: sha256:d328067b9fadaa82a604f305979ebf8348dc6b4605c5d5fe49fb5910feb5ebc8
+      tests/test_tests_yaml_id_rules_docs.py: sha256:617b6ae57a7c076a6ad5ce679c9f84bb769a4a8be3d79ca81ee3ede54c080dc2
+      tests/test_worktree_skill_instruction_source.py: sha256:eac481a0d605d929bde9e87293566781a1e3cb021f2edf8fdac717f4f4dc637c
+    truncated: false
+last_error: null
