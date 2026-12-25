@@ -1,9 +1,9 @@
 schema_version: 1
 feature: multi-component-launch-prompt
 phase: create-plan
-status: applying_patch
+status: completed
 generation: 1
-base_revision: ef89d89414b42713a3b1452ccc95a34e95784161
+base_revision: 83a372ef639fc3c61f301438e4db77d0b4387853
 last_input_digest: sha256:704dd3c08c8414d0454d12ac2203a21684d545b50f91600db1df2c9169d84b16
 active_request_id: null
 packets: {}
@@ -51,7 +51,7 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits: []
 patches:
 - patch_id: multi-component-launch-prompt-p0001
-  status: validated
+  status: applied
   base_input_digest: sha256:704dd3c08c8414d0454d12ac2203a21684d545b50f91600db1df2c9169d84b16
   base_workflow_blob: d499d0a4af0028dc0f38dcb1b3da90a8cf686baa
 progress_fingerprint: null
