@@ -65,7 +65,7 @@ acceptance_tests:
       - tests.test_recording_write_sites_docs.TestAC5CreatePlanSection8.test_the_failed_recording_write_is_handled_by_citing_the_reference_rule
       - tests.test_recording_write_sites_docs.TestAC5CreatePlanSection8.test_the_records_are_the_records_member_of_one_document_outside_the_worktree
       - tests.test_recording_write_sites_docs.TestAC5CreatePlanSection8.test_the_rule_is_cited_and_not_restated
-      - tests.test_recording_write_sites_docs.TestAC5CreatePlanSection8.test_the_whole_document_runs_the_call_once_and_no_per_record_upsert
+      - tests.test_recording_write_sites_docs.TestAC5CreatePlanSection8.test_the_whole_document_runs_the_two_recording_calls_and_no_per_record_upsert
       - tests.test_recording_write_sites_docs.TestAC5DesignStep5.test_step_5_keeps_the_status_commit_after_the_recording
       - tests.test_recording_write_sites_docs.TestAC5DesignStep5.test_step_5_runs_exactly_one_upsert_many_call
       - tests.test_recording_write_sites_docs.TestAC5DesignStep5.test_the_failed_recording_write_is_handled_by_citing_the_reference_rule
