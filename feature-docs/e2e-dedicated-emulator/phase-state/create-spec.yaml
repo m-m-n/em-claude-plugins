@@ -3,10 +3,20 @@ feature: e2e-dedicated-emulator
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 605a7ade2d104a9c3f87ded25d57ed3b79adcb44
+base_revision: 789656b16d889e1aef640c07bfb7ebe4d0f67df3
 last_input_digest: sha256:2baf7c2f6790c5453c3eea71378797506057d9d8df24abd64cdde0a4a9d49759
-active_request_id: create-spec-run-0001
-packets: {}
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-25T21:44:04+09:00'
+    questions:
+    - question_id: requirement.device-binding
+      status: answered
+    - question_id: requirement.emulator-selection
+      status: answered
+    - question_id: design-step.recommendation
+      status: answered
 answers:
   create-spec.feature-identity:
     packet_id: null
@@ -17,9 +27,53 @@ answers:
     - derive_from_task_description
     freeform: null
     normalized_answer: 'feature name derived from the task description: e2e-dedicated-emulator'
+  requirement.device-binding:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-25T21:49:32+09:00'
+    source: batch-codex-consultation
+    answer_mode: select_or_freeform
+    selected_option_ids:
+    - plugin_runner_script
+    freeform: null
+    normalized_answer: プラグインの実行スクリプトを 1 本足す。merge の手順 10 と develop の verify フェーズが、e2e_test_command が接続端末テスト（connected
+      で始まり AndroidTest で終わる Gradle タスク名を含む）のときだけこのスクリプトを呼ぶ。1 回の呼び出しで、承認の確認、エミュレーターの起動、起動完了の待機、環境変数 ANDROID_SERIAL
+      による端末の固定、承認済み文字列の無改変の実行、停止までを行う。スクリプトは workflow.yaml の component 名でコマンドを受け取り、bash_guard.py と同じ承認一覧と禁止パターンの判定に通ったものだけを実行する。コマンド文字列は変えず、ANDROID_SERIAL
+      は子プロセスの環境として渡す。merge スキルの「検証コマンドをスクリプトに隠さない」規則と、command-execution-protocol の直接実行の規則には、端末テストに限った例外を書く。emulator
+      の実行ファイルは、承認済み文字列の先頭にある環境変数代入の ANDROID_HOME（無ければ実行環境の ANDROID_HOME）が指す SDK の emulator/emulator を使う。代入の値はシェルや
+      eval を使わずに読み、展開するのは $HOME と ${HOME} だけにする。見つからなければ端末テストを実行せずに失敗とする。
+    resolution_note: 'gate: create-spec.requirement-clarification; Codex consulted: yes (harness: agy,
+      1 turn); Opus escalation: not run; 要点: Bash 呼び出しをまたいで環境変数が残らず前置も禁止なので、起動・待機・端末の指定・実行・停止を 1 回で終えられるのはこの案だけ。既存の
+      feature の workflow.yaml と承認もそのまま使える。確かめた事実: 承認済み文字列の実例は ANDROID_HOME の代入で始まり connectedDebugAndroidTest
+      で終わる、使用中の Android Gradle plugin 9.2.1 のクラスに ANDROID_SERIAL の参照がある、emulator は PATH に無い。not chosen:
+      bash_guard_rewrite（hook の timeout 内で起動と停止を扱えず、別の用意手順と走行ごとの serial の受け渡しが要る）、project_command（既存 feature
+      のコマンドの書き換えと再承認が要り、プロジェクトごとに同じ処理を作ることになる）。相談の提案のうち ANDROID_SDK_ROOT と PATH からの探索は、必要になった事例が無いので採らない'
+  requirement.emulator-selection:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-25T21:49:32+09:00'
+    source: batch-codex-consultation
+    answer_mode: select_or_freeform
+    selected_option_ids:
+    - auto_detect
+    freeform: null
+    normalized_answer: その環境の AVD 一覧（emulator -list-avds）から名前順で最初のものを使う。workflow.yaml に項目は足さない。AVD が無ければ端末テストを実行せずに失敗とする。既に動いているエミュレーターは、同じ
+      AVD でも使わない。走行ごとに空いているポートで自分のインスタンスを -read-only で起動し、端末テストの成否にかかわらず、自分が起動したインスタンスだけを止める。
+    resolution_note: 'gate: create-spec.requirement-clarification; Codex consulted: yes (harness: agy,
+      1 turn); Opus escalation: not run; 要点: 事例の環境の AVD は 1 個だけで、名前順の先頭なら verify と merge が同じ AVD になる。調査時に、別のセッションが同じ
+      AVD を -read-only で動かしているのを確かめた。使い回すとアプリの導入が競合し、相手の終了で端末が消えるので、必ず自分で起動する。not chosen: workflow_field（リポジトリに環境固有の
+      AVD 名を書くことになり、スキーマと create-spec まで変更が広がる）'
+  design-step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-25T21:49:32+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: デザイン工程は省略する。
+    resolution_note: references/batch-policies.yaml の create-spec.design-step に従い、analyst の推奨（省略）を採用
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:2baf7c2f6790c5453c3eea71378797506057d9d8df24abd64cdde0a4a9d49759
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -48,6 +102,8 @@ worker_runs:
     tests/test_merge_skill_doc.py: sha256:33f0a1001ea57324bca272f3aa45a5217b2a9ca0ca6fbb3ebbf7e2b00e88694e
     tests/test_orchestrator_stay_at_root_docs.py: sha256:2f702f89bb020d5afd3c199648c743426ab582ceac7b2a804058c935c60389d5
     tests/test_verify_pass_resolution_procedure.py: sha256:64d841413ffcdb2c2879a2187f61dce7506663c05765e5cbf359516b24de265e
+  output_digest: sha256:6113343b5f0b85fe2d234e8d3849981eedc256a3592bfed567187705be714cc2
+  self_write_set: []
 artifacts: []
 patches: []
 progress_fingerprint: null
