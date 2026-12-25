@@ -1,0 +1,31 @@
+schema_version: 1
+feature: user-behavior-driven-design
+records:
+- question_id: effect-check.run-owner
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-25T20:35:08+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - prepare_then_run_later
+  freeform: null
+  normalized_answer: この feature では、依頼文、2 つの版の用意の仕方、実行の手順、A / B に伏せる手順までを用意する。develop の実行は、PR 作成後から取り込みまでの間に、利用者または利用者が指示した
+    AI が行う。比較の材料と手順は em-workflow/ の外（feature-docs/user-behavior-driven-design/ の配下）に置き、プラグインの利用者へ配布しない。手順には、使い捨ての
+    git リポジトリの初期化、gitleaks とブラウザの有無の確認、どちらの版のファイルが実際に読まれているかの確認、create-spec の後に design が pending であることの確認、対応表の分離保管を含める。
+  resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted: true (answered by: agy, 1 turn);
+    mapped to prepare_then_run_later; reasoning: 無人実行の中から別の claude を起動できるか、変更前と変更後のプラグインの版を安全に切り替えられるかを、リポジトリの情報だけでは確かめられない。verify
+    に組み込むと、起動できなかったときに verify の失敗と不要な rework になる。完了後は PR を作るだけで、取り込みは人が決めるので、その間に比較できる。not chosen: run_in_verify（推奨案だが、入れ子の起動と版の切り替えが未確認で、検証の時間と利用量も増える）;
+    残る欠点: PR ができた時点ではモックが無く、比較の前に実行の手間が残る; opus_escalation: not run'
+- question_id: effect-check.request-set
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-25T20:35:08+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - two_new_requests
+  freeform: null
+  normalized_answer: 題材の違う新しい架空サービスの依頼を 2 件作り、題材ごとに変更前と変更後の 1 組、合わせて 2 組を比べる。依頼には行動の推論を促す一文を入れない。2 組で判断が割れたときは利用者が総合して決め、変更後のほうを良いと言えなければ取り込まない。
+  resolution_note: 'gate: create-spec.requirement-clarification; codex_consulted: true (answered by: agy, 1 turn);
+    mapped to two_new_requests; reasoning: 背景に「配色が似通う」という弱点があり、受け入れ条件にも「別の題材でも通じる配色なら選び直す」がある。題材が 1 つだけでは、題材ごとに配色が変わるかを見られない。1
+    組だけの偶然の出来にも左右されにくくなる。not chosen: one_new_request（推奨案だが、題材の間の配色の差を見られない）, four_background_requests（依頼文が入力にもリポジトリにも無く、無人実行では用意できない）;
+    残る欠点: 実行の回数が 1 件のときの 2 倍になる; opus_escalation: not run'
