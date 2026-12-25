@@ -90,7 +90,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: 9f19382e5bf0ecda29b34f37ca0c1571d4c9855a
 - id: implement
   status: pending
 - id: review
@@ -103,7 +104,77 @@ workflow:
   failed_items: []
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Adoption decision script
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/plan-adoption.py
+    - tests/test_plan_adoption.py
+    skills:
+    - backend-impl
+    domains:
+    - input-handling
+    - external-io
+    - data-persistence
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - FR9
+    - NFR2
+    - NFR3
+    - NFR4
+    status: pending
+  task0002:
+    title: Adoption procedure in create-plan-phase.md
+    plan: tasks/task0002.md
+    files:
+    - em-workflow/references/phases/create-plan-phase.md
+    - tests/test_plan_adoption_procedure_docs.py
+    - tests/test_recording_write_sites_docs.py
+    skills: []
+    domains:
+    - input-handling
+    - data-persistence
+    - api-contract
+    complexity: medium
+    requirements:
+    - FR1
+    - FR4
+    - FR6
+    - FR7
+    - FR8
+    - FR9
+    - NFR1
+    - NFR2
+    - NFR4
+    status: pending
+  task0003:
+    title: Adoption recording rules in phase-state.md
+    plan: tasks/task0003.md
+    files:
+    - em-workflow/references/phase-state.md
+    - tests/test_plan_adoption_phase_state_docs.py
+    - tests/test_scope_verify_dispatch_order_docs.py
+    - tests/test_scope_verify_precheck_order_docs.py
+    - tests/test_git_binding_change_stop_create_spec_docs.py
+    skills: []
+    domains:
+    - data-persistence
+    complexity: medium
+    requirements:
+    - FR4
+    - FR8
+    - FR9
+    - NFR1
+    - NFR4
+    status: pending
 review:
   status: pending
   rounds_completed: 0
@@ -113,92 +184,142 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-1
+    - TS-2
+    - TS-15
   FR2:
     title: Conditions for recognizing a plan left untracked
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-3
   FR3:
     title: Conditions for recognizing a plan already carried over without a record
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+    - TS-4
+    - TS-5
   FR4:
     title: Recording and committing the adoption
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-13
+    - TS-14
+    - TS-15
   FR5:
     title: Target paths of the adoption
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-6
   FR6:
     title: Protection of files not written by the planner
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-5
+    - TS-7
+    - TS-8
   FR7:
     title: Adoption decision script
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-9
+    - TS-10
   FR8:
     title: Update of the documents that define the procedure
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    - task0003
+    tests:
+    - TS-13
+    - TS-14
   FR9:
     title: Tests that detect a recurrence
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-1
+    - TS-2
   NFR1:
     title: Preservation of the existing decision rules
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0002
+    - task0003
+    tests:
+    - TS-16
   NFR2:
     title: Safe handling of paths and input
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-11
   NFR3:
     title: Consistent digest calculation
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    tests:
+    - TS-12
   NFR4:
     title: Existing tests pass
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
-    tests: []
+    tasks:
+    - task0001
+    - task0002
+    - task0003
+    tests:
+    - TS-16
 batch:
   review_rework_count: 0
   review_rework:
