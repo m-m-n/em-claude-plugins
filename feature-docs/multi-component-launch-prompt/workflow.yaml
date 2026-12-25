@@ -127,7 +127,8 @@ tasks:
     - NFR2
     - NFR3
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/multi-component-launch-prompt/task0001
   task0002:
     title: implementer documents and schema for one or more components
     plan: tasks/task0002.md
@@ -159,7 +160,8 @@ tasks:
     - FR10
     - NFR4
     - NFR5
-    status: pending
+    status: in_progress
+    branch: em-workflow/multi-component-launch-prompt/task0002
 review:
   status: pending
   rounds_completed: 0
