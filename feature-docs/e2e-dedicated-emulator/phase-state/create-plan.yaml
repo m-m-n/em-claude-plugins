@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: c1e16c24171e8b0616fc557e5c2e3f03468fcd70
 last_input_digest: sha256:21ae36800b18ec4e83235cfb894849cfb8d5102a7183475370049f5c40ab46d7
-active_request_id: create-plan-run-0002
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
@@ -25,7 +25,7 @@ worker_runs:
     feature-docs/e2e-dedicated-emulator/SPEC.md: sha256:3b87a2a72e077140223d1f17d54d21f387700682beaee4820f28b398dbf8991d
     feature-docs/e2e-dedicated-emulator/workflow.yaml: sha256:dad47e56940afaf14f7f6ec1e511a57b89770e9bdbbee70cf1d22c96f503f316
 - request_id: create-plan-run-0002
-  status: dispatched
+  status: failed
   input_digest: sha256:21ae36800b18ec4e83235cfb894849cfb8d5102a7183475370049f5c40ab46d7
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
@@ -44,12 +44,20 @@ other_feature_doc_fixes: []
 orchestrator_doc_edits:
 - path: feature-docs/e2e-dedicated-emulator/SPEC.md
   sha256: sha256:69cf6e75a87392c379b5d818ca58485c27371bd0461277d6ce2bc1a3bd7a6fe0
-  reason: 未解決だった 2 点の相談の結果を FR2、FR10、NFR1、AC-4 に反映した。destructive-guard.py の判定が allow
-    のコマンドだけを実行し、先頭に ANDROID_SERIAL の代入があるコマンドを拒否する。
+  reason: 未解決だった 2 点の相談の結果を FR2、FR10、NFR1、AC-4 に反映した。destructive-guard.py の判定が allow のコマンドだけを実行し、先頭に ANDROID_SERIAL
+    の代入があるコマンドを拒否する。
 - path: feature-docs/e2e-dedicated-emulator/REQUIREMENTS.md
   sha256: sha256:1c28750908ae5892b9f5f768142bc58c40c5f7a6c2d880ba2150ee9e16976e01
-  reason: 未解決だった 2 点の相談の結果を FR2、FR10、NFR1、AC-4 に反映した。destructive-guard.py の判定が allow
-    のコマンドだけを実行し、先頭に ANDROID_SERIAL の代入があるコマンドを拒否する。
+  reason: 未解決だった 2 点の相談の結果を FR2、FR10、NFR1、AC-4 に反映した。destructive-guard.py の判定が allow のコマンドだけを実行し、先頭に ANDROID_SERIAL
+    の代入があるコマンドを拒否する。
+- path: feature-docs/e2e-dedicated-emulator/SPEC.md
+  sha256: sha256:327da02125fccfad51363241ea3c021a683c55b2c2264ed8e65ae48d9b2afc40
+  reason: 専用エミュレーターの起動引数に -no-window を足した（FR5、AC-7）。画面の無い環境で実際に起動したところ、-no-window が無いと異常終了し、付けると起動が完了した。create-plan-run-0002
+    の計画は -no-window を付けない方針だったため採用していない。
+- path: feature-docs/e2e-dedicated-emulator/REQUIREMENTS.md
+  sha256: sha256:8d0bd7fb71473d4738d4214e74f15b36a535bf7270d2deabcb75704bb09f099d
+  reason: 専用エミュレーターの起動引数に -no-window を足した（FR5、AC-7）。画面の無い環境で実際に起動したところ、-no-window が無いと異常終了し、付けると起動が完了した。create-plan-run-0002
+    の計画は -no-window を付けない方針だったため採用していない。
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
