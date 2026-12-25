@@ -174,7 +174,7 @@ tasks:
     - FR6
     - FR7
     - NFR5
-    status: in_progress
+    status: merged
     branch: em-workflow/user-behavior-driven-design/task0002
   task0003:
     title: Presentation principles in designer
@@ -200,7 +200,7 @@ tasks:
     - NFR3
     - NFR4
     - NFR5
-    status: in_progress
+    status: failed
     branch: em-workflow/user-behavior-driven-design/task0003
 review:
   status: pending
