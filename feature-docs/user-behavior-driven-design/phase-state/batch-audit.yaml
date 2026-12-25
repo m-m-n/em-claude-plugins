@@ -29,3 +29,15 @@ records:
     mapped to two_new_requests; reasoning: 背景に「配色が似通う」という弱点があり、受け入れ条件にも「別の題材でも通じる配色なら選び直す」がある。題材が 1 つだけでは、題材ごとに配色が変わるかを見られない。1
     組だけの偶然の出来にも左右されにくくなる。not chosen: one_new_request（推奨案だが、題材の間の配色の差を見られない）, four_background_requests（依頼文が入力にもリポジトリにも無く、無人実行では用意できない）;
     残る欠点: 実行の回数が 1 件のときの 2 倍になる; opus_escalation: not run'
+- question_id: create-spec.command-approval
+  packet_id: null
+  answered_at: '2026-12-25T20:40:52+09:00'
+  source: batch-decision-table
+  answer_mode: single_select
+  selected_option_ids:
+  - auto_record
+  freeform: null
+  normalized_answer: all project.components commands already approved; nothing newly recorded
+  resolution_note: 'gate: create-spec.command-approval (policy: auto_record); commands: python3 test/run-tests.py
+    (project.components.main.test_command, already approved in bash_guard --list); build / format / e2e empty; refusal
+    patterns: none'

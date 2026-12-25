@@ -1,7 +1,7 @@
 schema_version: 1
 feature: user-behavior-driven-design
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: bbe624ef3fc8627560532be07074ef6733ea9639
 last_input_digest: sha256:cec1457a8c54be4a7a4331acf7f8005edf12def6c03b191b58e14d815746a59d
