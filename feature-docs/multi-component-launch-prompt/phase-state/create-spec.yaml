@@ -3,20 +3,20 @@ feature: multi-component-launch-prompt
 phase: create-spec
 status: awaiting_answers
 generation: 1
-base_revision: 8909d291fe36da7a6a50b1fab3a9ac19eb191a7e
+base_revision: d3a73ce784ff12b0ba8105095e18decd77d5d387
 last_input_digest: sha256:9da764a097a9cdb4901ac2b47a16e1fc5c83618e9a46542ad15f2438759a9205
 active_request_id: null
 packets:
   create-spec-q0001:
-    status: issued
+    status: answered
     issued_at: '2026-12-25T12:24:31+09:00'
     questions:
     - question_id: requirement.command-scope
-      status: issued
+      status: answered
     - question_id: requirement.command-format
-      status: issued
+      status: answered
     - question_id: design-step.recommendation
-      status: issued
+      status: answered
 answers:
   create-spec.feature-identity:
     packet_id: null
@@ -27,6 +27,46 @@ answers:
     - derive_from_task_description
     freeform: null
     normalized_answer: 'feature name derived from the task description: multi-component-launch-prompt'
+  requirement.command-scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-25T12:25:31+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - all_components
+    freeform: null
+    normalized_answer: component が 2 件以上のとき、どのタスクの起動プロンプトにも全 component の build / test / format を渡す。タスクに
+      component を指す項目は足さない。
+    resolution_note: 'gate: create-spec.requirement-clarification; the consultation chain was launched
+      and got no answer (agy exit 75: quota reached, codex exit 1: usage limit), so Codex gave no opinion;
+      the Opus escalation ran and chose this option; its reasoning: 今のデータにはタスクと component の対応が無く、planner_assigned
+      でも項目の無いタスクには全 component を渡すことになる。計画済みの workflow.yaml もそのまま動き、別の component を壊したこともタスク内で見つかる。not chosen:
+      planner_assigned（スキーマ、planner の契約、検証スクリプトまで変更が広がり、必要とする事例が無い）。残る欠点: 関係の無い component のテストも走り、タスクの実行時間が延びる'
+  requirement.command-format:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-25T12:25:31+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - json_object_by_component
+    freeform: null
+    normalized_answer: データ行は project_commands.build / .test / .format の 3 行のまま。component が 1 件なら今と同じ JSON
+      文字列、2 件以上なら component 名をキー、コマンドを値にした 1 行の JSON オブジェクトにする。値が空文字列の component は、そのコマンドが無いと読む。
+    resolution_note: 'gate: create-spec.requirement-clarification; the consultation chain was launched
+      and got no answer (agy exit 75: quota reached, codex exit 1: usage limit), so Codex gave no opinion;
+      the Opus escalation ran and chose this option; its reasoning: 復号した値がそのまま承認済み文字列になり、行数も識別行も変わらず、component
+      名の改行もエスケープされる。not chosen: lines_per_component（component 名が行頭側に生の文字で入り、名前の検査と拒否理由が新しく要る）、json_array（component
+      名が消え、どの component のコマンドを実行できなかったかを報告に書けない）'
+  design-step.recommendation:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-25T12:25:31+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: デザイン工程は省略する。
+    resolution_note: references/batch-policies.yaml の create-spec.design-step に従い、analyst の推奨（省略）を採用
 worker_runs:
 - request_id: create-spec-run-0001
   status: needs_user_input
