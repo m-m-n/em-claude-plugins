@@ -8,7 +8,7 @@ acceptance_tests:
       - tests.test_tier_decide_record.TestDescriptionCallUsability.test_ts1_a_description_call_without_an_output_file_is_unusable
       - tests.test_tier_decide_record.TestDescriptionCallUsability.test_ts1_a_non_zero_status_makes_a_well_formed_output_unusable
       - tests.test_tier_decide_record.TestDescriptionCallUsability.test_non_vacuity_the_valid_description_call_is_usable
-      - tests.test_tier_decide_record.TestPreSurveyUsability.test_ts2_unusable_pre_survey_forms_give_full_via_jev_only_usable
+      - tests.test_tier_decide_record.TestPreSurveyUsability.test_ts2_unusable_pre_survey_forms_decide_on_the_first_reading
       - tests.test_tier_decide_record.TestPreSurveyUsability.test_ts2_a_pre_survey_without_an_output_file_is_unusable
       - tests.test_tier_decide_record.TestPreSurveyUsability.test_ts2_each_missing_required_field_makes_the_pre_survey_unusable
       - tests.test_tier_decide_record.TestPreSurveyUsability.test_ts2_a_pre_survey_missing_a_field_is_not_no_work_even_when_work_is_false
