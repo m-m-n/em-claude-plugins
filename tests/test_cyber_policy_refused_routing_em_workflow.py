@@ -173,8 +173,10 @@ REVIEW_PHASE_BASE_SHA256 = (
 # table names the one review of the rendered mockups.
 # Refreshed when the claude fable entry left the security, architecture and
 # comprehensive chains.
+# Refreshed when the runtime enforcement item named the exception for
+# connected device tests.
 README_BASE_SHA256 = (
-    "95e6796af4461526a98b8bbd62ae65a9526ee52ef05787884805305acb61e1d5"
+    "0a512d2a9d8566960fcd57e89fdcd27b3236f6d95c5a8d1db922eadb3f0bd941"
 )
 
 README_HOP_ANCHOR = "R2b はスキップ理由が retryable なときだけチェーンを進める"

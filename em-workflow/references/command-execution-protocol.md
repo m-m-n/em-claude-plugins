@@ -27,7 +27,8 @@ runtime check that no agent can talk its way past:
    `PreToolUse` hook (`hooks/bash_guard.py`) that allows approved strings,
    denies unapproved workflow.yaml strings, and denies refusal patterns
    unconditionally. The hook fires for the orchestrator and for every
-   subagent, including implementers inside worktrees.
+   subagent, including implementers inside worktrees. The one exception, for
+   connected device tests, is described under "Verbatim execution rule".
 3. **Fallback** (hook inactive only): the per-command `AskUserQuestion` gate
    described at the end of this document.
 
@@ -189,7 +190,29 @@ directory is set depends on the role:
   normal permission prompt (or is denied if it still matches a declared
   workflow.yaml string).
 
+### Exception: connected device tests
+
+The rules above have one exception, for the `e2e_test_command` of a
+connected device test and for nothing else. A connected device test is an
+`e2e_test_command` that contains a Gradle task name starting with `connected`
+and ending with `AndroidTest`; the last name of a task path, as in
+`:app:connectedDebugAndroidTest`, counts. The merge skill and the develop
+verify phase do not run such a string directly; they call the runner script
+`run-connected-e2e.py`:
+
+1. The runner script executes the string.
+2. The runner judges approval and refusal patterns with the criteria of
+   `bash_guard.py`, and also asks `destructive-guard.py` and runs the string
+   only on `allow`. No other hook inspects the string.
+3. `ANDROID_SERIAL` is passed in the environment of the child process, and
+   the string is not changed.
+
+An environment assignment is still never put in front of the string.
+
 ## Runtime enforcement (hook decision table)
+
+This table covers Bash calls that carry the string; for the exception for
+connected device tests, see "Verbatim execution rule".
 
 | Condition | Decision |
 |-----------|----------|
