@@ -1,0 +1,46 @@
+task_id: task0003
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_plan_adoption_phase_state_docs.TestAC1ArtifactsRow.test_ac1_the_adoption_writes_entries_besides_the_layer5_recording
+      - tests.test_plan_adoption_phase_state_docs.TestAC1ArtifactsRow.test_ac1_produced_by_is_the_interrupted_runs_request_id
+    red_confirmed: true
+    red_reason: "both failed on the unchanged document: the citation was not found because the artifacts row held no sentence about the adoption"
+  AC-2:
+    tests:
+      - tests.test_plan_adoption_phase_state_docs.TestAC2WorkerRunsRow.test_ac2_the_run_the_adoption_failed_has_no_self_write_set
+    red_confirmed: true
+    red_reason: "failed on the unchanged document: the worker_runs row held no sentence about the adoption"
+  AC-3:
+    tests:
+      - tests.test_plan_adoption_phase_state_docs.TestAC3TransitionRow.test_ac3_exactly_one_adoption_row_goes_from_dispatched_to_failed
+      - tests.test_plan_adoption_phase_state_docs.TestAC3TransitionRow.test_ac3_the_row_names_the_trigger_and_cites_the_procedure
+      - tests.test_plan_adoption_phase_state_docs.TestAC3TransitionRow.test_ac3_the_row_follows_the_other_dispatched_to_failed_rows
+    red_confirmed: true
+    red_reason: "failed on the unchanged document: 0 != 1 adoption rows, and the last dispatched to failed row was the binding_changed row"
+  AC-4:
+    tests:
+      - tests.test_plan_adoption_phase_state_docs.TestAC4Lifecycle.test_ac4_the_reset_is_in_the_adoptions_commit_after_the_exception
+    red_confirmed: true
+    red_reason: "failed on the unchanged document: no sentence after the Exception paragraph named the adoption"
+  AC-5:
+    tests:
+      - tests.test_phase_state_doc
+      - tests.test_phase_state_upsert
+      - tests.test_validate_worker_output
+    red_confirmed: false
+    red_reason: "a dedicated new module is out of scope, but the existing tests listed detect changes to the pinned document text and to the behavior of the two scripts; no red state occurred for this change. That the two scripts and the existing text are unchanged was checked with git diff"
+  AC-6:
+    tests:
+      - tests.test_plan_adoption_phase_state_docs.TestAC6RowFilters.test_ac6_the_dispatch_order_filter
+      - tests.test_plan_adoption_phase_state_docs.TestAC6RowFilters.test_ac6_the_precheck_order_filter
+      - tests.test_plan_adoption_phase_state_docs.TestAC6RowFilters.test_ac6_the_binding_change_filter
+    red_confirmed: true
+    red_reason: "all three failed before the filters were corrected: each filter also returned the forged adoption row (2 != 1, lists differ, empty string)"
+  AC-7:
+    tests:
+      - tests.test_plan_adoption_phase_state_docs
+    red_confirmed: true
+    red_reason: "10 of 11 tests failed on the unchanged document and filters; the forged-table case of the row finder passed"

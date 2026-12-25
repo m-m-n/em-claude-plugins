@@ -261,12 +261,15 @@ def _abandoned_row(transitions):
     # git-binding-change-stop/task0004: a third `dispatched` -> `failed` row
     # names `binding_changed`, so the abandoned-dispatch row is not that one
     # either.
+    # interrupted-planner-plan-repair/task0003: a fourth such row, for the
+    # adoption of an interrupted planner's plan, is left out too.
     rows = [
         r for r in transitions.splitlines()
         if r.startswith("| `dispatched` |")
         and "Worker returns" not in r
         and "`validator_failure`" not in r
         and "`binding_changed`" not in r
+        and "Adoption of an interrupted planner's plan" not in r
     ]
     return rows[0] if len(rows) == 1 else ""
 
