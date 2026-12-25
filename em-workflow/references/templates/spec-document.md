@@ -20,6 +20,28 @@
 
 ## User Stories
 
+{Omit both blocks below, their labels and this instruction included, for a
+feature without a screen (`behavior_record` and `unadopted_candidates` both
+empty).}
+
+**Behavior record:**
+
+{One row per adopted function.}
+
+| Person | Behavior | Trouble | Function |
+|--------|----------|---------|----------|
+| {person} | {behavior} | {trouble} | {function} |
+
+**Candidates not adopted:**
+
+These candidates are not requirements.
+
+{When there is no candidate, write `None.` instead of the table.}
+
+| Person | Behavior | Trouble | Function |
+|--------|----------|---------|----------|
+| {person} | {behavior} | {trouble} | {function} |
+
 ### US1: {User Story Title}
 As a {user type}, I want to {action}, so that {benefit}.
 
@@ -37,6 +59,11 @@ As a {user type}, I want to {action}, so that {benefit}.
 ## Technical Requirements
 
 ### Functional Requirements
+{For a requirement about a screen, write what the user can do on the screen,
+the information needed and the states needed (empty, error, loading,
+boundary). Write presentation, such as tables or cards, only when the request
+specifies it.}
+
 - **FR1:** {Requirement description}
 - **FR2:** {Requirement description}
 
