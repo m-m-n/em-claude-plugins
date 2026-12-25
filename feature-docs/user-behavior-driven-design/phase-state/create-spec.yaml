@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: bbe624ef3fc8627560532be07074ef6733ea9639
 last_input_digest: sha256:cec1457a8c54be4a7a4331acf7f8005edf12def6c03b191b58e14d815746a59d
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -53,6 +53,24 @@ answers:
       mapped to two_new_requests; reasoning: 背景に「配色が似通う」という弱点があり、受け入れ条件にも「別の題材でも通じる配色なら選び直す」がある。題材が 1 つだけでは、題材ごとに配色が変わるかを見られない。1
       組だけの偶然の出来にも左右されにくくなる。not chosen: one_new_request（推奨案だが、題材の間の配色の差を見られない）, four_background_requests（依頼文が入力にもリポジトリにも無く、無人実行では用意できない）;
       残る欠点: 実行の回数が 1 件のときの 2 倍になる; opus_escalation: not run'
+  create-spec.design-step:
+    packet_id: null
+    answered_at: '2026-12-25T20:40:51+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - decide_autonomously
+    freeform: null
+    normalized_answer: 'design step skipped (analyst recommendation: no UI)'
+  create-spec.design-system:
+    packet_id: null
+    answered_at: '2026-12-25T20:40:51+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - top_candidate_or_none
+    freeform: null
+    normalized_answer: 'kind: none (zero candidates)'
 worker_runs:
 - request_id: create-spec-run-0001
   status: needs_user_input
@@ -149,13 +167,23 @@ worker_runs:
   output_digest: sha256:5d04231b78d48e43b2794f44dc1d82cdac0c92e869439bf226db6a3b6f1f34d7
   self_write_set: []
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:cec1457a8c54be4a7a4331acf7f8005edf12def6c03b191b58e14d815746a59d
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
     em-workflow/references/templates/requirements-document.md: sha256:f2157c128a8d01f35b589f1e06eb30e8fd0510df4fc79707b07d9898697fbe59
     em-workflow/references/templates/spec-document.md: sha256:571e83ed695da639b01ee71e3d8351b3d5dd73e3f887951e2d8c69eca86d379f
-artifacts: []
+  output_digest: sha256:60108ea6ef600d41a4cf8c1ccc331b5f1cf4ce6d1998030909a064d143d93f8d
+  self_write_set:
+  - feature-docs/user-behavior-driven-design/REQUIREMENTS.md
+  - feature-docs/user-behavior-driven-design/SPEC.md
+artifacts:
+- path: feature-docs/user-behavior-driven-design/REQUIREMENTS.md
+  sha256: sha256:fda33ba312ec829e2dc3bc7ab2519287fdade1abe106b791d5bb89ba269ce755
+  produced_by: create-spec-run-0003
+- path: feature-docs/user-behavior-driven-design/SPEC.md
+  sha256: sha256:29e21334c07257c3191696a01170f43a16d6eb2f3bd2b83d02d80db81d74eca2
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: sha256:9783964a5633a5d13eeb53ab8b6309c00d766d99bd332e3363f4f949986a21f3
 stale_redispatch_count: 0
