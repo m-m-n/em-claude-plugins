@@ -602,12 +602,15 @@ class TestAC3AbandonedDispatchPhaseState(unittest.TestCase):
         # git-binding-change-stop/task0004: the table holds a third such row,
         # for a result whose `binding_changed` is true, so that row is left
         # out as well.
+        # interrupted-planner-plan-repair/task0003: a fourth such row, for the
+        # adoption of an interrupted planner's plan, is left out too.
         rows = [
             r for r in TRANSITIONS.splitlines()
             if r.startswith("| `dispatched` |")
             and "Worker returns" not in r
             and "`validator_failure`" not in r
             and "`binding_changed`" not in r
+            and "Adoption of an interrupted planner's plan" not in r
         ]
         self.assertEqual(len(rows), 1, rows)
         row = rows[0]
