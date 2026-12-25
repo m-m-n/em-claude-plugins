@@ -3,9 +3,9 @@ feature: e2e-dedicated-emulator
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 5abb27e45d97e864a09fb75e2322d657c384783c
-last_input_digest: sha256:155cb7c6721564092a6ebf424b7e865bf46e48f44df709cb4e0c04e5b857ca1c
-active_request_id: null
+base_revision: bb17cf51a4fd3aa655fcb4602f13de2844afb6ab
+last_input_digest: sha256:f6e0636827d450852ae304c024e496ba19d8510184cbdd2ae98907e88bc91c13
+active_request_id: create-spec-run-0003
 packets:
   create-spec-q0001:
     status: answered
@@ -136,6 +136,13 @@ worker_runs:
     tests/test_verify_pass_resolution_procedure.py: sha256:64d841413ffcdb2c2879a2187f61dce7506663c05765e5cbf359516b24de265e
   output_digest: sha256:7d104a14c4b93246dbd9a83243dcde8d8d63176b848d6bea1fe81ed7eb321a54
   self_write_set: []
+- request_id: create-spec-run-0003
+  status: dispatched
+  input_digest: sha256:f6e0636827d450852ae304c024e496ba19d8510184cbdd2ae98907e88bc91c13
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/requirements-document.md: sha256:f2157c128a8d01f35b589f1e06eb30e8fd0510df4fc79707b07d9898697fbe59
+    em-workflow/references/templates/spec-document.md: sha256:571e83ed695da639b01ee71e3d8351b3d5dd73e3f887951e2d8c69eca86d379f
 artifacts: []
 patches: []
 progress_fingerprint: null
