@@ -1,0 +1,72 @@
+schema_version: 2
+feature: e2e-dedicated-emulator
+tier: full
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.16
+    confidence: 0.81
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.01
+      '1': 0.82
+      '2': 0.16
+      '3': 0.01
+  observed_at: '2026-12-25T21:36:10+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.83
+    confidence: 0.54
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.31
+      '2': 0.54
+      '3': 0.15
+  observed_at: '2026-12-25T21:40:06+09:00'
+pre_survey_estimate:
+  added_test_cases_approx: 45
+  body_change_kind: new_logic
+  caller_and_dependency_count: 19
+  change_containment: multiple_modules
+  changed_lines_approx: 1000
+  changes_behavior: true
+  changes_external_contract: true
+  covering_tests_exist: true
+  files_expected:
+  - em-workflow/scripts/android-emulator.py
+  - em-workflow/scripts/merge-preflight.py
+  - em-workflow/hooks/bash_guard.py
+  - em-workflow/skills/merge/SKILL.md
+  - em-workflow/skills/develop/SKILL.md
+  - em-workflow/references/command-execution-protocol.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/references/merge-result.md
+  - tests/test_android_emulator.py
+  - tests/test_merge_skill_doc.py
+  - tests/test_merge_preflight.py
+  - tests/test_bash_guard_android_serial.py
+  - tests/test_develop_verify_emulator_docs.py
+  new_dependencies_needed: false
+  new_files_needed: true
+  new_functions_needed: true
+  spillover_modules:
+  - em-workflow/scripts/merge-preflight.py
+  - em-workflow/hooks/bash_guard.py
+  - em-workflow/references/command-execution-protocol.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/references/merge-result.md
+  - em-workflow/README.md
+  test_change_kind: new_behavior_tests
+  work_still_required: true
+decided_at: '2026-12-25T21:40:12+09:00'
