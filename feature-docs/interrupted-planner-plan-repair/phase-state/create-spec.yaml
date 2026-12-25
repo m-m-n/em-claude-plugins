@@ -8,15 +8,15 @@ last_input_digest: sha256:b98a4fcfdaaba1d95e923c7058314b1d7fbd98191e41d89303f2a4
 active_request_id: create-spec-run-0002
 packets:
   create-spec-q0001:
-    status: issued
+    status: answered
     issued_at: '2026-12-25T23:36:29+09:00'
     questions:
     - question_id: requirement.interrupted-plan-provenance
-      status: issued
+      status: answered
     - question_id: requirement.interactive-scope
-      status: issued
+      status: answered
     - question_id: requirement.decision-means-and-regression-test
-      status: issued
+      status: answered
 answers:
   create-spec.feature-identity:
     packet_id: null
@@ -27,6 +27,48 @@ answers:
     - derive_from_task_description
     freeform: null
     normalized_answer: 'feature name derived from the task description: interrupted-planner-plan-repair'
+  requirement.interrupted-plan-provenance:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-25T23:44:19+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - dispatch_record
+    freeform: null
+    normalized_answer: |-
+      起動時の記録で判断する。次の形にする。
+      (1) 引き取り: 認めたファイルは、create-plan の phase-state の artifacts に、現在の digest と、produced_by に中断した run の request_id を入れて記録する。書き直しの許可は、既存の「artifacts の最後の記録と digest が一致すれば replace_own」の規則がそのまま出す。引き取った後に人が変えたファイルは digest が一致しないので、既存の規則で preserve になる。
+      (2) 未追跡で残った状態: 最後の worker_runs が dispatched のまま（結果が返っていない）で、その dispatch_digest_inputs にパスが無く、未追跡の通常ファイルであるものだけを認める。すでに追跡済みで記録の無いファイルは認めない。引き取りは dispatch 前にコミットし、同じコミットに artifacts の記録と、中断した run を failed にする変更を入れる。
+      (3) 記録なしで引き継ぎ済みの状態（完了の定義の 2 つ目）: 実例では、引き継ぎのコミットが計画ファイルの追加と、中断した run を dispatched から failed にする create-plan の phase-state の変更を同時に含んでいた。したがって中断した run の status は failed でも認める。条件は、そのパスが中断した run の dispatch_digest_inputs に無い、その後のすべての run の dispatch_digest_inputs に現在の digest と同じ値である、artifacts に記録が無い、ファイルを追加したコミットが create-plan の phase-state も変えている、のすべて。1 つでも欠ければ認めない。
+      (4) 対象のパスは、通常の計画成果物（IMPLEMENTATION.md、VERIFICATION.md、THREAT-MODEL.md、tasks/ 直下の task の計画）だけ。無関係な未コミットの変更や未追跡ファイルがあるときは何もコミットせず、これまでどおり中止して報告する。
+      (5) 残る弱点: 未追跡のファイルを最初の再開より前に人がコミットせずに直した場合は見分けられない。書き直しの前に必ずコミットするので、内容は git の履歴から戻せる。この弱点は仕様に仮定として書く。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy が 1 回で回答（Codex 相談の手順の先頭の入口。終了コード 0）;
+      Opus の相談: していない; 選ばなかった案: write_time_record（記録の無い、引き継ぎ済みの feature を直せず、完了の定義の 2 つ目を満たせない）、write_record_then_dispatch_record（作る量が最も多く、未コミットの手編集で困った事例が無い）;
+      補正: 相談の案は中断した run を status dispatched だけで探していたが、別プロジェクトの実例 2 件の履歴を読むと、引き継ぎのときに failed へ変えていたので、(3) の条件に直した。記録先を
+      artifacts にして既存の規則を使う形も、こちらで決めた'
+  requirement.interactive-scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-25T23:44:19+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - batch_only
+    freeform: null
+    normalized_answer: --batch の再開だけに適用する。対話実行では、未追跡ファイルの検査による中止と、create-plan.artifact-overwrite の質問をこれまでどおり使う。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy が 1 回で回答（Codex 相談の手順の先頭の入口。終了コード 0）;
+      Opus の相談: していない; 選ばなかった案: both_modes（対話実行では上書きを選べるので止まり続けず、確認を無くす理由が無い）'
+  requirement.decision-means-and-regression-test:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-25T23:44:19+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - script_decision
+    freeform: null
+    normalized_answer: 新しい判定（引き取ってよいファイルの判定）だけをスクリプトで行う。スクリプトは読み取り専用で、コミット、phase-state の書き込み、dispatch はオーケストレーターが行う。入力が不正なとき、git
+      や読み取りが失敗したときは、何も引き取らずに失敗を返す。テストは、一時ディレクトリの実際の git リポジトリに状態を作ってスクリプトを実行し、判定結果を確かめる。文書が呼び出し手順を定めていることも、これまでの文書テストの形で確かめる。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy が 1 回で回答（Codex 相談の手順の先頭の入口。終了コード 0）;
+      Opus の相談: していない; 選ばなかった案: document_rule（文言の有無しか確かめられず、判定の誤りを検出できない）'
 worker_runs:
 - request_id: create-spec-run-0001
   status: failed
