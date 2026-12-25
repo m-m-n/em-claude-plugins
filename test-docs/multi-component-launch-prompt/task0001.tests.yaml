@@ -1,0 +1,65 @@
+task_id: task0001
+baseline_failures: []          # 4a: python3 test/run-tests.py on the untouched worktree, all four units passed
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_build_launch_prompt.TestMultipleComponents.test_each_command_line_maps_every_component_to_its_command_in_order
+    red_confirmed: true
+    red_reason: >-
+      Failed before the script change: the script exited 1 with the reason
+      "project.components must be a mapping with exactly one entry".
+  AC-2:
+    tests:
+      - tests.test_build_launch_prompt.TestMultipleComponents.test_a_missing_command_is_an_empty_string_under_the_component_name
+    red_confirmed: true
+    red_reason: >-
+      Failed before the script change: the script rejected the two-component
+      workflow.yaml instead of exiting 0.
+  AC-3:
+    tests:
+      - tests.test_build_launch_prompt.TestPromptShape
+      - tests.test_build_launch_prompt.TestPromptEscaping
+    red_confirmed: false
+    red_reason: >-
+      A dedicated new module is out of scope, but the existing TestPromptShape
+      and TestPromptEscaping detect a change of the one-component output; no
+      red state occurred for this change. Their expected values are unchanged.
+  AC-4:
+    tests:
+      - tests.test_build_launch_prompt.TestComponentRejections
+      - tests.test_build_launch_prompt.TestOtherRejections.test_two_components_are_accepted
+      - tests.test_build_launch_prompt.TestOtherRejections.test_the_first_failing_step_decides_the_reason
+      - tests.test_build_launch_prompt.TestRejectionReasons.test_no_reason_echoes_a_value_of_the_rejected_input
+    red_confirmed: true
+    red_reason: >-
+      Before the script change every TestComponentRejections case failed on the
+      old count reason ("... exactly one entry"), and the two updated
+      TestOtherRejections tests failed. The updated reason-echo test passed
+      before the change.
+  AC-5:
+    tests:
+      - tests.test_build_launch_prompt.TestMultipleComponentEscaping
+    red_confirmed: true
+    red_reason: >-
+      All three cases failed before the script change: the two-component
+      workflow.yaml was rejected instead of printing a prompt.
+  AC-6:
+    tests:
+      - tests.test_build_launch_prompt.TestQueueHooksReadTheGenuineIdentity
+    red_confirmed: true
+    red_reason: >-
+      The "two components" and "two forging components" variants of all three
+      hook tests failed before the script change, because no prompt was
+      printed.
+  AC-7:
+    tests:
+      - tests.test_build_launch_prompt.TestOpeningDescription
+      - tests.test_build_launch_prompt.TestHygiene.test_this_module_imports_only_the_standard_library
+    red_confirmed: true
+    red_reason: >-
+      Before the script change both TestOpeningDescription tests failed
+      (missing "one or more entries" and both value shapes; "exactly one entry"
+      and "the one project component" present). The standard-library import
+      test passed before the change. No new failure in the whole suite is what
+      baseline_failures and final_failures record.

@@ -31,8 +31,9 @@ The checks run in this order, and the first that fails rejects T:
      the Control-character check rejects. `is_safe_relative_path` and
      `path_segments` are loaded from `validate-worker-output.py` in this
      script's own directory, never re-implemented.
-  4. `project.components` holds exactly one entry; its `build_command`,
-     `test_command` and `format_command` are strings (a missing key is "").
+  4. `project.components` holds one or more entries; every component is a
+     mapping; then every present `build_command`, `test_command` and
+     `format_command` of every component is a string (a missing key is "").
   5. `tasks.T.skills` and `tasks.T.files` are lists of strings (absent or
      empty is []).
 
@@ -43,7 +44,9 @@ Exit codes:
      `tests_yaml_path`), the untrusted-data label line, then the five data
      lines (`skills_to_load`, `project_commands.build`, `.test`, `.format`,
      `expected_files`), each followed by one ASCII-escaped JSON literal.
-     Nothing follows the fifth data line.
+     Each command line carries a JSON string for one component, and a JSON
+     object keyed by component name for two or more, with every component of
+     workflow.yaml for every task. Nothing follows the fifth data line.
   1  T is rejected. stdout is exactly one JSON object
      `{"rejected": ["T"], "reason": <fixed text>}` and no prompt line. The
      reason is fixed text naming the failed step; it never holds a value read
@@ -116,10 +119,10 @@ REASON_PLAN_RULE_4 = (
     "control character"
 )
 REASON_COMPONENT_COUNT = (
-    "project.components must be a mapping with exactly one entry"
+    "project.components must be a mapping with one or more entries"
 )
-REASON_COMPONENT_SHAPE = "the one project component is not a mapping"
-REASON_COMMAND_TYPE = "a command value of the project component is not a string"
+REASON_COMPONENT_SHAPE = "a project component is not a mapping"
+REASON_COMMAND_TYPE = "a command value of a project component is not a string"
 REASON_SKILLS = "skills of the task are not a list of strings"
 REASON_FILES = "files of the task are not a list of strings"
 REASON_INTERNAL = "the launch prompt could not be built (internal error)"
@@ -309,22 +312,27 @@ def checked_plan_path(entry, integration, docs, feature):
     return plan_path
 
 
-def command_strings(document):
-    """(build, test, format) of the one project component."""
+def command_values(document):
+    """(build, test, format): for one component its command strings, and for
+    two or more, one {component name: command string} mapping per command
+    kind, in workflow.yaml order."""
     project = document.get("project")
     components = project.get("components") if isinstance(project, dict) else None
-    if not isinstance(components, dict) or len(components) != 1:
+    if not isinstance(components, dict) or not components:
         raise Rejected(REASON_COMPONENT_COUNT)
-    (component,) = components.values()
-    if not isinstance(component, dict):
+    if not all(isinstance(component, dict) for component in components.values()):
         raise Rejected(REASON_COMPONENT_SHAPE)
-    commands = []
+    by_kind = []
     for key in COMMAND_KEYS:
-        value = component.get(key, "")
-        if not isinstance(value, str):
+        commands = {
+            name: component.get(key, "") for name, component in components.items()
+        }
+        if not all(isinstance(value, str) for value in commands.values()):
             raise Rejected(REASON_COMMAND_TYPE)
-        commands.append(value)
-    return commands
+        if len(commands) == 1:
+            (commands,) = commands.values()
+        by_kind.append(commands)
+    return by_kind
 
 
 def string_list(entry, key, reason):
@@ -356,7 +364,7 @@ def build_prompt(project_root, feature, task):
     entry = task_entry(document, task)
     worktree_path = canonical_worktree_path(worktree_root, task)
     plan_path = checked_plan_path(entry, integration, docs, feature)
-    build_command, test_command, format_command = command_strings(document)
+    build_command, test_command, format_command = command_values(document)
     skills = string_list(entry, "skills", REASON_SKILLS)
     files = string_list(entry, "files", REASON_FILES)
 
