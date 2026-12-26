@@ -700,9 +700,10 @@ class TestAc6DenyGuidance(CdPrefixCase):
         self.assertTrue(found, f"{marker!r} not in additionalContext: {self.context!r}")
         return found[0]
 
-    def test_ac6_orchestrator_guidance_names_a_standalone_cd(self):
-        index = self.sentence_index("単独の cd")
+    def test_ac6_orchestrator_guidance_names_the_bound_form(self):
+        index = self.sentence_index('cd "{integration worktree}" && ')
         self.assertIn("オーケストレーター", self.sentences[index])
+        self.assertIn("1 回の Bash 呼び出し", self.sentences[index])
 
     def test_ac6_implementer_guidance_names_the_chained_form(self):
         index = self.sentence_index('cd "{worktree_path}" && ')
@@ -717,7 +718,7 @@ class TestAc6DenyGuidance(CdPrefixCase):
 
     def test_ac6_the_three_guidance_items_are_separate_sentences(self):
         indexes = {
-            self.sentence_index("単独の cd"),
+            self.sentence_index('cd "{integration worktree}" && '),
             self.sentence_index('cd "{worktree_path}" && '),
             self.sentence_index("再試行"),
         }

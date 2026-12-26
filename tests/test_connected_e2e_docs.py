@@ -11,8 +11,8 @@ Covers task0003's Acceptance Criteria
 
 - AC-1: `skills/develop/SKILL.md`, verify phase, item 3: which command goes
   through the runner script, and which runs directly.
-- AC-2: the same item: exit codes, timeout, change into the worktree and
-  return.
+- AC-2: the same item: exit codes, timeout, and the call from the project
+  root without a cd (verify-worktree-cwd-check).
 - AC-3: `references/command-execution-protocol.md`: the exception, and the
   pointers to it.
 - AC-4: `references/workflow-schema.md`, section "Command approval store",
@@ -157,12 +157,9 @@ class TestDevelopVerifyItem(_Base):
             "接続端末テストでない `e2e_test_command` は、承認された文字列を直接実行する",
         )
 
-    def test_ac2_call_follows_the_cd_and_return_of_item_2(self):
-        self.holds(
-            "2. の規律",
-            "単独の cd で integration worktree に移動してから呼び",
-            "結果にかかわらず次の Bash 呼び出しでプロジェクトのルートに戻る",
-        )
+    def test_ac2_call_is_made_from_the_project_root_without_a_cd(self):
+        self.holds("プロジェクトのルートから", "`cd` を前置せず")
+        self.assertNotIn(_squash("2. の規律"), self.text)
 
     def test_ac2_call_has_the_longest_timeout(self):
         self.holds("Bash の timeout は 600000")
@@ -170,11 +167,11 @@ class TestDevelopVerifyItem(_Base):
     def test_ac2_exit_code_decides(self):
         self.holds("終了コードで判定する", "0 は成功")
 
-    def test_ac2_code_3_returns_to_the_root_then_runs_step_a5(self):
-        self.holds("3 は未承認", "戻りを済ませてから Step A.5 を再実行")
+    def test_ac2_code_3_runs_step_a5(self):
+        self.holds("3 は未承認", "Step A.5 を再実行")
         self.assertLess(
             self.text.index(_squash("3 は未承認")),
-            self.text.index(_squash("戻りを済ませてから Step A.5")),
+            self.text.index(_squash("Step A.5 を再実行")),
         )
 
     def test_ac2_other_non_zero_codes_are_a_failed_run(self):
@@ -242,7 +239,7 @@ class TestProtocolException(_Base):
         self.assertHolds(
             _collapse(self.verbatim),
             "**byte-for-byte as recorded**",
-            "separate `cd` call first",
+            "separate `cd` call",
             "never prefix environment assignments",
         )
 

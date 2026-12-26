@@ -21,8 +21,9 @@ Covers task0002's Acceptance Criteria
 - AC-4: `skills/develop/SKILL.md`, verify phase, step 2: the same four
   elements.
 - AC-5: the Verbatim execution rule and the verify step still require the
-  approved string unchanged, still ban the `cd` prefix and describe the
-  return as a Bash call separate from the approved command.
+  approved string unchanged, bind it to the integration worktree with the
+  bound form (verify-worktree-cwd-check) and describe the return as a Bash
+  call separate from the approved command.
 - AC-6: in each of the three places the precedence statement names both the
   return to the project root and Claude Code's instruction against a `cd` to
   the original repository root.
@@ -584,13 +585,16 @@ class TestAc5ApprovedStringStaysUnchanged(unittest.TestCase):
     def test_ac5_rule_requires_the_approved_string_unchanged(self):
         self.assertIn("byte-for-byte as recorded", self.protocol)
 
-    def test_ac5_rule_bans_the_cd_prefix_for_the_orchestrator(self):
-        self.assertIn("never prefix `cd {dir} && …`", _collapse(self.orchestrator))
+    def test_ac5_rule_binds_the_orchestrator_to_the_bound_form(self):
+        self.assertIn(
+            '`cd "{integration worktree}" && <approved string>`',
+            _collapse(self.orchestrator),
+        )
 
     def test_ac5_rule_describes_the_return_as_a_separate_call(self):
         text = _collapse(self.orchestrator)
         self.assertIn("returns to the project root with a separate `cd` call", text)
-        self.assertIn("separate `cd` call first", text)
+        self.assertIn("separate `cd` call", text)
 
     def test_ac5_rule_keeps_the_stop_while_inside_a_worktree(self):
         self.assertIn(
@@ -604,8 +608,8 @@ class TestAc5ApprovedStringStaysUnchanged(unittest.TestCase):
             _squash(self.verify),
         )
 
-    def test_ac5_verify_step_bans_the_cd_prefix(self):
-        self.assertIn(_squash("cd 前置禁止"), _squash(self.verify))
+    def test_ac5_verify_step_states_the_bound_form(self):
+        self.assertIn(_squash('`cd "{integration worktree}" && <承認された文字列>`'), _squash(self.verify))
 
     def test_ac5_verify_step_describes_the_return_as_a_separate_call(self):
         sentences = _sentences_ja(self.verify)

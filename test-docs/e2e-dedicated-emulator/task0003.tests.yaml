@@ -12,10 +12,10 @@ acceptance_tests:
     red_reason: "marker not found in verify item 3, e.g. 'python3${CLAUDE_PLUGIN_ROOT}/scripts/run-connected-e2e.py'"
   AC-2:
     tests:
-      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac2_call_follows_the_cd_and_return_of_item_2
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac2_call_is_made_from_the_project_root_without_a_cd
       - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac2_call_has_the_longest_timeout
       - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac2_exit_code_decides
-      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac2_code_3_returns_to_the_root_then_runs_step_a5
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac2_code_3_runs_step_a5
       - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac2_other_non_zero_codes_are_a_failed_run
     red_confirmed: true
     red_reason: "marker not found in verify item 3, e.g. 'Bashのtimeoutは600000'; the code 3 order test errored with 'substring not found'"

@@ -64,16 +64,16 @@ acceptance_tests:
   AC-5:
     tests:
       - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_rule_requires_the_approved_string_unchanged
-      - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_rule_bans_the_cd_prefix_for_the_orchestrator
+      - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_rule_binds_the_orchestrator_to_the_bound_form
       - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_rule_describes_the_return_as_a_separate_call
       - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_rule_keeps_the_stop_while_inside_a_worktree
       - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_verify_step_requires_the_approved_string_unchanged
-      - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_verify_step_bans_the_cd_prefix
+      - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_verify_step_states_the_bound_form
       - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_verify_step_describes_the_return_as_a_separate_call
       - tests.test_orchestrator_stay_at_root_docs.TestAc5ApprovedStringStaysUnchanged.test_ac5_new_text_never_claims_one_cd_in_the_whole_command
       - tests.test_cd_prefix_exception_docs.TestVerbatimSection.test_ac2_orchestrator_keeps_the_separate_cd_rule
       - tests.test_cd_prefix_exception_docs.TestVerbatimSection.test_ac2_orchestrator_returns_to_project_root
-      - tests.test_cd_prefix_exception_docs.TestVerbatimSection.test_ac2_orchestrator_does_not_prefix_cd_and_ampersands
+      - tests.test_cd_prefix_exception_docs.TestVerbatimSection.test_ac2_orchestrator_uses_the_bound_form
     red_confirmed: false
     red_reason: >-
       The criterion says existing requirements stay in place, so the

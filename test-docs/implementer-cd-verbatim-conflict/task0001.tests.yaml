@@ -64,7 +64,7 @@ acceptance_tests:
       implementation.
   AC-6:
     tests:
-      - tests.test_bash_guard_cd_prefix.TestAc6DenyGuidance.test_ac6_orchestrator_guidance_names_a_standalone_cd
+      - tests.test_bash_guard_cd_prefix.TestAc6DenyGuidance.test_ac6_orchestrator_guidance_names_the_bound_form
       - tests.test_bash_guard_cd_prefix.TestAc6DenyGuidance.test_ac6_implementer_guidance_names_the_chained_form
       - tests.test_bash_guard_cd_prefix.TestAc6DenyGuidance.test_ac6_subagent_guidance_says_do_not_retry_and_report_in_notes
       - tests.test_bash_guard_cd_prefix.TestAc6DenyGuidance.test_ac6_the_three_guidance_items_are_separate_sentences

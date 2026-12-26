@@ -12,7 +12,8 @@ Covers task0003's Acceptance Criteria
 - AC-1 (FR6): `references/command-execution-protocol.md`, section
   "Verbatim execution rule": the implementer exception and the conditions
   under which the hook allows the form.
-- AC-2 (FR6): the same section: the orchestrator rules, the ban on
+- AC-2 (FR6): the same section: the orchestrator rules (the separated order
+  and the return, verify-worktree-cwd-check), the ban on
   environment-assignment prefixes and the ban on splitting, joining and
   quote-wrapping are still there.
 - AC-3 (FR6): section "Runtime enforcement": the decision table row for the
@@ -197,7 +198,7 @@ class TestVerbatimSection(unittest.TestCase):
     # --- AC-2: the retained rules ---------------------------------------
 
     def test_ac2_orchestrator_keeps_the_separate_cd_rule(self):
-        self.assertIn("separate `cd` call first", self.text)
+        self.assertIn("separate `cd` call to the integration worktree", self.text)
         self.assertIn("shell cwd persists between Bash calls", self.text)
 
     def test_ac2_orchestrator_returns_to_project_root(self):
@@ -210,8 +211,11 @@ class TestVerbatimSection(unittest.TestCase):
             self.text,
         )
 
-    def test_ac2_orchestrator_does_not_prefix_cd_and_ampersands(self):
-        self.assertIn("prefix `cd {dir} && …`", self.text)
+    def test_ac2_orchestrator_uses_the_bound_form(self):
+        self.assertIn(
+            '`cd "{integration worktree}" && <approved string>`', self.text
+        )
+        self.assertNotIn("only for the implementer", self.text)
 
     def test_ac2_environment_assignment_prefix_stays_forbidden(self):
         self.assertIn("environment assignments", self.text)
