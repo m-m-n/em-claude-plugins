@@ -109,7 +109,8 @@ workflow:
   - TM-1
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 5c25254dad7a3815ace924e96b19b776bbebb03e
 tasks:
   task0001:
     title: Run the verification commands only for a conflict resolution
