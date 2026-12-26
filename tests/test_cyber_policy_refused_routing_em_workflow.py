@@ -179,8 +179,10 @@ REVIEW_PHASE_BASE_SHA256 = (
 # names the `direct` tier.
 # Refreshed by verify-worktree-cwd-check: the runtime enforcement item names the
 # `cd` form for the orchestrator as well as the implementer.
+# Refreshed by merge-skip-verify-no-conflict: the merge skill row states that
+# the verification commands run only for a conflict resolution.
 README_BASE_SHA256 = (
-    "e0254321e0bd11d8dc6e355906b8dd9ca6c340bc058f72efe999d396f9a3ce2c"
+    "2e2cb81f7d5b77dcc4e4db9b4e325ca3733bdacdd2dd5a66519b39f67d98cc93"
 )
 
 README_HOP_ANCHOR = "R2b はスキップ理由が retryable なときだけチェーンを進める"
