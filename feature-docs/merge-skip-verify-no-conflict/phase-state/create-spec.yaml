@@ -3,9 +3,9 @@ feature: merge-skip-verify-no-conflict
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: f69f94df4cba017ccefd42866250385627827146
+base_revision: 15a2beb098026a473a81fd57734c70465f5187b7
 last_input_digest: sha256:710d839ea0813199125d1fc5c3890eb078303c4a22717b1036c8985beb0ca4b9
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -103,7 +103,7 @@ worker_runs:
   self_write_set: []
   output_digest: sha256:0ef38dbd4f15119dc29ff9fbc3d2e9a07e74de3d2dace615c0157a4285940b3e
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:710d839ea0813199125d1fc5c3890eb078303c4a22717b1036c8985beb0ca4b9
   dispatch_digest_inputs:
     em-workflow/README.md: sha256:cd7ca9d71a73c73464a80c11e1690bf010c54b799f993e382f54a4decc8f4b90
@@ -112,7 +112,13 @@ worker_runs:
     em-workflow/references/templates/spec-document.md: sha256:a9a7c6c0e99228cfe7dd1c1cee215465167d488009e6748046e8ab26fd93b469
     em-workflow/scripts/merge-git.py: sha256:25dec5c7a5f00bef43ffa9f535b3d91ccc53aff0f5504a16108f540b6eb2b961
     em-workflow/skills/merge/SKILL.md: sha256:4b398761a28af8afef88053af2c8357788af5479f74fbedad8ebb5cef88ce3c8
-artifacts: []
+  self_write_set:
+  - feature-docs/merge-skip-verify-no-conflict/SPEC.md
+  output_digest: sha256:49e7df906f42abf592e419b101a78f38a84e9eee65e4a1fe7f03eb3c2bf4520c
+artifacts:
+- path: feature-docs/merge-skip-verify-no-conflict/SPEC.md
+  sha256: sha256:399127c6d7e07c6ea7d61be43bf502c6e1975e4af07eba940b0a63ad9cd7ae6e
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
