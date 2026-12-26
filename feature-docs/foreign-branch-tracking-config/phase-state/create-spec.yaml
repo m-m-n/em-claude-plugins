@@ -1,9 +1,9 @@
 schema_version: 1
 feature: foreign-branch-tracking-config
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
-base_revision: b6b8fc70a27e5de98f096f6b56276d0d086d72a7
+base_revision: 9a0bc9a20995b1fcf0a051b786cf86c4aa5be0f1
 last_input_digest: sha256:3a89a9d6facb2cecef77974b39342d5423e2da6e2de4b2eb2029e4c7b6c51f84
 active_request_id: null
 packets:
