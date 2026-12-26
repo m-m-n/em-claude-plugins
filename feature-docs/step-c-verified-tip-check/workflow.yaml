@@ -112,6 +112,7 @@ tasks:
     - tests/test_develop_docs_only_rework_doc.py
     - tests/test_verify_cwd_binding.py
     - tests/test_review_cap_rework_schema_docs.py
+    - "test-docs/tier-verify-retrospect-scripts/task0006.tests.yaml"
     skills: []
     domains:
     - config-infra
@@ -123,7 +124,7 @@ tasks:
     - FR8
     - FR9
     - NFR3
-    status: in_progress
+    status: merged
     branch: em-workflow/step-c-verified-tip-check/task0002
 review:
   status: pending
