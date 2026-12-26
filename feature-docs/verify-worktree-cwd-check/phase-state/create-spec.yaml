@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 7a933272d2fd10db1c30daf68e006452c5517cc8
 last_input_digest: sha256:a3c854d3c8549ef168f5a9c671e0206196ff0055f250baddcaf930f945f99b61
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -93,11 +93,17 @@ worker_runs:
   self_write_set: []
   output_digest: sha256:21d034b4f1b6c16562eb4fe2a3bf6a8fb5a41e1a926cb780d67aa37637061b09
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:a3c854d3c8549ef168f5a9c671e0206196ff0055f250baddcaf930f945f99b61
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
-artifacts: []
+  self_write_set:
+  - feature-docs/verify-worktree-cwd-check/SPEC.md
+  output_digest: sha256:8195f98642a96bcbf5c5121eefef233448c11359498c4ca6604ba32336069f43
+artifacts:
+- path: feature-docs/verify-worktree-cwd-check/SPEC.md
+  sha256: sha256:0a7b4bdec2eb0f3cbf6b575e3fa67420ba826380cce682cf22149992b796d012
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
