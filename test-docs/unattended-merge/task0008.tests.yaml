@@ -25,7 +25,7 @@ acceptance_tests:
       /em-workflow:merge) until the README was edited.
   AC-2:
     tests:
-      - tests.test_merge_skill_doc.TestDirectCommandForms.test_ac2_verification_commands_run_after_a_standalone_cd_exactly_as_given
+      - tests.test_merge_skill_doc.TestDirectCommandForms.test_ac2_verification_commands_run_bound_to_the_worktree_exactly_as_given
       - tests.test_merge_skill_doc.TestDirectCommandForms.test_ac2_push_of_the_integration_branch_has_no_option_and_follows_a_cd
       - tests.test_merge_skill_doc.TestDirectCommandForms.test_ac2_pr_create_runs_from_the_project_root_with_head_and_base
       - tests.test_merge_skill_doc.TestDirectCommandForms.test_ac2_canonical_pr_merge_runs_from_the_worktree_with_the_verified_head
