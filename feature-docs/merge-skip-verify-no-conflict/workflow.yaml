@@ -84,7 +84,7 @@ workflow:
   base_commit: 16c7bef74cdc46eb6d2aa8abe2588967c75ad60e
   completed_at_commit: 3b3040f6eae5b089cf1019d6c79294c3f735ed5c
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
 - id: retrospect
@@ -117,9 +117,17 @@ tasks:
     status: merged
     branch: em-workflow/merge-skip-verify-no-conflict/task0001
 review:
-  status: pending
+  status: in_progress
   rounds_completed: 0
-  plan: null
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
   perspectives: {}
   residual_critical_high: 0
   needs_rework: false
