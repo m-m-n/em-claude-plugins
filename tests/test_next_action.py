@@ -24,6 +24,11 @@ D1): the `review-rework` group of rows, the `review-rework` kind in the
 boundary loop of the `once` group, the checks of the kind constant and of the
 usage text, and the check that the review rework members of workflow.yaml are
 never read. No base prose decides these rows.
+
+step-c-verified-tip-check task0001 adds `--verified-tip` and the `reverify`
+result (IMPLEMENTATION.md, Shared Components): the `verified-tip` group of
+rows. Every earlier row that ends in step C with a completed verify step passes
+`--verified-tip unchanged`.
 """
 
 import ast
@@ -49,7 +54,7 @@ STEP_IDS = (
 STATUSES = (
     "pending", "in_progress", "completed", "failed", "needs_update", "skipped",
 )
-ACTIONS = ("run_step", "auto_resume", "stop", "step_c")
+ACTIONS = ("run_step", "auto_resume", "stop", "step_c", "reverify")
 MEMBERS = ("action", "step", "stop_point", "reason_code", "write_set")
 LAST_COMMIT_KINDS = (
     "step-completed", "retrospect-completed", "verify-rework", "auto-reentry",
@@ -76,10 +81,15 @@ REASON_CODE_VOCABULARY = (
     "feature_resolution_aborted", "docs_commit_conflict_aborted",
     "no_work_required", "unmapped_stop",
 )
-WRITE_SET_KEYS = (
+AUTO_RESUME_KEYS = (
     "workflow.implement.status", "workflow.implement.failed_kind",
     "batch.infra_resume.rounds",
 )
+REVERIFY_KEYS = (
+    "workflow.verify.status", "workflow.verify.result",
+    "workflow.retrospect.status",
+)
+WRITE_SET_KEYS = AUTO_RESUME_KEYS + REVERIFY_KEYS
 
 # The shell-free canary of the object-construction rows: a loader that built
 # the tagged object would create this entry in the fixture directory (the
@@ -103,6 +113,7 @@ SOURCES = {
     "failed-kind": "SKILL.md Step B label batch: implement の failed_kind による自動再開",
     "precedence": "batch-terminal-line.md Precedence rule",
     "undecidable": "SPEC.md A9 and IMPLEMENTATION.md C1 undecidable input (no base prose decides it)",
+    "verified-tip": "IMPLEMENTATION.md Shared Components of step-c-verified-tip-check (no base prose decides it)",
     "review-rework": "IMPLEMENTATION.md SC7 and D1 of review-cap-same-feature-rework (no base prose decides it)",
 }
 
@@ -123,6 +134,9 @@ REQUIRED_BRANCHES = (
     "fr10-boundary-before-yaml", "fr10-boundary-before-stop-condition-3",
     "fr10-stop-condition-3-before-stuck", "fr10-abort-stop-point-before-stuck",
     "a9-undecidable", "tm1-object-tag",
+    # step-c-verified-tip-check task0001.
+    "tip-unchanged", "tip-moved-reverify", "tip-option-missing",
+    "tip-option-ignored",
     # review-cap-same-feature-rework task0003 (SC7, D1).
     "fr2-pending-without-once", "fr2-pending-with-once", "fr2-pending-batch",
     "fr2-pending-before-yaml", "fr2-pending-before-stop-condition-3",
@@ -307,6 +321,26 @@ ALL_DONE = res("step_c", None, None, "none")
 CAP_DONE = res("step_c", None, "verify-rework-cap", "verify_rework_cap_reached")
 
 
+UNCHANGED = ("--verified-tip", "unchanged")
+MOVED = ("--verified-tip", "moved")
+
+
+def reverify_write_set(retrospect_completed=True):
+    entries = [
+        {"key": "workflow.verify.status", "value": "pending"},
+        {"key": "workflow.verify.result", "value": None},
+    ]
+    if retrospect_completed:
+        entries.append(
+            {"key": "workflow.retrospect.status", "value": "pending"})
+    return entries
+
+
+def reverify(retrospect_completed=True):
+    return res("reverify", "verify",
+               write_set=reverify_write_set(retrospect_completed))
+
+
 def build_rows():
     rows = []
     add = rows.append
@@ -314,14 +348,53 @@ def build_rows():
 
     # --- Stop condition 1 and Step B's selection: completion (TS-1) --------
     add(row("all-steps-completed", "completion", "sc1", ("fr4-all-done",),
-            wf(done), ALL_DONE))
+            wf(done), ALL_DONE, args=UNCHANGED))
     add(row("design-skipped-others-completed", "completion", "sc1",
             ("fr4-all-done",),
-            wf(at("design", "skipped", after="completed")), ALL_DONE))
+            wf(at("design", "skipped", after="completed")), ALL_DONE,
+            args=UNCHANGED))
     add(row("tier-skipped-design-and-create-plan", "completion", "sc1",
             ("fr4-all-done",),
             wf({**done, "design": "skipped", "create-plan": "skipped"}),
-            ALL_DONE))
+            ALL_DONE, args=UNCHANGED))
+
+    # --- The verified tip (step-c-verified-tip-check) ----------------------
+    def tip(name, workflow, tag, expect, args=()):
+        add(row(name, "verified-tip", "verified-tip", (tag,), workflow, expect,
+                args=args))
+
+    retro_skipped = wf({**done, "retrospect": "skipped"})
+    verify_skipped = wf({**done, "verify": "skipped"})
+    tip("tip-unchanged-completes", wf(done), "tip-unchanged", ALL_DONE,
+        UNCHANGED)
+    tip("tip-moved-reverifies", wf(done), "tip-moved-reverify", reverify(),
+        MOVED)
+    tip("tip-moved-reverifies-in-batch-and-once", wf(done),
+        "tip-moved-reverify", reverify(), BATCH + ONCE + MOVED)
+    tip("tip-moved-with-retrospect-skipped", retro_skipped,
+        "tip-moved-reverify", reverify(False), MOVED)
+    add(row("tip-option-missing", "verified-tip", "undecidable",
+            ("tip-option-missing", "a9-undecidable"), wf(done), NONZERO,
+            field="--verified-tip"))
+    add(row("tip-option-missing-with-retrospect-skipped", "verified-tip",
+            "undecidable", ("tip-option-missing", "a9-undecidable"),
+            retro_skipped, NONZERO, args=BATCH, field="--verified-tip"))
+    for label, args in (("without", ()), ("unchanged", UNCHANGED),
+                        ("moved", MOVED)):
+        def ignored(name, workflow, expect, extra=()):
+            tip("tip-%s-option-%s" % (name, label), workflow,
+                "tip-option-ignored", expect, extra + args)
+        ignored("verify-skipped", verify_skipped, ALL_DONE)
+        ignored("verify-failed-at-the-cap",
+                wf(at("verify", "failed", after="completed"),
+                   batch=batch_yaml(verify_rework(3, "{}"))),
+                CAP_DONE, BATCH)
+        ignored("once-boundary", wf(done), boundary("retrospect"),
+                ONCE + last_commit("retrospect-completed", "retrospect"))
+        ignored("open-step", wf(at("retrospect", "pending")),
+                run("retrospect"))
+        ignored("rework-pending-stop", wf(done), boundary("review"),
+                last_commit(PENDING_KIND, "review"))
 
     # --- Stop condition 4: YAML parse error (TS-2) -------------------------
     for name, text in (
@@ -613,7 +686,7 @@ def build_rows():
             stop3("implement")))
     add(row("unknown-failed-kind-on-a-completed-implement-is-not-read",
             "implement-failed", "failed-kind", (),
-            wf(done, failed_kind="zz-unknown-kind"), ALL_DONE))
+            wf(done, failed_kind="zz-unknown-kind"), ALL_DONE, args=UNCHANGED))
 
     # --- Verify failed: the batch cap exception (TS-8) ---------------------
     def ver(batch=None, retro="pending", status="failed"):
@@ -759,7 +832,8 @@ def build_rows():
             "sc7", ("fr9-once-no-last-commit", "edge-6-cap-reached-to-retrospect"),
             ver(vb(3, "{}")), run("retrospect"), args=ONCE + BATCH))
     add(row("once-next-invocation-after-retrospect-completed", "once", "sc7",
-            ("edge-7-retrospect-completed",), wf(done), ALL_DONE, args=ONCE))
+            ("edge-7-retrospect-completed",), wf(done), ALL_DONE,
+            args=ONCE + UNCHANGED))
     add(row("once-next-invocation-after-retrospect-completed-cap-reached-run",
             "once", "sc7", ("edge-7-retrospect-completed",),
             ver(vb(3, "{}"), retro="completed"), CAP_DONE, args=ONCE + BATCH))
@@ -976,6 +1050,16 @@ def build_rows():
     bad("abort-stop-point-twice", ok, "--abort-stop-point", args=ABORT * 2)
     bad("abort-stop-point-without-its-value", ok, "--abort-stop-point",
         args=("--abort-stop-point",))
+    bad("verified-tip-outside-its-vocabulary", wf(done), "--verified-tip",
+        offender="zz-unknown-tip", args=("--verified-tip", "zz-unknown-tip"))
+    bad("verified-tip-in-the-wrong-case", wf(done), "--verified-tip",
+        offender="Moved", args=("--verified-tip", "Moved"))
+    bad("verified-tip-given-twice", wf(done), "--verified-tip",
+        args=UNCHANGED * 2)
+    bad("verified-tip-given-twice-before-an-open-step", ok, "--verified-tip",
+        args=UNCHANGED + MOVED)
+    bad("verified-tip-without-its-value", wf(done), "--verified-tip",
+        args=("--verified-tip",))
     bad("unknown-option", ok, None, offender="zz-unknown-option",
         args=("--zz-unknown-option",))
     bad("unknown-positional-argument", ok, None, offender="zz-positional",
@@ -1202,6 +1286,7 @@ class TestCaseTableShape(unittest.TestCase):
             "completion", "yaml", "object-tags", "spec-change", "create-plan",
             "other-steps", "run-step", "stuck", "implement-failed",
             "verify-failed", "once", "review-rework", "undecidable",
+            "verified-tip",
         }
         self.assertEqual({case_row.group for case_row in ROWS}, groups)
 
@@ -1251,11 +1336,11 @@ class TestCliContract(unittest.TestCase):
             with self.subTest(row=case_row.name):
                 self.assertIn(parse_result(outcome.stdout)["action"], ACTIONS)
 
-    def test_write_set_is_empty_except_for_auto_resume(self):
+    def test_write_set_is_empty_except_for_auto_resume_and_reverify(self):
         for case_row, outcome in self.success_outcomes():
             with self.subTest(row=case_row.name):
                 parsed = parse_result(outcome.stdout)
-                if parsed["action"] != "auto_resume":
+                if parsed["action"] not in ("auto_resume", "reverify"):
                     self.assertEqual(parsed["write_set"], [])
 
     def test_auto_resume_carries_the_three_entries_in_order(self):
@@ -1268,16 +1353,16 @@ class TestCliContract(unittest.TestCase):
             with self.subTest(row=case_row.name):
                 self.assertEqual(
                     [entry["key"] for entry in parsed["write_set"]],
-                    list(WRITE_SET_KEYS))
+                    list(AUTO_RESUME_KEYS))
                 for entry in parsed["write_set"]:
                     self.assertEqual(list(entry), ["key", "value"])
         self.assertGreater(seen, 0)
 
-    def test_stop_point_and_reason_code_are_null_for_run_step_and_auto_resume(self):
+    def test_stop_point_and_reason_code_are_null_for_every_action_that_goes_on(self):
         checked = 0
         for case_row, outcome in self.success_outcomes():
             parsed = parse_result(outcome.stdout)
-            if parsed["action"] not in ("run_step", "auto_resume"):
+            if parsed["action"] not in ("run_step", "auto_resume", "reverify"):
                 continue
             checked += 1
             with self.subTest(row=case_row.name):
@@ -1492,6 +1577,43 @@ class TestReviewStateMembersAreNotRead(unittest.TestCase):
             wf(all_steps("completed"), batch="batch: oops\n"), variant))
         self.assertIsNone(with_review_state("workflow: [\n", variant))
         self.assertIsNone(with_review_state(None, variant))
+
+
+class TestVerifiedTip(RowGroupTestCase):
+    """step-c-verified-tip-check AC-1 to AC-3 (TS-1 to TS-5)."""
+
+    def test_verified_tip_rows(self):
+        self.check_groups("verified-tip")
+
+    def apply(self, statuses, write_set):
+        """STATUSES with the status entries of WRITE_SET applied."""
+        applied = dict(statuses)
+        for entry in write_set:
+            _, step, key = entry["key"].split(".")
+            if key == "status":
+                applied[step] = entry["value"]
+        return applied
+
+    def decide(self, statuses, args):
+        outcome = run_script(wf(statuses), None, args)
+        self.assertEqual(outcome.code, 0, outcome.stderr)
+        return parse_result(outcome.stdout)
+
+    def test_after_the_write_set_verify_and_then_retrospect_run(self):
+        statuses = all_steps("completed")
+        statuses = self.apply(
+            statuses, self.decide(statuses, MOVED)["write_set"])
+        self.assertEqual(self.decide(statuses, MOVED), run("verify"))
+        statuses["verify"] = "completed"
+        self.assertEqual(self.decide(statuses, UNCHANGED), run("retrospect"))
+
+    def test_after_the_write_set_a_skipped_retrospect_stays_skipped(self):
+        statuses = {**all_steps("completed"), "retrospect": "skipped"}
+        statuses = self.apply(
+            statuses, self.decide(statuses, MOVED)["write_set"])
+        self.assertEqual(self.decide(statuses, MOVED), run("verify"))
+        statuses["verify"] = "completed"
+        self.assertEqual(self.decide(statuses, UNCHANGED), ALL_DONE)
 
 
 class TestObjectConstructionTags(RowGroupTestCase):

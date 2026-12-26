@@ -884,6 +884,7 @@ PATHS = {
             "--result", "fail",
             "--items", str(f.items),
             "--mode", "interactive",
+            "--verified-commit", "0" * 40,
         ],
     ),
     "verify cap-status": ReadPath(

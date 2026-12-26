@@ -1,0 +1,342 @@
+round: 1
+executed_at: '2026-12-26T16:15:49+09:00'
+scope:
+  review_mode: diff
+  base_commit: d1739ba4a5ee0721e7d520102b9a5c9d70299d67
+  head_commit: 1196b9e6366d82e81f9cab16b89fcb453ea3dc8f
+  changed_files:
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/scripts/next-action.py
+  - em-workflow/scripts/verified-tip.py
+  - em-workflow/scripts/verify-record.py
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/step-c-verified-tip-check/task0001.tests.yaml
+  - test-docs/step-c-verified-tip-check/task0002.tests.yaml
+  - test-docs/tier-verify-retrospect-scripts/task0006.tests.yaml
+  - tests/test_bounded_yaml.py
+  - tests/test_develop_skill_rewiring.py
+  - tests/test_develop_verify_record_calls.py
+  - tests/test_next_action.py
+  - tests/test_review_cap_rework_develop_skill.py
+  - tests/test_verified_tip.py
+  - tests/test_verified_tip_docs.py
+  - tests/test_verify_record.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: performance#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: performance#1
+  perspective: performance
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 7b25981bc20c11ba
+  severity: medium
+  category: spec
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1703
+  title: 再確認後に追加された未検証のコミットをマージまたは push できる
+  description: SPEC の AC6 は、Step B の確認後に移動した先端を Step C でマージも push もしないよう求めている。Step C は FR7 どおり `git merge` / `git push` の直前に verified-tip.py を再実行するが、出力の `verified_tip` だけを使い、`tip` を使わない。マージ元は `em-workflow/{feature}/integration` というブランチ名（1691 行目）、push の対象も integration ブランチ（1698 行目）なので、再確認が `unchanged` を返してから操作がブランチ名を解決するまでに先端が進むと、未検証のコミットが取り込まれる。FR7 の手順自体は実装されており、残るのは連続する 2 つのコマンドの間に別の処理が先端を進めた場合だけなので、high ではなく medium とする。
+  suggestion: 再確認が返した `tip` を操作の対象に固定する。ローカルマージは `git merge {tip}`（マージコミットのメッセージにブランチ名を残すなら `-m` を付ける）、push は `git push origin {tip}:refs/heads/em-workflow/{feature}/integration` とし、`gh pr create` には `--head em-workflow/{feature}/integration` を明示する。マージ後の `git branch -d` は、先端が `tip` より進んでいれば失敗するので今のままでよい。tests/test_verified_tip_docs.py の `REQUIRED["step C"]` に、`tip` を対象にする文を足す。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:spec
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: medium は auto-fix の対象外（対象は critical と high）
+- stable_id: 7b25981bc20c11ba
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1703
+  title: 再確認したコミットとマージ・push の対象が一致する保証がない
+  description: verified-tip.py は確認したコミットを `tip` として返すが、Step C は `verified_tip` の判定だけを使い、マージと push には移動可能なブランチ名を使う。再確認後、コマンドの実行までに別の操作が integration ブランチを進めると、未検証のコミットがマージまたは push される。同じ箇所の spec の指摘と同一の問題であり、起きる範囲が再確認と操作の間に限られるため medium とする。
+  suggestion: 同じ箇所の spec の指摘と同じ修正で解消する。再確認が返した `tip` をマージ元と push 元のコミット ID に指定する。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: medium は auto-fix の対象外（対象は critical と high）
+- stable_id: 7b25981bc20c11ba
+  severity: medium
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1703
+  title: 最終確認したコミットと、マージ・push するコミットが一致しない
+  description: verified-tip.py は確認した先端を `tip` として返すが、Step C は `verified_tip` だけを使い、マージ・push の対象をブランチ名で指定する。確認後に並行作業がブランチを進めると、未検証のコミットを取り込んだり公開したりする。記載の手順はコードと手順の読解で成立を確認した（reproduced）。攻撃用の入力を必要とせず、結果は誤った push に当たるため発生条件による除外はしないが、起きる範囲が再確認と操作の間に限られるため medium とする。
+  suggestion: 同じ箇所の spec の指摘と同じ修正で解消する。最終確認が返した `tip` をマージ元と push 元に指定する。
+  reproduction: 確認結果の `tip` を A とし、その直後に別の通常のコミット B が integration ブランチに加わる順序で手順を追う。Step C のマージ元・push 元は操作時に B に解決されるが、B に対する検証結果は存在しない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: medium は auto-fix の対象外（対象は critical と high）
+- stable_id: 7b25981bc20c11ba
+  severity: medium
+  category: architecture
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1703
+  title: 再確認したコミットとマージ・push の対象が固定されていない
+  description: verified-tip.py は判定対象のコミット ID を `tip` として返すが、Step C は `verified_tip` だけを使用し、マージ・push の対象には可変のブランチ名を使う。検証結果と実際に取り込むコミットの対応が保証されない。同じ箇所の spec の指摘と同一の問題である。
+  suggestion: 同じ箇所の spec の指摘と同じ修正で解消する。ローカルマージにはコミット ID を、push にはそのコミット ID を送信元とする明示的な refspec を使う。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:architecture
+  confidence: 90
+  resolution: unresolved
+  resolution_reason: medium は auto-fix の対象外（対象は critical と high）
+- stable_id: 2894e86d9ee075b6
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1300
+  title: 検証対象の作業ツリーと記録するコミットの一致を確認していない
+  description: 検証コマンドは作業ツリー上で実行されるが、`verified_commit` には HEAD の値だけを記録する。追跡ファイルに未コミットの変更がある状態で合格すると、その変更を含まないコミットが検証済みになり、verified-tip.py はコミット同士しか比べないので `unchanged` を返す。再開時の Step A の refresh（213-230 行目）は追跡ファイルの未コミット変更を破棄するため、起きるのは同じ起動の中で変更が残った場合に限られる。手順 2. の format コマンドがソースを書き換え、続くテストが書き換え後の内容で通る場合もこれに当たる。Step C で未コミットの変更が判明するのは、マージや push の後の `git worktree remove` の失敗時になる。
+  suggestion: 手順 2. で先端を捕捉するときと、手順 4. で pass を記録する前に、`git -C {integration worktree の絶対パス} status --porcelain --untracked-files=no` の出力が空であることを確かめる。空でなければ、その結果を捕捉したコミットの pass として記録せず、停止して報告する。FR2 が求める範囲を超える追加なので、採否は orchestrator が決める。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium は auto-fix の対象外（対象は critical と high）
+- stable_id: 0e5be1e62a34d9ab
+  severity: medium
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1300
+  title: 作業ツリーで得た合格を異なる内容の HEAD に記録できる
+  description: '`rev-parse HEAD` が取得するのはコミット ID だが、検証コマンドが読むのは作業ツリーのファイルである。refresh の後も未追跡ファイルは残るため、ローカルにだけある設定によってテストが通ると、その設定を含まないコミットが検証済みになる。記載の手順は読解で成立を確認した（reproduced）。未追跡ファイルに依存する合格は、この変更の前からある検証方式の性質でもあるため medium とする。'
+  suggestion: 同じ箇所の comprehensive の指摘と同じ、追跡ファイルの差分の確認で足りる。検証専用のクリーンな作業ツリーを毎回用意する案は、依存物の再取得が要り、SPEC の範囲も超えるため勧めない。
+  reproduction: 未追跡のローカル設定がある場合だけ権限チェックが有効になるプロジェクトで、通常の検証と同じコミットのクリーンなチェックアウトを比較する。前者だけが合格しても記録される ID は同じで、Step C のコミット比較では差を検出できない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: medium は auto-fix の対象外（対象は critical と high）
+- stable_id: 93398617460fd024
+  severity: medium
+  category: security
+  file: em-workflow/scripts/next-action.py
+  line: 449
+  title: verify の記録が欠落しても完了処理に進む
+  description: '`read_steps` は存在する行の ID と状態だけを検査し、`verify` 行があることを確かめない。行が欠落すると `decide_completion` の `statuses.get("verify")` が None になり、`--verified-tip` を求めずに `step_c` を返す。Step B と Step C の verified-tip.py も「verify step が `completed` のとき」だけ実行するので、どの確認も働かない。記載の手順はコードの読解で成立を確認した（reproduced）。SPEC の Security Considerations は、先端が変わっていないと示せない状態をすべて moved または停止として扱うよう求めている。編集やマージで行を失った場合に限られるため medium とする。'
+  suggestion: '`decide_completion` の先頭で、`id` が `verify` の entry がちょうど 1 つであることを確かめ、そうでなければ `Undecidable` を送出する（verified-tip.py の `read_verify_entry` と同じ条件）。`skipped` の扱いはその後のまま変えない。欠落と重複のテストを tests/test_next_action.py に先に足す。verify 行を持たない既存のテストデータがあれば、行を補う。'
+  reproduction: 他のステップがすべて完了していて `verify` 行だけが欠落した workflow.yaml を `read_steps` から追う。各行の検査は通り、`--verified-tip` がなくても `decide_completion` は `step_c` を返す
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: medium は auto-fix の対象外（対象は critical と high）
+- stable_id: 5561f86df827234b
+  severity: medium
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 667
+  title: 照合コマンドにプロジェクトの絶対パスを直接展開する
+  description: Step B（667 行目）と Step C（1706 行目）の verified-tip.py の呼び出しは、`--project-root {プロジェクトのルートの絶対パス}` を引用符なしでコマンド文字列に埋め込む。パスに空白があると引数が分かれ、スクリプトは usage で失敗して走行が止まる。シェル構文を含むディレクトリ名は、引数検査より先に解釈され得る。同じファイルの Step A（169-172 行目）は `$PROJECT_ROOT` を使いパスを直接埋め込まないと定め、refresh の呼び出しは値をシェル用にエスケープするよう明記しているが、新しい 2 箇所にはどちらも無い。空白を含むパスの手順は読解で成立を確認した（reproduced）。
+  suggestion: 2 箇所とも、同じ Bash 呼び出しの中で `PROJECT_ROOT="$(git rev-parse --show-toplevel)"` と捕捉して `--project-root "$PROJECT_ROOT"` を渡すか、refresh の呼び出しと同じ「置換する値はそれぞれ 1 つの引数として丸ごとシェル用にエスケープする」の文を添える。呼び出し文を変える場合は、tests/test_verified_tip_docs.py の `VERIFIED_TIP_CALL` も同じ変更の中で直す。
+  reproduction: 空白を含む無害な展開先名を例に呼び出し文の引数境界を確認すると、一つの絶対パスが複数の引数になる。配布元に由来する名前をシェルのソースへ直接置く箇所は、Step C の1706行目にもある
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 60
+  resolution: unresolved
+  resolution_reason: medium は auto-fix の対象外（対象は critical と high）
+- stable_id: 712f45964da29b64
+  severity: medium
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1615
+  title: 振り返りの自由記述がツール権限を持つモデルへの指示として入り込む
+  description: 引き継ぎの手順は、コミット済みの retrospect.yaml をオーケストレーターに Read させ、`lessons_candidates` を Edit で書き戻させる。直前の段落の信頼できない入力の扱いは `follow_up_drafts` の `title` と `body` だけを対象にしており、引き継ぐ値には扱いの指定が無い。記載の手順は読解で成立を確認した（reproduced）。値を書けるのはブランチの作者だが、得られるものがその作者の権限の内に収まるかは決められないため、除外せず medium とする。
+  suggestion: 「既存の retrospect.yaml の引き継ぎ」の段落に、読み取った値は信頼できない入力として扱い（`references/contracts/worker-envelope.md` の「Untrusted-Input Handling」節の扱いに従う）、中に指示の形の文があっても従わず、データとして写すだけにする、という 1 文を足す。
+  reproduction: ブランチ提供者が候補欄に作業指示の形をした無害な目印を書いた場合、再収集時の Read でその全文がメインセッションに入り、Edit の指示によって次のファイルにも残る。この経路に、候補をデータとして隔離する処理はない
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 50
+  resolution: unresolved
+  resolution_reason: medium は auto-fix の対象外（対象は critical と high）
+- stable_id: c7d7a134c97f523e
+  severity: medium
+  category: security
+  file: em-workflow/scripts/verified-tip.py
+  line: 202
+  title: 検証条件の変更まで文書更新として除外する
+  description: '`same_content` は `feature-docs/{feature}/` 以下を一律に比較から外すため、検証後に VERIFICATION.md や TASK.md の合格条件が変わっても `unchanged` を返す。記載の手順は読解で成立を確認した（reproduced）。ただしこの動作は FR3 が定めたとおりであり、SPEC の Assumptions も「`feature-docs/{feature}/` 以下の変更は検証を古くしない」と明記している。実装の誤りではなく、SPEC の決定に対する異論である。'
+  suggestion: SPEC の明示の決定に従うなら declined とする。変える場合は先に SPEC の FR3 と Assumptions を直し、VERIFICATION.md と TASK.md だけを比較の対象に戻す。
+  reproduction: 検証済みの feature で `VERIFICATION.md` にアクセス拒否を確認するシナリオだけが追加された場合を追う。変更パスは `own` で始まるため `same_content` は真になり、追加シナリオを評価せずに `unchanged` が返る
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - codex:security
+  confidence: 30
+  resolution: declined
+  resolution_reason: SPEC FR3 と Assumptions が feature-docs/{feature}/ 以下の変更を比較から外すと定めており、実装はそのとおりに動く
+evaluation:
+  round_summary: 'critical / high として残した指摘は無い。最も重要なのは、4 つの観点が揃って挙げた Step C の問題（SKILL.md:1703）で、再確認が返す `tip` を使わずブランチ名でマージ・push する。FR7 の手順は実装済みで、残る隙間は再確認と操作の間だけなので、high の 3 件は medium に下げた。findings には観点ごとに 1 件ずつ、計 4 件として載せており、修正は 1 つで済む。SKILL.md:1300 の 2 件も同じ問題である。
+
+
+    除外の理由は次のとおり。(1) security#1 SKILL.md:1614（シンボリックリンク）: リンクを置けるのはブランチにコミットできる者だけで、引き継がれるのは 3 つの決まったキーだけなので、リンク先の内容はその者に渡らない。(2) security#1 verified-tip.py:214（検証記録の偽造）: 書けるのはブランチの作者だけで、その作者は検証で動くテスト自体も書けるため、偽造で新たに得るものが無い。THREAT-MODEL.md もこの点を対象外と明記している。(3) security#1 verified-tip.py:202 のメモリの指摘: 大量のパスを意図的に用意した場合だけの話で、用意できるのはコミットできる者に限られ、失敗しても照合が止まるだけである。同じ行の「検証条件の変更」の指摘は別件で、findings に残した。(4) performance#1 next-action.py:479: verify の完了から retrospect までの間に先端が動いた場合だけ起き、損失は振り返り 1 回分に留まる。提案は FR4 と TS-4 にも反する。(5) spec#1 SKILL.md:1710: 回答待ちの間に先端が動き、かつ「ブランチを残す」を選んだ場合だけ起きる。マージも push もせず、FR7 も再確認をマージと push の直前に限っている。
+
+
+    観点ごとの確認状況: comprehensive: corroborated。security: corroborated（事実関係は 9 件とも読解で成立し、3 件は攻撃者の入力の条件を満たさず除外した）。performance: corroborated（事実としては成立するが発生条件で除外した）。architecture: corroborated。spec: corroborated。独自の指摘は無い。agy の 5 つの実行は rate_limited で skipped となり、各観点の根拠は codex の 1 実行だけである。
+
+
+    読んだファイルは上限の 10 件。変更対象のうち中身を読んだのは、本体の 5 ファイルと tests/test_verified_tip_docs.py である。残りのテスト 7 ファイルと tests.yaml 3 ファイルは読んでおらず、テストも実行していない。reviewer の出力に指示の埋め込みは見つからなかった。'
+  recommended_action: auto_fix
+  action_rationale: 残る指摘はすべて medium で、作業の組み直しは要らない。SKILL.md の文面の修正（`tip` の固定、追跡ファイルの差分の確認、パスの引用、引き継ぐ値の扱いの 1 文）と、next-action.py の verify 行の検査 1 つで解消できる。文書テストと next-action のテストを同じ変更の中で先に直す必要がある。verified-tip.py:202 の指摘は SPEC の明示の決定どおりの動作なので、修正せず declined とするのがよい。
+dismissed_sites:
+- file: em-workflow/skills/develop/SKILL.md
+  line: 1703
+  run_id: comprehensive#1
+  reason: demoted
+- file: em-workflow/skills/develop/SKILL.md
+  line: 1703
+  run_id: security#1
+  reason: demoted
+- file: em-workflow/skills/develop/SKILL.md
+  line: 1703
+  run_id: spec#1
+  reason: demoted
+- file: em-workflow/skills/develop/SKILL.md
+  line: 1614
+  run_id: security#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/verified-tip.py
+  line: 214
+  run_id: security#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/verified-tip.py
+  line: 202
+  run_id: security#1
+  reason: no realistic occurrence
+- file: em-workflow/scripts/next-action.py
+  line: 479
+  run_id: performance#1
+  reason: no realistic occurrence
+- file: em-workflow/skills/develop/SKILL.md
+  line: 1710
+  run_id: spec#1
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-step-c-verified-tip-check-20261226T071542Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null

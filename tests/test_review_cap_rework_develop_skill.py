@@ -107,6 +107,7 @@ ALLOWED_SNAKE_TOKENS = frozenset(
         "reason_code",
         "in_progress",
         "failed_kind",
+        "verified_tip",
     }
 )
 

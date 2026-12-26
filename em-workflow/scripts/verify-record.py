@@ -7,7 +7,7 @@ Usage (long options only, prefix abbreviation disabled, every option required
 and given once):
 
   verify-record.py --workflow FILE --result pass|fail --items FILE
-                   --mode interactive|batch
+                   --mode interactive|batch --verified-commit SHA
   verify-record.py --cap-status --workflow FILE
 
   FILE after --workflow is the feature's workflow.yaml. FILE after --items is
@@ -16,22 +16,25 @@ and given once):
   `note`). An ID is 1 to 64 characters, the first an ASCII letter or digit,
   the rest ASCII letters, digits, `.`, `_` or `-`. A `category` is one of the
   seven values of references/workflow-schema.md "`failed_items[].category`".
-  A `note` is a string without a line break.
+  A `note` is a string without a line break. SHA after --verified-commit is
+  the commit that verify ran on: a full lowercase hexadecimal commit ID of 40
+  or 64 characters.
 
   The second form is read-only (see "Read-only form" below): --cap-status takes
-  no value and is given once, and --result, --items and --mode are refused with
-  it.
+  no value and is given once, and --result, --items, --mode and
+  --verified-commit are refused with it.
 
 One write of workflow.yaml sets, on the single `verify` entry: `result`;
 `round` = the previous value + 1 (absent reads as 0); `passed_ids` replaced;
-`failed_items` replaced. With --mode batch and --result fail, the same write
+`failed_items` replaced; `verified_commit` = SHA, for pass and fail alike.
+With --mode batch and --result fail, the same write
 adds 1 to `batch.verify_rework.failed_id_counts` for every failed ID (absent
 reads as 0), then adds 1 to `batch.verify_rework.rounds` (absent reads as 0),
 creating `batch` and the mapping when absent. The entry's `status` and every
 other key stay as they are.
 
 The file is edited at line level, not dumped again: every line outside the
-replaced members (the entry's four members and the `verify_rework` mapping)
+replaced members (the entry's five members and the `verify_rework` mapping)
 stays byte-identical, comments included. Each emitted value goes through the
 YAML emitter, so a note's characters never become YAML structure. Before the
 write the edited text is read again through the common module (see below); it
@@ -110,17 +113,22 @@ CATEGORIES = (
 )
 RESULTS = ("pass", "fail")
 MODES = ("interactive", "batch")
-OPTIONS = ("--workflow", "--result", "--items", "--mode")
+OPTIONS = (
+    "--workflow", "--result", "--items", "--mode", "--verified-commit",
+)
 # The flag of the read-only form: no value, and none of the record options but
 # --workflow beside it.
 CAP_STATUS = "--cap-status"
-RECORD_ONLY_OPTIONS = ("--result", "--items", "--mode")
+RECORD_ONLY_OPTIONS = ("--result", "--items", "--mode", "--verified-commit")
 ITEM_MEMBERS = ("id", "category", "note")
 REQUIRED_ITEM_MEMBERS = ("id", "category")
 # The verify members this script writes, in the order they are appended.
-VERIFY_MEMBERS = ("result", "round", "passed_ids", "failed_items")
+VERIFY_MEMBERS = (
+    "result", "round", "passed_ids", "failed_items", "verified_commit",
+)
 
 ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+COMMIT_RE = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 # Every character `str.splitlines` and YAML treat as a line break.
 LINE_BREAK_RE = re.compile("[\n\r\x0b\x0c\x1c\x1d\x1e\x85  ]")
 LINE_END_CHARS = "\n\r\x85  "
@@ -202,6 +210,8 @@ def parse_arguments(argv):
         raise usage_failure("--result")
     if values["--mode"] not in MODES:
         raise usage_failure("--mode")
+    if COMMIT_RE.fullmatch(values["--verified-commit"]) is None:
+        raise usage_failure("--verified-commit")
     return values
 
 
@@ -740,6 +750,7 @@ def record(options):
         ("round", state.previous_round + 1),
         ("passed_ids", passed),
         ("failed_items", failed),
+        ("verified_commit", options["--verified-commit"]),
     ]
     expected = copy.deepcopy(document)
     find_verify(expected).update(verify_values)

@@ -1,0 +1,47 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_next_action.TestVerifiedTip.test_verified_tip_rows
+      - tests.test_next_action.TestUndecidableInput.test_undecidable_rows
+      - tests.test_next_action.TestCompletionAndYamlError.test_completion_and_yaml_error_rows
+    red_confirmed: true
+    red_reason: "on the unchanged script the row tip-moved-reverifies failed with exit 2 'next-action: unrecognized argument'; the row tip-option-missing got step_c instead of a non-zero exit"
+  AC-2:
+    tests:
+      - tests.test_next_action.TestVerifiedTip.test_verified_tip_rows
+    red_confirmed: true
+    red_reason: "the tip-*-option-unchanged and tip-*-option-moved rows failed with 'next-action: unrecognized argument'; the rows without the option passed before the change, as they state unchanged behaviour"
+  AC-3:
+    tests:
+      - tests.test_next_action.TestVerifiedTip.test_after_the_write_set_verify_and_then_retrospect_run
+      - tests.test_next_action.TestVerifiedTip.test_after_the_write_set_a_skipped_retrospect_stays_skipped
+      - tests.test_next_action.TestVerifiedTip.test_verified_tip_rows
+    red_confirmed: true
+    red_reason: "the moved rows failed with 'next-action: unrecognized argument' (exit 2) before the change"
+  AC-4:
+    tests:
+      - tests.test_verified_tip.TestUnchanged
+      - tests.test_verified_tip.TestMoved
+      - tests.test_verified_tip.TestFailures
+    red_confirmed: true
+    red_reason: "the tests failed while em-workflow/scripts/verified-tip.py did not exist"
+  AC-5:
+    tests:
+      - tests.test_verified_tip.TestBoundaries
+    red_confirmed: true
+    red_reason: "the tests failed while em-workflow/scripts/verified-tip.py did not exist"
+  AC-6:
+    tests:
+      - tests.test_verify_record.TestVerifiedCommit
+      - tests.test_verify_record.TestFailureSurface
+      - tests.test_verify_record.TestCapStatusUsage
+    red_confirmed: true
+    red_reason: "on the unchanged script the record form refused --verified-commit with 'usage' and exit 2"
+  AC-7:
+    tests:
+      - tests.test_verified_tip.TestScriptChain.test_ac7_a_moved_base_branch_is_verified_again
+    red_confirmed: true
+    red_reason: "the chain test failed before verified-tip.py and the new options existed; the no-new-failure part of the criterion is the final run of the suite"

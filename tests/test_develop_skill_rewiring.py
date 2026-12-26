@@ -750,6 +750,8 @@ C1_ARGUMENT_NAMES = (
     "--history",
     "--last-commit",
     "--abort-stop-point",
+    # step-c-verified-tip-check/task0002 (FR6).
+    "--verified-tip",
 )
 # review-cap-same-feature-rework/task0004 (SC7): the vocabulary gains
 # `review-rework` and `review-rework-pending`, so the call description names six
@@ -763,7 +765,7 @@ C1_LAST_COMMIT_KINDS = (
     "review-rework-pending",
 )
 C1_ABORT_STOP_POINT = "implement-second-failure"
-C1_ACTIONS = ("run_step", "auto_resume", "stop", "step_c")
+C1_ACTIONS = ("run_step", "auto_resume", "stop", "step_c", "reverify")
 C1_RESULT_MEMBERS = ("action", "step", "stop_point", "reason_code", "write_set")
 # The stop points of references/batch-terminal-line.md's Stop point coverage
 # table: SKILL.md may name these and no other (NFR1: no new stop point).
@@ -788,6 +790,7 @@ STOP_POINT_VOCABULARY = (
 ALLOWED_SNAKE_TOKENS = frozenset(C1_ACTIONS) | frozenset(C1_RESULT_MEMBERS) | {
     "in_progress",
     "failed_kind",
+    "verified_tip",
 }
 # The three Step B bold labels of C4: each appears exactly once, verbatim.
 C4_STEP_B_LABELS = (
@@ -861,6 +864,7 @@ ARGUMENT_BULLET_PHRASES = {
         "Plan path",
         "付けない",
     ),
+    "--verified-tip": ("`completed`", "verified-tip.py", "`verified_tip`", "使い回さない"),
 }
 # (action bullet head, phrases the bullet must hold)
 RESULT_BULLET_PHRASES = {
@@ -868,6 +872,7 @@ RESULT_BULLET_PHRASES = {
     "auto_resume": ("`write_set`", "返された順", "1 回の `commit-docs.sh` コミット", "前", "implement フェーズ"),
     "stop": ("`stop_point`", "`reason_code`", "構造化結果", "停止時の報告", "null の `stop`", "`--once`"),
     "step_c": ("Step C", "`stop_point` が null でない", "構造化結果", "停止として"),
+    "reverify": ("`write_set`", "返された順", "1 回の `commit-docs.sh` コミット", "`--last-commit` を付けず", "同じターン"),
 }
 NON_ZERO_EXIT_HEAD = "- 終了コードが 0 でない"
 NON_ZERO_EXIT_PHRASES = ("stdout は空", "止まって", "batch-terminal-line.md", "Fallback rule")
@@ -994,7 +999,7 @@ class TestStepBCallsNextAction(unittest.TestCase):
 
 class TestStepBReadsTheResult(unittest.TestCase):
     """AC-3 (FR12): Step B states the handling of `run_step`, `auto_resume`,
-    `stop`, `step_c` and a non-zero exit."""
+    `stop`, `step_c`, `reverify` and a non-zero exit."""
 
     @classmethod
     def setUpClass(cls):

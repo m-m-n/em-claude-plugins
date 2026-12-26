@@ -1,0 +1,300 @@
+schema_version: 1
+feature: step-c-verified-tip-check
+created: '2026-12-26'
+base_branch: main
+goal: "# em-workflow develop: verify 後に integration ブランチの先端が動いたら Step C を通常完了として扱わない\n\n## やりたいこと (必須)\n\nem-workflow の develop が Step C（完了処理）に進む前に、verify が検証したコミットから integration ブランチの先端が動いていないかを確かめる。動いていたら、検証をやり直すか、完了として扱わずに止まるようにする。\n\n## 背景・なぜ (必須)\n\n- 2026-12-18、feature <code>review-cap-same-feature-rework</code>（PR #261）で起きた\n  - 全 step（verify は pass）が完了した後、main を integration ブランチにマージする（コンフリクト解消あり）コミットが入った。main には直前に <code>emit-batch-result-script</code>（PR #262）が入り、<code>em-workflow/references/batch-terminal-line.md</code> の形式が変わっていた\n  - マージ後の先端で <code>python3 -m unittest discover -s tests</code> を回すと 22825 件中 failures 13 / errors 7。main 単体では同じテストが通る\n  - <code>scripts/next-action.py</code> は workflow.yaml の status だけを見るので、そのまま <code>step_c</code> を返す。手順どおり進むと、壊れた先端のまま完了として報告される\n- 今回の実行では、Step C を中断（<code>step-c-abort</code>）して止めた\n\n## 受け入れ条件 / 完了の定義 (必須)\n\n- [ ] verify が記録したコミットと integration ブランチの先端が違うとき、Step C を通常完了として扱わない\n- [ ] その状態から、同じ feature で検証（必要なら review）をやり直して先に進む経路がある\n- [ ] 今の挙動（先端が動いても <code>step_c</code> を返す）を先にテストに落とし、失敗を確かめてから実装する\n\n## スコープ外 (任意)\n\n- PR #261 のマージ後に落ちているテストそのものの修正\n\n## 制約・前提 (任意)\n\n- 欠陥が残ったまま main にマージされる経路を作らない\n"
+parent_branch: em-workflow/step-c-verified-tip-check/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.78
+      '2': 0.22
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.1
+      '2': 0.88
+      '3': 0.02
+  at: '2026-12-26T14:54:28+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design step
+  - IMPLEMENTATION.md (only when there is one task)
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: Python / Markdown
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: 2b27a8d4650fe710769f7e97c1c592fe694d443f
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: reduced tier subtracts the design step; no UI is involved
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 5156879255f79d01e1babf1651700863c117e92e
+- id: implement
+  status: completed
+  base_commit: d1739ba4a5ee0721e7d520102b9a5c9d70299d67
+  completed_at_commit: 60234d1cdf7af4826124034491ad3bed562cf39c
+- id: review
+  status: completed
+  completed_at_commit: 1196b9e6366d82e81f9cab16b89fcb453ea3dc8f
+- id: verify
+  status: completed
+  completed_at_commit: 0bc1c6324a54f53665218ccfd759555930cda50a
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - AC1
+  - AC2
+  - AC3
+  - AC4
+  - AC5
+  - AC6
+  - AC7
+  - AC8
+  - TM-1
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: a329d306f7f97ef2553a6a9c55d8226fe6c8ae49
+tasks:
+  task0001:
+    title: Tip check script, reverify result and verified commit record
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/verified-tip.py
+    - tests/test_verified_tip.py
+    - em-workflow/scripts/next-action.py
+    - em-workflow/scripts/verify-record.py
+    - tests/test_next_action.py
+    - tests/test_next_action_stop_point_coverage.py
+    - tests/test_verify_record.py
+    - tests/test_cross_feature_plan_edit_chain.py
+    - tests/test_bounded_yaml.py
+    skills: []
+    domains:
+    - input-handling
+    - external-io
+    complexity: high
+    requirements:
+    - FR1
+    - FR3
+    - FR4
+    - FR5
+    - NFR1
+    - NFR2
+    - NFR3
+    status: merged
+    branch: em-workflow/step-c-verified-tip-check/task0001
+  task0002:
+    title: Verify phase, Step B, Step C, retrospect phase and schema
+    plan: tasks/task0002.md
+    files:
+    - tests/test_verified_tip_docs.py
+    - em-workflow/skills/develop/SKILL.md
+    - em-workflow/references/workflow-schema.md
+    - tests/test_develop_skill_rewiring.py
+    - tests/test_review_cap_rework_develop_skill.py
+    - tests/test_develop_verify_record_calls.py
+    - tests/test_verify_pass_resolution_procedure.py
+    - tests/test_develop_retrospect_collect_calls.py
+    - tests/test_develop_once_option.py
+    - tests/test_develop_docs_only_rework_doc.py
+    - tests/test_verify_cwd_binding.py
+    - tests/test_review_cap_rework_schema_docs.py
+    - "test-docs/tier-verify-retrospect-scripts/task0006.tests.yaml"
+    skills: []
+    domains:
+    - config-infra
+    complexity: medium
+    requirements:
+    - FR2
+    - FR6
+    - FR7
+    - FR8
+    - FR9
+    - NFR3
+    status: merged
+    branch: em-workflow/step-c-verified-tip-check/task0002
+review:
+  status: completed
+  rounds_completed: 1
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+  perspectives:
+    comprehensive: completed
+    security: completed
+    performance: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: Verified commit is recorded
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-9
+  FR2:
+    title: Verify phase passes the commit it ran on
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-10
+  FR3:
+    title: Read-only tip check script
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+    - TS-7
+    - TS-8
+    - TS-11
+  FR4:
+    title: next-action does not answer step_c for a moved tip
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-11
+  FR5:
+    title: The reverify result sends the feature back to verify
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-5
+    - TS-11
+  FR6:
+    title: Step B runs the check and applies reverify
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-10
+  FR7:
+    title: Step C checks again before it merges or pushes
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-10
+  FR8:
+    title: A repeated retrospect keeps the implementer signals
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-10
+  FR9:
+    title: Schema
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-10
+  NFR1:
+    title: Test first
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+  NFR2:
+    title: Read-only and bounded git use
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+    - TS-12
+  NFR3:
+    title: Test suite and version
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-12
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

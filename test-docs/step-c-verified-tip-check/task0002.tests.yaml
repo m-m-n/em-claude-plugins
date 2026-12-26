@@ -1,0 +1,39 @@
+task_id: task0002
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_verified_tip_docs.TestVerifyPhase.test_ac1_the_tip_is_captured_once_and_passed_to_both_scripts
+      - tests.test_verified_tip_docs.TestVerifyPhase.test_ac1_the_capture_is_stated_before_the_record_call
+      - tests.test_develop_verify_record_calls.TestAC1Step4RecordsThroughTheScript.test_ac1_step4_runs_the_script_with_its_five_inputs
+    red_confirmed: true
+    red_reason: "on the unchanged documents all three failed: the capture, the --verified-commit option and the five-argument wording were absent, and resolution step 2 still captured its own value"
+  AC-2:
+    tests:
+      - tests.test_verified_tip_docs.TestStepB.test_ac2_the_check_and_the_option
+      - tests.test_verified_tip_docs.TestStepB.test_ac2_the_reverify_action
+      - tests.test_develop_skill_rewiring.TestStepBCallsNextAction.test_call_names_the_script_and_every_c1_argument
+      - tests.test_develop_skill_rewiring.TestStepBReadsTheResult.test_every_action_and_the_non_zero_exit_has_its_handling
+    red_confirmed: true
+    red_reason: "on the unchanged documents: no --verified-tip bullet and no reverify bullet in Step B"
+  AC-3:
+    tests:
+      - tests.test_verified_tip_docs.TestStepC.test_ac3_the_second_check
+    red_confirmed: true
+    red_reason: "on the unchanged documents Step C named no verified-tip.py check"
+  AC-4:
+    tests:
+      - tests.test_verified_tip_docs.TestRetrospectPhase.test_ac4_the_signals_and_lessons_are_carried_over
+    red_confirmed: true
+    red_reason: "on the unchanged documents the retrospect phase had no carry-over statement"
+  AC-5:
+    tests:
+      - tests.test_verified_tip_docs.TestSchema.test_ac5_verified_commit_is_defined
+    red_confirmed: true
+    red_reason: "on the unchanged documents workflow-schema.md had no verified_commit section"
+  AC-6:
+    tests:
+      - tests.test_verified_tip_docs.TestMatchersCanFail.test_a_copy_without_a_phrase_is_reported
+    red_confirmed: true
+    red_reason: "on the unchanged documents the phrase checks of this test failed; the version fields are checked by the diff (no plugin.json or marketplace.json change)"
