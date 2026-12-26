@@ -1,0 +1,237 @@
+schema_version: 1
+feature: merge-skip-verify-no-conflict
+created: '2026-12-26'
+base_branch: main
+goal: |
+  # em-workflow merge: コンフリクトが無いときは検証コマンドを実行せず PR をそのままマージする
+
+  ## やりたいこと (必須)
+
+  em-workflow の merge フェーズで、コンフリクトが無いときは手元の検証コマンドを実行せず、PR をそのままマージする。
+
+  ## 背景・なぜ (必須)
+
+  merge フェーズに時間がかかっている。merge の前に AI レビューと検証を通しているので、コンフリクトが無ければ中身は変わらず、merge フェーズで検証をやり直す必要が無い。
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+  - [ ] PR ルートでコンフリクトが無いとき、検証コマンド（`em-workflow/skills/merge/SKILL.md` 手順 10）を実行しない
+  - [ ] PR ルートでコンフリクトが無いとき、CI があれば通るのを待ってからマージする。CI が無ければ待たずにマージする
+  - [ ] マージは `gh pr merge --match-head-commit` で行う
+  - [ ] コンフリクトがあるときは今の流れ（解消 → 検証 → push → CI 待ち → マージ）のままにする
+  - [ ] ローカルルートでも、コンフリクトが無いときは検証コマンドを実行せずにマージする
+
+  ## スコープ外 (任意)
+
+  - コンフリクト解消後のレビューの追加
+
+  ## 制約・前提 (任意)
+
+  - ロックとマージ直前の HEAD 確認は残す
+parent_branch: em-workflow/merge-skip-verify-no-conflict/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.01
+      '1': 0.54
+      '2': 0.45
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.28
+      '2': 0.72
+      '3': 0.0
+  at: '2026-12-26T14:56:00+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design step
+  - IMPLEMENTATION.md (only when there is a single task)
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: Python / Markdown
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: b8310bdb3b61ada5617423a4a8061dc3874b7ebc
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: reduced tier subtracts the design step; no UI is involved
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 960bd4378964b3806df98af33b0e3cb8d2322520
+- id: implement
+  status: completed
+  base_commit: 16c7bef74cdc46eb6d2aa8abe2588967c75ad60e
+  completed_at_commit: 3b3040f6eae5b089cf1019d6c79294c3f735ed5c
+- id: review
+  status: completed
+  completed_at_commit: 56cc0e765e729f46bd51210275606638f8a31a2c
+- id: verify
+  status: completed
+  completed_at_commit: 60751dac5aba38b912b8971f9dd20a6785c0d39e
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - AC1
+  - AC2
+  - AC3
+  - AC4
+  - AC5
+  - AC6
+  - TM-1
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: 5c25254dad7a3815ace924e96b19b776bbebb03e
+tasks:
+  task0001:
+    title: Run the verification commands only for a conflict resolution
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/merge-git.py
+    - em-workflow/skills/merge/SKILL.md
+    - em-workflow/references/merge-result.md
+    - em-workflow/README.md
+    - tests/test_merge_git.py
+    - tests/test_merge_skill_doc.py
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    skills: []
+    domains:
+    - external-io
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - NFR1
+    - NFR2
+    status: merged
+    branch: em-workflow/merge-skip-verify-no-conflict/task0001
+review:
+  status: completed
+  rounds_completed: 1
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+  perspectives:
+    comprehensive: completed
+    security: completed
+    performance: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: Skip verification on a clean integration
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+  FR2:
+    title: Verify a conflict resolution
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+  FR3:
+    title: Report a resolution commit
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+  FR4:
+    title: Keep the gates before the merge
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-6
+  FR5:
+    title: Align the descriptions
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-7
+  NFR1:
+    title: Version untouched
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+  NFR2:
+    title: Tests
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
