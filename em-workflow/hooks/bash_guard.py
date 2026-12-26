@@ -273,7 +273,8 @@ WORKTREE_AREA_PARTS = (".claude", "worktrees", "em-workflow")
 UNAPPROVED_GUIDANCE = (
     "オーケストレーターへ: command-execution-protocol.md の承認ゲート"
     "（AskUserQuestion で一括承認 → bash_guard.py --record で記録）を実行してから、"
-    "単独の cd で作業ディレクトリへ移動し、承認された文字列をそのまま実行して。"
+    'cd "{integration worktree}" && <承認文字列> の 1 回の Bash 呼び出しで実行して'
+    "（この形の対象外の文字列は同じ文書の分けた順序で実行して）。"
     'implementer へ: 承認された文字列は cd "{worktree_path}" && <承認文字列> の '
     "1 回の Bash 呼び出しで実行して。"
     "AskUserQuestion を持たないサブエージェントは、deny された後に再試行せず、"

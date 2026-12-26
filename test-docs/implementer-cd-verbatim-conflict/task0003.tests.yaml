@@ -25,7 +25,7 @@ acceptance_tests:
     tests:
       - tests.test_cd_prefix_exception_docs.TestVerbatimSection.test_ac2_orchestrator_keeps_the_separate_cd_rule
       - tests.test_cd_prefix_exception_docs.TestVerbatimSection.test_ac2_orchestrator_returns_to_project_root
-      - tests.test_cd_prefix_exception_docs.TestVerbatimSection.test_ac2_orchestrator_does_not_prefix_cd_and_ampersands
+      - tests.test_cd_prefix_exception_docs.TestVerbatimSection.test_ac2_orchestrator_uses_the_bound_form
       - tests.test_cd_prefix_exception_docs.TestVerbatimSection.test_ac2_environment_assignment_prefix_stays_forbidden
       - tests.test_cd_prefix_exception_docs.TestVerbatimSection.test_ac2_split_join_quote_wrap_stays_forbidden
       - tests.test_cd_prefix_exception_docs.TestVerbatimSection.test_ac2_mutated_string_no_longer_matches_its_approval

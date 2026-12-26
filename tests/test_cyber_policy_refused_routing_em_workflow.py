@@ -177,8 +177,10 @@ REVIEW_PHASE_BASE_SHA256 = (
 # connected device tests.
 # Refreshed by feature-docs/tier-size-bands: the README line on light changes now
 # names the `direct` tier.
+# Refreshed by verify-worktree-cwd-check: the runtime enforcement item names the
+# `cd` form for the orchestrator as well as the implementer.
 README_BASE_SHA256 = (
-    "5970aa0b4b7258f4b3d7d701acd68ef88ae3d3bb50598ca83c70683499ba05d3"
+    "e0254321e0bd11d8dc6e355906b8dd9ca6c340bc058f72efe999d396f9a3ce2c"
 )
 
 README_HOP_ANCHOR = "R2b はスキップ理由が retryable なときだけチェーンを進める"
