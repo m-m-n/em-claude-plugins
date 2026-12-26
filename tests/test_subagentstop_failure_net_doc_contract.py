@@ -369,8 +369,8 @@ WAITING_STATEMENTS = {
     "waiting-only-turn": (
         "A turn that holds only waiting notifications changes no state and "
         "ends as a wait; in a `--batch` run its result is the `wait` point of "
-        "`references/batch-terminal-line.md`'s "
-        "`## Result on a non-terminal turn`."
+        "the non-terminal turn section of "
+        "`references/batch-terminal-line.md`."
     ),
     "not-an-end-signal": (
         "A waiting notification is not a positive end signal in the Resume "

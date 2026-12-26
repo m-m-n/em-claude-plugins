@@ -858,8 +858,8 @@ delivered with the notification is not a completion report. Step I.2.b is not
 run for that task; when the same turn also holds a completion of another task,
 Step I.2.b runs for the other task. A turn that holds only waiting
 notifications changes no state and ends as a wait; in a `--batch` run its
-result is the `wait` point of `references/batch-terminal-line.md`'s
-`## Result on a non-terminal turn`. A waiting notification is not a positive
+result is the `wait` point of the non-terminal turn section of
+`references/batch-terminal-line.md`. A waiting notification is not a positive
 end signal in the Resume paragraph at the end of Step I.2.
 
 ### I.2.b: Wake phase (on completion notification)
