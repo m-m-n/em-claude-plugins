@@ -1,0 +1,26 @@
+schema_version: 1
+feature: step-c-verified-tip-check
+phase: create-spec
+status: initialized
+generation: 1
+base_revision: 50e70977abaab74607bf47195451c1c1dc387a34
+last_input_digest: null
+active_request_id: null
+packets: {}
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-26T14:56:09+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - derive_from_task_description
+    freeform: null
+    normalized_answer: 'feature name derived from the task description: step-c-verified-tip-check'
+worker_runs: []
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
