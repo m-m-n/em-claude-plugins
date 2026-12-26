@@ -183,7 +183,7 @@ tasks:
     - FR8
     - NFR2
     - NFR3
-    status: failed
+    status: merged
     branch: em-workflow/verify-worktree-cwd-check/task0002
 review:
   status: pending

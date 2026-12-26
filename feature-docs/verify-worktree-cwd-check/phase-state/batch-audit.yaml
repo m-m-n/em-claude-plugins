@@ -21,3 +21,12 @@ records:
   freeform: null
   normalized_answer: command-execution-protocol.md、develop の verify フェーズ、merge スキルの手順 10 を対象にする。端末テストの実行スクリプトは自分で作業場所を決めるので、cd の対象にしない。
   resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy は終了コード 75、Codex（gpt-6.3-astra）は終了コード 1（どちらも利用上限）で答えなかった; Opus の相談: 1 回行い、その回答を検討して決めた; 選ばなかった案: verify_only（マージ直前の最後の確認に同じ問題のある手順が残り、誤ると base ブランチへのマージという戻しにくい結果になる）; ほかにオーケストレーターが承認済みコマンドを実行する手順が無いことは、em-workflow の文書の検索で確かめた'
+- question_id: "implement.wake-decline"
+  packet_id: null
+  answered_at: "2026-12-26T10:17:00+09:00"
+  source: "batch-safe-default"
+  answer_mode: "freeform"
+  selected_option_ids: []
+  freeform: "decline"
+  normalized_answer: "decline"
+  resolution_note: "task_id: task0002; declined paths: test-docs/e2e-dedicated-emulator/task0002.tests.yaml, test-docs/unattended-merge/task0008.tests.yaml, test-docs/unattended-merge-medium-fixes/task0001.tests.yaml; missing evidence part: the identifier of the acceptance criterion or requirement that would otherwise be dropped. The changes only update the IDs of renamed tests so that the record check resolves them."
