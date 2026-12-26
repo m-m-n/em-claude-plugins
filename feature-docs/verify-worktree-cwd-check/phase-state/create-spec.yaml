@@ -1,0 +1,38 @@
+schema_version: 1
+feature: verify-worktree-cwd-check
+phase: create-spec
+status: dispatching
+generation: 1
+base_revision: 7a933272d2fd10db1c30daf68e006452c5517cc8
+last_input_digest: sha256:85dcd87f5bb6f04e9f3c23d9f8cd8d8e8c8db34c0f476aa02f37541ea38c7444
+active_request_id: create-spec-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:85dcd87f5bb6f04e9f3c23d9f8cd8d8e8c8db34c0f476aa02f37541ea38c7444
+  dispatch_digest_inputs:
+    .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/README.md: sha256:479acb4c87a6fad6ce1709acf32800748b23311edbe05be5596d1638acf9815a
+    em-workflow/hooks/bash_guard.py: sha256:afb8d54ffadd4cc9d69dde0ebfacf5358c51633e90d90f08be2fd32a6346343b
+    em-workflow/references/command-execution-protocol.md: sha256:1f014edd6a60b29715520289ebee6a8e34a383118df9fe6883dcd7d726c96b0c
+    em-workflow/references/contracts/analyst-contract.md: sha256:3561accc050f278ee26c3e38c7d2af6a2134f50837a5be9e9552f8d3778e1f3a
+    em-workflow/scripts/run-connected-e2e.py: sha256:17dcb946bbf308c58e2d00e3e965aef2f504532b5471774fa4920a6c7ff2aa08
+    em-workflow/scripts/verify-record.py: sha256:2d27b88f65587fb0c0ceccf6ce259319b6e57f5bf96aa80635aff1dd47be9681
+    em-workflow/skills/develop/SKILL.md: sha256:3aa9fbb9fa6c21d0a9a151c7598b69d7caef0cb87a9b159a3c2b4b89d5ec4a89
+    em-workflow/skills/merge/SKILL.md: sha256:9121b164c2e10234aacfbb58a568a1adeeff6c4c56c98a1dac4a9b6a1587f8ef
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_cd_prefix_exception_docs.py: sha256:b81b7e5c537fcc701a3af0fe65dddaa36b28eedb5396e77898f819e3f490201d
+    tests/test_connected_e2e_docs.py: sha256:cc8676011c926c81bac591627ba1eb127f8d3c57578de9ebc0930f140e41217c
+    tests/test_develop_verify_record_calls.py: sha256:53c4258c410b70340ca2db6cc12eafe7275df4a211c046f101c8ee813d76a1ee
+    tests/test_merge_skill_doc.py: sha256:6aee6e07821c52df4718174abb6595c15172febfd7c20166b006f6facbe055ff
+    tests/test_orchestrator_stay_at_root_docs.py: sha256:2f702f89bb020d5afd3c199648c743426ab582ceac7b2a804058c935c60389d5
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
