@@ -1,0 +1,98 @@
+feature: step-c-verified-tip-check
+collected_at: '2026-12-26T16:37:05+09:00'
+session_ids:
+- 01a2b0e3-f602-74c5-bb8f-7c30a90ea2a5
+- 01a2b0f5-a55d-70e3-9bcd-500b7ea98de8
+- 01a2b12a-c586-724c-b41a-866f3ef72c33
+- 01a2b135-200a-74ef-b515-048aa2ec6d1f
+- 01a2b147-7150-77c9-95c5-17bc08bb74e2
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses:
+  - task: task0002
+    files:
+    - 'test-docs/tier-verify-retrospect-scripts/task0006.tests.yaml: one test ID updated. The record script now takes five arguments, so I renamed test_ac1_step4_runs_the_script_with_its_four_inputs to ..._five_inputs, and the record check (tests/test_tests_yaml_id_resolution.py) failed on the old ID. This serves AC-6 (no new failure compared with base_commit). The historical red_reason text in that record is unchanged.'
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings:
+  - stable_id: c7d7a134c97f523e
+    category: security
+    resolution_reason: SPEC FR3 と Assumptions が feature-docs/{feature}/ 以下の変更を比較から外すと定めており、実装はそのとおりに動く
+  tier_decision:
+    tier: reduced
+    rationale: 'コードの事前調査を加えた最終の読み（score 1.92、confidence 0.88）が、新しいロジックが複数のモジュールに及ぶ変更と見たため reduced とした'
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.22
+        confidence: 0.78
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.78
+          '2': 0.22
+          '3': 0.0
+      observed_at: '2026-12-26T14:48:14+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.92
+        confidence: 0.88
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.1
+          '2': 0.88
+          '3': 0.02
+      observed_at: '2026-12-26T14:54:28+09:00'
+    pre_survey_estimate:
+      added_test_cases_approx: 50
+      body_change_kind: new_logic
+      caller_and_dependency_count: 16
+      change_containment: multiple_modules
+      changed_lines_approx: 1100
+      changes_behavior: true
+      changes_external_contract: true
+      covering_tests_exist: true
+      files_expected:
+      - em-workflow/scripts/next-action.py
+      - em-workflow/scripts/verify-record.py
+      - em-workflow/scripts/merge-preflight.py
+      - em-workflow/skills/develop/SKILL.md
+      - em-workflow/references/workflow-schema.md
+      - em-workflow/references/batch-terminal-line.md
+      - em-workflow/references/merge-result.md
+      - tests/test_next_action.py
+      - tests/test_next_action_stop_point_coverage.py
+      - tests/test_verify_record.py
+      - tests/test_develop_verify_record_calls.py
+      - tests/test_develop_skill_rewiring.py
+      - tests/test_merge_preflight.py
+      - tests/test_batch_stop_contract.py
+      - tests/test_review_cap_rework_develop_skill.py
+      new_dependencies_needed: false
+      new_files_needed: false
+      new_functions_needed: true
+      spillover_modules:
+      - em-workflow/scripts/merge-preflight.py
+      - em-workflow/references/merge-result.md
+      - em-workflow/references/batch-terminal-line.md
+      - em-workflow/scripts/emit-batch-result.py
+      - em-workflow/references/batch-mode.md
+      test_change_kind: new_behavior_tests
+      work_still_required: true
+follow_up_drafts: []
+lessons_candidates:
+- 'テスト名を変えると test-docs の過去の記録にあるテスト ID も直す必要があり、task0002 はそのファイルを files に予測していなかった。feature failure-net-background-wait の task0001 でも同じ予測漏れが起きている'
+- 'review ラウンド 1 では agy の 5 観点がすべて rate_limited で skip になり、各観点の根拠は codex の 1 実行だけになった'
+- 'Step C の再確認からマージ・push までの間に先端が動く場合を、SPEC の AC6 は禁じるが FR7 の手順は防いでいなかった。review の 4 観点が同じ箇所を指摘し、別タスクとして起票した'

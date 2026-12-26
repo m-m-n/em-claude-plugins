@@ -90,7 +90,8 @@ workflow:
   - TM-1
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: a329d306f7f97ef2553a6a9c55d8226fe6c8ae49
 tasks:
   task0001:
     title: Tip check script, reverify result and verified commit record
