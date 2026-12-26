@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: b6b8fc70a27e5de98f096f6b56276d0d086d72a7
 last_input_digest: sha256:3a89a9d6facb2cecef77974b39342d5423e2da6e2de4b2eb2029e4c7b6c51f84
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -89,11 +89,17 @@ worker_runs:
   output_digest: sha256:a7b0888b376ed0f81b08bdbfe40678c95429675f8a5e5c7e68eadcab690a1434
   self_write_set: []
 - request_id: create-spec-run-0003
-  status: dispatched
+  status: completed
   input_digest: sha256:3a89a9d6facb2cecef77974b39342d5423e2da6e2de4b2eb2029e4c7b6c51f84
   dispatch_digest_inputs:
     em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
-artifacts: []
+  self_write_set:
+  - feature-docs/foreign-branch-tracking-config/SPEC.md
+  output_digest: sha256:2fe173f78ac4e66f75624f07c65de658bcdbbc10b6a4571f90bf3f97f7834c66
+artifacts:
+- path: feature-docs/foreign-branch-tracking-config/SPEC.md
+  sha256: sha256:23f85618fb9f37fc7f2146bad9c1dba58f8d571cd13b84fafb0102aadbce8e73
+  produced_by: create-spec-run-0003
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
