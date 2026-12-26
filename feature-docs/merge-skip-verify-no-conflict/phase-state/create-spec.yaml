@@ -1,12 +1,22 @@
 schema_version: 1
 feature: merge-skip-verify-no-conflict
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
-base_revision: 5a2f16590632389a38da12fc5531f1cbb38e4bd3
+base_revision: 36bcb69cc4b1df6f323c7a41ff61f68cc72517e0
 last_input_digest: sha256:8a7870f13a8bb0da5bc8786959b16269d0ee039e184b94f37f14c87b4f03e71a
-active_request_id: create-spec-run-0001
-packets: {}
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: issued
+    issued_at: '2026-12-26T14:58:39+09:00'
+    questions:
+    - question_id: requirement.base-integration
+      status: unanswered
+    - question_id: requirement.earlier-resolution
+      status: unanswered
+    - question_id: requirement.no-ci-wait
+      status: unanswered
 answers:
   create-spec.feature-identity:
     packet_id: null
@@ -19,7 +29,7 @@ answers:
     normalized_answer: 'feature name derived from the task description: merge-skip-verify-no-conflict'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:8a7870f13a8bb0da5bc8786959b16269d0ee039e184b94f37f14c87b4f03e71a
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -38,6 +48,8 @@ worker_runs:
     tests/test_merge_git.py: sha256:e1bdc292a69f42a04aecb1490635a858497b5f4a472b5b8f8581f4c3195c98e5
     tests/test_merge_local_route.py: sha256:aa05f73809c1b1a30d1d1e467f0d32aca8157151cfc219561aac8012fb233418
     tests/test_merge_skill_doc.py: sha256:c1c691918d8a514813032143e5746fdf1167bba71435fae809e7cc305418c586
+  self_write_set: []
+  output_digest: sha256:477d6b9029bcbc37bac64367fe5d7291e0f0fdfb52af20b912b8d4b94863c2e5
 artifacts: []
 patches: []
 progress_fingerprint: null
