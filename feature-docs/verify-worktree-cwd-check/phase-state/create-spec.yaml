@@ -1,7 +1,7 @@
 schema_version: 1
 feature: verify-worktree-cwd-check
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 7a933272d2fd10db1c30daf68e006452c5517cc8
 last_input_digest: sha256:a3c854d3c8549ef168f5a9c671e0206196ff0055f250baddcaf930f945f99b61
