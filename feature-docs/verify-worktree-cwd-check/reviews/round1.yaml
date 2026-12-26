@@ -158,7 +158,7 @@ triage_filing:
   filed: []
   appended: []
   duplicates_suppressed: []
-  report_path: ../../../../../tmp/sca-triage-verify-worktree-cwd-check-20261226T013811Z.md
+  report_path: tmp/sca-triage-verify-worktree-cwd-check-20261226T013811Z.md
   failed_package: null
   failure_reason: null
   malformed_findings: []
