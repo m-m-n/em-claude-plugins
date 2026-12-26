@@ -1,0 +1,64 @@
+schema_version: 2
+feature: verify-worktree-cwd-check
+tier: reduced
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 1.22
+    confidence: 0.78
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.78
+      '2': 0.22
+      '3': 0.0
+  observed_at: '2026-12-26T09:03:51+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 1.88
+    confidence: 0.7
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.21
+      '2': 0.7
+      '3': 0.09
+  observed_at: '2026-12-26T09:05:11+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/skills/develop/SKILL.md
+  - em-workflow/references/command-execution-protocol.md
+  - em-workflow/hooks/bash_guard.py
+  - em-workflow/skills/merge/SKILL.md
+  - tests/test_orchestrator_stay_at_root_docs.py
+  - tests/test_cd_prefix_exception_docs.py
+  - tests/test_connected_e2e_docs.py
+  - tests/test_verify_cwd_binding.py
+  changed_lines_approx: 250
+  new_functions_needed: true
+  new_files_needed: true
+  new_dependencies_needed: false
+  covering_tests_exist: true
+  spillover_modules:
+  - em-workflow/skills/merge
+  - em-workflow/hooks
+  - em-workflow/references
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 12
+  body_change_kind: new_logic
+  change_containment: multiple_modules
+  caller_and_dependency_count: 6
+  changes_external_contract: false
+  changes_behavior: true
+decided_at: '2026-12-26T09:05:11+09:00'

@@ -46,7 +46,7 @@ acceptance_tests:
     tests:
       - tests.test_merge_skill_doc.TestStep10HeadCheckRunsInTheWorktree.test_ac3_the_block_right_before_git_status_is_a_standalone_worktree_cd
       - tests.test_merge_skill_doc.TestStep10HeadCheckRunsInTheWorktree.test_ac3_the_head_check_pair_follows_that_cd_after_the_command_block
-      - tests.test_merge_skill_doc.TestStep10HeadCheckRunsInTheWorktree.test_ac3_the_first_worktree_cd_is_still_followed_by_the_command
+      - tests.test_merge_skill_doc.TestStep10HeadCheckRunsInTheWorktree.test_ac3_the_first_worktree_cd_is_followed_by_pwd_and_the_command
       - tests.test_merge_skill_doc.TestStep10HeadCheckRunsInTheWorktree.test_ac3_the_check_also_runs_when_commands_is_empty
     red_confirmed: true
     red_reason: >-
@@ -54,7 +54,7 @@ acceptance_tests:
       right before the git status block was the command block ("False is not true"),
       step 10 held one worktree cd instead of two ("1 != 2") and the empty-commands
       line read only "`commands` が空なら何も実行しない。". The existing
-      test_ac2_verification_commands_run_after_a_standalone_cd_exactly_as_given keeps
+      test_ac2_verification_commands_run_bound_to_the_worktree_exactly_as_given keeps
       guarding that the first worktree cd is followed by the command; it passed before
       and after.
   AC-4:

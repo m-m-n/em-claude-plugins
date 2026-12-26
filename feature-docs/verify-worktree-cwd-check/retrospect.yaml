@@ -1,0 +1,88 @@
+feature: verify-worktree-cwd-check
+collected_at: '2026-12-26T10:59:57+09:00'
+session_ids:
+- 01a2b012-d000-73f6-b0b7-438bf4951875
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses:
+  - task: task0001
+    files:
+    - 'tests/test_cyber_policy_refused_routing_em_workflow.py: refreshed README_BASE_SHA256. This test pins the whole README by digest, so the README change required by AC-5 (FR7) made 3 of its tests fail in the first final run. This follows the refresh convention recorded in that file.'
+    - 'test-docs/e2e-dedicated-emulator/task0003.tests.yaml, test-docs/implementer-cd-verbatim-conflict/task0001.tests.yaml, test-docs/implementer-cd-verbatim-conflict/task0003.tests.yaml, test-docs/orchestrator-stay-at-root/task0002.tests.yaml: updated test IDs for tests renamed under AC-2, AC-3 and AC-5, so the record check still resolves them.'
+    - 'em-workflow/references/command-execution-protocol.md: the implementer item heading changed from ''Implementer (exception)'' to ''Implementer'', because the cd form is no longer an exception for the implementer only.'
+  - task: task0002
+    files:
+    - 'test-docs/e2e-dedicated-emulator/task0002.tests.yaml: updated the ID of a test I renamed (the record check failed without it)'
+    - 'test-docs/unattended-merge/task0008.tests.yaml: same renamed test ID'
+    - 'test-docs/unattended-merge-medium-fixes/task0001.tests.yaml: updated two renamed test names (one ID, one mention in prose)'
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: 'description_plus_code の読みが score 1.88（バケット 2 の確率 0.70）で、複数モジュールにまたがる規則とテストの変更と見積もられたため reduced とした。'
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.22
+        confidence: 0.78
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.78
+          '2': 0.22
+          '3': 0.0
+      observed_at: '2026-12-26T09:03:51+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.88
+        confidence: 0.7
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.21
+          '2': 0.7
+          '3': 0.09
+      observed_at: '2026-12-26T09:05:11+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/skills/develop/SKILL.md
+      - em-workflow/references/command-execution-protocol.md
+      - em-workflow/hooks/bash_guard.py
+      - em-workflow/skills/merge/SKILL.md
+      - tests/test_orchestrator_stay_at_root_docs.py
+      - tests/test_cd_prefix_exception_docs.py
+      - tests/test_connected_e2e_docs.py
+      - tests/test_verify_cwd_binding.py
+      changed_lines_approx: 250
+      new_functions_needed: true
+      new_files_needed: true
+      new_dependencies_needed: false
+      covering_tests_exist: true
+      spillover_modules:
+      - em-workflow/skills/merge
+      - em-workflow/hooks
+      - em-workflow/references
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 12
+      body_change_kind: new_logic
+      change_containment: multiple_modules
+      caller_and_dependency_count: 6
+      changes_external_contract: false
+      changes_behavior: true
+follow_up_drafts: []
+lessons_candidates:
+- 'テスト名を変えると test-docs の記録にあるテスト ID も更新が要る。両タスクとも計画の files に test-docs の記録が足りず、計画外の変更になった。計画時に、改名するテスト名を test-docs で検索して files に入れるとよい。'
+- 'review の medium 3 件は自動修正の対象外で未修正のまま残った。うち 1 件は、手順の変更で理由コードの正本 merge-result.md の更新が漏れたもの。'

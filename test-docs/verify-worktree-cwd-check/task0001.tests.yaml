@@ -1,0 +1,45 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_verify_cwd_binding.TestBoundFormBehaviour
+    red_confirmed: true
+    red_reason: "both methods failed: bound form not found in the protocol"
+  AC-2:
+    tests:
+      - tests.test_verify_cwd_binding.TestOrchestratorItem
+    red_confirmed: true
+    red_reason: "live item missed parts; section still held 'never prefix `cd' and 'only for the implementer'"
+  AC-3:
+    tests:
+      - tests.test_verify_cwd_binding.TestVerifySteps.test_ac3_live_step_2_states_every_part
+      - tests.test_verify_cwd_binding.TestVerifySteps.test_ac3_live_step_3_calls_the_runner_without_a_cd
+      - tests.test_connected_e2e_docs.TestDevelopVerifyItem.test_ac2_call_is_made_from_the_project_root_without_a_cd
+    red_confirmed: true
+    red_reason: "all three failed on the unchanged verify steps: bound form and runner call from the root were absent"
+  AC-4:
+    tests:
+      - tests.test_verify_cwd_binding.TestVerifySteps.test_ac4_approval_check_comes_before_the_form
+      - tests.test_verify_cwd_binding.TestVerifySteps.test_ac3_live_step_2_states_every_part
+    red_confirmed: true
+    red_reason: "both failed on the unchanged step 2: no approval check before the first command"
+  AC-5:
+    tests:
+      - tests.test_verify_cwd_binding.TestRepeatedTexts
+      - tests.test_bash_guard_cd_prefix.TestAc6DenyGuidance.test_ac6_orchestrator_guidance_names_the_bound_form
+    red_confirmed: true
+    red_reason: "guidance text, schema section and README item did not hold the orchestrator form"
+  AC-6:
+    tests:
+      - tests.test_bash_guard_cd_prefix
+      - tests.test_bash_guard_cd_prefix_operators
+      - tests.test_bash_guard_unicode_whitespace
+    red_confirmed: false
+    red_reason: "unchanged decisions and untouched version fields are keep-as-is conditions, so the existing decision tests passed before the change and no red state occurred; base and current guard were also run on 21 inputs with no differing decision, and the diff holds no version file"
+  AC-7:
+    tests:
+      - tests.test_verify_cwd_binding.TestStandardLibraryOnly
+    red_confirmed: false
+    red_reason: "the new module imported only the standard library from the start, so no red state occurred; the full suite showed no failure before or after"

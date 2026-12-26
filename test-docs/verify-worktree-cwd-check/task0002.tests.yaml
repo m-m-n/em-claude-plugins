@@ -1,0 +1,28 @@
+task_id: task0002
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests: [tests.test_merge_skill_doc.TestStep10BoundForm.test_ac1_step_10_holds_the_bound_form_and_the_separated_order, tests.test_merge_skill_doc.TestDirectCommandForms.test_ac2_verification_commands_run_bound_to_the_worktree_exactly_as_given]
+    red_confirmed: true
+    red_reason: "both failed before the skill edit: the step lacked the bound-form terms and its first blocks were cd and <command>"
+  AC-2:
+    tests: [tests.test_merge_skill_doc.TestStep10BoundForm.test_ac2_one_bash_call_per_reply_and_one_exception_to_the_cwd_rule]
+    red_confirmed: true
+    red_reason: "failed before the skill edit: step 10 lacked the one-call-per-reply statement"
+  AC-3:
+    tests: [tests.test_merge_skill_doc.TestStep10BoundForm.test_ac3_an_unestablished_location_ends_without_a_merge]
+    red_confirmed: true
+    red_reason: "failed before the skill edit: 0 unestablished-location rules and the table row did not name the case"
+  AC-4:
+    tests: [tests.test_merge_skill_doc.TestStep10BoundForm.test_ac4_the_runner_needs_no_cd_and_the_other_cds_stay]
+    red_confirmed: true
+    red_reason: "failed before the skill edit: the runner paragraph referred to a preceding cd"
+  AC-5:
+    tests: [tests.test_merge_skill_doc.TestStep10BoundForm.test_ac1_step_10_holds_the_bound_form_and_the_separated_order, tests.test_merge_skill_doc.TestStep10BoundForm.test_ac2_one_bash_call_per_reply_and_one_exception_to_the_cwd_rule, tests.test_merge_skill_doc.TestStep10BoundForm.test_ac3_an_unestablished_location_ends_without_a_merge, tests.test_merge_skill_doc.TestStep10BoundForm.test_ac4_the_runner_needs_no_cd_and_the_other_cds_stay]
+    red_confirmed: true
+    red_reason: "the four step-10 checks were observed failing while the skill was still the base commit text"
+  AC-6:
+    tests: [tests.test_assumptions_reversible_criterion.TestStandardLibraryOnlyImports.test_every_test_module_imports_only_stdlib]
+    red_confirmed: false
+    red_reason: "a dedicated new module is out of scope, but the existing test_every_test_module_imports_only_stdlib detects a non-stdlib import in a test module; no red state occurred for this change. Version fields are untouched (git diff) and the final run shows no new failure"

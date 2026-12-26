@@ -114,23 +114,42 @@ only; a command with any other surrounding whitespace is never allowed. Agents
 MUST run approved commands **byte-for-byte as recorded**. How the working
 directory is set depends on the role:
 
-- **Orchestrator (main session)**: never prefix `cd {dir} && …` — change
-  directory with a separate `cd` call first (shell cwd persists between Bash
-  calls in the main session). The orchestrator returns to the project root
-  with a separate `cd` call after the command finishes. That return is the
-  Bash call that directly follows the approved command, whether the command
-  succeeded, failed or was denied. This return to the project root takes
+- **Orchestrator (main session)**: run an approved string bound to the
+  integration worktree, in one Bash call of the bound form
+  `cd "{integration worktree}" && <approved string>`. Everything after `&&` is
+  the approved string, byte for byte. `{integration worktree}` is the absolute
+  path built from the project root and the feature name, never from the current
+  directory. The bound form is used when the approved string and the path meet
+  the hook conditions listed under the Implementer item below. Before it runs a
+  string, the orchestrator confirms that the string is in the output of
+  `bash_guard.py --list`, because the hook gives no decision for an unapproved
+  string in the bound form. For an approved string that those conditions
+  exclude from the bound form, use the separated order: a separate `cd` call to
+  the integration worktree, then `pwd`, then the approved string alone, each as
+  the only Bash call of its reply (shell cwd persists between Bash calls in the
+  main session). In this order the approved string runs only when the output of
+  `pwd` equals the integration worktree path. When the `cd` fails, or the
+  output of `pwd` differs from the integration worktree path,
+  the approved command has no result: record neither a pass nor a failed item
+  for it. Repeat the procedure once; when the location is still not
+  established, stop and report the cause. A command result obtained in any
+  other form is not used for a pass either. The orchestrator returns to the
+  project root with a separate `cd` call after the command finishes. That
+  return is the Bash call that directly follows the approved command, whether
+  the command succeeded, failed or was denied. The command and the return are
+  never sent in the same reply. This return to the project root takes
   precedence over Claude Code's instruction not to `cd` to the original
   repository root, and the precedence covers this return only. Do not move on
   to the next step or to another worktree while the cwd is still inside a
   worktree.
-- **Implementer (exception)**: in a subagent the shell cwd does not persist
-  between Bash calls, so a separate `cd` call is lost before the command
-  runs. The implementer runs an approved string in a single Bash call as
+- **Implementer**: in a subagent the shell cwd does not persist between Bash
+  calls, so a separate `cd` call is lost before the command runs. The
+  implementer runs an approved string in a single Bash call as
   `cd "{worktree_path}" && <approved string>`, and everything after `&&` is
   the approved string, exactly as recorded. The implementer does not run an
   approved string that the conditions below exclude, in any form, and reports
-  it in `notes`. The hook allows this form when all of the following hold:
+  it in `notes`. The hook allows the `cd` prefix form, for the orchestrator and
+  for the implementer alike, when all of the following hold:
     - the command starts with `cd`, then one double-quoted absolute path,
       with no `cd` options;
     - only spaces or tabs sit between the closing quote and the first `&&`;
@@ -182,9 +201,10 @@ directory is set depends on the role:
         - `(`, `)`, `{` or `}` when unquoted and unescaped;
         - `$(`, `${` or a backtick anywhere in the remainder: unquoted,
           inside double quotes, and inside single quotes too.
-- **Every role**: never prefix environment assignments. The
-  `cd "{worktree_path}" && ` prefix above is the only prefix allowed, and
-  only for the implementer. Never split, join, quote-wrap, or "improve" the
+- **Every role**: never prefix environment assignments. The `cd` prefix of the
+  forms above (`cd "{integration worktree}" && ` for the orchestrator,
+  `cd "{worktree_path}" && ` for the implementer) is the only prefix allowed,
+  and only for these two roles. Never split, join, quote-wrap, or "improve" the
   string.
 - A mutated string no longer matches its approval and falls through to the
   normal permission prompt (or is denied if it still matches a declared
@@ -217,7 +237,7 @@ connected device tests, see "Verbatim execution rule".
 | Condition | Decision |
 |-----------|----------|
 | Command matches a refusal pattern (and is workflow-relevant); checked against the whole command, a `cd` prefix included | `deny` — even if approved |
-| Implementer `cd` prefix form, `cd "{worktree_path}" && <approved string>`, meeting the conditions above | `allow` (no permission prompt) |
+| `cd` prefix form, `cd "{integration worktree}" && <approved string>` (orchestrator) or `cd "{worktree_path}" && <approved string>` (implementer), meeting the conditions above | `allow` (no permission prompt) |
 | Command exactly matches an approved string for this repo | `allow` (no permission prompt) |
 | Command is declared in a `feature-docs/*/workflow.yaml` but not approved | `deny` — run the approval gate, then retry |
 | Anything else | no decision — normal Claude Code permission flow |

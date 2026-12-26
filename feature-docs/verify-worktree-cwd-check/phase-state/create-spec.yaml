@@ -1,0 +1,111 @@
+schema_version: 1
+feature: verify-worktree-cwd-check
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 7a933272d2fd10db1c30daf68e006452c5517cc8
+last_input_digest: sha256:a3c854d3c8549ef168f5a9c671e0206196ff0055f250baddcaf930f945f99b61
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-26T09:08:13+09:00'
+    questions:
+    - question_id: requirement.location-binding
+      status: answered
+    - question_id: requirement.scope-of-callers
+      status: answered
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-26T09:11:16+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - derive_from_task_description
+    freeform: null
+    normalized_answer: 'feature name derived from the task description: verify-worktree-cwd-check'
+  requirement.location-binding:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-26T09:11:16+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - bind_in_one_call
+    freeform: null
+    normalized_answer: オーケストレーターは cd "{integration worktree}" && <承認文字列> を 1 回の Bash 呼び出しで実行する。フックがこの形から除外する文字列は、cd、pwd の確認、コマンドの順に、1 回の返信に 1 つずつ実行し、pwd が integration worktree と一致したときだけコマンドを走らせる。実行の前に、承認文字列が bash_guard.py --list にあることを確かめる。場所を確かめられなかった実行は、合格にも失敗にも記録しない。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy は終了コード 75、Codex（gpt-6.3-astra）は終了コード 1（どちらも利用上限）で答えなかった; Opus の相談: 1 回行い、その回答を検討して決めた; 選ばなかった案: runner_with_evidence（保証は最も強いが、スクリプトと verify-record.py の引数が増え、今回の 1 件に対して大きい）、pwd_check_only（cd とコマンドの順序が入れ替わりうる形が残る）; 補正: 案では pwd の確認がコマンドの後だったが、後の確認は走った場所を示さないので前に移した。cd を付けた未承認の文字列をフックが拒否しないことをコードで確かめ、実行前の承認の確認を加えた'
+  requirement.scope-of-callers:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-26T09:11:16+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - verify_and_merge
+    freeform: null
+    normalized_answer: command-execution-protocol.md、develop の verify フェーズ、merge スキルの手順 10 を対象にする。端末テストの実行スクリプトは自分で作業場所を決めるので、cd の対象にしない。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy は終了コード 75、Codex（gpt-6.3-astra）は終了コード 1（どちらも利用上限）で答えなかった; Opus の相談: 1 回行い、その回答を検討して決めた; 選ばなかった案: verify_only（マージ直前の最後の確認に同じ問題のある手順が残り、誤ると base ブランチへのマージという戻しにくい結果になる）; ほかにオーケストレーターが承認済みコマンドを実行する手順が無いことは、em-workflow の文書の検索で確かめた'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:85dcd87f5bb6f04e9f3c23d9f8cd8d8e8c8db34c0f476aa02f37541ea38c7444
+  dispatch_digest_inputs:
+    .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/README.md: sha256:479acb4c87a6fad6ce1709acf32800748b23311edbe05be5596d1638acf9815a
+    em-workflow/hooks/bash_guard.py: sha256:afb8d54ffadd4cc9d69dde0ebfacf5358c51633e90d90f08be2fd32a6346343b
+    em-workflow/references/command-execution-protocol.md: sha256:1f014edd6a60b29715520289ebee6a8e34a383118df9fe6883dcd7d726c96b0c
+    em-workflow/references/contracts/analyst-contract.md: sha256:3561accc050f278ee26c3e38c7d2af6a2134f50837a5be9e9552f8d3778e1f3a
+    em-workflow/scripts/run-connected-e2e.py: sha256:17dcb946bbf308c58e2d00e3e965aef2f504532b5471774fa4920a6c7ff2aa08
+    em-workflow/scripts/verify-record.py: sha256:2d27b88f65587fb0c0ceccf6ce259319b6e57f5bf96aa80635aff1dd47be9681
+    em-workflow/skills/develop/SKILL.md: sha256:3aa9fbb9fa6c21d0a9a151c7598b69d7caef0cb87a9b159a3c2b4b89d5ec4a89
+    em-workflow/skills/merge/SKILL.md: sha256:9121b164c2e10234aacfbb58a568a1adeeff6c4c56c98a1dac4a9b6a1587f8ef
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_cd_prefix_exception_docs.py: sha256:b81b7e5c537fcc701a3af0fe65dddaa36b28eedb5396e77898f819e3f490201d
+    tests/test_connected_e2e_docs.py: sha256:cc8676011c926c81bac591627ba1eb127f8d3c57578de9ebc0930f140e41217c
+    tests/test_develop_verify_record_calls.py: sha256:53c4258c410b70340ca2db6cc12eafe7275df4a211c046f101c8ee813d76a1ee
+    tests/test_merge_skill_doc.py: sha256:6aee6e07821c52df4718174abb6595c15172febfd7c20166b006f6facbe055ff
+    tests/test_orchestrator_stay_at_root_docs.py: sha256:2f702f89bb020d5afd3c199648c743426ab582ceac7b2a804058c935c60389d5
+  self_write_set: []
+  output_digest: sha256:4ae3d923972c49ac1ec5f94ab58b510e5d7197c1665a0263db4f01a0fafcc302
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:4796e81a8d30881756e71d82fa0294e4b50cbade49420b776285d97bbd61e3ba
+  dispatch_digest_inputs:
+    .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/README.md: sha256:479acb4c87a6fad6ce1709acf32800748b23311edbe05be5596d1638acf9815a
+    em-workflow/hooks/bash_guard.py: sha256:afb8d54ffadd4cc9d69dde0ebfacf5358c51633e90d90f08be2fd32a6346343b
+    em-workflow/references/command-execution-protocol.md: sha256:1f014edd6a60b29715520289ebee6a8e34a383118df9fe6883dcd7d726c96b0c
+    em-workflow/references/contracts/analyst-contract.md: sha256:3561accc050f278ee26c3e38c7d2af6a2134f50837a5be9e9552f8d3778e1f3a
+    em-workflow/scripts/run-connected-e2e.py: sha256:17dcb946bbf308c58e2d00e3e965aef2f504532b5471774fa4920a6c7ff2aa08
+    em-workflow/scripts/verify-record.py: sha256:2d27b88f65587fb0c0ceccf6ce259319b6e57f5bf96aa80635aff1dd47be9681
+    em-workflow/skills/develop/SKILL.md: sha256:3aa9fbb9fa6c21d0a9a151c7598b69d7caef0cb87a9b159a3c2b4b89d5ec4a89
+    em-workflow/skills/merge/SKILL.md: sha256:9121b164c2e10234aacfbb58a568a1adeeff6c4c56c98a1dac4a9b6a1587f8ef
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_cd_prefix_exception_docs.py: sha256:b81b7e5c537fcc701a3af0fe65dddaa36b28eedb5396e77898f819e3f490201d
+    tests/test_connected_e2e_docs.py: sha256:cc8676011c926c81bac591627ba1eb127f8d3c57578de9ebc0930f140e41217c
+    tests/test_develop_verify_record_calls.py: sha256:53c4258c410b70340ca2db6cc12eafe7275df4a211c046f101c8ee813d76a1ee
+    tests/test_merge_skill_doc.py: sha256:6aee6e07821c52df4718174abb6595c15172febfd7c20166b006f6facbe055ff
+    tests/test_orchestrator_stay_at_root_docs.py: sha256:2f702f89bb020d5afd3c199648c743426ab582ceac7b2a804058c935c60389d5
+  self_write_set: []
+  output_digest: sha256:21d034b4f1b6c16562eb4fe2a3bf6a8fb5a41e1a926cb780d67aa37637061b09
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:a3c854d3c8549ef168f5a9c671e0206196ff0055f250baddcaf930f945f99b61
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+  self_write_set:
+  - feature-docs/verify-worktree-cwd-check/SPEC.md
+  output_digest: sha256:8195f98642a96bcbf5c5121eefef233448c11359498c4ca6604ba32336069f43
+artifacts:
+- path: feature-docs/verify-worktree-cwd-check/SPEC.md
+  sha256: sha256:0a7b4bdec2eb0f3cbf6b575e3fa67420ba826380cce682cf22149992b796d012
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

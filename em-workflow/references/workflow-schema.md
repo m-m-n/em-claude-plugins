@@ -367,13 +367,14 @@ run only after user approval, which lives in
 clone — keyed by the repo's git common dir (shared across worktrees). The
 plugin's `PreToolUse` hook (`hooks/bash_guard.py`) enforces this on every
 Bash call: approved exact string → allow, declared-but-unapproved → deny.
-An implementer (a subagent, whose cwd does not persist between Bash calls)
-may instead run an approved string as
-`cd "{worktree_path}" && <approved string>` in a single Bash call; the hook
-allows that form when the path is deeper than `.claude/worktrees/em-workflow/`
-under the main working tree and everything after `&&` is an approved string
-exactly. An approved string with a lone `&`, `;`, `||` or line break at its
-top level is not covered by that form.
+The orchestrator runs an approved string as
+`cd "{integration worktree}" && <approved string>`, and an implementer (a
+subagent, whose cwd does not persist between Bash calls) as
+`cd "{worktree_path}" && <approved string>`, each in a single Bash call; the
+hook allows that form when the path is deeper than
+`.claude/worktrees/em-workflow/` under the main working tree and everything
+after `&&` is an approved string exactly. An approved string with a lone `&`,
+`;`, `||` or line break at its top level is not covered by that form.
 Details: `references/command-execution-protocol.md`.
 The hook judges the string when it is run directly, and for a connected device
 test the runner script `run-connected-e2e.py` applies the same criteria (the

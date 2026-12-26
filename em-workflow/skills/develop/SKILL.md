@@ -1285,12 +1285,29 @@ verify step の status 遷移は対話時と変わらない）:
    `{integration worktree}/feature-docs/{feature}/VERIFICATION.md` を Read
 2. workflow.yaml `project.components` の build / test / format コマンドを
    integration worktree で実行。コマンドは Step A.5 で承認済み —
-   **承認された文字列を一字一句そのまま**実行する（cd 前置禁止。作業
-   ディレクトリは事前に単独の cd で移動し、実行後は単独の cd で
-   プロジェクトのルートに戻る）。この戻りは承認済みコマンドの次の Bash
+   **承認された文字列を一字一句そのまま**実行する。最初のコマンドを実行する前に、
+   実行するすべての文字列（E2E コマンドを含む）が
+   `bash_guard.py --list` の出力にあることを確かめ、無いものがあれば
+   実行する前に Step A.5 を再実行する。各コマンドは 1 回の Bash 呼び出し
+   `cd "{integration worktree}" && <承認された文字列>` で実行する。
+   `{integration worktree}` はプロジェクトのルートと feature 名から組み立てた
+   絶対パスで、現在のディレクトリからは組み立てない。hook の条件がこの形から
+   除外する文字列は（条件の一覧は
+   `${CLAUDE_PLUGIN_ROOT}/references/command-execution-protocol.md`）、
+   単独の cd で integration worktree に移動し、`pwd` を実行し、承認された
+   文字列を単独で実行する。この 3 つはそれぞれ、その返信でただ 1 つの Bash
+   呼び出しとし、`pwd` の出力が integration worktree のパスと等しいときだけ
+   承認された文字列を実行する。実行後は単独の cd で
+   プロジェクトのルートに戻る。この戻りは承認済みコマンドの次の Bash
    呼び出しとし、コマンドが成功しても失敗しても deny されても行う。
+   コマンドと戻りを同じ返信で送らない。
    プロジェクトのルートに戻る cd は、Claude Code の「元のリポジトリの
    ルートへ cd しない」指示より優先する。優先するのはこの戻りだけ。
+   cd が失敗した場合や、`pwd` の出力が integration worktree のパスと違う場合、
+   そのコマンドには結果が無い。pass にも failed の項目にも記録しない。
+   手順を 1 回だけやり直し、それでも場所が確定しなければ停止して原因を報告する。
+   この形以外で得た結果も pass の根拠にしない。この規則を適用してから
+   コマンドの結果を判定する。
    PreToolUse hook が機械的に allow/deny を強制する。deny されたら、
    戻りを済ませてから Step A.5 を再実行
    （`${CLAUDE_PLUGIN_ROOT}/references/command-execution-protocol.md` 参照）
@@ -1310,12 +1327,12 @@ verify step の status 遷移は対話時と変わらない）:
    と呼んで実行する（直接実行の例外。
    `${CLAUDE_PLUGIN_ROOT}/references/command-execution-protocol.md` の
    "Verbatim execution rule"）。自分で選んだ端末で実行しない。
-   `adb` と `am instrument` のような別の形でも実行しない。この呼び出しにも
-   2. の規律を適用し、単独の cd で integration worktree に移動してから呼び、
-   結果にかかわらず次の Bash 呼び出しでプロジェクトのルートに戻る。
+   `adb` と `am instrument` のような別の形でも実行しない。この呼び出しは、
+   プロジェクトのルートから `cd` を前置せずに行い、worktree へは移動しない
+   （スクリプトが作業ディレクトリを自分で設定する）。
    Bash の timeout は 600000 にする。結果は終了コードで判定する。0 は成功、
-   3 は未承認で、hook の deny と同じく戻りを済ませてから Step A.5 を再実行
-   する。それ以外の 0 でないコードは E2E の失敗とする。
+   3 は未承認で、hook の deny と同じく Step A.5 を再実行する。
+   それ以外の 0 でないコードは E2E の失敗とする。
    workflow.yaml で `status: excluded` の
    要件に紐づくシナリオは評価対象外とし、除外一覧（要件 ID +
    excluded_reason）としてレポートに明記する
