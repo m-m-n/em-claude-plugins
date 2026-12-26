@@ -472,6 +472,16 @@ class TestPlacementAndArguments(SkillCase):
 # ---------------------------------------------------------------------------
 
 
+BOUND_FORM = 'cd "<worktree_path>" && <command>'
+# The bound form, then the separated order (cd, pwd, the string alone).
+STEP10_COMMAND_BLOCKS = [
+    [BOUND_FORM],
+    ['cd "<worktree_path>"'],
+    ["pwd"],
+    ["<command>"],
+]
+
+
 def nearest_previous_cd(blocks, index):
     """The last `cd` Bash block before `blocks[index]` (the shell's working
     directory persists between calls in the main session)."""
@@ -495,13 +505,10 @@ class TestDirectCommandForms(SkillCase):
                 blocks[index - 1].body, [cd_line], "no standalone cd right before: %s" % line
             )
 
-    def test_ac2_verification_commands_run_after_a_standalone_cd_exactly_as_given(self):
+    def test_ac2_verification_commands_run_bound_to_the_worktree_exactly_as_given(self):
         body = self.section("10. ")
         bodies = [b.body for b in bash_blocks(body)]
-        self.assertIn(['cd "<worktree_path>"'], bodies)
-        self.assertIn(["<command>"], bodies)
-        cd_index = bodies.index(['cd "<worktree_path>"'])
-        self.assertEqual(bodies[cd_index + 1], ["<command>"])
+        self.assertEqual(bodies[:4], STEP10_COMMAND_BLOCKS)
         self.assertRegex(body, r"承認された文字列のまま")
         self.assertIn("`verification_failed`", body)
         self.assertIn("`component.field`", body)
@@ -582,7 +589,8 @@ class TestDirectCommandForms(SkillCase):
         checked = 0
         for block in bash_blocks(self.text):
             for line in block.body:
-                if not line or line.startswith("python3 ") or line == "<command>":
+                # The bound form is the one command string that joins a cd.
+                if not line or line.startswith("python3 ") or line in ("<command>", BOUND_FORM):
                     continue
                 checked += 1
                 self.assertFalse(
@@ -626,7 +634,7 @@ class TestDirectCommandForms(SkillCase):
                 if not line:
                     continue
                 self.assertTrue(
-                    COMMAND_HEAD_RE.match(line) or line == "<command>",
+                    COMMAND_HEAD_RE.match(line) or line in ("<command>", "pwd"),
                     "unexpected command start: %s" % line,
                 )
 
@@ -1881,11 +1889,12 @@ class TestStep10HeadCheckRunsInTheWorktree(SkillCase):
         self.assertLess(command[0], status[0] - 1)
         self.assertEqual(blocks[status[0] + 1].body, ["git rev-parse HEAD"])
 
-    def test_ac3_the_first_worktree_cd_is_still_followed_by_the_command(self):
+    def test_ac3_the_first_worktree_cd_is_followed_by_pwd_and_the_command(self):
         blocks = bash_blocks(self.section("10. "))
         cds = [i for i, b in enumerate(blocks) if b.body == ['cd "<worktree_path>"']]
         self.assertEqual(len(cds), 2, "one cd for the commands, one for the HEAD check")
-        self.assertEqual(blocks[cds[0] + 1].body, ["<command>"])
+        self.assertEqual(blocks[cds[0] + 1].body, ["pwd"])
+        self.assertEqual(blocks[cds[0] + 2].body, ["<command>"])
 
     def test_ac3_the_check_also_runs_when_commands_is_empty(self):
         body = self.section("10. ")
@@ -3351,8 +3360,8 @@ def missing_terms(body, terms):
 def step10_runner_problems(text):
     """The ways step 10 departs from the runner rule: the condition and the
     exit-code rule are stated, the runner form appears once with its own
-    timeout line, after the adjacent cd and direct blocks, and the step keeps
-    two worktree cd blocks and ends with the HEAD check."""
+    timeout line, after the bound form and the separated order, and the step
+    keeps two worktree cd blocks and ends with the HEAD check."""
     body = section(text, "10. ")
     if body is None:
         return ["no step 10"]
@@ -3362,9 +3371,9 @@ def step10_runner_problems(text):
     runner = [i for i, b in enumerate(bodies) if b == [RUNNER_FORM]]
     if len(runner) != 1:
         return problems + ["%d runner forms in step 10, expected 1" % len(runner)]
-    if bodies[:2] != [['cd "<worktree_path>"'], ["<command>"]]:
-        problems.append("the direct form does not directly follow the worktree cd")
-    if runner[0] != 2:
+    if bodies[:4] != STEP10_COMMAND_BLOCKS:
+        problems.append("the bound form and the separated order do not open the step")
+    if runner[0] != 4:
         problems.append("the runner form does not follow the direct form")
     if bodies.count(['cd "<worktree_path>"']) != 2:
         problems.append("step 10 does not hold exactly two worktree cd blocks")
@@ -3418,7 +3427,7 @@ class TestConnectedDeviceTestRunner(SkillCase):
     def test_ac1_and_ac2_the_step_10_matcher_fires_on_forged_texts(self):
         def forged(prose, form=RUNNER_FORM, timeout="Bash 呼び出し（timeout: 600000）:"):
             blocks = []
-            for line in ('cd "<worktree_path>"', "<command>"):
+            for (line,) in STEP10_COMMAND_BLOCKS:
                 blocks += ["T（timeout: 1）:", "", "```bash", line, "```", ""]
             blocks += [prose, "", timeout, "", "```bash", form, "```", ""]
             for line in (
@@ -3477,6 +3486,158 @@ class TestConnectedDeviceTestRunner(SkillCase):
     def test_ac5_the_device_condition_matcher_fires_on_forged_rows(self):
         self.assertTrue(device_condition_problems(None))
         self.assertTrue(device_condition_problems(["`x`", "A command failed", "the skill"]))
+
+
+# ---------------------------------------------------------------------------
+# verify-worktree-cwd-check task0002: step 10 binds each command to the
+# integration worktree (FR6, FR8; TS-5)
+# ---------------------------------------------------------------------------
+
+BOUND_STEP_TERMS = (
+    "承認された文字列のまま",
+    "前に足すのは束縛形の `cd \"<worktree_path>\" && ` だけ",
+    "分けた順序",
+    "${CLAUDE_PLUGIN_ROOT}/references/command-execution-protocol.md",
+    "「Verbatim execution rule」",
+)
+SINGLE_CALL_TERM = (
+    "手順 10 の Bash 呼び出しは、最後の HEAD の確認も含めて、"
+    "どれも 1 回の返答につき 1 つだけ出す"
+)
+LOCATION_TERMS = (
+    "`cd` が失敗した",
+    "`pwd` の出力が `<worktree_path>` と一致しない",
+    "マージせず",
+    "`verification_failed`",
+    "`component.field`",
+    "実行した場所を確定できなかった",
+)
+LOCATION_ROW_TERM = "実行した場所を確定できなかった旨"
+CWD_EXCEPTION = "例外は手順 10 の束縛形（`cd \"<worktree_path>\" && <command>`）だけ"
+
+
+def step10_bound_form_problems(text):
+    """AC-1: the bound form is the first command form, the separated order
+    follows, and the excluded strings are left to the protocol."""
+    body = section(text, "10. ")
+    if body is None:
+        return ["no step 10"]
+    problems = missing_terms(body, BOUND_STEP_TERMS)
+    blocks = bash_blocks(body)
+    if [b.body for b in blocks[:4]] != STEP10_COMMAND_BLOCKS:
+        problems.append("the step does not open with the bound and separated forms")
+    for block in blocks[: len(STEP10_COMMAND_BLOCKS)]:
+        if TIMEOUT_RE.search(line_before(body, block)) is None:
+            problems.append("a block has no timeout line: %s" % block.body)
+    return problems
+
+
+def step10_single_call_problems(text):
+    """AC-2: one Bash call per reply, and the working-directory rule names the
+    bound form as its only exception."""
+    problems = missing_terms(section(text, "10. "), (SINGLE_CALL_TERM,))
+    rules = section(text, "呼び出しの規則") or ""
+    lines = [l for l in rules.split("\n") if "**作業ディレクトリ**" in l]
+    if len(lines) != 1:
+        return problems + ["%d working-directory rules, expected 1" % len(lines)]
+    return problems + missing_terms(
+        lines[0], ("1 本のコマンド文字列に `cd` と操作をつなげない", CWD_EXCEPTION)
+    )
+
+
+def step10_location_problems(text):
+    """AC-3: an unestablished location ends the run, and the row names it."""
+    body = section(text, "10. ") or ""
+    lines = [l for l in body.split("\n") if "実行した場所を確定できない" in l]
+    if len(lines) != 1:
+        problems = ["%d unestablished-location rules, expected 1" % len(lines)]
+    else:
+        problems = missing_terms(lines[0], LOCATION_TERMS)
+    rows = [l for l in text.split("\n") if l.startswith("| `verification_failed` |")]
+    if len(rows) != 1 or LOCATION_ROW_TERM not in rows[0]:
+        problems.append("the result table row does not name the case")
+    return problems
+
+
+def step10_runner_cwd_problems(text):
+    """AC-4: the runner call relies on no cd; the HEAD check keeps its own cd
+    and the step returns to the project root."""
+    body = section(text, "10. ")
+    if body is None:
+        return ["no step 10"]
+    problems = []
+    lines = [l for l in body.split("\n") if "`run-connected-e2e.py`" in l]
+    if not lines or any("`cd`" in l for l in lines):
+        problems.append("the runner paragraph is missing or refers to a cd")
+    if not head_check_follows_worktree_cd(text):
+        problems.append("no standalone cd right before the HEAD check")
+    bodies = [b.body for b in bash_blocks(body)]
+    if not bodies or bodies[-1] != ['cd "<project_root>"']:
+        problems.append("the step does not end at the project root")
+    return problems
+
+
+# Step 10, the working-directory rule and the table row as they were before the
+# bound form.
+UNBOUND_SKILL = "\n".join(
+    [
+        "## 呼び出しの規則",
+        "",
+        "- **作業ディレクトリ**: 先に単独の `cd` を行う。"
+        "1 本のコマンド文字列に `cd` と操作をつなげない。",
+        "",
+        "### 10. 検証コマンド",
+        "",
+        "Bash 呼び出し（timeout: 60000）:",
+        "",
+        "```bash",
+        'cd "<worktree_path>"',
+        "```",
+        "",
+        "`command` を承認された文字列のまま、前後に何も足さず実行する。",
+        "",
+        "Bash 呼び出し（timeout: 600000）:",
+        "",
+        "```bash",
+        "<command>",
+        "```",
+        "",
+        "`run-connected-e2e.py` は、作業ディレクトリは上の `cd` のまま呼ぶ。",
+        "",
+        "| `verification_failed` | このスキル | 10 | 手順 10: `component.field` |",
+    ]
+)
+
+
+class TestStep10BoundForm(SkillCase):
+    def test_ac1_step_10_holds_the_bound_form_and_the_separated_order(self):
+        self.assertEqual(step10_bound_form_problems(self.text), [])
+
+    def test_ac2_one_bash_call_per_reply_and_one_exception_to_the_cwd_rule(self):
+        self.assertEqual(step10_single_call_problems(self.text), [])
+
+    def test_ac3_an_unestablished_location_ends_without_a_merge(self):
+        self.assertEqual(step10_location_problems(self.text), [])
+
+    def test_ac4_the_runner_needs_no_cd_and_the_other_cds_stay(self):
+        self.assertEqual(step10_runner_cwd_problems(self.text), [])
+
+    def test_ac5_every_check_fails_on_the_unbound_step(self):
+        for check in (
+            step10_bound_form_problems,
+            step10_single_call_problems,
+            step10_location_problems,
+            step10_runner_cwd_problems,
+        ):
+            self.assertTrue(check(UNBOUND_SKILL), check.__name__)
+
+    def test_ac5_each_stated_term_is_required(self):
+        cases = [(step10_bound_form_problems, t) for t in BOUND_STEP_TERMS]
+        cases += [(step10_single_call_problems, t) for t in (SINGLE_CALL_TERM, CWD_EXCEPTION)]
+        cases += [(step10_location_problems, t) for t in LOCATION_TERMS + (LOCATION_ROW_TERM,)]
+        for check, term in cases:
+            self.assertIn(term, self.text, term)
+            self.assertTrue(check(self.text.replace(term, "")), term)
 
 
 if __name__ == "__main__":

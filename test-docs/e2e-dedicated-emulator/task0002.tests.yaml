@@ -5,7 +5,7 @@ acceptance_tests:
   AC-1:
     tests:
       - tests.test_merge_skill_doc.TestConnectedDeviceTestRunner.test_ac1_and_ac2_step_10_calls_the_runner_and_keeps_the_direct_form
-      - tests.test_merge_skill_doc.TestDirectCommandForms.test_ac2_verification_commands_run_after_a_standalone_cd_exactly_as_given
+      - tests.test_merge_skill_doc.TestDirectCommandForms.test_ac2_verification_commands_run_bound_to_the_worktree_exactly_as_given
     red_confirmed: true
     red_reason: "step 10 test failed before the document edit: the step lacked the condition terms and held 0 runner forms, expected 1"
   AC-2:
