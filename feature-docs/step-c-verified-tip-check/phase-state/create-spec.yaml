@@ -8,13 +8,13 @@ last_input_digest: sha256:6e6012faafc50c62a07fbcc65a9dceb54c377e8d29de34b2d7a840
 active_request_id: null
 packets:
   create-spec-q0001:
-    status: issued
+    status: answered
     issued_at: '2026-12-26T14:56:34+09:00'
     questions:
     - question_id: requirement.detection-point
-      status: issued
+      status: answered
     - question_id: requirement.rerun-scope
-      status: issued
+      status: answered
 answers:
   create-spec.feature-identity:
     packet_id: null
@@ -25,6 +25,26 @@ answers:
     - derive_from_task_description
     freeform: null
     normalized_answer: 'feature name derived from the task description: step-c-verified-tip-check'
+  requirement.detection-point:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-26T15:03:45+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - script_fact_required_by_next_action
+    freeform: null
+    normalized_answer: 読み取り専用の新しいスクリプトが先端の変化を判定し、next-action.py は判定値を必須の引数として受け取る。動いていれば step_c の代わりに検証のやり直しを返す。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy が 1 回目で答えた; Opus の相談: 行っていない; 選ばなかった案: next_action_runs_git（git を実行しないという既存の契約とテストを崩す）、step_c_guard_only（next-action.py が step_c を返す挙動が残り、受け入れ条件を満たさない）; 相談から取り入れた補正: develop 自身が verify の後に作るコミットを変化に数えない、マージと push の直前にもう一度確かめる、やり直しのコミットを --once の境界にしない'
+  requirement.rerun-scope:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-26T15:03:45+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - verify_and_retrospect
+    freeform: null
+    normalized_answer: verify と retrospect を pending に戻す。review は戻さない。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy が 1 回目で答えた; Opus の相談: 行っていない; 選ばなかった案: review_verify_retrospect（base を取り込んだ後の review は base_commit..HEAD が対象で、base 側の変更をすべて含む）、review_only_for_non_base_changes（実例の PR #261 はコンフリクト解消のあるマージなので同じ問題に当たり、git merge-tree による判定も確実でない）; 残る弱点: コンフリクト解消の誤りのうち、テストと検証シナリオに現れないものは見つからない; 相談から取り入れた補正: result を null に戻す、やり直しの retrospect で実装者の記録を失わない'
 worker_runs:
 - request_id: create-spec-run-0001
   status: needs_user_input
