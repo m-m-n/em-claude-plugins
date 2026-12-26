@@ -1,0 +1,26 @@
+schema_version: 1
+feature: failure-net-background-wait
+phase: create-spec
+status: initialized
+generation: 1
+base_revision: 56993d96b8c08d2f01cf594b9c1c66ffaf952c57
+last_input_digest: null
+active_request_id: null
+packets: {}
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-26T11:51:25+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - derive_from_task_description
+    freeform: null
+    normalized_answer: 'feature name derived from the task description: failure-net-background-wait'
+worker_runs: []
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
