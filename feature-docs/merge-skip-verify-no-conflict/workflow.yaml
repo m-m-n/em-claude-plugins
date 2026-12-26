@@ -113,7 +113,7 @@ tasks:
     - FR5
     - NFR1
     - NFR2
-    status: pending
+    status: in_progress
     branch: em-workflow/merge-skip-verify-no-conflict/task0001
 review:
   status: pending
