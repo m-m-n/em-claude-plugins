@@ -144,6 +144,11 @@ tasks:
     - tests/test_canonical_worktree_path_docs.py
     - tests/test_approval_trim_docs.py
     - tests/test_implementer_cd_prefix_exclusion_docs.py
+    - "tests/test_cyber_policy_refused_routing_em_workflow.py"
+    - "test-docs/e2e-dedicated-emulator/task0003.tests.yaml"
+    - "test-docs/implementer-cd-verbatim-conflict/task0001.tests.yaml"
+    - "test-docs/implementer-cd-verbatim-conflict/task0003.tests.yaml"
+    - "test-docs/orchestrator-stay-at-root/task0002.tests.yaml"
     skills: []
     domains:
     - input-handling
@@ -160,7 +165,7 @@ tasks:
     - NFR1
     - NFR2
     - NFR3
-    status: in_progress
+    status: merged
     branch: em-workflow/verify-worktree-cwd-check/task0001
   task0002:
     title: Bound form in step 10 of the merge skill
@@ -178,7 +183,7 @@ tasks:
     - FR8
     - NFR2
     - NFR3
-    status: in_progress
+    status: failed
     branch: em-workflow/verify-worktree-cwd-check/task0002
 review:
   status: pending
