@@ -671,5 +671,376 @@ class TestModuleDocstring(unittest.TestCase):
             self.assertIn(phrase, paragraph)
 
 
+
+# ------------------------------- foreign-branch-tracking-config/task0001 ----
+# Appended tracking sections of other branches are no difference of the binding.
+
+
+def section(name, remote="origin", merge=None):
+    merge = "refs/heads/" + name if merge is None else merge
+    return f'[branch "{name}"]\n\tremote = {remote}\n\tmerge = {merge}\n'
+
+
+class TrackingCase(BindingCase):
+    SECRET_URL = "https://user:s3cretTOKEN@example.invalid/repo.git"
+
+    def common_config(self, sb):
+        return os.path.join(sb.common_dir, "config")
+
+    def add_origin(self, sb):
+        bare = os.path.join(sb.base, "origin.git")
+        sb.git_in(sb.base, "init", "-q", "--bare", bare)
+        sb.git_main("remote", "add", "origin", bare)
+
+    def push_tracking(self, sb, *branches):
+        for branch in branches:
+            sb.git_main("branch", branch)
+            sb.git_main("push", "-q", "-u", "origin", branch)
+
+    def append(self, sb, text):
+        sb.append_abs(self.common_config(sb), text)
+
+    def binding_after(self, mutate, setup=None):
+        """compare's outcome when `mutate` runs between snapshot and compare
+        in a sandbox that has the remote `origin`."""
+        sb = self.make_sandbox()
+        self.add_origin(sb)
+        if setup is not None:
+            setup(sb)
+        snap = sb.dispatch()
+        mutate(sb)
+        return sb.compare(snap, [])
+
+    def check_binding_changed(self, cases):
+        for label, setup, mutate in cases:
+            with self.subTest(label):
+                result = self.binding_after(mutate, setup)
+                self.assertEqual(0, result.code, (result.out, result.err))
+                self.assertIs(True, result.out["binding_changed"], result.out)
+
+
+class TestAppendedTrackingIsTolerated(TrackingCase):
+    """AC-1 (TS-1, TS-2): tracking sections a real push of another branch
+    appended are no binding difference; the other members are those of the same
+    worker change without the push."""
+
+    def outputs_with_and_without(self, branches):
+        results = []
+        for pushed in (True, False):
+            sb = self.make_sandbox()
+            self.add_origin(sb)
+            snap = sb.dispatch([T("README.md")], ROOTS)
+            if pushed:
+                self.push_tracking(sb, *branches)
+            sb.write("README.md", "worker\n")
+            sb.write("src/app.py", "undeclared\n")
+            results.append(sb.compare(snap, ["README.md"]))
+        return results
+
+    def check_tolerated(self, branches):
+        pushed, plain = self.outputs_with_and_without(branches)
+        self.assertEqual(1, pushed.code, (pushed.out, pushed.err))
+        self.assertIs(False, pushed.out["binding_changed"], pushed.out)
+        self.assertEqual(plain.out, pushed.out)
+        self.assertEqual(["src/app.py"], [v["path"] for v in pushed.out["violations"]])
+
+    def test_ts1_a_push_of_one_other_branch(self):
+        self.check_tolerated(["other"])
+
+    def test_ts2_pushes_of_two_other_branches(self):
+        self.check_tolerated(["other", "team/second-topic"])
+
+    def test_a_push_of_a_non_ascii_branch_name(self):
+        self.check_tolerated(["topic-\u00e9"])
+
+    def test_a_clean_worktree_exits_0(self):
+        result = self.binding_after(lambda sb: self.push_tracking(sb, "other"))
+        self.assertEqual(0, result.code, (result.out, result.err))
+        self.assertIs(False, result.out["binding_changed"], result.out)
+
+
+class TestOtherChangesStayDetected(TrackingCase):
+    """AC-2 (TS-3, TS-4, TS-6, TS-7): every other configuration change keeps
+    `binding_changed` true."""
+
+    def test_ts3_the_branch_of_head_or_a_detached_head(self):
+        self.check_binding_changed(
+            (
+                ("branch of HEAD", None, lambda sb: self.append(sb, section("feature"))),
+                (
+                    "detached HEAD",
+                    lambda sb: sb.git("switch", "-q", "--detach"),
+                    lambda sb: self.append(sb, section("other")),
+                ),
+            )
+        )
+
+    def test_ts4_an_addition_in_another_form(self):
+        good = section("other")
+        head = '[branch "other"]\n'
+        remote = "\tremote = origin\n"
+        merge = "\tmerge = refs/heads/other\n"
+        forms = (
+            ("lone remote", head + remote),
+            ("lone merge", head + merge),
+            ("duplicate remote", head + remote + remote + merge),
+            ("duplicate merge", head + remote + merge + merge),
+            ("another key", good + "\tpushRemote = origin\n"),
+            ("comment after", good + "# note\n"),
+            ("comment before", "# note\n" + good),
+            ("trailing comment", head + "\tremote = origin # note\n" + merge),
+            ("blank line", "\n" + good),
+            ("quoted value", head + '\tremote = "origin"\n' + merge),
+            ("escaped name", '[branch "ot\\her"]\n' + remote + merge),
+            ("carriage returns", good.replace("\n", "\r\n")),
+            ("trailing space", head + "\tremote = origin \n" + merge),
+            ("merge before remote", head + merge + remote),
+            ("no final line break", good[:-1]),
+            ("same branch twice", good + good),
+            ("another section", good + "[alias]\n\tx = !true\n"),
+        )
+        self.check_binding_changed(
+            [(label, None, lambda sb, text=text: self.append(sb, text)) for label, text in forms]
+        )
+
+    def test_ts6_a_changed_or_removed_entry_or_a_mixed_edit(self):
+        def tracked(sb):
+            self.append(sb, section("old"))
+
+        def rewrite(before, after):
+            def mutate(sb):
+                with open(self.common_config(sb), "rb") as handle:
+                    data = handle.read()
+                self.assertIn(before, data)
+                sb.write_abs(self.common_config(sb), data.replace(before, after))
+
+            return mutate
+
+        def then_append(mutate):
+            def both(sb):
+                mutate(sb)
+                self.append(sb, section("other"))
+
+            return both
+
+        changed = rewrite(b"merge = refs/heads/old", b"merge = refs/heads/new")
+        removed = rewrite(section("old").encode(), b"")
+        self.check_binding_changed(
+            (
+                ("changed entry", tracked, changed),
+                ("removed entry", tracked, removed),
+                ("changed entry and addition", tracked, then_append(changed)),
+                ("removed entry and addition", tracked, then_append(removed)),
+                (
+                    "another edit and addition",
+                    None,
+                    then_append(lambda sb: sb.git_main("config", "test.key", "v")),
+                ),
+                (
+                    "same-length edit of the recorded part",
+                    lambda sb: sb.git_main("config", "test.key", "aaaa"),
+                    then_append(rewrite(b"key = aaaa", b"key = bbbb")),
+                ),
+                (
+                    "recorded content without a final line break",
+                    lambda sb: self.append(sb, "[test]\n\tkey = v"),
+                    lambda sb: self.append(sb, section("other")),
+                ),
+            )
+        )
+
+    def test_ts6_a_branch_that_already_has_a_tracking_entry(self):
+        def add(sb):
+            self.append(sb, section("other"))
+
+        def global_entry(key, value):
+            return lambda sb: sb.write_abs(
+                sb.global_config, f'[branch "other"]\n\t{key} = {value}\n'
+            )
+
+        self.check_binding_changed(
+            (
+                ("common configuration", add, add),
+                ("global remote", global_entry("remote", "origin"), add),
+                ("global merge", global_entry("merge", "refs/heads/other"), add),
+            )
+        )
+
+    def test_ts7_another_configuration_file(self):
+        def append_to(path_of):
+            return lambda sb: sb.append_abs(path_of(sb), section("other"))
+
+        def both(path_of):
+            def mutate(sb):
+                self.append(sb, section("other"))
+                sb.append_abs(path_of(sb), "[test]\n\tkey = v\n")
+
+            return mutate
+
+        def global_file(sb):
+            return sb.global_config
+
+        def per_worktree(sb):
+            return os.path.join(sb.git_dir, "config.worktree")
+
+        def with_per_worktree(sb):
+            sb.git("config", "--worktree", "test.wt", "value")
+
+        def with_global(sb):
+            # An empty file is no configuration file of the worktree yet.
+            sb.write_abs(sb.global_config, "[test]\n\tkey = global\n")
+
+        self.check_binding_changed(
+            (
+                ("global", with_global, append_to(global_file)),
+                ("per-worktree", with_per_worktree, append_to(per_worktree)),
+                ("common and global", with_global, both(global_file)),
+                ("common and per-worktree", with_per_worktree, both(per_worktree)),
+            )
+        )
+
+    def test_a_symlinked_common_configuration_tolerates_nothing(self):
+        def setup(sb):
+            target = os.path.join(sb.base, "real-common.gitconfig")
+            os.rename(self.common_config(sb), target)
+            os.symlink(target, self.common_config(sb))
+
+        self.check_binding_changed(
+            (("symlink", setup, lambda sb: self.append(sb, section("other"))),)
+        )
+
+
+class TestAddedValuesAreRestricted(TrackingCase):
+    """AC-3 (TS-5, TM-1): the remote is the name of a remote with a url and the
+    merge names the same branch."""
+
+    def test_ts5_remote_and_merge_values(self):
+        def empty_url(sb):
+            self.append(sb, '[remote "empty"]\n\turl =\n')
+
+        def dot_url(sb):
+            self.append(sb, '[remote "."]\n\turl = /nowhere\n')
+
+        cases = (
+            ("URL", None, {"remote": "https://example.invalid/r.git"}),
+            ("command transport", None, {"remote": "ext::sh -c true"}),
+            ("dot", None, {"remote": "."}),
+            ("dot with a url", dot_url, {"remote": "."}),
+            ("unknown name", None, {"remote": "nowhere"}),
+            ("name with an empty url", empty_url, {"remote": "empty"}),
+            ("another branch", None, {"merge": "refs/heads/main"}),
+            ("another namespace", None, {"merge": "refs/tags/other"}),
+            ("short name", None, {"merge": "other"}),
+        )
+        self.check_binding_changed(
+            [
+                (label, setup, lambda sb, v=values: self.append(sb, section("other", **v)))
+                for label, setup, values in cases
+            ]
+        )
+
+
+class TestAdditionKeepsExit2(TrackingCase):
+    """AC-4 (TS-8): the addition never lowers an exit 2."""
+
+    def test_ts8_addition_together_with_an_exit_2_difference(self):
+        for label, mutate in (
+            ("hooks path", lambda sb: sb.git_main("config", "core.hooksPath", self.alt_hooks(sb))),
+            ("core.ignorecase", lambda sb: sb.git_main("config", "core.ignorecase", "true")),
+            ("HEAD reference", lambda sb: sb.git("switch", "-q", "--detach")),
+        ):
+            with self.subTest(label):
+
+                def both(sb, mutate=mutate):
+                    self.push_tracking(sb, "other")
+                    mutate(sb)
+
+                self.assertExit2(self.binding_after(both))
+
+
+class TestCommonConfigRecord(TrackingCase):
+    """AC-5 (TS-9, TM-2): the snapshot records the path and the byte length of
+    the common configuration file and no value of it."""
+
+    def test_ts9_the_record_holds_path_and_length(self):
+        sb = self.make_sandbox()
+        sb.git_main("remote", "add", "origin", self.SECRET_URL)
+        sb.git_main("config", "test.key", "distinctive-config-value")
+        snap = sb.dispatch()
+        path = self.common_config(sb)
+        self.assertEqual(
+            {"path": path, "length": os.path.getsize(path)},
+            snap["snapshot"].get("common_config"),
+        )
+        document = json.dumps(snap)
+        for value in (self.SECRET_URL, "s3cretTOKEN", "distinctive-config-value"):
+            self.assertNotIn(value, document)
+
+    def test_a_symlinked_common_configuration_has_no_length(self):
+        sb = self.make_sandbox()
+        path = self.common_config(sb)
+        target = os.path.join(sb.base, "real-common.gitconfig")
+        os.rename(path, target)
+        os.symlink(target, path)
+        self.assertEqual(
+            {"path": path, "length": None}, sb.dispatch()["snapshot"].get("common_config")
+        )
+
+    def test_a_document_without_or_with_a_malformed_record_is_exit_2(self):
+        def with_record(**members):
+            return lambda body: body["common_config"].update(members)
+
+        for label, change in (
+            ("missing", lambda body: body.pop("common_config")),
+            ("not an object", lambda body: body.update(common_config="x")),
+            ("no path", lambda body: body["common_config"].pop("path")),
+            ("path not a string", with_record(path=1)),
+            ("no length", lambda body: body["common_config"].pop("length")),
+            ("length not an integer", with_record(length="1")),
+            ("length a boolean", with_record(length=True)),
+            ("negative length", with_record(length=-1)),
+            ("another member", with_record(value="x")),
+        ):
+            with self.subTest(label):
+                sb = self.make_sandbox()
+                snap = sb.dispatch()
+                new = self.rewritten_snapshot(sb, snap, change)
+                result = sb.compare(new, [])
+                self.assertExit2(result)
+                self.assertIn("common_config", result.err)
+
+
+class TestTrackingContract(TrackingCase):
+    """AC-6 (TS-10, TS-11): the docstring states the record and the tolerated
+    addition; snapshot and compare change nothing."""
+
+    def test_ts10_the_docstring_states_the_record_and_the_addition(self):
+        doc = TestModuleDocstring.docstring()
+        self.assertIn("common_config ", doc)
+        self.assertIn("Tolerated addition.", doc)
+
+    def test_ts11_snapshot_and_compare_write_nothing(self):
+        sb = self.make_sandbox()
+        self.add_origin(sb)
+
+        def read_configs():
+            contents = {}
+            for path in (self.common_config(sb), sb.global_config, sb.system_config):
+                with open(path, "rb") as handle:
+                    contents[path] = handle.read()
+            return contents
+
+        before, configs = base.capture_state(sb), read_configs()
+        snap = sb.dispatch()
+        self.assertEqual(before, base.capture_state(sb))
+        self.assertEqual(configs, read_configs())
+        self.push_tracking(sb, "other")
+        sb.stale_stat_info()
+        before, configs = base.capture_state(sb), read_configs()
+        result = sb.compare(snap, [])
+        self.assertIs(False, result.out["binding_changed"], (result.out, result.err))
+        self.assertEqual(before, base.capture_state(sb))
+        self.assertEqual(configs, read_configs())
+
 if __name__ == "__main__":
     unittest.main()
