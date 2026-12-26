@@ -1,14 +1,28 @@
 schema_version: 1
 feature: foreign-branch-tracking-config
 phase: create-plan
-status: initialized
+status: dispatching
 generation: 1
-base_revision: dfb1b46319808fed2b9ad210f353d8534ce22c0f
-last_input_digest: null
-active_request_id: null
+base_revision: e6f0783f1432da3b67e63cb5205c41b051f6aa5e
+last_input_digest: sha256:21452f407244981d228a034d9c70389d32a00af07d17e48ea2521580147129e9
+active_request_id: create-plan-run-0001
 packets: {}
 answers: {}
-worker_runs: []
+worker_runs:
+- request_id: create-plan-run-0001
+  status: dispatched
+  input_digest: sha256:21452f407244981d228a034d9c70389d32a00af07d17e48ea2521580147129e9
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
+    em-workflow/references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    em-workflow/references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    em-workflow/references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    em-workflow/references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    em-workflow/references/templates/threat-model.md: sha256:8451e3052cf1aadb14b4797bc3db1a57fa9260e45774d3ac1734e0eef70fb895
+    em-workflow/references/workflow-schema.md: sha256:dcc28246d6fe85f6595dcdc781a2ab6df2c6f3cb4330fdba8139d92627de76a3
+    em-workflow/skills/plan-writing/SKILL.md: sha256:7015b00b9cbdabd1bd1402b111c777ab7217a6779395d9ac487e56c485d3d1da
+    feature-docs/foreign-branch-tracking-config/SPEC.md: sha256:23f85618fb9f37fc7f2146bad9c1dba58f8d571cd13b84fafb0102aadbce8e73
+    feature-docs/foreign-branch-tracking-config/workflow.yaml: sha256:ed1c29689bcc460f84df3f953524bc6fa12b579845e4b21fe88966cde15c901a
 artifacts: []
 patches: []
 progress_fingerprint: null
