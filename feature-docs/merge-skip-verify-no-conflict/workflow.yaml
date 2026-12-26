@@ -77,7 +77,8 @@ workflow:
   - IMPLEMENTATION.md
   - VERIFICATION.md
   - tasks/
-  status: pending
+  status: completed
+  completed_at_commit: 960bd4378964b3806df98af33b0e3cb8d2322520
 - id: implement
   status: pending
 - id: review
@@ -86,7 +87,33 @@ workflow:
   status: pending
 - id: retrospect
   status: pending
-tasks: {}
+tasks:
+  task0001:
+    title: Run the verification commands only for a conflict resolution
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/merge-git.py
+    - em-workflow/skills/merge/SKILL.md
+    - em-workflow/references/merge-result.md
+    - em-workflow/README.md
+    - tests/test_merge_git.py
+    - tests/test_merge_skill_doc.py
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    skills: []
+    domains:
+    - external-io
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - NFR1
+    - NFR2
+    status: pending
+    branch: em-workflow/merge-skip-verify-no-conflict/task0001
 review:
   status: pending
   rounds_completed: 0
@@ -100,7 +127,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-1
   FR2:
@@ -108,7 +136,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-1
   FR3:
@@ -116,7 +145,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-2
     - TS-3
@@ -127,7 +157,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-6
   FR5:
@@ -135,7 +166,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-7
   NFR1:
@@ -143,7 +175,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-8
   NFR2:
@@ -151,7 +184,8 @@ requirements:
     status: ok
     tbd_reason: null
     excluded_reason: null
-    tasks: []
+    tasks:
+    - task0001
     tests:
     - TS-8
 batch:
