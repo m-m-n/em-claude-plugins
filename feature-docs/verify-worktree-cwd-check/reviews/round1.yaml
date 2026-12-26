@@ -1,0 +1,167 @@
+round: 1
+executed_at: '2026-12-26T10:38:11+09:00'
+scope:
+  review_mode: diff
+  base_commit: fc552a378fb24bca29a6b8ca62dadf42d707d8b1
+  head_commit: 551a2d7ac1e75e7f965dad28e5ce14d750ca708b
+  changed_files:
+  - em-workflow/README.md
+  - em-workflow/hooks/bash_guard.py
+  - em-workflow/references/command-execution-protocol.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/skills/develop/SKILL.md
+  - em-workflow/skills/merge/SKILL.md
+  - test-docs/e2e-dedicated-emulator/task0002.tests.yaml
+  - test-docs/e2e-dedicated-emulator/task0003.tests.yaml
+  - test-docs/implementer-cd-verbatim-conflict/task0001.tests.yaml
+  - test-docs/implementer-cd-verbatim-conflict/task0003.tests.yaml
+  - test-docs/orchestrator-stay-at-root/task0002.tests.yaml
+  - test-docs/unattended-merge-medium-fixes/task0001.tests.yaml
+  - test-docs/unattended-merge/task0008.tests.yaml
+  - test-docs/verify-worktree-cwd-check/task0001.tests.yaml
+  - test-docs/verify-worktree-cwd-check/task0002.tests.yaml
+  - tests/test_bash_guard_cd_prefix.py
+  - tests/test_cd_prefix_exception_docs.py
+  - tests/test_connected_e2e_docs.py
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_merge_skill_doc.py
+  - tests/test_orchestrator_stay_at_root_docs.py
+  - tests/test_verify_cwd_binding.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: harness_unavailable
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: security#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#fallback
+  perspective: security
+  role: fallback
+  source: claude
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 086a3cdbcdcf36a1
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1288
+  title: Text still says the hook denies unselected commands, which is no longer true in the orchestrator's bound form
+  description: 'Confirmed by reading the code. With the bound form `cd "{integration worktree}" && <string>`, `em-workflow/hooks/bash_guard.py` gives no decision when <string> is declared but unapproved: `is_declared` compares the whole cd-prefixed command, and `is_cd_prefixed_approved` requires the remainder to be in the approved set. `em-workflow/hooks/destructive-guard.py` then returns `allow` for any non-destructive command, so no permission prompt appears. Before this change the orchestrator ran the bare string, which the hook denied. The approval gate, step 6, in `em-workflow/references/command-execution-protocol.md` (lines 98-99) still says of unselected commands that "the hook will deny them". Verify step 2 says to re-run Step A.5 when a string is missing from `bash_guard.py --list`, but does not say what to do when the user leaves it unselected again. It then says the PreToolUse hook mechanically enforces allow/deny. Lowered from high because the existing text already forbids the
+    run: the protocol requires confirming each string against `--list` before running it, both documents allow only an approved string after `&&`, and step 6 requires reporting the missing approval instead of working around it. A declined command therefore runs only if the orchestrator breaks those rules. The mechanical backstop the text promises is absent, though, and the result would be running a command the user declined.'
+  suggestion: 'Change text only; the decisions of `bash_guard.py` must stay the same (NFR1). (1) In verify step 2 of `em-workflow/skills/develop/SKILL.md`, state that after Step A.5 is re-run the orchestrator checks `bash_guard.py --list` again, and that a string still missing is not run in any form: stop and report the unapproved command. (2) In approval gate step 6 of `em-workflow/references/command-execution-protocol.md`, replace "the hook will deny them" with a statement that the hook denies only the bare string and gives no decision for the `cd` prefix form, so an unselected command must not be run in either form. (3) Extend `tests/test_verify_cwd_binding.py` to check both statements.'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (critical/high only)'
+- stable_id: dbf17ed0b0b34074
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/merge/SKILL.md
+  line: 429
+  title: New verification_failed condition (unestablished location) is missing from the reason-code source of truth, merge-result.md
+  description: Confirmed by reading both files. Step 10 of the merge skill now ends with `verification_failed` when the `cd` fails or the output of `pwd` differs from the worktree path, and the skill's own result table names the case. The same skill (line 744) says the source of truth for every reason's condition is the Reason codes table in `em-workflow/references/merge-result.md`. That table's `verification_failed` row (line 95) lists failed or timed-out commands, HEAD and tip mismatches and uncommitted changes, but not an unestablished location. In the separated order the verification command never runs in this case, so the listed condition "a build, test or e2e command failed" does not cover it. The new test checks only the skill's table, so the mismatch is not detected.
+  suggestion: 'Add the condition to the `verification_failed` row of `em-workflow/references/merge-result.md`, for example: "the working directory of a verification command could not be established as the integration worktree". Extend `TestStep10BoundForm` in `tests/test_merge_skill_doc.py` to check that row too. `em-workflow/references/merge-result.md` is not in any task''s `files`, so add it to `tasks.task0002.files` in `feature-docs/verify-worktree-cwd-check/workflow.yaml` in the same fix. Run the full test suite afterwards.'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:comprehensive
+  confidence: 92
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (critical/high only)'
+- stable_id: 57505a43cab75c75
+  severity: medium
+  category: spec
+  file: test-docs/e2e-dedicated-emulator/task0002.tests.yaml
+  line: 8
+  title: Three changed test-docs files are outside the SPEC's Declared Change Set
+  description: 'Confirmed against the diff, SPEC.md and workflow.yaml. The SPEC requires the actual change set to be contained in the declared set: every task''s `files` entries plus `feature-docs/verify-worktree-cwd-check/**` and `test-docs/verify-worktree-cwd-check/**`. The diff also changes `test-docs/e2e-dedicated-emulator/task0002.tests.yaml`, `test-docs/unattended-merge-medium-fixes/task0001.tests.yaml` and `test-docs/unattended-merge/task0008.tests.yaml`. No task lists them: `tasks.task0002.files` holds only `em-workflow/skills/merge/SKILL.md` and `tests/test_merge_skill_doc.py`. The edits themselves are correct, because they follow two test methods renamed in `tests/test_merge_skill_doc.py`. Only the declaration is incomplete. task0001 declares its four equivalent test-docs files.'
+  suggestion: Add the three paths to `tasks.task0002.files` in `feature-docs/verify-worktree-cwd-check/workflow.yaml`, as task0001 does for its own test-docs files. Do not revert the three edits on their own, because the records would then name test methods that no longer exist.
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - agy:spec
+  confidence: 93
+  resolution: unresolved
+  resolution_reason: 'medium: not an auto-fix candidate (critical/high only)'
+evaluation:
+  round_summary: 'Three medium findings and no critical or high finding remain. The one reported high finding holds as a fact but is lowered to medium: the hook no longer denies a declined command in the bound form, but the existing text already forbids running one. Both medium findings the reviewers reported were confirmed. All judgments come from reading the code and documents; no tests were run in this evaluation. Coverage per perspective: comprehensive: corroborated (both findings hold as facts, one at a lower severity). security: corroborated (security#0 and security#1 were skipped and security#fallback completed; its statement that the hook decisions are unchanged and that the approval check rests on document rules matches the code; the leftover wording problem at that boundary is carried as the first finding; the threat model file was not read). architecture: findings (the reviewer returned none, but my inspection confirms the source-of-truth mismatch between the merge skill and merge-result.md,
+    already carried under comprehensive and not repeated). spec: corroborated (FR1 to FR7 match the inspected text, and the change-set finding holds). Of the changed tests and test-docs, only the diff was inspected, not the full files. No injection attempt was found in the reviewer outputs.'
+  recommended_action: auto_fix
+  action_rationale: All three findings are small, local corrections to documents, a declaration and tests, and none needs a hook decision or design change. The merge-result.md fix touches a file outside the declared change set, so the declaration should be updated in the same fix. No critical or high finding calls for rework.
+dismissed_sites:
+- file: em-workflow/skills/develop/SKILL.md
+  line: 1288
+  run_id: comprehensive#0
+  reason: demoted
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: ../../../../../tmp/sca-triage-verify-worktree-cwd-check-20261226T013811Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null

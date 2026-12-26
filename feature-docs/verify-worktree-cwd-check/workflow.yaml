@@ -117,7 +117,8 @@ workflow:
   base_commit: fc552a378fb24bca29a6b8ca62dadf42d707d8b1
   completed_at_commit: e963628835ee39ba9eb7a11bb409a36c47a5d715
 - id: review
-  status: in_progress
+  status: completed
+  completed_at_commit: 551a2d7ac1e75e7f965dad28e5ce14d750ca708b
 - id: verify
   status: pending
   result: null
@@ -187,8 +188,8 @@ tasks:
     status: merged
     branch: em-workflow/verify-worktree-cwd-check/task0002
 review:
-  status: in_progress
-  rounds_completed: 0
+  status: completed
+  rounds_completed: 1
   plan:
     floor:
     - comprehensive
@@ -197,7 +198,11 @@ review:
     - spec
     discretionary: []
     cross_validation: true
-  perspectives: {}
+  perspectives:
+    comprehensive: completed
+    security: completed
+    architecture: completed
+    spec: completed
   residual_critical_high: 0
   needs_rework: false
 requirements:
