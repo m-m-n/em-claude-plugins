@@ -160,7 +160,8 @@ tasks:
     - NFR1
     - NFR2
     - NFR3
-    status: pending
+    status: in_progress
+    branch: em-workflow/verify-worktree-cwd-check/task0001
   task0002:
     title: Bound form in step 10 of the merge skill
     plan: tasks/task0002.md
@@ -177,7 +178,8 @@ tasks:
     - FR8
     - NFR2
     - NFR3
-    status: pending
+    status: in_progress
+    branch: em-workflow/verify-worktree-cwd-check/task0002
 review:
   status: pending
   rounds_completed: 0
