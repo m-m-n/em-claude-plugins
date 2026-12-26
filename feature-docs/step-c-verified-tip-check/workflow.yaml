@@ -59,7 +59,7 @@ workflow:
   base_commit: d1739ba4a5ee0721e7d520102b9a5c9d70299d67
   completed_at_commit: 60234d1cdf7af4826124034491ad3bed562cf39c
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
@@ -128,9 +128,17 @@ tasks:
     status: merged
     branch: em-workflow/step-c-verified-tip-check/task0002
 review:
-  status: pending
+  status: in_progress
   rounds_completed: 0
-  plan: null
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
   perspectives: {}
   residual_critical_high: 0
   needs_rework: false
