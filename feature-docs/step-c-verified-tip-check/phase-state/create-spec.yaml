@@ -1,11 +1,11 @@
 schema_version: 1
 feature: step-c-verified-tip-check
 phase: create-spec
-status: awaiting_answers
+status: dispatching
 generation: 1
 base_revision: 50e70977abaab74607bf47195451c1c1dc387a34
-last_input_digest: sha256:6e6012faafc50c62a07fbcc65a9dceb54c377e8d29de34b2d7a840da63457d73
-active_request_id: null
+last_input_digest: sha256:33de67fcabe1e3e3c5eae7fcf2924f2a59842e837d6660e0957759ba66195a9a
+active_request_id: create-spec-run-0002
 packets:
   create-spec-q0001:
     status: answered
@@ -68,6 +68,26 @@ worker_runs:
     tests/test_verify_record.py: sha256:1b9cf00e9ffffae09fc5c3aa357f3e3d1dcc4645decf1f31642ff323743dc687
   self_write_set: []
   output_digest: sha256:f0048d56cd908fea0d8feea68afafef95327dc0e5f3812c0a258c5115f68173a
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:33de67fcabe1e3e3c5eae7fcf2924f2a59842e837d6660e0957759ba66195a9a
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/batch-terminal-line.md: sha256:85b26861a7645a870831f9d44893c804ae7b411f2afd830b9c862cb567925b72
+    em-workflow/references/contracts/analyst-contract.md: sha256:3561accc050f278ee26c3e38c7d2af6a2134f50837a5be9e9552f8d3778e1f3a
+    em-workflow/references/review-phase.md: sha256:a91891ebc41997d1488946b5924d62ffece4505c653deea81f379b14c662b107
+    em-workflow/references/workflow-schema.md: sha256:dcc28246d6fe85f6595dcdc781a2ab6df2c6f3cb4330fdba8139d92627de76a3
+    em-workflow/scripts/merge-preflight.py: sha256:793425e9190877a64c2fd7eb9535e887e0b45c6ce785ffff01d409334ca1ec26
+    em-workflow/scripts/next-action.py: sha256:cca77de8350412fa5fa9c894dcf4e2a013aaae0f7559a61339331a51eae3cd50
+    em-workflow/scripts/verify-record.py: sha256:2d27b88f65587fb0c0ceccf6ce259319b6e57f5bf96aa80635aff1dd47be9681
+    em-workflow/skills/develop/SKILL.md: sha256:8641fe604b01af0360e3d8b38f381af6a9799a6dcf6dccb0d4946afa1d64c68a
+    em-workflow/skills/merge/SKILL.md: sha256:4b398761a28af8afef88053af2c8357788af5479f74fbedad8ebb5cef88ce3c8
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_develop_skill_rewiring.py: sha256:fc4bde9711b61cd653d25a38bd9b5a275ac471b9c781de4bbb6a20c87ce36cc4
+    tests/test_develop_verify_record_calls.py: sha256:53c4258c410b70340ca2db6cc12eafe7275df4a211c046f101c8ee813d76a1ee
+    tests/test_next_action.py: sha256:3f0118166257885d2496c891e72f0cda83edd799d15aea853b95d07e0f47d1ce
+    tests/test_verify_pass_resolution_procedure.py: sha256:64d841413ffcdb2c2879a2187f61dce7506663c05765e5cbf359516b24de265e
+    tests/test_verify_record.py: sha256:1b9cf00e9ffffae09fc5c3aa357f3e3d1dcc4645decf1f31642ff323743dc687
 artifacts: []
 patches: []
 progress_fingerprint: null
