@@ -1,0 +1,229 @@
+schema_version: 1
+feature: verify-worktree-cwd-check
+created: '2026-12-26'
+base_branch: main
+goal: '# em-workflow: verify の bun test がメイン作業ツリーで走り、失敗している統合ブランチを合格と記録する
+
+
+  ## 現象 (必須)
+
+
+  em-workflow の verify フェーズが、integration worktree ではなくメイン作業ツリー（main）で `bun test` を走らせ、その結果を「合格」と記録した。統合ブランチのテストは 1 件失敗していたのに、verify は completed になり、PR が作られた。
+
+
+  - 記録された件数: 13631 件成功、失敗 0 件。これは main の全件数と一致する
+
+  - 統合ブランチの全件数: 13717 件。1 件失敗する
+
+  - 実例: loop-develop の `triage-external-cause-recheck`（2026-12-26 00:26 JST、verify round 1）。PR の作成後、自動マージの検証が `verification_failed` で止まった
+
+
+  ## 再現手順 (必須)
+
+
+  1. verify フェーズの手順 2 で、次の呼び出しを 1 回の返信にまとめて発行する: worktree への `cd`、`bun run typecheck`、ルートへの `cd`、worktree への `cd`、`bun test`、ルートへの `cd`、worktree への `cd`、`bun run format`、ルートへの `cd`
+
+  2. 2 回目の「worktree への `cd`」と「ルートへの `cd`」が、`bun test` より先に両方とも終わる（ログでは 00:25:58.897 と 00:25:58.899 JST に完了）
+
+  3. `bun test` がメイン作業ツリーで走る。出力に走った場所は出ない
+
+
+  同じまとめ方でも、順番どおりに走って正しい場所でテストされることもある。
+
+
+  ## 期待する挙動 (必須)
+
+
+  承認済みコマンドは、必ず integration worktree で走る。別の場所で走ったときは、その結果を合格として記録しない。
+
+
+  ## 完了の定義 (必須)
+
+
+  - [ ] 承認済みコマンドが integration worktree 以外で走ったとき、verify が合格を記録しない
+
+  - [ ] `cd` と承認済みコマンドの実行順が入れ替わらない手順になっている
+
+  - [ ] 再発を検出するテストがある
+
+
+  ## 該当箇所 (任意)
+
+
+  - `em-workflow/skills/develop/SKILL.md` の「verify フェーズ」手順 2（単独の cd で移動し、実行後は単独の cd で戻る）
+
+  - `em-workflow/references/command-execution-protocol.md` の Verbatim execution rule
+
+
+  ## 実害・発生条件 (任意)
+
+
+  失敗しているブランチが verify を通る。今回は自動マージの検証で止まったが、verify の記録と PR の本文には誤った合格が残った。検証コマンドの `cd` と実行を 1 回の返信にまとめたときに起きる。
+
+  '
+parent_branch: em-workflow/verify-worktree-cwd-check/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.78
+      '2': 0.22
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.21
+      '2': 0.7
+      '3': 0.09
+  at: '2026-12-26T09:05:11+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design step
+  - IMPLEMENTATION.md (only when no two tasks declare the same file)
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: Python / Markdown
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: 7d51d94fd3d1ddd9e936657f61f36277d62db961
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: reduced tier subtracts the design step; no UI is involved
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+requirements:
+  FR1:
+    title: Orchestrator runs an approved string bound to the integration worktree
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+  FR2:
+    title: Order for strings the bound form does not cover
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-3
+  FR3:
+    title: Return to the project root
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-3
+  FR4:
+    title: A run without an established location is not a result
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-2
+    - TS-3
+    - TS-4
+  FR5:
+    title: Verify phase of develop
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-4
+  FR6:
+    title: Step 10 of the merge skill
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-5
+  FR7:
+    title: Texts that repeat the rule
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-6
+  FR8:
+    title: Regression tests
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+  NFR1:
+    title: Hook decisions unchanged
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-7
+  NFR2:
+    title: Version untouched
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-8
+  NFR3:
+    title: Standard library tests
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests:
+    - TS-8
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
