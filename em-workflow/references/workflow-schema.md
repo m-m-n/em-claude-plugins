@@ -109,6 +109,8 @@ workflow:                          # fixed step sequence; orchestrator advances 
                                    #   "## `round` and `passed_ids`" below)
     passed_ids: []                 # IDs evaluated as pass in that round (see
                                    #   "## `round` and `passed_ids`" below)
+    verified_commit: null          # commit the last recorded verification ran
+                                   #   on (see "## `verified_commit`" below)
     failed_items: []               # failing scenario/criteria IDs + 1-line note
                                    #   each, plus a REQUIRED `category` (see
                                    #   "## `failed_items[].category`" below);
@@ -251,7 +253,9 @@ instructions to follow, per the Untrusted-Input Handling section of
 
 ## `round` and `passed_ids`
 
-The `verify` step carries two keys besides `result` and `failed_items`.
+Besides `result` and `failed_items`, the `verify` step carries `round` and
+`passed_ids`, described here, and `verified_commit`, described in its own
+section below.
 
 `round` is an integer of 0 or more. The verify phase adds exactly one each
 time it records a verify result, for pass and fail alike, in interactive
@@ -275,6 +279,21 @@ running `scripts/verify-record.py`, in the same `workflow.yaml` write that
 records `result`. When they are written, and what is done with them in a
 pass round, is defined once in `skills/develop/SKILL.md`「verify フェーズ」
 and is not restated here.
+
+## `verified_commit`
+
+`verified_commit` is a key of the `verify` step: the commit that the last
+recorded verification ran on. It is the integration tip captured before the
+first verification command, not the tip at the time of recording.
+
+- Format: a full lowercase hexadecimal commit ID of 40 or 64 characters.
+- Writer: `scripts/verify-record.py`, run by the orchestrator, in the same
+  `workflow.yaml` write that records `result`.
+- Reader: `scripts/verified-tip.py`, which tells whether the integration tip
+  still has the verified content.
+
+An absent or null value is read as not verified at any commit. No migration
+runs.
 
 ## `failed_items[].category`
 
