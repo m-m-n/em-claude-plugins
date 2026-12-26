@@ -1,16 +1,24 @@
 schema_version: 1
 feature: verify-worktree-cwd-check
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: 7a933272d2fd10db1c30daf68e006452c5517cc8
 last_input_digest: sha256:85dcd87f5bb6f04e9f3c23d9f8cd8d8e8c8db34c0f476aa02f37541ea38c7444
-active_request_id: create-spec-run-0001
-packets: {}
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: issued
+    issued_at: '2026-12-26T09:08:13+09:00'
+    questions:
+    - question_id: requirement.location-binding
+      status: issued
+    - question_id: requirement.scope-of-callers
+      status: issued
 answers: {}
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:85dcd87f5bb6f04e9f3c23d9f8cd8d8e8c8db34c0f476aa02f37541ea38c7444
   dispatch_digest_inputs:
     .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
@@ -30,6 +38,8 @@ worker_runs:
     tests/test_develop_verify_record_calls.py: sha256:53c4258c410b70340ca2db6cc12eafe7275df4a211c046f101c8ee813d76a1ee
     tests/test_merge_skill_doc.py: sha256:6aee6e07821c52df4718174abb6595c15172febfd7c20166b006f6facbe055ff
     tests/test_orchestrator_stay_at_root_docs.py: sha256:2f702f89bb020d5afd3c199648c743426ab582ceac7b2a804058c935c60389d5
+  self_write_set: []
+  output_digest: sha256:4ae3d923972c49ac1ec5f94ab58b510e5d7197c1665a0263db4f01a0fafcc302
 artifacts: []
 patches: []
 progress_fingerprint: null
