@@ -117,11 +117,20 @@ workflow:
   status: pending
 - id: verify
   status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
 - id: retrospect
   status: pending
 tasks: {}
 review:
   status: pending
+  rounds_completed: 0
+  plan: null
+  perspectives: {}
+  residual_critical_high: 0
+  needs_rework: false
 requirements:
   FR1:
     title: Orchestrator runs an approved string bound to the integration worktree
@@ -129,96 +138,77 @@ requirements:
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests:
-    - TS-1
-    - TS-2
-    - TS-3
+    tests: []
   FR2:
     title: Order for strings the bound form does not cover
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests:
-    - TS-3
+    tests: []
   FR3:
     title: Return to the project root
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests:
-    - TS-3
+    tests: []
   FR4:
     title: A run without an established location is not a result
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests:
-    - TS-2
-    - TS-3
-    - TS-4
+    tests: []
   FR5:
     title: Verify phase of develop
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests:
-    - TS-4
+    tests: []
   FR6:
     title: Step 10 of the merge skill
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests:
-    - TS-5
+    tests: []
   FR7:
     title: Texts that repeat the rule
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests:
-    - TS-6
+    tests: []
   FR8:
     title: Regression tests
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests:
-    - TS-1
-    - TS-2
-    - TS-3
-    - TS-4
-    - TS-5
+    tests: []
   NFR1:
     title: Hook decisions unchanged
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests:
-    - TS-7
+    tests: []
   NFR2:
     title: Version untouched
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests:
-    - TS-8
+    tests: []
   NFR3:
     title: Standard library tests
     status: ok
     tbd_reason: null
     excluded_reason: null
     tasks: []
-    tests:
-    - TS-8
+    tests: []
 batch:
   review_rework_count: 0
   verify_rework:
