@@ -146,6 +146,7 @@ tasks:
     - em-workflow/references/implement-phase.md
     - tests/test_queue_failure_net.py
     - tests/test_subagentstop_failure_net_doc_contract.py
+    - "test-docs/subagentstop-failed-event/task0002.tests.yaml"
     skills: []
     domains:
     - input-handling
@@ -163,7 +164,7 @@ tasks:
     - NFR2
     - NFR3
     - NFR4
-    status: in_progress
+    status: merged
     branch: em-workflow/failure-net-background-wait/task0001
 review:
   status: pending
