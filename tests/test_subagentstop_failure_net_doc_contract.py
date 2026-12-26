@@ -30,6 +30,10 @@ Follows the established convention (standard library only, document text
 read from the repository root computed from this module's own path,
 module-level constants for each literal, whitespace-normalized matching,
 a negative proof per matcher).
+
+failure-net-background-wait task0001 adds: the waiting judgement and the
+tenth outcome code in the bullet (AC-6), and the four statements of the
+`**Waiting notification**` paragraph of Step I.2.a (AC-5).
 """
 
 import ast
@@ -192,7 +196,7 @@ class TestBulletAtomicCompareAndAppend(unittest.TestCase):
         self.assertNotIn(AT_MOST_ONE_FAILED_LINE_PHRASE, forged)
 
 
-# --- AC-3: diagnostics log path, nine outcome codes, absence semantics ----
+# --- AC-3: diagnostics log path, ten outcome codes, absence semantics ----
 
 DIAGNOSTICS_LOG_PATH = (
     "`.claude/worktrees/em-workflow/subagent-stop-diagnostics.jsonl`"
@@ -206,6 +210,7 @@ OUTCOME_CODES = (
     "index-unresolved",
     "journal-dir-missing",
     "already-terminal",
+    "waiting-on-background",
     "appended",
     "error",
 )
@@ -229,8 +234,8 @@ class TestBulletDiagnosticsLog(unittest.TestCase):
     def test_diagnostics_log_path_present(self):
         self.assertIn(DIAGNOSTICS_LOG_PATH, self.bullet)
 
-    def test_all_nine_outcome_codes_present(self):
-        self.assertEqual(len(OUTCOME_CODES), 9)
+    def test_all_ten_outcome_codes_present(self):
+        self.assertEqual(len(OUTCOME_CODES), 10)
         for code in OUTCOME_CODES:
             with self.subTest(code=code):
                 self.assertIn(f"`{code}`", self.bullet)
@@ -309,6 +314,124 @@ class TestCaveatCoversMissingSubagentStopEvent(unittest.TestCase):
             CAVEAT_OBSERVABLE_MISSING_DIAGNOSTICS_PHRASE, ""
         )
         self.assertNotIn(CAVEAT_OBSERVABLE_MISSING_DIAGNOSTICS_PHRASE, forged)
+
+
+# --- Waiting judgement in the bullet (failure-net-background-wait AC-6) ---
+
+WAITING_BULLET_PHRASES = (
+    "Before the journal is locked, the hook judges whether the stop is a wait",
+    "an entry of the payload's `background_tasks` list with status `running` "
+    "has an id that the stopping agent's own transcript "
+    "(`agent_transcript_path`) carries as the structured value "
+    "`toolUseResult.backgroundTaskId`",
+    "For a wait, nothing is appended to the journal and the outcome is "
+    "`waiting-on-background`",
+    "Every stop without such a match",
+    "keeps the `failed` record",
+)
+
+
+class TestBulletWaitingJudgement(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.bullet = _bullet_text()
+
+    def test_waiting_statements_present(self):
+        for phrase in WAITING_BULLET_PHRASES:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.bullet)
+
+    def test_negative_proof_missing_statement_detected(self):
+        for phrase in WAITING_BULLET_PHRASES:
+            with self.subTest(phrase=phrase):
+                forged = self.bullet.replace(phrase, "")
+                self.assertNotIn(phrase, forged)
+
+
+# --- The waiting-notification paragraph (AC-5, FR5) -----------------------
+
+WAITING_LABEL = "**Waiting notification**"
+I2B_HEADING = "### I.2.b: Wake phase"
+
+WAITING_STATEMENTS = {
+    "not-a-return": (
+        "a notification that says the implementer is waiting on its own "
+        "background work is not the return of the `Task()` call. The call "
+        "stays outstanding, the task is listed in `--outstanding` of every "
+        "reconcile until a later notification reports that the implementer "
+        "finished, and the text delivered with the notification is not a "
+        "completion report."
+    ),
+    "no-wake-phase": (
+        "Step I.2.b is not run for that task; when the same turn also holds "
+        "a completion of another task, Step I.2.b runs for the other task."
+    ),
+    "waiting-only-turn": (
+        "A turn that holds only waiting notifications changes no state and "
+        "ends as a wait; in a `--batch` run its result is the `wait` point of "
+        "the non-terminal turn section of "
+        "`references/batch-terminal-line.md`."
+    ),
+    "not-an-end-signal": (
+        "A waiting notification is not a positive end signal in the Resume "
+        "paragraph at the end of Step I.2."
+    ),
+}
+
+
+def _waiting_paragraph(text):
+    """The labelled paragraph, whitespace-normalized; empty when absent."""
+    for paragraph in text.split("\n\n"):
+        if paragraph.startswith(WAITING_LABEL):
+            return _normalize_ws(paragraph).strip()
+    return ""
+
+
+def _missing_statements(text):
+    paragraph = _waiting_paragraph(text)
+    return [
+        name
+        for name, statement in WAITING_STATEMENTS.items()
+        if statement not in paragraph
+    ]
+
+
+class TestWaitingNotificationParagraph(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.text = _read()
+
+    def test_four_statements_present(self):
+        self.assertEqual(len(WAITING_STATEMENTS), 4)
+        self.assertEqual(_missing_statements(self.text), [])
+
+    def test_paragraph_is_last_in_step_i2a_after_end_the_turn(self):
+        start = self.text.index("\n" + WAITING_LABEL)
+        end = self.text.index(I2B_HEADING, start)
+        self.assertLess(self.text.index("**End the turn**"), start)
+        self.assertNotIn("\n\n", self.text[start + 1:end].rstrip("\n"))
+
+    def test_negative_proof_copy_without_the_paragraph(self):
+        forged = "\n\n".join(
+            paragraph
+            for paragraph in self.text.split("\n\n")
+            if not paragraph.startswith(WAITING_LABEL)
+        )
+        self.assertNotEqual(forged, self.text)
+        self.assertEqual(_missing_statements(forged), list(WAITING_STATEMENTS))
+
+    def test_negative_proof_copy_without_one_statement(self):
+        paragraph = _waiting_paragraph(self.text)
+        start = self.text.index("\n" + WAITING_LABEL) + 1
+        end = self.text.index("\n\n", start)
+        for name, statement in WAITING_STATEMENTS.items():
+            with self.subTest(statement=name):
+                forged = (
+                    self.text[:start]
+                    + paragraph.replace(statement, "")
+                    + self.text[end:]
+                )
+                self.assertEqual(_missing_statements(forged), [name])
 
 
 # --- AC-5: module imports only the standard library ------------------------

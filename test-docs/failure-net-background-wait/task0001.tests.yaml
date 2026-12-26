@@ -1,0 +1,50 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_queue_failure_net.TestWaitingStopAppendsNothing.test_ac1_incident_reproduction
+      - tests.test_queue_failure_net.TestWaitingStopAppendsNothing.test_ac1_identified_from_inline_prompt
+      - tests.test_queue_failure_net.TestWaitingStopAppendsNothing.test_ac1_identified_from_agent_index
+      - tests.test_queue_failure_net.TestWaitingStopAppendsNothing.test_ac1_terminal_last_event_stays_already_terminal
+    red_confirmed: true
+    red_reason: "test_ac1_incident_reproduction, test_ac1_identified_from_inline_prompt and test_ac1_identified_from_agent_index failed against the base hook; test_ac1_terminal_last_event_stays_already_terminal passed there (preserved behaviour)"
+  AC-2:
+    tests:
+      - tests.test_queue_failure_net.TestNonWaitingStopAppendsFailed.test_ac2_running_entries_not_started_by_the_agent
+      - tests.test_queue_failure_net.TestNonWaitingStopAppendsFailed.test_ac2_later_stop_without_the_id_after_a_wait
+    red_confirmed: true
+    red_reason: "test_ac2_later_stop_without_the_id_after_a_wait failed against the base hook at its first (waiting) stop; test_ac2_running_entries_not_started_by_the_agent passed there (preserved behaviour)"
+  AC-3:
+    tests:
+      - tests.test_queue_failure_net.TestNonWaitingStopAppendsFailed.test_ac3_background_tasks_shapes_without_a_match
+      - tests.test_queue_failure_net.TestNonWaitingStopAppendsFailed.test_ac3_missing_or_unreadable_transcript
+      - tests.test_queue_failure_net.TestNonWaitingStopAppendsFailed.test_ac3_malformed_transcript_lines
+      - tests.test_queue_failure_net.TestNonWaitingStopAppendsFailed.test_ac3_id_only_in_message_or_tool_output_text
+    red_confirmed: false
+    red_reason: "the criterion keeps the behaviour of the base hook, which appends failed for every one of these stops; no red state occurred for this change"
+  AC-4:
+    tests:
+      - tests.test_queue_failure_net.TestWaitJudgementOrderAndLog.test_ac4_judgement_is_finished_before_the_journal_is_opened
+      - tests.test_queue_failure_net.TestWaitJudgementOrderAndLog.test_ac4_diagnostics_line_of_a_wait
+    red_confirmed: true
+    red_reason: "both failed against the base hook, which has no waiting-on-background outcome"
+  AC-5:
+    tests:
+      - tests.test_subagentstop_failure_net_doc_contract.TestWaitingNotificationParagraph
+    red_confirmed: true
+    red_reason: "against the base document the four statements were missing (test_four_statements_present failed) and the paragraph tests failed or errored because the label was not found"
+  AC-6:
+    tests:
+      - tests.test_queue_failure_net.TestModuleDocstring
+      - tests.test_subagentstop_failure_net_doc_contract.TestBulletDiagnosticsLog.test_all_ten_outcome_codes_present
+      - tests.test_subagentstop_failure_net_doc_contract.TestBulletWaitingJudgement
+    red_confirmed: true
+    red_reason: "against the base sources waiting-on-background was missing from the docstring and the bullet, and the waiting judgement phrases were not found"
+  AC-7:
+    tests:
+      - tests.test_queue_failure_net.TestStdlibOnly
+      - tests.test_subagentstop_failure_net_doc_contract.TestModuleImportsStdlibOnly
+    red_confirmed: false
+    red_reason: "constraint on imports, version fields and regressions; existing tests detect non-standard-library imports in the hook and in the document test module, and no red state occurred for this change. Version fields are untouched and the full runner result is the final run"

@@ -1,0 +1,327 @@
+schema_version: 1
+feature: failure-net-background-wait
+created: '2026-12-26'
+base_branch: main
+goal: '# em-workflow: バックグラウンド実行の完了待ちで止まった implementer を queue_failure_net が failed と記録する
+
+
+  種別: バグ
+
+
+  ## 現象 (必須)
+
+
+  implementer が自分のバックグラウンド実行（全テスト）の完了を待つためにターンを終えると、SubagentStop フックの `queue_failure_net.py` が、そのタスクを `failed`（reason: `implementer stopped without a merged event`）として journal に記録する。implementer は終わっておらず、テストの完了後に再開してマージまで進む。
+
+
+  2026-12-25 の `declared-change-set-guard-margins` の implement フェーズで、4 タスクすべてに起きた。
+
+
+  | タスク | failed の記録（JST） | merged の記録（JST） |
+
+  |---|---|---|
+
+  | task0001 | 02:35:27 | 03:49:25 |
+
+  | task0004 | 02:50:01 | 03:49:27 |
+
+  | task0002 | 02:51:33 | 03:50:03 |
+
+  | task0003 | 02:52:33 | 03:50:30 |
+
+
+  ## 再現手順 (必須)
+
+
+  1. 全テストの実行が Bash ツールの上限（600 秒）を超えるリポジトリで、em-workflow の implement フェーズを始める
+
+  2. implementer が全テストを `run_in_background` で起動し、完了通知を待ってターンを終える
+
+  3. journal にそのタスクの `failed` が追記される
+
+
+  ## 期待する挙動 (必須)
+
+
+  バックグラウンド実行の完了待ちで止まっただけの implementer は、`failed` として記録されない。
+
+
+  ## 完了の定義 (必須)
+
+
+  - [ ] 再現手順で現象が起きない
+
+  - [ ] 再発を検出するテストがある
+
+  - [ ] マージせずに本当に終わった implementer は、これまでどおり `failed` として記録される
+
+
+  ## 該当箇所 (任意)
+
+
+  - `em-workflow/hooks/queue_failure_net.py`
+
+  - `em-workflow/references/implement-phase.md` の「SubagentStop failure net」
+
+
+  ## 実害・発生条件 (任意)
+
+
+  - `queue-state.py` は実行中のタスクを `failed`、`retry_allowed: true` と返す。オーケストレーターがそのとおりに動くと、生きている implementer と同じ worktree に 2 つ目の implementer を起動してしまう。
+
+  - `workflow-transition.py --op wake` は journal が `failed` のタスクを workflow.yaml にも `failed` と書く。今回は、先に終わったタスクの wake を全員の完了まで遅らせて避けた。
+
+  - 今回は再試行をせずに待ったので、成果物への影響は無い。
+
+  '
+parent_branch: em-workflow/failure-net-background-wait/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.85
+      '2': 0.15
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.44
+      '2': 0.56
+      '3': 0.0
+  at: '2026-12-26T11:47:41+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design step
+  - IMPLEMENTATION.md (only when there is one task)
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: Python / Markdown
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: d4e07480e09389a6754d340932d4d848c5645991
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: reduced tier subtracts the design step; no UI is involved
+- id: create-plan
+  artifacts:
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: beb3189fecc1e7ed69ba835899ce5bad5f2fa495
+- id: implement
+  status: completed
+  base_commit: 35a61ba0eb8000cbdcb0d7adc3259992d34eacf0
+  completed_at_commit: 714ac7cf4e528c1542e139241628f6293cbf9c83
+- id: review
+  status: completed
+  completed_at_commit: 3f1d33e00db5fb7d39ae414a485cc1145a43f7b9
+- id: verify
+  status: completed
+  completed_at_commit: a3c999373043813023d50be312982b0ee83f8051
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - AC1
+  - AC2
+  - AC3
+  - AC4
+  - AC5
+  - AC6
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: a72d9abea488fc81bb5d202829ba0a364af45cfd
+tasks:
+  task0001:
+    title: Waiting stops in the failure net and the implement phase
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/hooks/queue_failure_net.py
+    - em-workflow/references/implement-phase.md
+    - tests/test_queue_failure_net.py
+    - tests/test_subagentstop_failure_net_doc_contract.py
+    - "test-docs/subagentstop-failed-event/task0002.tests.yaml"
+    skills: []
+    domains:
+    - input-handling
+    - concurrency
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - NFR1
+    - NFR2
+    - NFR3
+    - NFR4
+    status: merged
+    branch: em-workflow/failure-net-background-wait/task0001
+review:
+  status: completed
+  rounds_completed: 1
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - performance
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+  perspectives:
+    comprehensive: completed
+    security: completed
+    performance: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: Waiting judgement
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-5
+  FR2:
+    title: A wait is not a failure
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-6
+  FR3:
+    title: Every other stop keeps today's behaviour
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+    - TS-3
+    - TS-4
+  FR4:
+    title: Each stop is judged on its own
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+  FR5:
+    title: Waiting notifications in the implement phase
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-8
+  FR6:
+    title: Failure net description
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-9
+  FR7:
+    title: Regression tests
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-8
+    - TS-9
+  NFR1:
+    title: Fail-open and bounded
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-7
+  NFR2:
+    title: Journal and log contents
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-7
+  NFR3:
+    title: Standard library tests
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-10
+  NFR4:
+    title: Version untouched
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-10
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

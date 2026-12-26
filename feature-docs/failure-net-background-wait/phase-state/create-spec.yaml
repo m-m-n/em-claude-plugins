@@ -1,0 +1,108 @@
+schema_version: 1
+feature: failure-net-background-wait
+phase: create-spec
+status: completed
+generation: 1
+base_revision: e42f14bec815e7e590d1636182418bdb6724f9dd
+last_input_digest: sha256:b130daa52880f698c807e962555d0a42ef80f5782e0b7a45e7c490228cab68da
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-26T11:51:50+09:00'
+    questions:
+    - question_id: requirement.waiting-judgement
+      status: answered
+    - question_id: requirement.waiting-stop-reconcile
+      status: answered
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-26T11:51:25+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - derive_from_task_description
+    freeform: null
+    normalized_answer: 'feature name derived from the task description: failure-net-background-wait'
+  requirement.waiting-judgement:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-26T11:54:45+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - intersect
+    freeform: null
+    normalized_answer: background_tasks で status が running の id が、停止したエージェント自身の記録の構造化された値 toolUseResult.backgroundTaskId にもあれば待機とみなす。background_tasks が無いか不正、記録が読めない、一致が無いときは、従来どおり failed を記録する。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy が 1 回の返答で両方の質問に答えた（codex と Opus の相談は不要だった）; 選ばなかった案: any_background（並列実行中は他のエージェントや親のシェルが常に入るので、本当の失敗を見逃す）、transcript_only（実行中かどうかを確かめられない）; 補正: 相談の指摘を受けて、記録の全体を読むこと、診断の結果コードを足すこと、照合を journal のロックの前に行うことを加えた'
+  requirement.waiting-stop-reconcile:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-26T11:54:45+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - outstanding_rule
+    freeform: null
+    normalized_answer: 待機中を示す通知は Task() の完了ではない。そのタスクは次の完了の通知まで未完了のまま --outstanding に載せ、Step I.2.b の対象にしない。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy が 1 回の返答で両方の質問に答えた（codex と Opus の相談は不要だった）; 選ばなかった案: new_journal_event（すべての読み手の変更が要り、再開時に launched へ戻す仕組みも無い）、no_doc_change（回収手順が待機中の implementer を停止しうる）; 補正: 相談の指摘を受けて、完了の通知と同時に届いた場合、batch の結果の種類、Resume の終了の証拠に数えないことを加えた'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:29f77a708cc6af1dd0d762213b58ae582ac4a7199f982ffe63a0d3826df93ce2
+  dispatch_digest_inputs:
+    .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/hooks/queue_failure_net.py: sha256:c9d0c28f80820658a364a2af74dfa728d826a84b47bf9be976aaeeed0f7e41b5
+    em-workflow/hooks/queue_stop_guard.py: sha256:43e907f4e5abdf652671d6fd4d282a7529868b91e50a60921f8d6254d7af52c9
+    em-workflow/hooks/queue_taskstop_net.py: sha256:7719d22292a66add85a455670fbd834aefdd270b324a16aea2a0e5fbf3a1a24f
+    em-workflow/references/contracts/analyst-contract.md: sha256:3561accc050f278ee26c3e38c7d2af6a2134f50837a5be9e9552f8d3778e1f3a
+    em-workflow/references/implement-phase.md: sha256:73a01b7329c9e480a34fda2871de9efc7f50834520b2dbe0467708f9b4b8ada9
+    em-workflow/scripts/recover-orphaned-task.py: sha256:18e5fe48b14fb750ab079c4ca411efc32cce2cc804800b5b66587ad293299ec4
+    em-workflow/skills/develop/SKILL.md: sha256:8641fe604b01af0360e3d8b38f381af6a9799a6dcf6dccb0d4946afa1d64c68a
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_queue_failure_net.py: sha256:2d473047bfe76a64efb728987bc22ac20071324bac63a1aabc986b107227b2a5
+    tests/test_queue_failure_net_cross_hook.py: sha256:cddc64a617807d85aeeee4bf730e9158d873ee7910e2e4f5db3dbc54c91b1359
+    tests/test_stale_launched_doc_contract.py: sha256:8a0afb9c0432a76b37d20ed94504ab60ac0d547995386d795d7b261d9a345792
+    tests/test_subagentstop_failure_net_doc_contract.py: sha256:4b3b3c2aca305d2aadc47f0e044d756b547375682a1137b670765639332e5247
+  self_write_set: []
+  output_digest: sha256:cf720bf7688dfb92e53c98ab384513d28832c305e0e8aa190419f509d4514185
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:88172ace25111a957db447189abe65add0fbfde67b89a905544b018376801c76
+  dispatch_digest_inputs:
+    .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/hooks/queue_failure_net.py: sha256:c9d0c28f80820658a364a2af74dfa728d826a84b47bf9be976aaeeed0f7e41b5
+    em-workflow/hooks/queue_stop_guard.py: sha256:43e907f4e5abdf652671d6fd4d282a7529868b91e50a60921f8d6254d7af52c9
+    em-workflow/hooks/queue_taskstop_net.py: sha256:7719d22292a66add85a455670fbd834aefdd270b324a16aea2a0e5fbf3a1a24f
+    em-workflow/references/contracts/analyst-contract.md: sha256:3561accc050f278ee26c3e38c7d2af6a2134f50837a5be9e9552f8d3778e1f3a
+    em-workflow/references/implement-phase.md: sha256:73a01b7329c9e480a34fda2871de9efc7f50834520b2dbe0467708f9b4b8ada9
+    em-workflow/scripts/recover-orphaned-task.py: sha256:18e5fe48b14fb750ab079c4ca411efc32cce2cc804800b5b66587ad293299ec4
+    em-workflow/skills/develop/SKILL.md: sha256:8641fe604b01af0360e3d8b38f381af6a9799a6dcf6dccb0d4946afa1d64c68a
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_queue_failure_net.py: sha256:2d473047bfe76a64efb728987bc22ac20071324bac63a1aabc986b107227b2a5
+    tests/test_queue_failure_net_cross_hook.py: sha256:cddc64a617807d85aeeee4bf730e9158d873ee7910e2e4f5db3dbc54c91b1359
+    tests/test_stale_launched_doc_contract.py: sha256:8a0afb9c0432a76b37d20ed94504ab60ac0d547995386d795d7b261d9a345792
+    tests/test_subagentstop_failure_net_doc_contract.py: sha256:4b3b3c2aca305d2aadc47f0e044d756b547375682a1137b670765639332e5247
+  self_write_set: []
+  output_digest: sha256:1d808b0fa125e0ddb29cdfe5e9655f5cacc0f6da81dee94bf5bd247b1d2582ad
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:b130daa52880f698c807e962555d0a42ef80f5782e0b7a45e7c490228cab68da
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/spec-document.md: sha256:a9a7c6c0e99228cfe7dd1c1cee215465167d488009e6748046e8ab26fd93b469
+  self_write_set:
+  - feature-docs/failure-net-background-wait/SPEC.md
+  output_digest: sha256:3dc4c93cd259f05f5291ba1f1eb125c07a713a90f639b09f9eb37becf13747c2
+artifacts:
+- path: feature-docs/failure-net-background-wait/SPEC.md
+  sha256: sha256:f734b6d45142a199f03da6bcae2645100e35c2f607c39fc43064e8e035b09881
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
