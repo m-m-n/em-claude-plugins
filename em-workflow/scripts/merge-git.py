@@ -17,7 +17,7 @@ plus the subcommand-specific keys:
 
   route          remote
   worktree-state worktree_path
-  integrate      integrated_base, head, conflicted_paths
+  integrate      integrated_base, head, conflicted_paths, has_resolution_commit
   base-check     current_base
 
 `integrate` integrates only when the HEAD of the integration worktree equals
@@ -25,6 +25,14 @@ plus the subcommand-specific keys:
 `integrate` and accepted by no other subcommand). A different HEAD stops with
 `verification_failed` and the detail `integration branch moved after
 preflight`, before any fetch or merge.
+
+`has_resolution_commit` is a boolean with the outcomes `merged_clean` and
+`up_to_date`: true when a first-parent commit of the integration tip that
+passed the `--expected-head` check, and that is not reachable from
+`integrated_base`, has exactly the subject `Merge <base> into
+em-workflow/<feature>/integration (resolve conflicts)`; false otherwise. It is
+null with every other outcome (`conflict`, `stop`). When the commits cannot be
+read, the outcome is `stop` with `git_failed` and no merge is tried.
 
 Exit codes: 0 when a decision was produced (stop outcomes included), 2 for
 missing or malformed arguments, 1 for an internal failure.
@@ -474,6 +482,24 @@ def unmerged_paths(git, cwd):
     return sorted({p for p in out.split("\0") if p})
 
 
+def has_resolution_commit(git, cwd, base, branch, base_tip, tip):
+    """True when a first-parent commit of `tip` that `base_tip` does not reach
+    carries the subject of a conflict resolution commit. Subjects are compared
+    only, never reported."""
+    subject = "Merge %s into %s (resolve conflicts)" % (base, branch)
+    subjects = git.lines(
+        [
+            "rev-list",
+            "--first-parent",
+            "--no-commit-header",
+            "--format=%s",
+            "%s..%s" % (base_tip, tip),
+        ],
+        cwd,
+    )
+    return subject in subjects
+
+
 def cmd_integrate(git, args, result):
     root = args.project_root
     state = worktree_state(git, root, args.feature)
@@ -501,8 +527,13 @@ def cmd_integrate(git, args, result):
         if base_tip is None:
             raise GitFailure("the base branch is absent locally")
     result["integrated_base"] = base_tip
+    # Read before the merge: a failed read stops the run with nothing merged.
+    resolved = has_resolution_commit(
+        git, worktree, args.base, branch, base_tip, old_tip
+    )
 
     if git.is_ancestor(base_tip, old_tip, worktree):
+        result["has_resolution_commit"] = resolved
         result["outcome"] = "up_to_date"
         return
 
@@ -517,6 +548,7 @@ def cmd_integrate(git, args, result):
         if new_tip is None:
             raise GitFailure("the merge result cannot be resolved")
         if new_tip == old_tip:
+            result["has_resolution_commit"] = resolved
             result["outcome"] = "up_to_date"
             return
         rc, out, _ = git.run(["rev-list", "--parents", "-n", "1", new_tip], worktree)
@@ -524,6 +556,7 @@ def cmd_integrate(git, args, result):
         if rc != 0 or parents != [new_tip, old_tip, base_tip]:
             raise GitFailure("the merge result does not have the expected parents")
         result["head"] = new_tip
+        result["has_resolution_commit"] = resolved
         result["outcome"] = "merged_clean"
         return
 
@@ -683,7 +716,12 @@ EXTRA_DEFAULTS = {
     "route": {"remote": None},
     "merged": {},
     "worktree-state": {"worktree_path": None},
-    "integrate": {"integrated_base": None, "head": None, "conflicted_paths": []},
+    "integrate": {
+        "integrated_base": None,
+        "head": None,
+        "conflicted_paths": [],
+        "has_resolution_commit": None,
+    },
     "base-check": {"current_base": None},
     "main-tree": {},
 }

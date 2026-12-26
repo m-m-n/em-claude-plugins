@@ -1,0 +1,110 @@
+round: 1
+executed_at: '2026-12-26T16:02:52+09:00'
+scope:
+  review_mode: diff
+  base_commit: 16c7bef74cdc46eb6d2aa8abe2588967c75ad60e
+  head_commit: 56cc0e765e729f46bd51210275606638f8a31a2c
+  changed_files:
+  - em-workflow/README.md
+  - em-workflow/references/merge-result.md
+  - em-workflow/scripts/merge-git.py
+  - em-workflow/skills/merge/SKILL.md
+  - test-docs/merge-skip-verify-no-conflict/task0001.tests.yaml
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_merge_git.py
+  - tests/test_merge_skill_doc.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - performance
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: failed
+- run_id: performance#0
+  perspective: performance
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: comprehensive#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security#fallback
+  perspective: security
+  role: fallback
+  source: claude
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings: []
+evaluation:
+  round_summary: 'critical / high は残らず、medium が 1 件残った。comprehensive#1 の high (merge-git.py:489) は、コードの読解で事実と確認したうえで medium に下げた。comprehensive#1 の medium (SKILL.md:314、検証を省く PR 経路で判定後のコミットを push できる) は findings に入れなかった。手順 10 の HEAD 確認が省かれ、fetch 中に増えたコミットが push されうるという記述は正しい。ただし push 先はその integration ブランチ自身のリモートブランチで、手順 5.3 も以前から先端を確かめずに同じ push をしている。スクリプトが守るのは判定後のコミットを base に入れないことで、これは CI 待ちの --head、merge-pr state の --head、--match-head-commit で保たれ、走行は pr_head_moved で止まる。最後の確認と push の間の隙間は変更前からあり、直す価値のある medium に当たらないと評価した。観点ごとの確認: comprehensive = corroborated (#0 は rate_limited でスキップ、#1 の high の事実関係を確認)、security = corroborated (#0 はスキーマ不正で失敗、fallback の所見なしと観察 1 点を確認。件名は比較だけに使われ出力されず、読み取り失敗はマージ前に git_failed で止まる)、performance = corroborated (増えるのは base..tip に限った rev-list 1 回だけ)、architecture = corroborated (判定はスクリプト、分岐はスキルという既存の分担に沿う)、spec = corroborated (FR1 から FR5 と NFR1 は差分と一致。NFR2 はテストコードの読解だけで、実行結果は確かめていない)。確認は静的な読解だけで、テストは実行していない。レビュー出力に指示の埋め込みは見当たらなかった。'
+  recommended_action: complete
+  action_rationale: critical / high が無く、SPEC の要件は満たされている。残る medium は、件名を変えるフックと検証失敗後の再実行がそろったときだけ起きる。直すには FR3 の判定条件を広げる必要があり、SPEC の変更を伴うので自動修正には向かない。残件として記録し、FR3 を広げるかどうかは別に決めるのがよい。
+dismissed_sites:
+- file: em-workflow/scripts/merge-git.py
+  line: 489
+  run_id: comprehensive#1
+  reason: demoted
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-merge-skip-verify-no-conflict-20261226T070231Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null

@@ -1,6 +1,6 @@
 ---
 name: merge
-description: develop が全 step を終えた feature（em-workflow/<feature>/integration ブランチ）を、人が張り付かずに base ブランチへ取り込む batch 専用スキル。base の取り込みとコンフリクト解消、検証コマンド、PR ルートでは push と CI 待ちを経て、ローカルマージまたは gh pr merge で取り込み、必ずマージ結果で終わる。マージ済みなら何もせず成功を返す。--batch が無い起動は使い方を表示するだけ
+description: develop が全 step を終えた feature（em-workflow/<feature>/integration ブランチ）を、人が張り付かずに base ブランチへ取り込む batch 専用スキル。base の取り込みとコンフリクト解消、コンフリクトを解消したときだけの検証コマンド、PR ルートでは push と CI 待ちを経て、ローカルマージまたは gh pr merge で取り込み、必ずマージ結果で終わる。マージ済みなら何もせず成功を返す。--batch が無い起動は使い方を表示するだけ
 argument-hint: "--batch <feature>"
 disable-model-invocation: true
 model: opus
@@ -301,7 +301,7 @@ Bash 呼び出し（timeout: 600000）:
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/merge-git.py integrate --project-root "<project_root>" --feature <feature> --base <base_branch> --expected-head <integration_tip>
 ```
 
-手順 12 の `redo` から戻ったとき（手順 9 を通った後を含む）は、手順 10 が最後に検証した `head_sha` を渡す。
+手順 12 の `redo` から戻ったとき（手順 9 を通った後を含む）は、この走行が最後に確定した先端 `head_sha` を渡す（手順 10 で検証したかどうかは問わない）。
 
 Bash 呼び出し（timeout: 600000）:
 
@@ -311,7 +311,7 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/merge-git.py integrate --project-root "<pr
 
 PR ルートでは、どちらの呼び出しでも末尾に `--remote <remote>` を付ける。
 
-- `merged_clean` / `up_to_date`: `integrated_base` を保持し、出力の `head` を `head_sha` とする。手順 10 へ。
+- `merged_clean` / `up_to_date`: `integrated_base` を保持し、出力の `head` を `head_sha` とする。続けて `has_resolution_commit` で分ける。`true` なら手順 10 へ。`false` なら手順 10 を飛ばし、PR ルートでは手順 11 へ、ローカルルートでは手順 12 へ。`true` でも `false` でもない値なら `internal_error`。
 - `conflict`: `integrated_base` と `conflicted_paths`（リポジトリ相対）を保持して手順 9 へ。マージは進行中のまま、integration の先端は変わっていない。
 - `stop`（`git_failed` / `verification_failed`）: ロックを保持しているので、手順 14 で保持タスクを止めてから、その `reason` と `detail` をそのまま結果にして終端へ進む。
 
@@ -394,6 +394,8 @@ git rev-parse HEAD
 
 ### 10. 検証コマンド
 
+この手順は、手順 9 でコンフリクトを解消したときと、手順 8 の `has_resolution_commit` が `true` のときだけ実行する。
+
 `commands` を順番どおりに、1 要素ずつ実行する。手順 10 の Bash 呼び出しは、最後の HEAD の確認も含めて、どれも 1 回の返答につき 1 つだけ出す（ほかのツール呼び出しを同じ返答に並べない）。
 
 要素ごとに、束縛形の 1 回の Bash 呼び出しで実行する。`<command>` はその要素の `command` を、承認された文字列のまま（1 バイトも変えず）書く。前に足すのは束縛形の `cd "<worktree_path>" && ` だけで、ほかには何も足さない。
@@ -467,7 +469,7 @@ Bash 呼び出し（timeout: 60000）:
 cd "<project_root>"
 ```
 
-検証した先端は、手順 8 から来たなら出力の `head`、手順 9 を通ったなら手順 9 で読んだ値で、どちらも `head_sha` に入っている。
+この手順で検証する先端は、手順 8 から来たなら出力の `head`、手順 9 を通ったなら手順 9 で読んだ値で、どちらも `head_sha` に入っている。
 
 ### 11. push と CI 待ち（PR ルートのみ）
 
@@ -532,7 +534,7 @@ PR ルートでは、同じ呼び出しの末尾に `--remote <remote>` を付�
    ```
 
    `held` でなければ、その `reason`（`lock_busy` / `lock_lost`）で終端へ進む。
-2. PR ルート。まず PR の状態を、検証した先端で確かめる。
+2. PR ルート。まず PR の状態を、マージする先端で確かめる。
 
    Bash 呼び出し（timeout: 600000）:
 
@@ -574,7 +576,7 @@ PR ルートでは、同じ呼び出しの末尾に `--remote <remote>` を付�
    cd "<project_root>"
    ```
 
-   マージの直前に、integration ブランチの先端が検証した `head_sha` のままかを確かめる。この読み取りとマージの間に、別のディレクトリへの `cd` を挟まない。
+   マージの直前に、integration ブランチの先端がマージする先端 `head_sha` のままかを確かめる。この読み取りとマージの間に、別のディレクトリへの `cd` を挟まない。
 
    Bash 呼び出し（timeout: 60000）:
 
@@ -734,6 +736,7 @@ git pull --ff-only <remote> <base_branch>
 
 - integration worktree が無い: マージ済みでなければ、ロックを持った後に手順 7 で作り直す。
 - worktree でマージが進行中: ロックの下で `git merge --abort` して、取り込みをやり直す。
+- 前の走行が手順 9 の解消コミットを残した: base がそのコミットを含まない間は、手順 8 の `has_resolution_commit` が `true` になり、手順 10 でもう一度検証する。
 - PR が MERGED、または base が integration の先端を含む: 取り込み・push・マージをせず、後片付けへ進む。
 - OPEN の PR がある: それを使う。push 済みのブランチは、同じ push が通る（新しいコミットがあれば進める）。
 - 数え直すもの: CI の期限と `redo_count` は、この走行の中だけで数える。途中で落ちて再起動したら 0 と新しい期限から始める。
@@ -763,7 +766,7 @@ git pull --ff-only <remote> <base_branch>
 | `lock_lost` | merge-lock verify | 6, 13 | スクリプトの `detail` |
 | `worktree_not_clean` | merge-git worktree-state | 7, 9 | スクリプトの `detail` |
 | `conflict_unattributable` | このスキル | 9 | 帰属できなかった最初のパス（リポジトリ相対） |
-| `verification_failed` | merge-git integrate / このスキル | 8, 10, 13 | 手順 8: `integration branch moved after preflight`。手順 10: `component.field` と出力の要点、`component.field` と実行した場所を確定できなかった旨、未コミットの変更がある旨、または HEAD が検証前の `head_sha` と異なる旨。手順 13: `integration branch moved after verification` |
+| `verification_failed` | merge-git integrate / このスキル | 8, 10, 13 | 手順 8: `integration branch moved after preflight`。手順 10（コンフリクトを解消したときだけ実行する。前の走行の解消を含む）: `component.field` と出力の要点、`component.field` と実行した場所を確定できなかった旨、未コミットの変更がある旨、または HEAD が検証前の `head_sha` と異なる旨。手順 13: `integration branch moved after verification` |
 | `push_rejected` | このスキル | 5, 11 | `git push of the integration branch failed` と失敗の要点 |
 | `ci_failed` | merge-ci-wait | 11 | スクリプトの `detail`（チェック名） |
 | `ci_timeout` | merge-ci-wait | 11 | スクリプトの `detail` |
@@ -782,7 +785,7 @@ git pull --ff-only <remote> <base_branch>
 | 成功 | `merged` | `pr` / `local` | 空 | PR ルートでは PR の URL。ローカルは空 | PR ルートでは resolve の値。ローカルルートでは新しい base の先端 | 手順 15 の結果 |
 | すでにマージ済み | `already_merged` | `pr` / `local` | 空 | PR ルートでは PR の URL | PR ルートでは resolve の値。ローカルルートでは空 | 手順 15 の結果 |
 
-`detail` の固定文: `merged` は `merged em-workflow/<feature>/integration into <base_branch>`、`already_merged` は `already merged; no integration, push or merge was performed`。`detail` は 1 行で書き、絶対パスは書かない。固定文の例外は 1 つだけ: 手順 13.3 のローカルマージで、第 2 親が検証した `head_sha` と異なる、または読めないとき、`merged` の `detail` は固定文の後に手順 13.3 の固定の注記を続ける。
+`detail` の固定文: `merged` は `merged em-workflow/<feature>/integration into <base_branch>`、`already_merged` は `already merged; no integration, push or merge was performed`。`detail` は 1 行で書き、絶対パスは書かない。固定文の例外は 1 つだけ: 手順 13.3 のローカルマージで、第 2 親がマージする先端 `head_sha` と異なる、または読めないとき、`merged` の `detail` は固定文の後に手順 13.3 の固定の注記を続ける。
 
 ## 禁止
 

@@ -1,0 +1,126 @@
+schema_version: 1
+feature: merge-skip-verify-no-conflict
+phase: create-spec
+status: completed
+generation: 1
+base_revision: b8310bdb3b61ada5617423a4a8061dc3874b7ebc
+last_input_digest: sha256:710d839ea0813199125d1fc5c3890eb078303c4a22717b1036c8985beb0ca4b9
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-26T14:58:39+09:00'
+    questions:
+    - question_id: requirement.base-integration
+      status: answered
+    - question_id: requirement.earlier-resolution
+      status: answered
+    - question_id: requirement.no-ci-wait
+      status: answered
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-26T14:58:37+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - derive_from_task_description
+    freeform: null
+    normalized_answer: 'feature name derived from the task description: merge-skip-verify-no-conflict'
+  requirement.base-integration:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-26T15:05:07+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - keep_integration
+    freeform: null
+    normalized_answer: base の取り込みは今のまま残す。今回の取り込みにコンフリクトが無ければ、手順 10 を飛ばして PR ルートは push と CI 待ち、ローカルルートは base の移動確認へ進む。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談先: agy（1 回、応答あり）。Codex CLI と Opus の相談は使っていない; 論点: タスクの「PR をそのままマージする」と、受け入れ条件が求める検証の省略だけのどちらに合わせるか; 選ばなかった案: merge_tip_as_is（コンフリクトの有無を試すだけの判定を新しく作る必要があり、base と合わせた内容を CI が確かめる機会も減る）; 相談で出た反論: base が進んでいると取り込みコミットの push で CI がもう一度走り、その分は待つ'
+  requirement.earlier-resolution:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-26T15:05:07+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - verify_when_resolution_present
+    freeform: null
+    normalized_answer: integration の先端から base に入っていない範囲に、手順 9 の固定の件名を持つコンフリクト解消コミットがあれば、今回の取り込みにコンフリクトが無くても手順 10 を実行する。有無は merge-git.py integrate が真偽値で返す。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談先: agy（1 回、応答あり）。Codex CLI と Opus の相談は使っていない; 論点: 解消をコミットした後に検証が失敗すると、次の起動では up_to_date になり、未検証の解消がそのままマージされる。base へのマージは実際上取り消せない; 選ばなかった案: skip_by_current_outcome; 相談で出た反論: 検証に通った後の CI 失敗などから起動し直したときも、もう一度検証が走る。これは今の挙動と同じ'
+  requirement.no-ci-wait:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-26T15:05:07+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - keep_settle
+    freeform: null
+    normalized_answer: merge-ci-wait.py の 60 秒の猶予は変えない。猶予の後もチェックが 0 件なら CI 無しとみなしてマージへ進む。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談先: agy（1 回、応答あり）。Codex CLI と Opus の相談は使っていない; 論点: push の直後は CI の登録が遅れることがあり、手順 10 を省くと push から問い合わせまでの間も短くなる; 選ばなかった案: no_settle（登録前の CI を無いものとしてマージしうる）; 相談で出た反論: CI の無いリポジトリでも 60 秒待つ'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:8a7870f13a8bb0da5bc8786959b16269d0ee039e184b94f37f14c87b4f03e71a
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/README.md: sha256:cd7ca9d71a73c73464a80c11e1690bf010c54b799f993e382f54a4decc8f4b90
+    em-workflow/references/contracts/analyst-contract.md: sha256:3561accc050f278ee26c3e38c7d2af6a2134f50837a5be9e9552f8d3778e1f3a
+    em-workflow/references/merge-result.md: sha256:7a5fdd5b21b466451f84f892d762c0221b1f5d2b62ff86560147f4c938f9c997
+    em-workflow/scripts/merge-ci-wait.py: sha256:e4ee765e4b68b372d90faab5f2e5ab081711076c33c3aaed127be66710ed7b95
+    em-workflow/scripts/merge-git.py: sha256:25dec5c7a5f00bef43ffa9f535b3d91ccc53aff0f5504a16108f540b6eb2b961
+    em-workflow/scripts/merge-pr.py: sha256:296483d2ec5164550194459e6aa662afd0780f73e4d65ad2cb2569470f30ef58
+    em-workflow/scripts/merge-preflight.py: sha256:793425e9190877a64c2fd7eb9535e887e0b45c6ce785ffff01d409334ca1ec26
+    em-workflow/skills/merge/SKILL.md: sha256:4b398761a28af8afef88053af2c8357788af5479f74fbedad8ebb5cef88ce3c8
+    feature-docs/merge-tip-binding/SPEC.md: sha256:3b71093bc4f45c82d90954ed39c018ddcbb2dbb700e898f4cece089b14421a08
+    feature-docs/unattended-merge/SPEC.md: sha256:f12079f29254d1a8afc8d4202d8cb8e0ee2d18728bc0e3e37b3cdce392b22bb4
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_merge_conflict_pathspec.py: sha256:2e286b5e7d9687629c7fbd8ca08a8655de42cf4fdaf351e3f22e50179364d3d9
+    tests/test_merge_git.py: sha256:e1bdc292a69f42a04aecb1490635a858497b5f4a472b5b8f8581f4c3195c98e5
+    tests/test_merge_local_route.py: sha256:aa05f73809c1b1a30d1d1e467f0d32aca8157151cfc219561aac8012fb233418
+    tests/test_merge_skill_doc.py: sha256:c1c691918d8a514813032143e5746fdf1167bba71435fae809e7cc305418c586
+  self_write_set: []
+  output_digest: sha256:477d6b9029bcbc37bac64367fe5d7291e0f0fdfb52af20b912b8d4b94863c2e5
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:cb180545ca0344a5213f8295d48ccb7de642e4c18b78f0d4e8fd82528bcf8503
+  dispatch_digest_inputs:
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/README.md: sha256:cd7ca9d71a73c73464a80c11e1690bf010c54b799f993e382f54a4decc8f4b90
+    em-workflow/references/contracts/analyst-contract.md: sha256:3561accc050f278ee26c3e38c7d2af6a2134f50837a5be9e9552f8d3778e1f3a
+    em-workflow/references/merge-result.md: sha256:7a5fdd5b21b466451f84f892d762c0221b1f5d2b62ff86560147f4c938f9c997
+    em-workflow/scripts/merge-ci-wait.py: sha256:e4ee765e4b68b372d90faab5f2e5ab081711076c33c3aaed127be66710ed7b95
+    em-workflow/scripts/merge-git.py: sha256:25dec5c7a5f00bef43ffa9f535b3d91ccc53aff0f5504a16108f540b6eb2b961
+    em-workflow/scripts/merge-pr.py: sha256:296483d2ec5164550194459e6aa662afd0780f73e4d65ad2cb2569470f30ef58
+    em-workflow/scripts/merge-preflight.py: sha256:793425e9190877a64c2fd7eb9535e887e0b45c6ce785ffff01d409334ca1ec26
+    em-workflow/skills/merge/SKILL.md: sha256:4b398761a28af8afef88053af2c8357788af5479f74fbedad8ebb5cef88ce3c8
+    feature-docs/merge-tip-binding/SPEC.md: sha256:3b71093bc4f45c82d90954ed39c018ddcbb2dbb700e898f4cece089b14421a08
+    feature-docs/unattended-merge/SPEC.md: sha256:f12079f29254d1a8afc8d4202d8cb8e0ee2d18728bc0e3e37b3cdce392b22bb4
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_merge_conflict_pathspec.py: sha256:2e286b5e7d9687629c7fbd8ca08a8655de42cf4fdaf351e3f22e50179364d3d9
+    tests/test_merge_git.py: sha256:e1bdc292a69f42a04aecb1490635a858497b5f4a472b5b8f8581f4c3195c98e5
+    tests/test_merge_local_route.py: sha256:aa05f73809c1b1a30d1d1e467f0d32aca8157151cfc219561aac8012fb233418
+    tests/test_merge_skill_doc.py: sha256:c1c691918d8a514813032143e5746fdf1167bba71435fae809e7cc305418c586
+  self_write_set: []
+  output_digest: sha256:0ef38dbd4f15119dc29ff9fbc3d2e9a07e74de3d2dace615c0157a4285940b3e
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:710d839ea0813199125d1fc5c3890eb078303c4a22717b1036c8985beb0ca4b9
+  dispatch_digest_inputs:
+    em-workflow/README.md: sha256:cd7ca9d71a73c73464a80c11e1690bf010c54b799f993e382f54a4decc8f4b90
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/merge-result.md: sha256:7a5fdd5b21b466451f84f892d762c0221b1f5d2b62ff86560147f4c938f9c997
+    em-workflow/references/templates/spec-document.md: sha256:a9a7c6c0e99228cfe7dd1c1cee215465167d488009e6748046e8ab26fd93b469
+    em-workflow/scripts/merge-git.py: sha256:25dec5c7a5f00bef43ffa9f535b3d91ccc53aff0f5504a16108f540b6eb2b961
+    em-workflow/skills/merge/SKILL.md: sha256:4b398761a28af8afef88053af2c8357788af5479f74fbedad8ebb5cef88ce3c8
+  self_write_set:
+  - feature-docs/merge-skip-verify-no-conflict/SPEC.md
+  output_digest: sha256:49e7df906f42abf592e419b101a78f38a84e9eee65e4a1fe7f03eb3c2bf4520c
+artifacts:
+- path: feature-docs/merge-skip-verify-no-conflict/SPEC.md
+  sha256: sha256:399127c6d7e07c6ea7d61be43bf502c6e1975e4af07eba940b0a63ad9cd7ae6e
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

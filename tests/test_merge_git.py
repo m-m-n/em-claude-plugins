@@ -9,6 +9,7 @@ reset, worktree add / remove, force option, hook bypass or forced refspec.
 
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -834,6 +835,141 @@ class IntegrateTests(GitCase):
         self.git(wt, "merge", "--no-ff", "--no-commit", "main")
         data = self.integrate(root, expected_head="1" * 40)
         self.assertStop(data, "git_failed", "merge_in_progress")
+
+
+class ResolutionCommitTests(GitCase):
+    """merge-skip-verify-no-conflict task0001 (AC-2 .. AC-5): `integrate`
+    reports whether the integration branch holds a conflict resolution commit
+    that the base branch does not hold."""
+
+    SUBJECT = "Merge main into %s (resolve conflicts)" % BRANCH
+
+    def resolution_fixture(self, message=None):
+        """A real conflict, resolved and committed as an earlier run would."""
+        root = self.make_repo()
+        wt = self.add_integration(root)
+        self.commit_file(root, "base.txt", "main side\n", "main edit")
+        self.commit_file(wt, "base.txt", "integration side\n", "integration edit")
+        data = self.integrate(root)
+        self.assertEqual(data["outcome"], "conflict", data)
+        self.assertIsNone(data["has_resolution_commit"])
+        (wt / "base.txt").write_text("both sides\n")
+        self.git(wt, "add", "base.txt")
+        self.git(wt, "commit", "-q", "-m", message or self.SUBJECT)
+        return root, wt
+
+    def commit_subject(self, wt, subject):
+        self.git(wt, "commit", "-q", "--allow-empty", "-m", subject)
+
+    def assertFlag(self, data, outcome, flag):
+        self.assertEqual(data["outcome"], outcome, data)
+        self.assertIs(data["has_resolution_commit"], flag, data)
+
+    def test_ac2_a_clean_merge_without_a_resolution_commit_is_false(self):
+        root = self.make_repo()
+        self.add_integration(root)
+        self.commit_file(root, "other.txt", "other\n", "base moves")
+        self.assertFlag(self.integrate(root), "merged_clean", False)
+
+    def test_ac2_an_up_to_date_branch_without_a_resolution_commit_is_false(self):
+        root = self.make_repo()
+        self.add_integration(root)
+        self.assertFlag(self.integrate(root), "up_to_date", False)
+
+    def test_ac2_an_earlier_resolution_is_true_when_up_to_date(self):
+        root, _ = self.resolution_fixture()
+        self.assertFlag(self.integrate(root), "up_to_date", True)
+
+    def test_ac2_an_earlier_resolution_is_true_when_the_base_moved(self):
+        root, _ = self.resolution_fixture()
+        self.commit_file(root, "other.txt", "other\n", "base moves again")
+        self.assertFlag(self.integrate(root), "merged_clean", True)
+
+    def test_ac2_a_resolution_below_later_commits_is_true_on_the_remote_route(self):
+        root, wt = self.resolution_fixture()
+        bare = self.make_bare("origin.git")
+        self.git(root, "remote", "add", "origin", str(bare))
+        self.git(root, "push", "-q", "origin", "main")
+        self.commit_file(wt, "later.txt", "later\n", "later work")
+        self.assertFlag(self.integrate(root, remote="origin"), "up_to_date", True)
+
+    def test_ac3_a_resolution_commit_the_base_branch_holds_is_false(self):
+        root, wt = self.resolution_fixture()
+        self.git(root, "merge", "-q", "--no-ff", "--no-edit", BRANCH)
+        self.commit_file(wt, "later.txt", "later\n", "work after the merge")
+        self.assertFlag(self.integrate(root), "merged_clean", False)
+
+    def test_ac3_a_subject_naming_another_feature_or_base_is_false(self):
+        for subject in (
+            "Merge main into em-workflow/other/integration (resolve conflicts)",
+            "Merge develop into %s (resolve conflicts)" % BRANCH,
+        ):
+            with self.subTest(subject=subject):
+                self.setUp()
+                root = self.make_repo()
+                wt = self.add_integration(root)
+                self.commit_subject(wt, subject)
+                self.assertFlag(self.integrate(root), "up_to_date", False)
+
+    def test_ac3_a_subject_that_only_contains_the_message_is_false(self):
+        root = self.make_repo()
+        wt = self.add_integration(root)
+        for subject in (
+            "Revert: " + self.SUBJECT,
+            self.SUBJECT + " again",
+            self.SUBJECT.lower(),
+            "work\n\n" + self.SUBJECT,
+        ):
+            self.commit_subject(wt, subject)
+        self.assertFlag(self.integrate(root), "up_to_date", False)
+
+    def test_ac3_a_commit_reached_only_through_a_second_parent_is_false(self):
+        root = self.make_repo()
+        wt = self.add_integration(root)
+        self.git(wt, "checkout", "-q", "-b", "side")
+        self.commit_subject(wt, self.SUBJECT)
+        self.git(wt, "checkout", "-q", BRANCH)
+        self.git(wt, "merge", "-q", "--no-ff", "--no-edit", "side")
+        self.assertFlag(self.integrate(root), "up_to_date", False)
+
+    def test_ac4_a_stop_is_null(self):
+        root, _ = self.resolution_fixture()
+        data = self.integrate(root, expected_head="1" * 40)
+        self.assertStop(data, "verification_failed")
+        self.assertIn("has_resolution_commit", data)
+        self.assertIsNone(data["has_resolution_commit"])
+
+    def test_ac4_unreadable_commits_stop_git_failed_without_a_merge(self):
+        root = self.make_repo()
+        wt = self.add_integration(root)
+        self.commit_file(root, "other.txt", "other\n", "base moves")
+        old_tip = self.tip(wt, "HEAD")
+        shim = self.tmp / "shim" / "git"
+        shim.write_text(
+            SHIM.replace(
+                'exec "$MERGE_GIT_TEST_REAL_GIT"',
+                'for a in "$@"; do [ "$a" = "--first-parent" ] && exit 128; done\n'
+                'exec "$MERGE_GIT_TEST_REAL_GIT"',
+            )
+        )
+        offset = len(self.log.read_text())
+        data = self.integrate(root)
+        self.assertStop(data, "git_failed")
+        self.assertIsNone(data["has_resolution_commit"])
+        self.assertNotIn("merge", self.logged_subcommands_since(offset))
+        self.assertEqual(self.tip(root, BRANCH), old_tip)
+
+    def test_ac5_the_commit_message_of_step_9_is_recognised(self):
+        skill = (REPO_ROOT / "em-workflow" / "skills" / "merge" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        step9 = skill.split("\n### 9. ", 1)[1].split("\n### 10. ", 1)[0]
+        forms = re.findall(r'^git commit -m "([^"\n]+)"$', step9, re.MULTILINE)
+        self.assertEqual(len(forms), 1, forms)
+        message = forms[0].replace("<base_branch>", "main").replace("<feature>", FEATURE)
+        self.assertNotIn("<", message)
+        root, _ = self.resolution_fixture(message=message)
+        self.assertFlag(self.integrate(root), "up_to_date", True)
 
 
 class BaseCheckTests(GitCase):
