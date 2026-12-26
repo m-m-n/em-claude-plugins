@@ -94,7 +94,7 @@ tasks:
     - NFR1
     - NFR2
     - NFR3
-    status: in_progress
+    status: merged
     branch: em-workflow/step-c-verified-tip-check/task0001
   task0002:
     title: Verify phase, Step B, Step C, retrospect phase and schema
