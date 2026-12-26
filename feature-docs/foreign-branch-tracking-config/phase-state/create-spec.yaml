@@ -3,9 +3,9 @@ feature: foreign-branch-tracking-config
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 1e502c1b689e509ebebf778b0a9ca8c20397e3f8
-last_input_digest: sha256:00fc0e27d84f6d3896b33cfa2bcc14a356d93dbd8c9a580ef56f7eda35591ab9
-active_request_id: null
+base_revision: b6b8fc70a27e5de98f096f6b56276d0d086d72a7
+last_input_digest: sha256:3a89a9d6facb2cecef77974b39342d5423e2da6e2de4b2eb2029e4c7b6c51f84
+active_request_id: create-spec-run-0003
 packets:
   create-spec-q0001:
     status: answered
@@ -88,6 +88,11 @@ worker_runs:
     tests/test_worker_return_binding_changed.py: sha256:f3176b70386b148f142e09afd23bf507f42386e662d3d373368a04441e6e361e
   output_digest: sha256:a7b0888b376ed0f81b08bdbfe40678c95429675f8a5e5c7e68eadcab690a1434
   self_write_set: []
+- request_id: create-spec-run-0003
+  status: dispatched
+  input_digest: sha256:3a89a9d6facb2cecef77974b39342d5423e2da6e2de4b2eb2029e4c7b6c51f84
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
 artifacts: []
 patches: []
 progress_fingerprint: null
