@@ -1,12 +1,20 @@
 schema_version: 1
 feature: step-c-verified-tip-check
 phase: create-spec
-status: dispatching
+status: awaiting_answers
 generation: 1
 base_revision: 50e70977abaab74607bf47195451c1c1dc387a34
 last_input_digest: sha256:6e6012faafc50c62a07fbcc65a9dceb54c377e8d29de34b2d7a840da63457d73
-active_request_id: create-spec-run-0001
-packets: {}
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: issued
+    issued_at: '2026-12-26T14:56:34+09:00'
+    questions:
+    - question_id: requirement.detection-point
+      status: issued
+    - question_id: requirement.rerun-scope
+      status: issued
 answers:
   create-spec.feature-identity:
     packet_id: null
@@ -19,7 +27,7 @@ answers:
     normalized_answer: 'feature name derived from the task description: step-c-verified-tip-check'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: needs_user_input
   input_digest: sha256:6e6012faafc50c62a07fbcc65a9dceb54c377e8d29de34b2d7a840da63457d73
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -38,6 +46,8 @@ worker_runs:
     tests/test_next_action.py: sha256:3f0118166257885d2496c891e72f0cda83edd799d15aea853b95d07e0f47d1ce
     tests/test_verify_pass_resolution_procedure.py: sha256:64d841413ffcdb2c2879a2187f61dce7506663c05765e5cbf359516b24de265e
     tests/test_verify_record.py: sha256:1b9cf00e9ffffae09fc5c3aa357f3e3d1dcc4645decf1f31642ff323743dc687
+  self_write_set: []
+  output_digest: sha256:f0048d56cd908fea0d8feea68afafef95327dc0e5f3812c0a258c5115f68173a
 artifacts: []
 patches: []
 progress_fingerprint: null
