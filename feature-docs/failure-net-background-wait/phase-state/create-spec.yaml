@@ -3,9 +3,9 @@ feature: failure-net-background-wait
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 8e8a923d1d30bc7bb365c5386c2dd8cc3d249718
-last_input_digest: sha256:88172ace25111a957db447189abe65add0fbfde67b89a905544b018376801c76
-active_request_id: null
+base_revision: e42f14bec815e7e590d1636182418bdb6724f9dd
+last_input_digest: sha256:b130daa52880f698c807e962555d0a42ef80f5782e0b7a45e7c490228cab68da
+active_request_id: create-spec-run-0003
 packets:
   create-spec-q0001:
     status: answered
@@ -88,6 +88,12 @@ worker_runs:
     tests/test_subagentstop_failure_net_doc_contract.py: sha256:4b3b3c2aca305d2aadc47f0e044d756b547375682a1137b670765639332e5247
   self_write_set: []
   output_digest: sha256:1d808b0fa125e0ddb29cdfe5e9655f5cacc0f6da81dee94bf5bd247b1d2582ad
+- request_id: create-spec-run-0003
+  status: dispatched
+  input_digest: sha256:b130daa52880f698c807e962555d0a42ef80f5782e0b7a45e7c490228cab68da
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/spec-document.md: sha256:a9a7c6c0e99228cfe7dd1c1cee215465167d488009e6748046e8ab26fd93b469
 artifacts: []
 patches: []
 progress_fingerprint: null
