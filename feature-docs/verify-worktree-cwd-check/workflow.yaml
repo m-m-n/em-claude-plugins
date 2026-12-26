@@ -153,7 +153,8 @@ workflow:
   - TM-1
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 608f96b667cdddecdeede908ac44514a6d1cf127
 tasks:
   task0001:
     title: Bound form in the protocol and the verify phase
