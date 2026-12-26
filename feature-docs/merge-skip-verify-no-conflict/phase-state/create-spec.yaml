@@ -3,9 +3,9 @@ feature: merge-skip-verify-no-conflict
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 90fce43a3f2c30f496bea66966be1d160f18f1b7
+base_revision: 216317d1916a7d5fe6271a62f90ef4eb1fd16d7e
 last_input_digest: sha256:cb180545ca0344a5213f8295d48ccb7de642e4c18b78f0d4e8fd82528bcf8503
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -81,7 +81,7 @@ worker_runs:
   self_write_set: []
   output_digest: sha256:477d6b9029bcbc37bac64367fe5d7291e0f0fdfb52af20b912b8d4b94863c2e5
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:cb180545ca0344a5213f8295d48ccb7de642e4c18b78f0d4e8fd82528bcf8503
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -100,6 +100,8 @@ worker_runs:
     tests/test_merge_git.py: sha256:e1bdc292a69f42a04aecb1490635a858497b5f4a472b5b8f8581f4c3195c98e5
     tests/test_merge_local_route.py: sha256:aa05f73809c1b1a30d1d1e467f0d32aca8157151cfc219561aac8012fb233418
     tests/test_merge_skill_doc.py: sha256:c1c691918d8a514813032143e5746fdf1167bba71435fae809e7cc305418c586
+  self_write_set: []
+  output_digest: sha256:0ef38dbd4f15119dc29ff9fbc3d2e9a07e74de3d2dace615c0157a4285940b3e
 artifacts: []
 patches: []
 progress_fingerprint: null
