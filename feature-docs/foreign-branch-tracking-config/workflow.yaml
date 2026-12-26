@@ -108,7 +108,7 @@ workflow:
   base_commit: 61dc7379848435c6f9a6a0afaa958541c510a872
   completed_at_commit: 19d9f5a9131bc74be66f16edbeac4953f9a4a290
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
@@ -140,9 +140,16 @@ tasks:
     status: merged
     branch: em-workflow/foreign-branch-tracking-config/task0001
 review:
-  status: pending
+  status: in_progress
   rounds_completed: 0
-  plan: null
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
   perspectives: {}
   residual_critical_high: 0
   needs_rework: false
