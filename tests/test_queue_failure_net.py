@@ -4,9 +4,17 @@ Covers task0004's Acceptance Criteria (see
 feature-docs/implement-phase-queue/tasks/task0004.md); test names reference
 the AC they exercise. The hook is invoked exactly as Claude Code would invoke
 it: JSON on stdin, decisions read from exit code / journal side-effects.
+
+The waiting-stop classes cover task0001's Acceptance Criteria
+(feature-docs/failure-net-background-wait/tasks/task0001.md). The diagnostics
+outcome codes are a closed set of ten: `not-implementer-type`,
+`no-prompt-text`, `no-assignment-block`, `invalid-identity`,
+`index-unresolved`, `journal-dir-missing`, `already-terminal`,
+`waiting-on-background`, `appended`, `error`.
 """
 
 import ast
+import importlib.util
 import json
 import os
 import re
@@ -941,7 +949,8 @@ class TestAgentIndexRefusals(QueueFailureNetTestCase):
 
 class TestDiagnosticsOutcomes(QueueFailureNetTestCase):
     """AC-6: one diagnostics line per invocation, with the SC2 keys, for
-    each of the nine outcome codes."""
+    each outcome code (`waiting-on-background` is covered by the
+    waiting-stop classes below)."""
 
     def _root(self):
         root = os.path.join(self.tmp_dir, ".claude", "worktrees", "em-workflow")
@@ -1285,8 +1294,321 @@ class TestHooksJsonSubagentStopRegistration(unittest.TestCase):
         )
 
 
+# --- Waiting stops (failure-net-background-wait task0001) -----------------
+
+OWN_SHELL_ID = "bshell0own1"
+FOREIGN_SHELL_ID = "bshell0other"
+OTHER_AGENT_ID = "agent-2"
+SENTINEL_COMMAND = "python3 sentinel-command-text.py"
+
+
+def running_entry(task_id, status="running", kind="shell"):
+    return {
+        "id": task_id,
+        "type": kind,
+        "status": status,
+        "description": "background run",
+        "command": SENTINEL_COMMAND,
+    }
+
+
+def tool_result_record(background_id):
+    """The record the harness writes for a background start."""
+    return {
+        "type": "user",
+        "message": {
+            "role": "user",
+            "content": [
+                {
+                    "type": "tool_result",
+                    "tool_use_id": "toolu_1",
+                    "content": f"Command running in background with ID: {background_id}",
+                }
+            ],
+        },
+        "toolUseResult": {
+            "stdout": "",
+            "stderr": "",
+            "interrupted": False,
+            "backgroundTaskId": background_id,
+        },
+    }
+
+
+def write_records(tmp_dir, name, records):
+    """records: dicts (JSON lines) or raw strings (verbatim)."""
+    path = os.path.join(tmp_dir, name)
+    with open(path, "w", encoding="utf-8") as fh:
+        for record in records:
+            fh.write((record if isinstance(record, str) else json.dumps(record)) + "\n")
+    return path
+
+
+def user_record(content):
+    return {"type": "user", "message": {"role": "user", "content": content}}
+
+
+class WaitingStopTestCase(QueueFailureNetTestCase):
+    task_id = "task0400"
+
+    def setUp(self):
+        super().setUp()
+        self.root = os.path.join(self.tmp_dir, ".claude", "worktrees", "em-workflow")
+        self.worktree_path, self.journal_path = make_worktree(
+            self.tmp_dir, "demo", self.task_id
+        )
+        self.reset_journal()
+
+    def reset_journal(self, *extra):
+        write_journal(
+            self.journal_path,
+            [{"event": "launched", "task": self.task_id, "at": "2026-01-01T00:00:00+00:00"}]
+            + list(extra),
+        )
+
+    def assignment(self):
+        return user_record(assignment_block(self.task_id, self.worktree_path))
+
+    def transcript(self, *records, name="agent.jsonl"):
+        return write_records(self.tmp_dir, name, [self.assignment(), *records])
+
+    def payload(self, transcript_path, background_tasks):
+        payload = base_payload(agent_type=IMPLEMENTER_TYPE, transcript_path=transcript_path)
+        payload["cwd"] = self.tmp_dir
+        payload["background_tasks"] = background_tasks
+        return payload
+
+    def run_stop(self, payload):
+        """Runs the hook; returns (journal lines added, diagnostics entry)."""
+        before = read_journal_lines(self.journal_path)
+        seen = len(read_diagnostics_lines(self.root))
+        result = run_hook_json(payload)
+        self.assertEqual(result.returncode, 0)
+        entries = read_diagnostics_lines(self.root)[seen:]
+        self.assertEqual(len(entries), 1)
+        added = read_journal_lines(self.journal_path)[len(before):]
+        return [json.loads(line) for line in added], entries[0]
+
+    def assert_waits(self, payload):
+        added, entry = self.run_stop(payload)
+        self.assertEqual(entry["outcome"], "waiting-on-background")
+        self.assertEqual(added, [])
+
+    def assert_appends_failed(self, payload):
+        added, entry = self.run_stop(payload)
+        self.assertEqual(entry["outcome"], "appended")
+        self.assertEqual([line["event"] for line in added], ["failed"])
+
+
+class TestWaitingStopAppendsNothing(WaitingStopTestCase):
+    """AC-1: a running background run of the agent's own is a wait."""
+
+    def test_ac1_incident_reproduction(self):
+        transcript_path = self.transcript(tool_result_record(OWN_SHELL_ID))
+        payload = self.payload(
+            transcript_path,
+            [
+                running_entry("agent-1", kind="subagent"),
+                running_entry(OTHER_AGENT_ID, kind="subagent"),
+                running_entry(OWN_SHELL_ID),
+            ],
+        )
+
+        self.assert_waits(payload)
+
+        lines = read_journal_lines(self.journal_path)
+        self.assertEqual(json.loads(lines[-1])["event"], "launched")
+
+    def test_ac1_identified_from_inline_prompt(self):
+        transcript_path = write_records(
+            self.tmp_dir, "agent.jsonl", [tool_result_record(OWN_SHELL_ID)]
+        )
+        payload = self.payload(transcript_path, [running_entry(OWN_SHELL_ID)])
+        payload["prompt"] = assignment_block(self.task_id, self.worktree_path)
+
+        added, entry = self.run_stop(payload)
+
+        self.assertEqual(entry["source"], "inline")
+        self.assertEqual(entry["outcome"], "waiting-on-background")
+        self.assertEqual(added, [])
+
+    def test_ac1_identified_from_agent_index(self):
+        write_agent_index(
+            os.path.dirname(self.journal_path),
+            [{"task": self.task_id, "agent_id": "agent-1", "worktree_path": self.worktree_path}],
+        )
+        transcript_path = write_records(
+            self.tmp_dir, "agent.jsonl", [tool_result_record(OWN_SHELL_ID)]
+        )
+        payload = self.payload(transcript_path, [running_entry(OWN_SHELL_ID)])
+
+        added, entry = self.run_stop(payload)
+
+        self.assertEqual(entry["source"], "agent-index")
+        self.assertEqual(entry["outcome"], "waiting-on-background")
+        self.assertEqual(added, [])
+
+    def test_ac1_terminal_last_event_stays_already_terminal(self):
+        transcript_path = self.transcript(tool_result_record(OWN_SHELL_ID))
+        for event in ("merged", "failed"):
+            with self.subTest(event=event):
+                self.reset_journal({"event": event, "task": self.task_id})
+
+                added, entry = self.run_stop(
+                    self.payload(transcript_path, [running_entry(OWN_SHELL_ID)])
+                )
+
+                self.assertEqual(entry["outcome"], "already-terminal")
+                self.assertEqual(added, [])
+
+
+class TestNonWaitingStopAppendsFailed(WaitingStopTestCase):
+    """AC-2 and AC-3: every stop without a match keeps the failed record."""
+
+    def test_ac2_running_entries_not_started_by_the_agent(self):
+        transcript_path = self.transcript(tool_result_record(OWN_SHELL_ID))
+
+        self.assert_appends_failed(
+            self.payload(
+                transcript_path,
+                [
+                    running_entry("agent-1", kind="subagent"),
+                    running_entry(OTHER_AGENT_ID, kind="subagent"),
+                    running_entry(FOREIGN_SHELL_ID),
+                ],
+            )
+        )
+
+    def test_ac2_later_stop_without_the_id_after_a_wait(self):
+        transcript_path = self.transcript(tool_result_record(OWN_SHELL_ID))
+        self.assert_waits(self.payload(transcript_path, [running_entry(OWN_SHELL_ID)]))
+
+        self.assert_appends_failed(
+            self.payload(transcript_path, [running_entry("agent-1", kind="subagent")])
+        )
+
+        events = [json.loads(line)["event"] for line in read_journal_lines(self.journal_path)]
+        self.assertEqual(events, ["launched", "failed"])
+
+    def test_ac3_background_tasks_shapes_without_a_match(self):
+        transcript_path = self.transcript(tool_result_record(OWN_SHELL_ID))
+        cases = {
+            "not-a-list-mapping": {"id": OWN_SHELL_ID, "status": "running"},
+            "not-a-list-string": OWN_SHELL_ID,
+            "null": None,
+            "empty": [],
+            "malformed-entries": [
+                OWN_SHELL_ID,
+                None,
+                [OWN_SHELL_ID],
+                {"status": "running"},
+                {"id": 7, "status": "running"},
+                {"id": "", "status": "running"},
+                {"id": [OWN_SHELL_ID], "status": "running"},
+                {"id": OWN_SHELL_ID},
+            ],
+            "completed": [running_entry(OWN_SHELL_ID, status="completed")],
+        }
+        absent = self.payload(transcript_path, None)
+        del absent["background_tasks"]
+        payloads = {"absent": absent}
+        for label, value in cases.items():
+            payloads[label] = self.payload(transcript_path, value)
+        for label, payload in payloads.items():
+            with self.subTest(case=label):
+                self.reset_journal()
+                self.assert_appends_failed(payload)
+
+    def test_ac3_missing_or_unreadable_transcript(self):
+        cases = {
+            "no-path": None,
+            "missing-file": os.path.join(self.tmp_dir, "no-such.jsonl"),
+            "directory": self.tmp_dir,
+            "not-a-string": 7,
+        }
+        for label, path in cases.items():
+            with self.subTest(case=label):
+                self.reset_journal()
+                payload = self.payload(None, [running_entry(OWN_SHELL_ID)])
+                payload["prompt"] = assignment_block(self.task_id, self.worktree_path)
+                if path is not None:
+                    payload["agent_transcript_path"] = path
+                self.assert_appends_failed(payload)
+
+    def test_ac3_malformed_transcript_lines(self):
+        transcript_path = self.transcript(
+            "{ broken " + OWN_SHELL_ID,
+            "[1, 2]",
+            "null",
+            {"toolUseResult": f"backgroundTaskId: {OWN_SHELL_ID}"},
+            {"toolUseResult": [{"backgroundTaskId": OWN_SHELL_ID}]},
+            {"toolUseResult": {"backgroundTaskId": [OWN_SHELL_ID]}},
+            {"message": {"toolUseResult": {"backgroundTaskId": OWN_SHELL_ID}}},
+        )
+
+        self.assert_appends_failed(
+            self.payload(transcript_path, [running_entry(OWN_SHELL_ID)])
+        )
+
+    def test_ac3_id_only_in_message_or_tool_output_text(self):
+        text = f"Command running in background with ID: {OWN_SHELL_ID}"
+        transcript_path = self.transcript(
+            user_record(text),
+            {"type": "assistant", "message": {"role": "assistant", "content": text}},
+            user_record([{"type": "tool_result", "tool_use_id": "toolu_1", "content": text}]),
+            {"type": "user", "toolUseResult": {"stdout": text, "command": OWN_SHELL_ID}},
+        )
+
+        self.assert_appends_failed(
+            self.payload(transcript_path, [running_entry(OWN_SHELL_ID)])
+        )
+
+
+class TestWaitJudgementOrderAndLog(WaitingStopTestCase):
+    """AC-4: the judgement precedes the journal lock; the diagnostics line of
+    a wait carries no id and no command text."""
+
+    def test_ac4_judgement_is_finished_before_the_journal_is_opened(self):
+        spec = importlib.util.spec_from_file_location("failure_net_under_test", HOOK_PATH)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        transcript_path = write_records(
+            self.tmp_dir, "agent.jsonl", [tool_result_record(OWN_SHELL_ID)]
+        )
+        payload = self.payload(transcript_path, [running_entry(OWN_SHELL_ID)])
+        payload["prompt"] = assignment_block(self.task_id, self.worktree_path)
+        original_open = module.open_journal_locked
+
+        def remove_transcript_then_open(path):
+            # Anything that reads the transcript from here on finds nothing.
+            os.remove(transcript_path)
+            return original_open(path)
+
+        module.open_journal_locked = remove_transcript_then_open
+        record = module.hook_main(payload)
+
+        self.assertEqual(record.outcome, "waiting-on-background")
+        self.assertFalse(os.path.exists(transcript_path))
+
+    def test_ac4_diagnostics_line_of_a_wait(self):
+        transcript_path = self.transcript(tool_result_record(OWN_SHELL_ID))
+        payload = self.payload(transcript_path, [running_entry(OWN_SHELL_ID)])
+
+        _, entry = self.run_stop(payload)
+
+        self.assertEqual(entry["outcome"], "waiting-on-background")
+        self.assertEqual(
+            set(entry),
+            {"at", "hook_event_name", "agent_id", "agent_type", "source", "task_id", "outcome"},
+        )
+        with open(diagnostics_path(self.root), encoding="utf-8") as fh:
+            log = fh.read()
+        self.assertNotIn(OWN_SHELL_ID, log)
+        self.assertNotIn("sentinel-command-text", log)
+
+
 class TestModuleDocstring(unittest.TestCase):
-    """AC-10: the module docstring names all nine outcome codes, the
+    """AC-10: the module docstring names all ten outcome codes, the
     diagnostics file name, and the three identification sources."""
 
     OUTCOME_CODES = (
@@ -1297,8 +1619,16 @@ class TestModuleDocstring(unittest.TestCase):
         "index-unresolved",
         "journal-dir-missing",
         "already-terminal",
+        "waiting-on-background",
         "appended",
         "error",
+    )
+    WAITING_PHRASES = (
+        "background_tasks",
+        "toolUseResult.backgroundTaskId",
+        "agent_transcript_path",
+        "before the journal lock",
+        "keeps the `failed` record",
     )
     SOURCES = ("inline", "transcript", "agent-index")
 
@@ -1308,7 +1638,14 @@ class TestModuleDocstring(unittest.TestCase):
         tree = ast.parse(source, filename=str(HOOK_PATH))
         cls.docstring = ast.get_docstring(tree) or ""
 
+    def test_waiting_judgement_stated(self):
+        normalized = " ".join(self.docstring.split())
+        for phrase in self.WAITING_PHRASES:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, normalized)
+
     def test_all_outcome_codes_named(self):
+        self.assertEqual(len(self.OUTCOME_CODES), 10)
         for code in self.OUTCOME_CODES:
             with self.subTest(code=code):
                 self.assertIn(code, self.docstring)

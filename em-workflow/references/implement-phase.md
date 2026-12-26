@@ -850,6 +850,18 @@ first-match rule of `references/batch-terminal-line.md`'s
 `## Result on a non-terminal turn` selects (`launch`, or `wake` for a wake
 turn that re-enters I.2.a), and nothing else.
 
+**Waiting notification**: a notification that says the implementer is waiting
+on its own background work is not the return of the `Task()` call. The call
+stays outstanding, the task is listed in `--outstanding` of every reconcile
+until a later notification reports that the implementer finished, and the text
+delivered with the notification is not a completion report. Step I.2.b is not
+run for that task; when the same turn also holds a completion of another task,
+Step I.2.b runs for the other task. A turn that holds only waiting
+notifications changes no state and ends as a wait; in a `--batch` run its
+result is the `wait` point of the non-terminal turn section of
+`references/batch-terminal-line.md`. A waiting notification is not a positive
+end signal in the Resume paragraph at the end of Step I.2.
+
 ### I.2.b: Wake phase (on completion notification)
 
 Triggered whenever a launched implementer's `Task()` call returns.
@@ -1660,12 +1672,21 @@ Stop-hook bullet below cite it as this classification's source.
   critical section on the journal: `failed` is appended only when the
   task's last event is neither `merged` nor `failed`, so together with the
   stop-tool recorder at most one `failed` line ever results for a task.
+  Before the journal is locked, the hook judges whether the stop is a wait:
+  an entry of the payload's `background_tasks` list with status `running`
+  has an id that the stopping agent's own transcript
+  (`agent_transcript_path`) carries as the structured value
+  `toolUseResult.backgroundTaskId`. For a wait, nothing is appended to the
+  journal and the outcome is `waiting-on-background` (a task whose last event
+  is already `merged` or `failed` stays `already-terminal`). Every stop
+  without such a match, including an absent or non-list `background_tasks`
+  and a missing or unreadable transcript, keeps the `failed` record.
   Every invocation also appends one line to the diagnostics log at
   `.claude/worktrees/em-workflow/subagent-stop-diagnostics.jsonl`,
   recording one of the outcome codes `not-implementer-type`,
   `no-prompt-text`, `no-assignment-block`, `invalid-identity`,
   `index-unresolved`, `journal-dir-missing`, `already-terminal`,
-  `appended`, `error` — prompt text is never logged. This log is not a
+  `waiting-on-background`, `appended`, `error` — prompt text is never logged. This log is not a
   journal, carries no task-status meaning, and adds no journal writer. A
   missing diagnostics line alone does not distinguish a hook that did not
   run from a hook that ran but could not write the log; a line that is

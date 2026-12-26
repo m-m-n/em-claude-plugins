@@ -44,12 +44,27 @@ determined is kept).
 
 The journal directory is the parent of the normalized `worktree_path`; when
 it does not exist the flow ends with outcome `journal-dir-missing` and
-nothing is created. Otherwise the replay -> decide -> append sequence runs
+nothing is created.
+
+Waiting judgement, made after those checks and before the journal lock is
+taken: the stop is a wait -- the implementer ended its turn only to wait for
+its own background run -- when one id is both (a) the non-empty string `id`
+of an entry with `status` `running` in the payload's `background_tasks` list,
+and (b) carried by a line of the stopping agent's own transcript
+(`agent_transcript_path`) as the structured value
+`toolUseResult.backgroundTaskId`. The id is never taken from message,
+command or tool output text. Malformed entries and lines are skipped. An
+absent or non-list `background_tasks`, a missing or unreadable transcript,
+or no shared id means the stop is not a wait and keeps the `failed` record
+below. Each stop is judged on its own; no state is kept between stops.
+
+Otherwise the replay -> decide -> append sequence runs
 as ONE critical section under an exclusive flock on the journal file
 (atomic compare-and-append): the whole file is replayed through the locked
 descriptor from the start, skipping malformed lines; a task whose last
 event is already `merged` or `failed` gets nothing appended (outcome
-`already-terminal`); otherwise exactly one `failed` line is appended and
+`already-terminal`); otherwise a wait gets nothing appended (outcome
+`waiting-on-background`); otherwise exactly one `failed` line is appended and
 flushed to disk (outcome `appended`). Any unexpected exception anywhere in
 this flow becomes outcome `error` (the exception's class name is recorded),
 keeping whatever source/task id had already been determined -- never a
@@ -70,7 +85,7 @@ the log path, or anything else).
 The outcome code set is closed and every invocation selects exactly one:
   `not-implementer-type`, `no-prompt-text`, `no-assignment-block`,
   `invalid-identity`, `index-unresolved`, `journal-dir-missing`,
-  `already-terminal`, `appended`, `error`.
+  `already-terminal`, `waiting-on-background`, `appended`, `error`.
 
 The identification `source` recorded in the diagnostics line is one of
 `inline`, `transcript`, `agent-index` or `none`.
@@ -356,6 +371,58 @@ def resolve_via_agent_index(identifier, cwd):
     return task_id, worktree_path
 
 
+def running_background_ids(data):
+    """The non-empty string ids of the `running` entries of the payload's
+    `background_tasks` list; every other shape yields nothing."""
+    entries = data.get("background_tasks")
+    if not isinstance(entries, list):
+        return set()
+    ids = set()
+    for entry in entries:
+        if not isinstance(entry, dict) or entry.get("status") != "running":
+            continue
+        background_id = entry.get("id")
+        if isinstance(background_id, str) and background_id:
+            ids.add(background_id)
+    return ids
+
+
+def transcript_started_any(transcript_path, background_ids):
+    """True when a transcript record carries one of `background_ids` as its
+    top-level `toolUseResult.backgroundTaskId`. A missing path, a missing
+    file and a read failure yield False (fail toward the `failed` record)."""
+    if not isinstance(transcript_path, str) or not transcript_path.strip():
+        return False
+    try:
+        path = os.path.expanduser(transcript_path)
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                try:
+                    record = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(record, dict):
+                    continue
+                result = record.get("toolUseResult")
+                if not isinstance(result, dict):
+                    continue
+                background_id = result.get("backgroundTaskId")
+                if isinstance(background_id, str) and background_id in background_ids:
+                    return True
+    except (OSError, ValueError):
+        return False
+    return False
+
+
+def is_waiting_stop(data):
+    """True when the agent stopped while a background run it started itself
+    is still running. The transcript is read only when a running id exists."""
+    running_ids = running_background_ids(data)
+    if not running_ids:
+        return False
+    return transcript_started_any(data.get("agent_transcript_path"), running_ids)
+
+
 def open_journal_locked(path):
     """Open (creating if absent) the journal with an exclusive flock held
     (SC1 step 9 / FR5): read-write, create, append, no-follow, mode 0644.
@@ -409,15 +476,18 @@ def append_failed_fd(fd, task_id, reason):
     os.fsync(fd)
 
 
-def replay_and_append(journal_path, task_id, reason):
+def replay_and_append(journal_path, task_id, reason, waiting):
     """The SC1 step 9 critical section: ONE exclusive-lock section that
     replays the whole journal through the same descriptor and appends at
-    most one `failed` line. Returns `already-terminal` or `appended`."""
+    most one `failed` line. `waiting` is the already-made waiting judgement.
+    Returns `already-terminal`, `waiting-on-background` or `appended`."""
     fd = open_journal_locked(journal_path)
     try:
         last_event = last_event_for_task_fd(fd, task_id)
         if last_event in ("merged", "failed"):
             return "already-terminal"
+        if waiting:
+            return "waiting-on-background"
         append_failed_fd(fd, task_id, reason)
         return "appended"
     finally:
@@ -480,7 +550,8 @@ def _run_flow(data, record):
         return
     journal_path = os.path.join(journal_dir, "journal.jsonl")
 
-    record.outcome = replay_and_append(journal_path, task_id, FAILED_REASON)
+    waiting = is_waiting_stop(data)
+    record.outcome = replay_and_append(journal_path, task_id, FAILED_REASON, waiting)
 
 
 def hook_main(data):
