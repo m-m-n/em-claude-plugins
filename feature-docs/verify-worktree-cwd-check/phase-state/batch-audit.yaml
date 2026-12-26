@@ -1,0 +1,23 @@
+schema_version: 1
+feature: verify-worktree-cwd-check
+records:
+- question_id: requirement.location-binding
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-26T09:11:16+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - bind_in_one_call
+  freeform: null
+  normalized_answer: オーケストレーターは cd "{integration worktree}" && <承認文字列> を 1 回の Bash 呼び出しで実行する。フックがこの形から除外する文字列は、cd、pwd の確認、コマンドの順に、1 回の返信に 1 つずつ実行し、pwd が integration worktree と一致したときだけコマンドを走らせる。実行の前に、承認文字列が bash_guard.py --list にあることを確かめる。場所を確かめられなかった実行は、合格にも失敗にも記録しない。
+  resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy は終了コード 75、Codex（gpt-6.3-astra）は終了コード 1（どちらも利用上限）で答えなかった; Opus の相談: 1 回行い、その回答を検討して決めた; 選ばなかった案: runner_with_evidence（保証は最も強いが、スクリプトと verify-record.py の引数が増え、今回の 1 件に対して大きい）、pwd_check_only（cd とコマンドの順序が入れ替わりうる形が残る）; 補正: 案では pwd の確認がコマンドの後だったが、後の確認は走った場所を示さないので前に移した。cd を付けた未承認の文字列をフックが拒否しないことをコードで確かめ、実行前の承認の確認を加えた'
+- question_id: requirement.scope-of-callers
+  packet_id: create-spec-q0001
+  answered_at: '2026-12-26T09:11:16+09:00'
+  source: batch-codex-consultation
+  answer_mode: single_select
+  selected_option_ids:
+  - verify_and_merge
+  freeform: null
+  normalized_answer: command-execution-protocol.md、develop の verify フェーズ、merge スキルの手順 10 を対象にする。端末テストの実行スクリプトは自分で作業場所を決めるので、cd の対象にしない。
+  resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy は終了コード 75、Codex（gpt-6.3-astra）は終了コード 1（どちらも利用上限）で答えなかった; Opus の相談: 1 回行い、その回答を検討して決めた; 選ばなかった案: verify_only（マージ直前の最後の確認に同じ問題のある手順が残り、誤ると base ブランチへのマージという戻しにくい結果になる）; ほかにオーケストレーターが承認済みコマンドを実行する手順が無いことは、em-workflow の文書の検索で確かめた'
