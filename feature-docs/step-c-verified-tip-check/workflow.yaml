@@ -94,7 +94,7 @@ tasks:
     - NFR1
     - NFR2
     - NFR3
-    status: pending
+    status: in_progress
     branch: em-workflow/step-c-verified-tip-check/task0001
   task0002:
     title: Verify phase, Step B, Step C, retrospect phase and schema
@@ -123,7 +123,7 @@ tasks:
     - FR8
     - FR9
     - NFR3
-    status: pending
+    status: in_progress
     branch: em-workflow/step-c-verified-tip-check/task0002
 review:
   status: pending
