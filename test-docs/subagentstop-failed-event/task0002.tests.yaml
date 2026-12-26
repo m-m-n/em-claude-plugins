@@ -69,7 +69,7 @@ acceptance_tests:
   AC-3:
     tests:
       - tests.test_subagentstop_failure_net_doc_contract.TestBulletDiagnosticsLog.test_diagnostics_log_path_present
-      - tests.test_subagentstop_failure_net_doc_contract.TestBulletDiagnosticsLog.test_all_nine_outcome_codes_present
+      - tests.test_subagentstop_failure_net_doc_contract.TestBulletDiagnosticsLog.test_all_ten_outcome_codes_present
       - tests.test_subagentstop_failure_net_doc_contract.TestBulletDiagnosticsLog.test_missing_line_meaning_statement_present
       - tests.test_subagentstop_failure_net_doc_contract.TestBulletDiagnosticsLog.test_not_a_journal_no_writer_statement_present
     red_confirmed: true
