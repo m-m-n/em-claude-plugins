@@ -2,7 +2,8 @@
 """Scope verification of one worker dispatch (em-workflow plugin, task0001,
 task0005, task0006, task0013, task0015 and task0018 of
 feature-docs/worker-scope-verify-script; FR1, FR2, FR3, FR5, FR8, NFR1-NFR3;
-task0001 of feature-docs/git-binding-change-stop; FR1, NFR1, NFR3, NFR4).
+task0001 of feature-docs/git-binding-change-stop; FR1, NFR1, NFR3, NFR4;
+task0001 of feature-docs/foreign-branch-tracking-config; FR1-FR5, NFR1-NFR3).
 
 Replaces the orchestrator's prose procedure for layer 4 of the worker output
 validation: the clean check, the pre-dispatch containment check and the
@@ -108,6 +109,14 @@ snapshot:
                             repository exclude and attributes files and the
                             global excludes and attributes files are control
                             files but no configuration files
+    common_config           an object with `path`, the common configuration
+                            file, and `length`, the byte length of its content
+                            (the content whose digest `git_binding`'s control
+                            `files` holds under that path), or null when the
+                            file is absent or is not a regular file (a symlink
+                            included), in which case no addition is tolerated
+                            (see "Tolerated addition" under `compare`). It
+                            holds no configuration value
     untracked               the untracked, not ignored paths (empty after a
                             passing clean check), ascending
     untracked_ignore_files  the untracked ignore files effective at the
@@ -212,8 +221,8 @@ compare:
   with nothing on stdout.
   Only the shape `snapshot` writes now is read: a snapshot document in an
   earlier shape is an input error (exit 2, nothing on stdout), as any malformed
-  snapshot is. A document without `ignore_case` or without `config_files` is in
-  an earlier shape.
+  snapshot is. A document without `ignore_case`, `config_files` or
+  `common_config` is in an earlier shape.
   Binding judgment. It runs before the HEAD reference check and before any
   change is read: when it ends the run, no worktree path has been hashed. Exit
   2, with nothing on stdout, is the outcome when any of these differs now: what
@@ -233,7 +242,28 @@ compare:
   still points at is no exit 2: `head_moved` is true.
   When the only difference is the content of configuration files, `compare`
   goes on: it computes the change set as usual and reports `binding_changed`
-  true. It reverts nothing and writes no configuration file.
+  true, except for the tolerated addition below. It reverts nothing and writes
+  no configuration file.
+  Tolerated addition. A push of another branch appends that branch's tracking
+  section to the common configuration file. It counts as no difference of the
+  binding (`binding_changed` false, the change set judged as if the file had not
+  changed) only when all of this holds:
+    - the common configuration file is the only control file that differs
+    - HEAD points at a branch, the one recorded at the snapshot
+    - the current content, read once, has the digest of the state just judged
+    - its first `common_config` `length` bytes have the digest recorded at the
+      snapshot and are empty or end with a line break
+    - the rest is a non-empty sequence of sections, each exactly the bytes a
+      push writes: `[branch "<name>"]`, then a tab-indented `remote = <remote>`
+      line, then a tab-indented `merge = <merge>` line, with no comment, blank
+      line, escape or quoted value
+    - for each section, <name> is not the branch of HEAD and occurs once in the
+      rest, the effective configuration holds exactly one
+      `branch.<name>.remote` and one `branch.<name>.merge` entry, <remote> is
+      not `.` and is a remote for which the effective configuration holds a
+      non-empty `url`, and <merge> is `refs/heads/<name>`
+  Any step that does not hold leaves `binding_changed` true; it never raises the
+  outcome to exit 2 and never lowers an exit 2.
   Exit 0 (no violation) or 1 (violations): stdout is one object
     ok            true exactly when `violations` is empty
     head_moved    true when the worktree's current HEAD differs from the
@@ -241,8 +271,9 @@ compare:
     binding_changed
                   true when the binding judgment found at least one tolerated
                   difference (the content of a configuration file, with
-                  everything else of the binding equal), false when the
-                  binding has no difference
+                  everything else of the binding equal) that is not the
+                  tolerated addition, false when the binding has no difference
+                  or its only difference is the tolerated addition
     violations    `{path, reason, removal}`, one per path, ascending by path
     change_set    `{path, kind, blob_id, mode, file_type}`, ascending by path
     rollback      `{path, removal}`, one for every `change_set` path that is
@@ -539,6 +570,14 @@ _FILE_CONTENT_RE = re.compile(r"((?:link:[0-9a-f]{64}>)?)file:[0-9a-f]{64}")
 _SHA_RE = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 _ATX_HEADING_RE = re.compile(rb" {0,3}#{1,6}(?:[ \t]|$)")
 _LINE_END_RE = re.compile(rb"\r\n|\r|\n")
+# A branch name or a value as git writes it unquoted and unescaped: no control
+# byte, quote, backslash or comment sign, and no space at either end.
+_CONFIG_TEXT = rb'[^\x00-\x20\x7f"\\#;](?:[^\x00-\x1f\x7f"\\#;]*[^\x00-\x20\x7f"\\#;])?'
+_TRACKING_SECTION_RE = re.compile(
+    rb'\[branch "(' + _CONFIG_TEXT + rb')"\]\n'
+    rb"\tremote = (" + _CONFIG_TEXT + rb")\n"
+    rb"\tmerge = (" + _CONFIG_TEXT + rb")\n"
+)
 
 _PATHS_PER_QUERY = 256
 _UNMERGED = frozenset({"DD", "AU", "UD", "UA", "DU", "AA", "UU"})
@@ -1586,14 +1625,16 @@ def _path_digest(full):
 
 
 def _control_state(full):
-    """(state, executable) of one git control path as git sees it: a symlink
+    """(state, executable, length) of one git control path as git sees it: a symlink
     is followed for the content and its link text is part of the state.
     `state` is None when nothing is there, `dir` or `other` for what is not a
     regular file, and `file:` and the sha256 of the bytes for a regular file;
-    `executable` is the owner-execute bit of what the path leads to."""
+    `executable` is the owner-execute bit of what the path leads to.
+    `length` is the byte length of the digested content when the path itself is
+    a regular file, else None."""
     lst = _lstat(full)
     if lst is None:
-        return None, False
+        return None, False, None
     prefix = ""
     st = lst
     if stat.S_ISLNK(lst.st_mode):
@@ -1602,17 +1643,19 @@ def _control_state(full):
         try:
             st = os.stat(full)
         except OSError:
-            return prefix + "dangling", False
+            return prefix + "dangling", False, None
     if stat.S_ISDIR(st.st_mode):
-        return prefix + "dir", False
+        return prefix + "dir", False, None
     if not stat.S_ISREG(st.st_mode):
-        return prefix + "other", False
+        return prefix + "other", False, None
     try:
         with open(full, "rb") as handle:
-            digest = hashlib.sha256(handle.read()).hexdigest()
+            data = handle.read()
     except OSError as exc:
         raise InputError(f"cannot read a git control file: {exc.strerror}") from None
-    return prefix + "file:" + digest, bool(st.st_mode & stat.S_IXUSR)
+    state = prefix + "file:" + hashlib.sha256(data).hexdigest()
+    length = None if prefix else len(data)
+    return state, bool(st.st_mode & stat.S_IXUSR), length
 
 
 def _config_view(root):
@@ -1657,7 +1700,7 @@ def _user_config_dir():
 
 
 def _control_files(root):
-    """(controls, config_files) of the worktree. `controls` is the control
+    """(controls, config_files, common_config) of the worktree. `controls` is the control
     state as one record: every file of the effective configuration, the
     repository exclude and attributes files, the global excludes and
     attributes files (their default places when the settings are unset) and
@@ -1668,7 +1711,9 @@ def _control_files(root):
     one that appears later is a difference. `config_files` is the ascending
     list of the recorded paths that are configuration files: the files git
     reports as an origin of the effective configuration, the common
-    configuration file and the per-worktree configuration file."""
+    configuration file and the per-worktree configuration file.
+    `common_config` is the path of the common configuration file and the byte
+    length of the content its state digests (None unless a regular file)."""
     config_files, values = _config_view(root)
     names = ("config", "config.worktree", "info/exclude", "info/attributes", "hooks")
     args = ["rev-parse"]
@@ -1695,7 +1740,9 @@ def _control_files(root):
             paths.add(_config_path(root, values[key]))
         else:
             paths.add(os.path.join(_user_config_dir(), fallback))
-    files = {path: _control_state(path)[0] for path in sorted(paths)}
+    states = {path: _control_state(path) for path in sorted(paths)}
+    files = {path: state[0] for path, state in states.items()}
+    common_config = {"path": where["config"], "length": states[where["config"]][2]}
     hooks_dir = where["hooks"]
     if values.get("core.hookspath"):
         hooks_dir = _config_path(root, values["core.hookspath"])
@@ -1707,19 +1754,20 @@ def _control_files(root):
         raise InputError(f"cannot list a directory: {exc.strerror}") from None
     hooks = {}
     for name in hook_names:
-        state, executable = _control_state(os.path.join(hooks_dir, name))
+        state, executable, _ = _control_state(os.path.join(hooks_dir, name))
         hooks[name] = {"state": state, "executable": executable}
     controls = {"files": files, "hooks_dir": hooks_dir, "hooks": hooks}
-    return controls, sorted(configuration)
+    return controls, sorted(configuration), common_config
 
 
 def _git_binding(root):
-    """(binding, config_files) of the worktree. The binding is the
+    """(binding, config_files, common_config) of the worktree. The binding is the
     git-directory binding: what `{root}/.git` is, the git and common
     directories, and the control state the worktree uses, wherever its files
     lie (in the worktree, in the git directory, in the common directory of a
     linked worktree or elsewhere). `config_files` is the list of its control
-    files that are configuration files."""
+    files that are configuration files; see `_control_files` for
+    `common_config`."""
     dot_git = os.path.join(root, ".git")
     st = _lstat(dot_git)
     if st is None or stat.S_ISLNK(st.st_mode):
@@ -1735,12 +1783,12 @@ def _git_binding(root):
         out = _decode_path(run_git(root, ["rev-parse", flag])).rstrip("\n")
         dirs.append(os.path.realpath(os.path.join(root, out)))
     entry["git_dir"], entry["common_dir"] = dirs
-    entry["controls"], config_files = _control_files(root)
+    entry["controls"], config_files, common_config = _control_files(root)
     replace_refs = _decode_path(
         run_git(root, ["for-each-ref", "--format=%(refname) %(objectname)", "refs/replace"])
     )
     entry["replace_refs"] = sorted(line for line in replace_refs.split("\n") if line)
-    return entry, config_files
+    return entry, config_files, common_config
 
 
 def _head_ref(root):
@@ -1789,8 +1837,9 @@ def _judge_git_binding(root, expected, expected_config_files, expected_ignore_ca
     closed (exit 2) on every difference but one: a control file that is a
     configuration file at the snapshot and now, and whose state holds a regular
     file's content at both times, may differ in its content digest while
-    everything else, `core.ignorecase` included, is equal. Returns True when
-    such a difference exists, False when the binding has no difference."""
+    everything else, `core.ignorecase` included, is equal. Returns the states
+    now of the control files that differ so, keyed by path; empty when the
+    binding has no difference."""
     changed = "the worktree's git directory binding changed"
     dot_git = os.path.join(root, ".git")
     st = _lstat(dot_git)
@@ -1799,7 +1848,7 @@ def _judge_git_binding(root, expected, expected_config_files, expected_ignore_ca
     if stat.S_ISREG(st.st_mode):
         if expected.get("kind") != "gitfile" or _path_digest(dot_git) != expected.get("sha256"):
             raise InputError(changed)
-    now, now_config_files = _git_binding(root)
+    now, now_config_files, _ = _git_binding(root)
     recorded = expected.get("controls")
     if not isinstance(recorded, dict) or not isinstance(recorded.get("files"), dict):
         raise InputError("the snapshot document's git_binding is malformed")
@@ -1815,17 +1864,97 @@ def _judge_git_binding(root, expected, expected_config_files, expected_ignore_ca
         or set(recorded["files"]) != set(current["files"])
     ):
         raise InputError(changed)
-    tolerated = False
+    differing = {}
     for control, before in recorded["files"].items():
         after = current["files"][control]
         if before == after:
             continue
         if control not in expected_config_files or not _content_only_difference(before, after):
             raise InputError(changed)
-        tolerated = True
+        differing[control] = after
     if _ignore_fold(root) != expected_ignore_case:
         raise InputError("the worktree's core.ignorecase changed")
-    return tolerated
+    return differing
+
+
+def _appended_sections(data):
+    """The (name, remote, merge) of every tracking section when `data` is a
+    non-empty sequence of them from start to end, else None."""
+    sections = []
+    position = 0
+    while position < len(data):
+        match = _TRACKING_SECTION_RE.match(data, position)
+        if match is None:
+            return None
+        sections.append(match.groups())
+        position = match.end()
+    return sections or None
+
+
+def _config_entries(root):
+    """key -> every value of the key in the effective configuration, as bytes;
+    a key without a value counts as an entry with an empty value."""
+    entries = {}
+    for item in _nul_items(run_git(root, ["config", "-z", "--list"])):
+        key, _, value = item.partition(b"\n")
+        entries.setdefault(key, []).append(value)
+    return entries
+
+
+def _is_appended_tracking(root, common_config, recorded_state, current_state, head_ref):
+    """True when the common configuration file only grew, after the content
+    recorded at the snapshot, by tracking sections of other branches in the form
+    a push writes them (see "Tolerated addition" in the module docstring)."""
+    prefix_length = common_config["length"]
+    if prefix_length is None or head_ref is None or not head_ref.startswith("refs/heads/"):
+        return False
+    if _head_ref(root) != head_ref:
+        return False
+    with open(common_config["path"], "rb") as handle:
+        data = handle.read()
+    if "file:" + hashlib.sha256(data).hexdigest() != current_state:
+        return False
+    prefix = data[:prefix_length]
+    if len(prefix) != prefix_length or (prefix and not prefix.endswith(b"\n")):
+        return False
+    if "file:" + hashlib.sha256(prefix).hexdigest() != recorded_state:
+        return False
+    sections = _appended_sections(data[prefix_length:])
+    if sections is None:
+        return False
+    head_branch = head_ref[len("refs/heads/") :].encode("utf-8")
+    names = [name for name, _, _ in sections]
+    if head_branch in names or len(set(names)) != len(names):
+        return False
+    entries = _config_entries(root)
+    for name, remote, merge in sections:
+        urls = entries.get(b"remote." + remote + b".url", [b""])
+        if (
+            len(entries.get(b"branch." + name + b".remote", [])) != 1
+            or len(entries.get(b"branch." + name + b".merge", [])) != 1
+            or remote == b"."
+            or not urls[-1]
+            or merge != b"refs/heads/" + name
+        ):
+            return False
+    return True
+
+
+def _judge_binding_changed(root, differing, recorded_files, common_config, head_ref):
+    """The `binding_changed` value of the tolerated content differences. A
+    step of the tolerated addition that cannot be carried out tolerates nothing:
+    it never turns the outcome into an exit 2."""
+    if not differing:
+        return False
+    path = common_config["path"]
+    if set(differing) != {path}:
+        return True
+    try:
+        return not _is_appended_tracking(
+            root, common_config, recorded_files[path], differing[path], head_ref
+        )
+    except (InputError, OSError):
+        return True
 
 
 def _record_untracked_ignore_files(root):
@@ -1915,7 +2044,7 @@ def snapshot(worktree, policy_path):
             baselines["/".join(parts)] = _make_baseline(
                 rule, _read_regular_file(root, parts)
             )
-    binding, config_files = _git_binding(root)
+    binding, config_files, common_config = _git_binding(root)
     body = {
         "head": head,
         "head_ref": _head_ref(root),
@@ -1929,6 +2058,7 @@ def snapshot(worktree, policy_path):
         "git_binding": binding,
         "ignore_case": _ignore_fold(root),
         "config_files": config_files,
+        "common_config": common_config,
     }
     return 0, {"snapshot": body, "snapshot_digest": _normalized_digest(body)}
 
@@ -2007,6 +2137,23 @@ def _read_binding_records(body):
     if not isinstance(config_files, list) or not all(isinstance(p, str) for p in config_files):
         raise InputError("the snapshot document's config_files is missing or malformed")
     return ignore_case, frozenset(config_files)
+
+
+def _read_common_config(body):
+    """The `common_config` record of the snapshot body. A body without it is in
+    an earlier shape."""
+    record = body.get("common_config")
+    if (
+        not isinstance(record, dict)
+        or set(record) != {"path", "length"}
+        or not isinstance(record["path"], str)
+        or not (
+            record["length"] is None
+            or (type(record["length"]) is int and record["length"] >= 0)
+        )
+    ):
+        raise InputError("the snapshot document's common_config is missing or malformed")
+    return record
 
 
 def _read_artifacts(document, path):
@@ -2747,6 +2894,7 @@ def compare(snapshot_path, artifacts_path):
     )
     snap_head_ref, snap_flags, snap_absent = _read_git_state(body)
     snap_ignore_case, snap_config_files = _read_binding_records(body)
+    snap_common_config = _read_common_config(body)
     declared_raw, fixes_raw = _read_artifacts(adoc, artifacts_path)
 
     if not os.path.isdir(worktree):
@@ -2756,8 +2904,13 @@ def compare(snapshot_path, artifacts_path):
     binding = body.get("git_binding")
     if not isinstance(binding, dict):
         raise InputError("the snapshot document's git_binding is malformed")
-    binding_changed = _judge_git_binding(
-        root, binding, snap_config_files, snap_ignore_case
+    differing = _judge_git_binding(root, binding, snap_config_files, snap_ignore_case)
+    binding_changed = _judge_binding_changed(
+        root,
+        differing,
+        binding["controls"]["files"],
+        snap_common_config,
+        snap_head_ref,
     )
 
     if _head_ref(root) != snap_head_ref:

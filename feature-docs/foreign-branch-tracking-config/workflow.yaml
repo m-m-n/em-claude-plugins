@@ -1,0 +1,270 @@
+schema_version: 1
+feature: foreign-branch-tracking-config
+created: '2026-12-26'
+base_branch: main
+goal: 'em-workflow: 並行する別タスクの push で .git/config が変わると、worker の成果物を捨てて停止する
+
+
+  ## やりたいこと (必須)
+
+
+  同じリポジトリで並行して動く別タスクが push しただけでは、em-workflow の worker の成果物を捨てて停止しないようにする。
+
+
+  ## 背景・なぜ (必須)
+
+
+  別タスクがブランチを push すると、そのブランチの追跡設定（`[branch "..."]` の `remote` と `merge`）が共有の `.git/config` に追記される。worker の実行中にこれが起きると、`em-workflow/scripts/scope-verify.py` の `compare` が `binding_changed: true` を返し、成果物を採用せずに `git_binding_changed` で停止する。
+
+
+  feature `interrupted-planner-plan-repair` では、2026-12-25 から 26 にかけて同じ理由で 3 回停止した。
+
+
+  - 23:29:57 JST: 要件調査（create-spec-run-0001）の実行中に変わった。設定には `em-workflow/tier-size-bands/integration` の追跡設定があった
+
+  - 23:50:02 JST: 仕様書の作成（create-spec-run-0004）の実行中に変わった。`em-workflow/pre-survey-sonnet-fallback/integration` の追跡設定が追記されていた
+
+  - 2026-12-26 00:11:51 JST: 計画の作成（create-plan-run-0001）の実行中に変わった。`em-workflow/e2e-dedicated-emulator/integration` の追跡設定が追記されていた。約 13 分かけて作った計画 6 ファイルを採用できなかった
+
+
+  3 回とも、worker 自身による範囲外の書き込みは検出されていない。追記した側が別タスクの push であることは、追記された設定と時刻からの推測。
+
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+
+  - [ ] worker の実行中に、別のブランチの追跡設定が `.git/config` に追記されても、そのことだけを理由に成果物を捨てて停止しない
+
+  - [ ] それ以外の git 設定の変更（例: フックの場所、`core.ignorecase`、外部コマンドを起動する設定）は、これまでどおり検出して停止する
+
+  - [ ] 上の 2 つを確かめるテストがある
+
+
+  ## スコープ外 (任意)
+
+
+  <今回やらないこと。あれば>
+
+
+  ## 制約・前提 (任意)
+
+
+  `git_binding` の検査を導入した経緯と決定は、`feature-docs/git-binding-change-stop/SPEC.md` にある。
+
+  '
+parent_branch: em-workflow/foreign-branch-tracking-config/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.97
+      '2': 0.03
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.84
+      '2': 0.16
+      '3': 0.0
+  at: '2026-12-26T11:28:04+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design step
+  - IMPLEMENTATION.md (only when no two tasks declare the same file)
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: Python / Markdown
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: 9a0bc9a20995b1fcf0a051b786cf86c4aa5be0f1
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: reduced tier subtracts the design step; no UI is involved
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: 827e9ddfdaa9a69d800b98ae949e71cc798c1ac0
+- id: implement
+  status: completed
+  base_commit: 61dc7379848435c6f9a6a0afaa958541c510a872
+  completed_at_commit: 19d9f5a9131bc74be66f16edbeac4953f9a4a290
+- id: review
+  status: completed
+  completed_at_commit: 270a5dfc30da5d847f0f33c15ad2863adb95938a
+- id: verify
+  status: completed
+  completed_at_commit: b8959b0c9a05e92219fb8c75aba5537b98a9cdaf
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - TS-9
+  - TS-10
+  - TS-11
+  - TS-12
+  - AC1
+  - AC2
+  - AC3
+  - TM-1
+  - TM-2
+  failed_items: []
+- id: retrospect
+  status: completed
+  completed_at_commit: 5e6aafda231b001328bd9afb45c206c8f4278628
+tasks:
+  task0001:
+    title: Tolerate appended tracking of other branches
+    plan: tasks/task0001.md
+    files:
+    - em-workflow/scripts/scope-verify.py
+    - tests/test_scope_verify_binding_changed.py
+    skills: []
+    domains:
+    - input-handling
+    complexity: high
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR4
+    - FR5
+    - NFR1
+    - NFR2
+    - NFR3
+    status: merged
+    branch: em-workflow/foreign-branch-tracking-config/task0001
+review:
+  status: completed
+  rounds_completed: 1
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: true
+  perspectives:
+    comprehensive: completed
+    security: completed
+    architecture: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: Tolerate appended tracking of other branches
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+  FR2:
+    title: Form of a tolerated addition
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+  FR3:
+    title: Every other change keeps its outcome
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-3
+    - TS-4
+    - TS-5
+    - TS-6
+    - TS-7
+    - TS-8
+  FR4:
+    title: Snapshot record
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-9
+  FR5:
+    title: Script contract text
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-10
+  NFR1:
+    title: Read-only
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-11
+  NFR2:
+    title: Version untouched
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-12
+  NFR3:
+    title: Tests
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-12
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
