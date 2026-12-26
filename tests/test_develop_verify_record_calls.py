@@ -99,7 +99,11 @@ STEP4_CALL_REQUIRED = (
     ("result option", "`--result {pass または fail}`"),
     ("items option", "`--items {一時ファイルのパス}`"),
     ("mode option", "`--mode {interactive または batch}`"),
-    ("four arguments", "の 4 つの引数で実行する"),
+    (
+        "verified commit option",
+        "`--verified-commit {2. で捕捉した検証したコミット}`",
+    ),
+    ("five arguments", "の 5 つの引数で実行する"),
     (
         "items file outside the worktree",
         "integration worktree の外の一時ファイル（`/tmp/` 配下）",
@@ -599,7 +603,7 @@ class SchemaTestCase(unittest.TestCase):
 
 
 class TestAC1Step4RecordsThroughTheScript(SkillTestCase):
-    def test_ac1_step4_runs_the_script_with_its_four_inputs(self):
+    def test_ac1_step4_runs_the_script_with_its_five_inputs(self):
         self.assertEqual(_missing(self.step4, STEP4_CALL_REQUIRED), [])
 
     def test_ac1_the_script_runs_before_the_commit(self):

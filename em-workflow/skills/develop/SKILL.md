@@ -660,7 +660,15 @@ Read し直して next-action を呼び直す。
   STEP を `review` として渡す。
   `auto_resume` の `write_set` のコミット、`in_progress` への更新、
   design-system backfill のコミット、cap 到達時に verify の `failed` を書く
-  コミット、`reduced` tier の create-spec の完了のコミットでは付けない
+  コミット、`reduced` tier の create-spec の完了のコミット、`reverify` の
+  `write_set` のコミットでは付けない
+- `--verified-tip {VALUE}`: verify step が `completed` の状態で next-action を
+  呼ぶ前に、毎回
+  `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/verified-tip.py --project-root {プロジェクトのルートの絶対パス} --feature {feature}`
+  を実行し、出力の `verified_tip`（`unchanged` または `moved`）を渡す。
+  前の呼び出しの結果は使い回さない。このスクリプトの終了コードが 0 でない
+  ときは、next-action を呼ばず、next-action の終了コードが 0 でない場合と
+  同じ扱いで止まる（stderr の 1 行を報告する）
 - `--abort-stop-point implement-second-failure`: `implement` step の
   `failed` を、この run の implement フェーズ自身の中断経路（2 回目の失敗に
   よる中断。同一原因の書き込み拒否による中断を含む）が書いたときだけ付ける。
@@ -684,6 +692,12 @@ Read し直して next-action を呼び直す。
   1 回の `commit-docs.sh` コミットにまとめる。その後、implement フェーズを
   通常のシーケンスで実行する。詳細は下記「batch: implement の failed_kind に
   よる自動再開」
+- `reverify`: `write_set` の entry を、返された順に workflow.yaml へ書く
+  （`workflow.verify.X` と `workflow.retrospect.X` は `workflow` 配列の `id` が
+  それぞれ `verify`・`retrospect` の entry のメンバー X を指す。`auto_resume`
+  と同じ読み方）。書いた内容を 1 回の `commit-docs.sh` コミットにまとめる。
+  このコミットには `--last-commit` を付けず、同じターンで next-action を
+  呼び直す
 - `stop`: ターンを終える。`stop_point` と `reason_code` は、batch の構造化結果
   （下記「バッチ構造化結果」）と停止時の報告（下記「停止時の報告」）の値に
   そのまま使う。`stop_point` が null の `stop` は `--once` の境界での終了で、
@@ -1284,7 +1298,12 @@ verify step の status 遷移は対話時と変わらない）:
    それ以外の tier では
    `{integration worktree}/feature-docs/{feature}/VERIFICATION.md` を Read
 2. workflow.yaml `project.components` の build / test / format コマンドを
-   integration worktree で実行。コマンドは Step A.5 で承認済み —
+   integration worktree で実行。最初のコマンドを実行する前に、integration
+   ブランチの先端を完全なコミット ID として 1 度だけ捕捉する
+   （`git -C {integration worktree の絶対パス} rev-parse HEAD` の出力）。
+   これを「検証したコミット」と呼び、4. の記録と「verify pass による
+   deferred 指摘の解決」にはこの値を渡す。記録する時点の先端は使わない。
+   コマンドは Step A.5 で承認済み —
    **承認された文字列を一字一句そのまま**実行する。最初のコマンドを実行する前に、
    実行するすべての文字列（E2E コマンドを含む）が
    `bash_guard.py --list` の出力にあることを確かめ、無いものがあれば
@@ -1344,7 +1363,8 @@ verify step の status 遷移は対話時と変わらない）:
    `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/verify-record.py` を
    `--workflow {integration worktree の絶対パス}/feature-docs/{feature}/workflow.yaml`、
    `--result {pass または fail}`、`--items {一時ファイルのパス}`、
-   `--mode {interactive または batch}`（この走行のモード）の 4 つの引数で
+   `--mode {interactive または batch}`（この走行のモード）、
+   `--verified-commit {2. で捕捉した検証したコミット}` の 5 つの引数で
    実行する。スクリプトは `result`・`round`・`passed_ids`・`failed_items`
    と batch のカウンタを 1 回の書き込みで記録し、標準出力の JSON で
    `cap_reached` を返す（6. の batch 分岐が使う）。終了コードが 0 以外の
@@ -1464,10 +1484,9 @@ verify 結果を記録するたびに、次の手順を行う。
    作り、該当が無ければ空にする。2 つのキーの意味と ID の書式は
    `references/workflow-schema.md` の「`round` and `passed_ids`」節が唯一の
    定義元であり、ここでは繰り返さない
-2. **検証したコミット**: このフェーズの手順 2. で verify コマンドを実行する
-   時点で、orchestrator は integration ブランチの先端を完全なコミット ID
-   として捕捉する（`git -C {integration worktree の絶対パス} rev-parse HEAD`
-   の出力）。この手順の 4. の `--verified-commit` に渡すのはこの値であり、
+2. **検証したコミット**: このフェーズの手順 2. で捕捉した 1 つの値を使い、
+   ここでは捕捉し直さない（verify コマンドを実行する時点の先端の、完全な
+   コミット ID）。この手順の 4. の `--verified-commit` に渡すのはこの値であり、
    スクリプトを実行する時点の先端ではない
 3. **対応づけ**: `result: pass` のときだけ作る。候補は、最新の review
    ラウンド記録（`scripts/merge-preflight.py` が読む `reviews/roundN.yaml`）
@@ -1592,13 +1611,24 @@ Invariant 6 を参照し、ここでは再定義しない。`title` / `body` は
 「Untrusted-Input Handling」節が定義する扱いに従う）。外部サービスへ命令と
 して解釈され得る形で出力しない。
 
+**既存の retrospect.yaml の引き継ぎ**: `retrospect.yaml` がすでにあるときは、
+収集スクリプトがファイルを置き換える前に Read し、
+`signals.conflict_reworks`・`signals.file_prediction_misses`・`lessons_candidates`
+を読み取っておく。implementer 報告ファイルの要素は、タスクごとに次のように
+作る。手元に完了報告があるタスクは、完了報告から要素を作る。完了報告が無い
+タスクは、読み取った 2 つの一覧から要素を作る（`conflict_retries` は
+`signals.conflict_reworks` の `retries`（載っていなければ 0）、`deviations` は
+`signals.file_prediction_misses` の `files`（載っていなければ空の配列））。
+読み取った `lessons_candidates` は新しいファイルにも残す（収集のあとに Edit で
+書き戻し、今回の気づきがあれば足す）。
+
 **収集の実行**: orchestrator は、手元にある implementer の完了報告から、
 implementer 報告ファイルを作る。内容は JSON オブジェクト `{"tasks": [...]}`
 で、各要素は `{"task": <完了報告の task_id>, "conflict_retries": ...,
 "deviations": ...}` の形にする。完了報告の `task_id` の値を `task` キーに写し、
 `conflict_retries` と `deviations` は完了報告の値をそのまま持つ。完了報告に
 `task` というキーは無いので、報告のキーをそのまま写さない。完了報告が無い
-タスクは含めない。このファイルは
+タスクは含めない（上の引き継ぎで作る要素を除く）。このファイルは
 integration worktree の外の一時ファイル（`/tmp/` 配下）に書き、コミット
 しない。
 
@@ -1669,6 +1699,16 @@ retrospect の各更新でその都度 integration worktree に commit-docs.sh
      `gh pr create` で `{base_branch}` への PR を作成する（title: feature
      名 / body: 実行サマリ）。ブランチ削除は PR が land した後のユーザー
      操作に委ねる
+
+   **検証した内容の再確認**（verify step が `completed` のとき）: ローカル
+   マージの `git merge` を実行する直前と、PR 作成の `git push` を実行する
+   直前に、それぞれ
+   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/verified-tip.py --project-root {プロジェクトのルートの絶対パス} --feature {feature}`
+   をもう一度実行する（前の結果は使い回さない）。`verified_tip` が `moved`
+   なら、マージも push もせず Step B に戻る。終了コードが 0 でないときは、
+   Step C 内の中断の既存の停止点 `step-c-abort` で Step C を中断し、stderr の
+   1 行を報告する。ブランチを残す分岐はマージも push もしないので、この
+   再確認は要らない
 2. **worktree / ブランチ掃除**: batch: 下記 3. の報告を組み立てる監査項目の
    ソース（`references/batch-mode.md` の出力抑制規律が定めるソースマップが
    指すファイル群）は integration worktree の中にしか実体が無いため、

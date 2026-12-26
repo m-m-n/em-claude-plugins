@@ -4,7 +4,7 @@ final_failures: []             # same command after the implementation and after
 acceptance_tests:
   AC-1:
     tests:
-      - tests.test_develop_verify_record_calls.TestAC1Step4RecordsThroughTheScript.test_ac1_step4_runs_the_script_with_its_four_inputs
+      - tests.test_develop_verify_record_calls.TestAC1Step4RecordsThroughTheScript.test_ac1_step4_runs_the_script_with_its_five_inputs
       - tests.test_develop_verify_record_calls.TestAC1Step4RecordsThroughTheScript.test_ac1_the_script_runs_before_the_commit
       - tests.test_develop_verify_record_calls.TestAC1Step4RecordsThroughTheScript.test_ac1_the_hand_written_result_recording_is_gone
       - tests.test_develop_verify_record_calls.TestAC1Step4RecordsThroughTheScript.test_ac1_category_derivation_and_owner_pointer_stay
