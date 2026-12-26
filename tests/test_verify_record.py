@@ -139,6 +139,9 @@ def find_cap_literals(source):
 
 # --- fixtures ------------------------------------------------------------------
 
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
+COMMIT_LINE = "  verified_commit: %s\n" % COMMIT
+
 HEAD = (
     "# fixture workflow.yaml\n"
     "schema_version: 1\n"
@@ -304,6 +307,7 @@ class RecordCase(unittest.TestCase):
             "--result", result,
             "--items", str(self.items),
             "--mode", mode,
+            "--verified-commit", COMMIT,
         ]
 
     def put(self, text):
@@ -409,7 +413,8 @@ class TestVerifyEntryUpdate(RecordCase):
                 before, after = self.parse(before_text, self.stored_text())
                 expected = clone(before)
                 verify_entry(expected).update(
-                    result=result, round=1, passed_ids=passed, failed_items=failed
+                    result=result, round=1, passed_ids=passed, failed_items=failed,
+                    verified_commit=COMMIT,
                 )
                 if mode == "batch" and result == "fail":
                     expected["batch"]["verify_rework"] = {
@@ -446,6 +451,7 @@ class TestVerifyEntryUpdate(RecordCase):
                 "  passed_ids:\n"
                 "  - A1\n"
                 "  failed_items: []\n"
+                + COMMIT_LINE
             ),
             batch="",
         )
@@ -479,6 +485,68 @@ class TestVerifyEntryUpdate(RecordCase):
 
 
 # --- AC-2 ----------------------------------------------------------------------
+
+
+class TestVerifiedCommit(RecordCase):
+    """step-c-verified-tip-check AC-6 (TS-9): the record form writes the commit
+    that verify ran on."""
+
+    def test_pass_and_fail_write_the_commit_and_replace_an_earlier_one(self):
+        earlier = "  verified_commit: %s\n" % ("f" * 40)
+        for result, failed in (("pass", []), ("fail", [SC1])):
+            for label, block in (
+                ("absent", VERIFY_BLOCK),
+                ("present", VERIFY_BLOCK.replace(
+                    "  round: 0\n", earlier + "  round: 0\n")),
+            ):
+                with self.subTest(result=result, member=label):
+                    self.put(workflow_text(verify=block))
+                    self.record_ok(result, failed=failed)
+                    entry = verify_entry(self.stored_doc())
+                    self.assertEqual(entry["verified_commit"], COMMIT)
+                    self.assertEqual(entry["result"], result)
+                    self.assertNotIn("f" * 40, self.stored_text())
+
+    def test_every_other_line_stays_byte_identical(self):
+        block = VERIFY_BLOCK.replace(
+            "  round: 0\n", "  verified_commit: null   # old\n  round: 0\n")
+        self.put(workflow_text(verify=block))
+        self.record_ok("pass")
+        expected = workflow_text(verify=block.replace(
+            "  result: null\n", "  result: pass\n").replace(
+            "  verified_commit: null   # old\n",
+            "  verified_commit: '%s'\n" % COMMIT).replace(
+            "  round: 0\n", "  round: 1\n"))
+        self.assertEqual(
+            self.stored_text().replace("'", ""), expected.replace("'", ""))
+
+    def test_a_sixty_four_character_id_and_an_all_digit_id_stay_strings(self):
+        for value in ("a1" * 32, "1" * 40):
+            with self.subTest(value=value):
+                self.put(workflow_text())
+                self.write_items([], [])
+                args = self.arguments("pass", "batch")
+                args[args.index("--verified-commit") + 1] = value
+                proc = self.run_script(args)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertEqual(
+                    verify_entry(self.stored_doc())["verified_commit"], value)
+
+    def test_a_malformed_value_is_refused_and_nothing_is_written(self):
+        for value in (
+            "", "HEAD", "0123abc", "A" * 40, "a" * 39, "a" * 41, "a" * 63,
+            "g" * 40, "-" + "a" * 39, "a" * 40 + "\n",
+        ):
+            with self.subTest(value=value):
+                self.put(workflow_text())
+                before = self.stored()
+                self.write_items([], [SC1])
+                args = self.arguments("fail", "batch")
+                args[args.index("--verified-commit") + 1] = value
+                proc = self.run_script(args)
+                self.assert_failure(proc, 2)
+                self.assertEqual(proc.stderr, "usage: --verified-commit\n")
+                self.assertEqual(self.stored(), before)
 
 
 class TestBatchCounters(RecordCase):
@@ -874,6 +942,7 @@ class TestPreservation(RecordCase):
             "  - id: SC-1\n"
             "    category: spec\n"
             "    note: boom\n"
+            + COMMIT_LINE +
             "  # comment after the members\n"
         )
         batch_after = (
@@ -904,6 +973,7 @@ class TestPreservation(RecordCase):
             "  - id: SC-1\n"
             "    category: spec\n"
             "    note: boom\n"
+            + COMMIT_LINE +
             "  # comment after the members\n"
         )
         batch_after = (
@@ -968,6 +1038,8 @@ class TestPreservation(RecordCase):
             "    failed_items:\n"
             "    - id: SC-1\n"
             "      category: spec\n"
+            "    verified_commit: %s\n" % COMMIT
+            +
             "  - id: retrospect\n"
             "    status: pending\n"
             "batch:\n"
@@ -1010,6 +1082,7 @@ class TestPreservation(RecordCase):
             "  failed_items:\n"
             "  - id: SC-1\n"
             "    category: spec\n"
+            + COMMIT_LINE +
             "\n"
             "  # comment after\n"
         )
@@ -1040,6 +1113,7 @@ class TestPreservation(RecordCase):
             "  - P-1\n"
             "  failed_items: []\n"
             "  tail: kept\n"
+            + COMMIT_LINE
         )
         self.assertEqual(self.stored_text(), workflow_text(verify=expected, batch=""))
 
@@ -1067,7 +1141,8 @@ class TestPreservation(RecordCase):
         self.assertIn("    note: " + long_note + "\n", self.stored_text())
         expected = clone(before)
         verify_entry(expected).update(
-            result="fail", round=1, passed_ids=["TS-1"], failed_items=failed
+            result="fail", round=1, passed_ids=["TS-1"], failed_items=failed,
+            verified_commit=COMMIT,
         )
         expected["batch"]["verify_rework"] = {
             "rounds": 1,
@@ -1205,7 +1280,8 @@ class TestFailureSurface(RecordCase):
         self.usage([])
 
     def test_a_missing_required_option(self):
-        for name in ("--workflow", "--result", "--items", "--mode"):
+        for name in ("--workflow", "--result", "--items", "--mode",
+                     "--verified-commit"):
             with self.subTest(option=name):
                 args = self.full()
                 index = args.index(name)
@@ -1229,6 +1305,9 @@ class TestFailureSurface(RecordCase):
 
     def test_an_option_without_a_value(self):
         self.usage(self.full()[:-1])
+
+    def test_a_repeated_verified_commit_is_refused(self):
+        self.usage(self.full() + ["--verified-commit", COMMIT])
 
     def test_an_abbreviated_option_is_not_accepted(self):
         args = self.full()
@@ -1540,13 +1619,14 @@ class TestCapStatusUsage(CapStatusCase):
             ("--result", ["--result", "fail"]),
             ("--items", ["--items", str(self.items)]),
             ("--mode", ["--mode", "batch"]),
+            ("--verified-commit", ["--verified-commit", COMMIT]),
         )
         for name, extra in extras:
             with self.subTest(option=name):
                 proc = self.usage_refusal(self.status_args() + extra)
                 self.assertEqual(proc.stderr, "usage: %s\n" % name)
 
-    def test_all_four_record_options_with_the_flag_are_refused(self):
+    def test_all_record_options_with_the_flag_are_refused(self):
         self.write_items([], [SC1])
         self.usage_refusal(self.status_args() + self.arguments("fail", "batch")[2:])
         self.usage_refusal(["--cap-status"] + self.arguments("fail", "batch"))
@@ -1579,8 +1659,9 @@ class TestCapStatusUsage(CapStatusCase):
     def test_a_workflow_option_without_a_value_is_refused(self):
         self.usage_refusal(["--cap-status", "--workflow"])
 
-    def test_the_record_form_still_requires_its_four_options(self):
-        for name in ("--workflow", "--result", "--items", "--mode"):
+    def test_the_record_form_still_requires_its_five_options(self):
+        for name in ("--workflow", "--result", "--items", "--mode",
+                     "--verified-commit"):
             with self.subTest(option=name):
                 args = self.arguments("fail", "batch")
                 index = args.index(name)
@@ -1763,7 +1844,7 @@ BOUNDED_MEMORY = 2 * 1024 * 1024 * 1024
 AT_LIMIT_SECONDS = 120
 WORKFLOW_INVALID = "workflow-invalid: --workflow\n"
 
-# A verify entry that already holds the four members the update writes, with
+# A verify entry that already holds the five members the update writes, with
 # the same shape the update writes them in: an update keeps the node totals.
 SHAPED_VERIFY = (
     "- id: verify\n"
@@ -1776,6 +1857,7 @@ SHAPED_VERIFY = (
     "  - id: SC-1\n"
     "    category: spec\n"
     "    note: boom\n"
+    + COMMIT_LINE
 )
 SC9 = {"id": "SC-9", "category": "spec", "note": "boom"}
 
@@ -2061,6 +2143,7 @@ PASS_MEMBERS = (
     "  passed_ids:\n"
     "  - TS-9\n"
     "  failed_items: []\n"
+    + COMMIT_LINE
 )
 
 # The mappings above the multi-line string of the in-process emissions (the

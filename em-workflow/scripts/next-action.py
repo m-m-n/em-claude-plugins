@@ -11,6 +11,7 @@ Usage (long options only, prefix abbreviation disabled):
                  [--history STEP BEFORE AFTER]...
                  [--last-commit KIND STEP]
                  [--abort-stop-point STOP_POINT]
+                 [--verified-tip VALUE]
 
   W is the feature's workflow.yaml. D is the feature's phase-state directory;
   only rework.yaml inside it is read, and only when the evaluated step is
@@ -25,14 +26,22 @@ Usage (long options only, prefix abbreviation disabled):
                      review-rework-pending ends the turn with or without
                      --once; every other kind ends it only with --once.
   --abort-stop-point at most once: implement-second-failure.
+  --verified-tip     at most once: VALUE is unchanged or moved, the
+                     verified_tip that verified-tip.py printed. It is required
+                     when every step is completed or skipped and verify is
+                     completed, and changes nothing anywhere else.
 
 Output (exit status 0): exactly one JSON object and nothing else, with the
-members action (run_step, auto_resume, stop, step_c), step, stop_point,
-reason_code and write_set. write_set is empty except for auto_resume, which
-carries three entries in this order: workflow.implement.status -> pending,
-workflow.implement.failed_kind -> null, batch.infra_resume.rounds -> the
-current rounds plus 1. stop_point and reason_code are null for run_step and
-auto_resume. Every value comes from a closed vocabulary, an integer or null.
+members action (run_step, auto_resume, stop, step_c, reverify), step,
+stop_point, reason_code and write_set. write_set is empty except for two
+actions. auto_resume carries three entries in this order:
+workflow.implement.status -> pending, workflow.implement.failed_kind -> null,
+batch.infra_resume.rounds -> the current rounds plus 1. reverify, whose step is
+verify, carries these in this order: workflow.verify.status -> pending,
+workflow.verify.result -> null and, only when retrospect is completed,
+workflow.retrospect.status -> pending. stop_point and reason_code are null for
+run_step, auto_resume and reverify. Every value comes from a closed vocabulary,
+an integer or null.
 
 Undecidable input (non-zero exit, nothing on stdout, one line on stderr): the
 workflow file cannot be read or is not a mapping holding a non-empty workflow
@@ -41,7 +50,7 @@ failed_kind is outside its vocabulary; a batch member the decision reads has
 the wrong type; rework.yaml exists but cannot be read or parsed, or its
 spec_change.consumed is neither a boolean nor absent, when the decision needs
 it; an argument value is outside its vocabulary or occurs more often than
-allowed; or an argument is malformed. The stderr line names the offending
+allowed; --verified-tip is missing when it is required; or an argument is malformed. The stderr line names the offending
 argument or field and never carries the offending value or an input path. A
 workflow file that cannot be parsed as YAML is not undecidable input: it is
 the stop-condition-4 result.
@@ -54,8 +63,9 @@ Evaluation order: (1) the review rework-pending stop, decided before the
 --once boundary and before the workflow file is read, from the last-commit
 kind review-rework-pending alone; (2) the --once boundary, decided before the
 workflow file is read; (3) parsing the workflow file; (4) the first step whose
-status is neither completed nor skipped, or completion; (5) stop condition 3
-and its exceptions; (6) stop condition 2; (7) run_step. The first matching
+status is neither completed nor skipped, or completion (which is step_c, or
+reverify when verify is completed and --verified-tip is moved); (5) stop
+condition 3 and its exceptions; (6) stop condition 2; (7) run_step. The first matching
 result is returned. The script reads no review rework member of the workflow
 file and decides nothing about the review caps.
 """
@@ -86,6 +96,9 @@ LAST_COMMIT_KINDS = (
 KIND_REVIEW_REWORK_PENDING = "review-rework-pending"
 ABORT_STOP_POINTS = ("implement-second-failure",)
 MAX_HISTORY = 2
+TIP_UNCHANGED = "unchanged"
+TIP_MOVED = "moved"
+VERIFIED_TIP_VALUES = (TIP_UNCHANGED, TIP_MOVED)
 
 # The verify cap thresholds: the lineage cap is reached when some failed id
 # has appeared this many times, the hard cap when this many rework rounds ran
@@ -140,6 +153,7 @@ class Options:
         self.history = []
         self.last_commit = None
         self.abort_stop_point = None
+        self.verified_tip = None
 
 
 def outcome(action, step, stop_point, reason_code, write_set=()):
@@ -223,6 +237,14 @@ def parse_arguments(argv):
             index += 1
             check_vocabulary(value, ABORT_STOP_POINTS, "--abort-stop-point")
             options.abort_stop_point = value
+        elif token == "--verified-tip":
+            if options.verified_tip is not None:
+                raise Undecidable(
+                    "next-action: --verified-tip occurs more than once")
+            value = take(argv, index, 1, "--verified-tip")[0]
+            index += 1
+            check_vocabulary(value, VERIFIED_TIP_VALUES, "--verified-tip")
+            options.verified_tip = value
         else:
             raise UsageError("next-action: unrecognized argument")
     if options.workflow is None:
@@ -421,6 +443,27 @@ def evaluate(index, steps, document, options):
     return outcome("run_step", step, None, None)
 
 
+def decide_completion(steps, options):
+    """The result when no step is open. A completed verify step counts only
+    while the verified tip is unchanged."""
+    statuses = {entry["id"]: entry["status"] for entry in steps}
+    if statuses.get("verify") == "completed":
+        if options.verified_tip is None:
+            raise Undecidable(
+                "next-action: --verified-tip is required when verify is "
+                "completed")
+        if options.verified_tip == TIP_MOVED:
+            write_set = [
+                {"key": "workflow.verify.status", "value": "pending"},
+                {"key": "workflow.verify.result", "value": None},
+            ]
+            if statuses.get("retrospect") == "completed":
+                write_set.append(
+                    {"key": "workflow.retrospect.status", "value": "pending"})
+            return outcome("reverify", "verify", None, None, write_set)
+    return outcome("step_c", None, None, REASON_NONE)
+
+
 def decide(argv):
     options = parse_arguments(argv)
     if (options.last_commit is not None
@@ -435,7 +478,7 @@ def decide(argv):
     steps = read_steps(document)
     index = first_open(steps, 0)
     if index is None:
-        return outcome("step_c", None, None, REASON_NONE)
+        return decide_completion(steps, options)
     return evaluate(index, steps, document, options)
 
 
