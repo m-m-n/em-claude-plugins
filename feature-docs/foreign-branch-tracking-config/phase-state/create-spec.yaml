@@ -8,13 +8,13 @@ last_input_digest: sha256:dc3e766697c25526108bd14b75295367ca5dbb1528d99905d87973
 active_request_id: null
 packets:
   create-spec-q0001:
-    status: issued
+    status: answered
     issued_at: '2026-12-26T11:30:04+09:00'
     questions:
     - question_id: requirement.tolerated-change-kinds
-      status: issued
+      status: answered
     - question_id: requirement.tolerated-values
-      status: issued
+      status: answered
 answers:
   create-spec.feature-identity:
     packet_id: null
@@ -25,6 +25,26 @@ answers:
     - derive_from_task_description
     freeform: null
     normalized_answer: 'feature name derived from the task description: foreign-branch-tracking-config'
+  requirement.tolerated-change-kinds:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-26T11:35:28+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - added_only
+    freeform: null
+    normalized_answer: スナップショットの後に、共有の設定ファイルの末尾へ追記された別ブランチの追跡設定だけを許す。スナップショット時の内容は 1 バイトも変わっていないことを条件にする。追加が複数のブランチでもよい。worktree が使っているブランチの設定、HEAD がブランチを指さない場合、ほかの設定ファイルの変化、ほかの変更との混在は許さない。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談先: agy（1 回、応答あり）。Codex CLI と Opus の相談は使っていない; 論点: 起きた 3 件はすべて追記で、削除や値の変更で止まった記録は無い。値の変更を許すと既存ブランチの取得元を差し替えられる; 選ばなかった案: added_and_removed（事例が無い）, any_change（既存の値の差し替えを見逃す）; 相談で出た指摘から、自分のブランチの除外、コメントなど項目にならない変更の検出、ほかの設定ファイルとの混在の検出を取り入れた。項目ごとの比較ではなく、元の内容がそのまま先頭に残ることを確かめる方法にした'
+  requirement.tolerated-values:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-26T11:35:28+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - push_shape
+    freeform: null
+    normalized_answer: 追記されたブランチごとに remote と merge がちょうど 1 つずつあり、remote は設定に url を持つリモート名、merge は refs/heads/<同じブランチ名> であるときだけ許す。それ以外は従来どおり止める。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談先: agy（1 回、応答あり）。Codex CLI と Opus の相談は使っていない; 論点: branch.<name>.remote には URL や ext:: を書け、そのブランチの取得で外部コマンドが動きうる。受け入れ条件は外部コマンドを起動する設定の検出を求めている; 選ばなかった案: any_value（外部コマンドを起動する値を見逃す）; 相談では参照名の書式検査が挙がったが、merge を同じブランチ名に限れば足りるので、より狭い条件にした'
 worker_runs:
 - request_id: create-spec-run-0001
   status: needs_user_input
