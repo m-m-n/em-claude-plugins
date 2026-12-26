@@ -1,0 +1,17 @@
+schema_version: 1
+feature: step-c-verified-tip-check
+phase: create-plan
+status: initialized
+generation: 1
+base_revision: 941d5257d140b67576f884be1989b02fac170f1c
+last_input_digest: null
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs: []
+artifacts: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
