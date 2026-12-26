@@ -1,0 +1,55 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_merge_skill_doc.TestVerificationOnlyForAResolution.test_ac1_step_8_branches_on_has_resolution_commit
+      - tests.test_merge_skill_doc.TestVerificationOnlyForAResolution.test_ac1_conflict_goes_to_step_9_and_step_9_to_step_10
+      - tests.test_merge_skill_doc.TestVerificationOnlyForAResolution.test_ac1_the_matcher_fires_on_forged_texts
+      - tests.test_merge_skill_doc.TestIntegrationBoundToExpectedHead.test_ac5_the_other_outcomes_of_step_8_are_unchanged
+    red_confirmed: true
+    red_reason: "test_ac1_step_8_branches_on_has_resolution_commit: the bullet does not name has_resolution_commit (list differs from []); test_ac5_the_other_outcomes_of_step_8_are_unchanged: has_resolution_commit not found in the merged_clean bullet"
+  AC-2:
+    tests:
+      - tests.test_merge_git.ResolutionCommitTests.test_ac2_a_clean_merge_without_a_resolution_commit_is_false
+      - tests.test_merge_git.ResolutionCommitTests.test_ac2_an_up_to_date_branch_without_a_resolution_commit_is_false
+      - tests.test_merge_git.ResolutionCommitTests.test_ac2_an_earlier_resolution_is_true_when_up_to_date
+      - tests.test_merge_git.ResolutionCommitTests.test_ac2_an_earlier_resolution_is_true_when_the_base_moved
+      - tests.test_merge_git.ResolutionCommitTests.test_ac2_a_resolution_below_later_commits_is_true_on_the_remote_route
+    red_confirmed: true
+    red_reason: "KeyError: 'has_resolution_commit'"
+  AC-3:
+    tests:
+      - tests.test_merge_git.ResolutionCommitTests.test_ac3_a_resolution_commit_the_base_branch_holds_is_false
+      - tests.test_merge_git.ResolutionCommitTests.test_ac3_a_subject_naming_another_feature_or_base_is_false
+      - tests.test_merge_git.ResolutionCommitTests.test_ac3_a_subject_that_only_contains_the_message_is_false
+      - tests.test_merge_git.ResolutionCommitTests.test_ac3_a_commit_reached_only_through_a_second_parent_is_false
+    red_confirmed: true
+    red_reason: "KeyError: 'has_resolution_commit'"
+  AC-4:
+    tests:
+      - tests.test_merge_git.ResolutionCommitTests.test_ac4_a_stop_is_null
+      - tests.test_merge_git.ResolutionCommitTests.test_ac4_unreadable_commits_stop_git_failed_without_a_merge
+    red_confirmed: true
+    red_reason: "test_ac4_a_stop_is_null: KeyError 'has_resolution_commit' (the conflict fixture in AC-2 asserts the null of a conflict and errored the same way); test_ac4_unreadable_commits_stop_git_failed_without_a_merge: 'merged_clean' != 'stop'"
+  AC-5:
+    tests:
+      - tests.test_merge_git.ResolutionCommitTests.test_ac5_the_commit_message_of_step_9_is_recognised
+    red_confirmed: true
+    red_reason: "KeyError: 'has_resolution_commit'"
+  AC-6:
+    tests:
+      - tests.test_merge_skill_doc.TestVerificationOnlyForAResolution.test_ac6_step_10_states_when_it_runs
+      - tests.test_merge_skill_doc.TestVerificationOnlyForAResolution.test_ac6_the_restart_section_states_the_earlier_resolution_is_verified_again
+      - tests.test_merge_skill_doc.TestVerificationOnlyForAResolution.test_ac6_the_command_forms_of_steps_6_and_9_to_13_are_unchanged
+      - tests.test_merge_skill_doc.TestVerificationOnlyForAResolution.test_ac6_the_descriptions_state_the_condition
+      - tests.test_merge_skill_doc.TestVerificationOnlyForAResolution.test_ac6_no_file_says_the_commands_always_run_or_calls_the_tip_verified
+      - tests.test_merge_skill_doc.TestVerificationOnlyForAResolution.test_ac6_the_always_matcher_fires_on_forged_text
+    red_confirmed: true
+    red_reason: "the description lacked the condition, step 10 did not state when it runs, the restart section had 0 matching lines, and step 13 still called the tip verified. The command form pin test and the forged-text test passed before the change: they guard what must stay"
+  AC-7:
+    tests:
+      - tests.test_merge_skill_doc.TestDocsAlignWithEmissionSites.test_ac7_this_test_module_imports_only_the_standard_library
+    red_confirmed: false
+    red_reason: "no red state occurred: the existing test detects a non-standard-library import in the skill doc test module and stayed green; the new imports of both modules (hashlib, json, re) are standard library. No test covers the unchanged version fields (checked with git diff: plugin.json and marketplace.json are not changed). The no-new-failure outcome is the final full run"

@@ -74,6 +74,7 @@ imports a script of the plugin or writes a bytecode cache.
 import ast
 import json
 import os
+import hashlib
 import re
 import shutil
 import subprocess
@@ -1732,7 +1733,15 @@ class TestIntegrationBoundToExpectedHead(SkillCase):
     def test_ac5_the_other_outcomes_of_step_8_are_unchanged(self):
         lines = outcome_lines(self.step8())
         self.assertEqual(set(lines), {"merged_clean", "conflict", "stop"})
-        for needle in ("`integrated_base`", "`head`", "`head_sha`", "手順 10"):
+        for needle in (
+            "`integrated_base`",
+            "`head`",
+            "`head_sha`",
+            "`has_resolution_commit`",
+            "手順 10",
+            "手順 11",
+            "手順 12",
+        ):
             self.assertIn(needle, lines["merged_clean"])
         for needle in ("`integrated_base`", "`conflicted_paths`", "手順 9"):
             self.assertIn(needle, lines["conflict"])
@@ -3638,6 +3647,127 @@ class TestStep10BoundForm(SkillCase):
         for check, term in cases:
             self.assertIn(term, self.text, term)
             self.assertTrue(check(self.text.replace(term, "")), term)
+
+
+# ---- merge-skip-verify-no-conflict task0001 --------------------------------
+
+# Bash block bodies of steps 6 and 9 to 13 at base_commit, as a sha256 of their
+# JSON form.
+UNCHANGED_STEPS = (6, 9, 10, 11, 12, 13)
+BASE_COMMAND_FORMS_SHA256 = "309388441dc17470d6660894234db69b6b66b6ce26ecdf0d096d593b34a71234"
+ALWAYS_RUNS_RE = re.compile(
+    r"検証コマンド[^。|]*(?:必ず|常に)[^。|]*(?:走る|実行)"
+    r"|(?i:verification commands? (?:always|are always|is always))"
+)
+
+
+def command_forms_digest(text):
+    forms = [
+        [number, [b.body for b in bash_blocks(section(text, "%d. " % number))]]
+        for number in UNCHANGED_STEPS
+    ]
+    return hashlib.sha256(json.dumps(forms).encode("utf-8")).hexdigest()
+
+
+def step8_branch_problems(text):
+    """The ways the clean-integration bullet of step 8 departs from: true to
+    step 10, false to step 11 (PR) and step 12 (local), anything else
+    internal_error. A sentence that names step 10 must belong to one of the two
+    values."""
+    body = section(text, "8. ")
+    line = outcome_lines(body).get("merged_clean") if body is not None else None
+    if line is None:
+        return ["no merged_clean bullet"]
+    sentences = [s.strip() for s in line.split("。") if s.strip()]
+    problems = []
+    if "`has_resolution_commit`" not in line:
+        problems.append("the bullet does not name has_resolution_commit")
+    if "`true` なら手順 10 へ" not in sentences:
+        problems.append("true does not go to step 10")
+    skip = "`false` なら手順 10 を飛ばし、PR ルートでは手順 11 へ、ローカルルートでは手順 12 へ"
+    if skip not in sentences:
+        problems.append("false does not go to steps 11 and 12")
+    if any("手順 10" in s and not s.startswith(("`true`", "`false`")) for s in sentences):
+        problems.append("step 10 is reached whatever the value is")
+    if not any("`internal_error`" in s and "それ以外" in s or
+               "`true` でも `false` でもない" in s and "`internal_error`" in s
+               for s in sentences):
+        problems.append("another value is not internal_error")
+    return problems
+
+
+def forged_clean_bullet(rest):
+    return "### 8. x\n\n- `merged_clean` / `up_to_date`: `has_resolution_commit`。%s\n" % rest
+
+
+class TestVerificationOnlyForAResolution(SkillCase):
+    """AC-1 and AC-6 of merge-skip-verify-no-conflict task0001."""
+
+    TRUE = "`true` なら手順 10 へ。"
+    FALSE = "`false` なら手順 10 を飛ばし、PR ルートでは手順 11 へ、ローカルルートでは手順 12 へ。"
+    OTHER = "`true` でも `false` でもない値なら `internal_error`。"
+
+    def test_ac1_step_8_branches_on_has_resolution_commit(self):
+        self.assertEqual(step8_branch_problems(self.text), [])
+
+    def test_ac1_conflict_goes_to_step_9_and_step_9_to_step_10(self):
+        conflict = outcome_lines(self.section("8. "))["conflict"]
+        self.assertIn("手順 9 へ", conflict)
+        self.assertIn("手順 10 へ進む", self.section("9. "))
+
+    def test_ac1_the_matcher_fires_on_forged_texts(self):
+        good = forged_clean_bullet(self.TRUE + self.FALSE + self.OTHER)
+        self.assertEqual(step8_branch_problems(good), [])
+        always = forged_clean_bullet("手順 10 へ。" + self.OTHER)
+        self.assertIn("step 10 is reached whatever the value is", step8_branch_problems(always))
+        never = forged_clean_bullet(
+            "PR ルートでは手順 11 へ、ローカルルートでは手順 12 へ。" + self.OTHER
+        )
+        self.assertIn("true does not go to step 10", step8_branch_problems(never))
+        no_other = forged_clean_bullet(self.TRUE + self.FALSE)
+        self.assertIn("another value is not internal_error", step8_branch_problems(no_other))
+
+    def test_ac6_step_10_states_when_it_runs(self):
+        first = [line for line in self.section("10. ").split("\n")[1:] if line.strip()][0]
+        for needle in ("手順 9", "`has_resolution_commit`", "`true`", "だけ"):
+            self.assertIn(needle, first)
+
+    def test_ac6_the_restart_section_states_the_earlier_resolution_is_verified_again(self):
+        lines = [l for l in self.section("再開").split("\n") if "`has_resolution_commit`" in l]
+        self.assertEqual(len(lines), 1)
+        self.assertIn("手順 10", lines[0])
+
+    def test_ac6_the_command_forms_of_steps_6_and_9_to_13_are_unchanged(self):
+        self.assertEqual(command_forms_digest(self.text), BASE_COMMAND_FORMS_SHA256)
+
+    def test_ac6_the_descriptions_state_the_condition(self):
+        readme = [
+            line
+            for line in README_PATH.read_text(encoding="utf-8").split("\n")
+            if line.startswith("|") and "/em-workflow:merge" in line
+        ][0]
+        contract = dict(
+            contract_reason_rows(CONTRACT_PATH.read_text(encoding="utf-8"))
+        )["verification_failed"]
+        self.assertIn("コンフリクトを解消したときだけ", frontmatter(self.text)["description"])
+        self.assertIn("コンフリクトを解消したときだけ", table_cells(self.text, "verification_failed")[3])
+        self.assertIn("コンフリクトを解消したときだけ", readme)
+        self.assertIn("run only for a conflict resolution", contract[1])
+        self.assertIn("tip to be merged", contract[1])
+
+    def test_ac6_no_file_says_the_commands_always_run_or_calls_the_tip_verified(self):
+        script = SCRIPTS_DIR / "merge-git.py"
+        for path in (SKILL_PATH, README_PATH, CONTRACT_PATH, script):
+            text = path.read_text(encoding="utf-8")
+            # Step 9 states that a resolution is always verified.
+            hits = [m for m in ALWAYS_RUNS_RE.findall(text.replace("検証コマンドは解消の後に必ず走る", ""))]
+            self.assertEqual(hits, [], path.name)
+        self.assertNotIn("検証した", self.section("13. "))
+        self.assertNotIn("pushed and verified", CONTRACT_PATH.read_text(encoding="utf-8"))
+
+    def test_ac6_the_always_matcher_fires_on_forged_text(self):
+        for forged in ("検証コマンドは必ず実行する。", "The verification commands always run."):
+            self.assertTrue(ALWAYS_RUNS_RE.search(forged), forged)
 
 
 if __name__ == "__main__":

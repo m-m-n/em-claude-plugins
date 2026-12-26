@@ -92,11 +92,11 @@ The set below is closed: no other code is written. `reason` is empty for
 | `lock_lost` | This run does not (or no longer) hold the merge lock | merge-lock verify |
 | `worktree_not_clean` | The integration worktree is dirty, on another branch, or inconsistently registered | merge-git worktree-state |
 | `conflict_unattributable` | A conflict cannot be attributed to a base-side feature with a readable spec | the skill |
-| `verification_failed` | A build, test or e2e command failed or timed out, including a connected device test whose device could not be prepared; the integration worktree HEAD before integration differs from the expected integration tip (`head_sha` on a retry); after the verification commands, tracked files have uncommitted changes; after the verification commands, HEAD differs from the verified `head_sha`; immediately before the local merge, the tip of the integration branch differs from the verified `head_sha` | the skill, merge-git integrate |
+| `verification_failed` | A build, test or e2e command failed or timed out, including a connected device test whose device could not be prepared (these verification commands run only for a conflict resolution, made in this run or committed by an earlier run and not held by the base branch); the integration worktree HEAD before integration differs from the expected integration tip (`head_sha` on a retry); after the verification commands, tracked files have uncommitted changes; after the verification commands, HEAD differs from the verified `head_sha`; immediately before the local merge, the tip of the integration branch differs from `head_sha`, the tip to be merged | the skill, merge-git integrate |
 | `push_rejected` | The push of the integration branch was rejected | the skill |
 | `ci_failed` | A pull request check failed or was cancelled | merge-ci-wait |
 | `ci_timeout` | Checks are still pending at the 60-minute deadline | merge-ci-wait |
-| `pr_head_moved` | The pull request head differs from the pushed and verified commit | merge-ci-wait, merge-pr state |
+| `pr_head_moved` | The pull request head differs from the pushed commit that is to be merged | merge-ci-wait, merge-pr state |
 | `base_moving` | The base branch moved again after 3 redos | merge-git base-check |
 | `main_tree_not_ready` | The main working tree is not on the base branch or is not clean | merge-git main-tree |
 | `merge_failed` | The pull request merge or the main-tree merge failed | the skill |
