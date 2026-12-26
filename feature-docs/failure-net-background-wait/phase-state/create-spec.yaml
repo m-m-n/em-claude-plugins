@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 8e8a923d1d30bc7bb365c5386c2dd8cc3d249718
 last_input_digest: sha256:88172ace25111a957db447189abe65add0fbfde67b89a905544b018376801c76
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -68,7 +68,7 @@ worker_runs:
   self_write_set: []
   output_digest: sha256:cf720bf7688dfb92e53c98ab384513d28832c305e0e8aa190419f509d4514185
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:88172ace25111a957db447189abe65add0fbfde67b89a905544b018376801c76
   dispatch_digest_inputs:
     .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
@@ -86,6 +86,8 @@ worker_runs:
     tests/test_queue_failure_net_cross_hook.py: sha256:cddc64a617807d85aeeee4bf730e9158d873ee7910e2e4f5db3dbc54c91b1359
     tests/test_stale_launched_doc_contract.py: sha256:8a0afb9c0432a76b37d20ed94504ab60ac0d547995386d795d7b261d9a345792
     tests/test_subagentstop_failure_net_doc_contract.py: sha256:4b3b3c2aca305d2aadc47f0e044d756b547375682a1137b670765639332e5247
+  self_write_set: []
+  output_digest: sha256:1d808b0fa125e0ddb29cdfe5e9655f5cacc0f6da81dee94bf5bd247b1d2582ad
 artifacts: []
 patches: []
 progress_fingerprint: null
