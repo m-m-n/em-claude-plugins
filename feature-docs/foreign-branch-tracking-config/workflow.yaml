@@ -135,7 +135,8 @@ workflow:
   - TM-2
   failed_items: []
 - id: retrospect
-  status: in_progress
+  status: completed
+  completed_at_commit: 5e6aafda231b001328bd9afb45c206c8f4278628
 tasks:
   task0001:
     title: Tolerate appended tracking of other branches
