@@ -1,9 +1,9 @@
 schema_version: 1
 feature: merge-skip-verify-no-conflict
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
-base_revision: 15a2beb098026a473a81fd57734c70465f5187b7
+base_revision: b8310bdb3b61ada5617423a4a8061dc3874b7ebc
 last_input_digest: sha256:710d839ea0813199125d1fc5c3890eb078303c4a22717b1036c8985beb0ca4b9
 active_request_id: null
 packets:
