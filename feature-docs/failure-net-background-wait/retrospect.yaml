@@ -1,0 +1,79 @@
+feature: failure-net-background-wait
+collected_at: '2026-12-26T14:10:41+09:00'
+session_ids:
+- 01a2b039-5cc0-7505-b465-6a63db9f4f38
+- 01a2b049-ec67-7389-a99b-39f8113e616b
+- 01a2b08c-bed2-751f-b635-287a4f481115
+- 01a2b0a5-7d95-74a7-883d-e5d7ec4d4d98
+- 01a2b0c1-794f-7413-aa9d-9ec048c8d517
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses:
+  - task: task0001
+    files:
+    - 'test-docs/subagentstop-failed-event/task0002.tests.yaml: outside expected_files. One test ID updated from test_all_nine_outcome_codes_present to test_all_ten_outcome_codes_present because this task renamed that test and the record check (tests.test_tests_yaml_id_resolution) failed without the change (AC-7).'
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: 'description_plus_code の読みは 1.56 で、事前調査は新しいロジックと外部契約の変更を単一モジュール内と見積もり、reduced と決まった。'
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.15
+        confidence: 0.85
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.85
+          '2': 0.15
+          '3': 0.0
+      observed_at: '2026-12-26T11:42:04+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.56
+        confidence: 0.56
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.44
+          '2': 0.56
+          '3': 0.0
+      observed_at: '2026-12-26T11:47:40+09:00'
+    pre_survey_estimate:
+      added_test_cases_approx: 12
+      body_change_kind: new_logic
+      caller_and_dependency_count: 7
+      change_containment: single_module
+      changed_lines_approx: 380
+      changes_behavior: true
+      changes_external_contract: true
+      covering_tests_exist: true
+      files_expected:
+      - em-workflow/hooks/queue_failure_net.py
+      - em-workflow/references/implement-phase.md
+      - tests/test_queue_failure_net.py
+      - tests/test_subagentstop_failure_net_doc_contract.py
+      new_dependencies_needed: false
+      new_files_needed: false
+      new_functions_needed: true
+      spillover_modules: []
+      test_change_kind: new_behavior_tests
+      work_still_required: true
+follow_up_drafts: []
+lessons_candidates:
+- 'review ラウンド 1 では agy と codex が rate_limited になり、comprehensive / security / performance / architecture は Claude の fallback だけで完了した。別系統のモデルで完了したのは spec だけだった。'
+- 'review の triage で、タスク一覧の取得が listing_exit_nonzero で失敗し、レポートへの書き出しに切り替わった。指摘は 0 件だったので未起票の指摘は無い。'
+- '出力コードの数を名前に含むテスト(nine から ten)は、コードを足すたびに改名と、過去の feature のテスト記録の追従が要る。'
