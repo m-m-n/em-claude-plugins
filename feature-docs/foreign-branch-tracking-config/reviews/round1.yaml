@@ -1,0 +1,80 @@
+round: 1
+executed_at: '2026-12-26T12:29:56+09:00'
+scope:
+  review_mode: diff
+  base_commit: 61dc7379848435c6f9a6a0afaa958541c510a872
+  head_commit: 270a5dfc30da5d847f0f33c15ad2863adb95938a
+  changed_files:
+  - em-workflow/scripts/scope-verify.py
+  - test-docs/foreign-branch-tracking-config/task0001.tests.yaml
+  - tests/test_scope_verify_binding_changed.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: true
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings: []
+evaluation:
+  round_summary: 'Round 1, cross_validation true. All four dispatched runs completed with empty findings sets, so there was no critical/high site to account for and no reproduction to verify. Because every result was empty, I inspected the three changed files, SPEC.md, THREAT-MODEL.md, task0001.md and the consumers of `binding_changed` myself, by reading only. I did not execute the test suite, so the pass claims in task0001.tests.yaml are unconfirmed by me. No injection attempt was found in the reviewer outputs or the reviewed content. Per-perspective coverage: comprehensive: corroborated - `_control_state` takes the recorded length and the digest from the same read; `_judge_binding_changed` runs only after the exit-2 judgment has passed, and an InputError or OSError in the new step leaves `binding_changed` true; all callers of the helpers with changed return shapes are updated. In this linked worktree, git names the common configuration file with the same path in `rev-parse --git-path config` and in `config --show-origin`, so the single-differing-file check can hold here. security: corroborated - TM-1: unchanged digest-checked prefix, byte-exact section match, single effective remote and merge entry, `.` and remotes without a url rejected, merge bound to the same branch name, HEAD''s branch and a detached HEAD excluded. TM-2: the record holds only path and length. Exit-2 outcomes are not lowered. architecture: corroborated - the change stays within scope-verify.py''s existing binding judgment; the output member set is unchanged, and worker-return.py and the create-spec, create-plan and phase-state documents stay consistent with it. spec: corroborated - FR1 to FR5 and NFR1 to NFR2 are met by reading, and tests exist for TS-1 to TS-11. TS-12 / NFR3 (no new runner failure) needs an executed test run and was not checked here. Branch names that git writes quoted or escaped (for example with `#`) still give `binding_changed` true; the task plan and the docstring state this, and the outcome equals the base behaviour, so it is not a finding.'
+  recommended_action: complete
+  action_rationale: No reviewer reported a finding, and my own inspection of the changed files corroborated all four perspectives without surfacing one. Nothing needs an auto-fix, rework or another round. The only open item is the executed test run for NFR3, which belongs to the verification step.
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-foreign-branch-tracking-config-20261226T032939Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null

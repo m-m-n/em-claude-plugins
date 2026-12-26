@@ -1,0 +1,40 @@
+task_id: task0001
+baseline_failures: []          # python3 test/run-tests.py before any edit: all four units passed
+final_failures: []             # python3 test/run-tests.py after the implementation and this record
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_scope_verify_binding_changed.TestAppendedTrackingIsTolerated
+    red_confirmed: true
+    red_reason: "Against the unchanged scope-verify.py, test_ts1_a_push_of_one_other_branch, test_ts2_pushes_of_two_other_branches, test_a_push_of_a_non_ascii_branch_name and test_a_clean_worktree_exits_0 failed with AssertionError: False is not True, the output holding binding_changed True."
+  AC-2:
+    tests:
+      - tests.test_scope_verify_binding_changed.TestOtherChangesStayDetected
+    red_confirmed: false
+    red_reason: "These cases keep the outcome the unchanged script already gives (binding_changed true), so they passed before the implementation; no red state occurred for this change."
+  AC-3:
+    tests:
+      - tests.test_scope_verify_binding_changed.TestAddedValuesAreRestricted
+    red_confirmed: false
+    red_reason: "The unchanged script already reports binding_changed true for every one of these values, so the test passed before the implementation; no red state occurred for this change."
+  AC-4:
+    tests:
+      - tests.test_scope_verify_binding_changed.TestAdditionKeepsExit2
+      - tests.test_scope_verify_binding_changed.TestBindingDifferenceStaysExit2
+      - tests.test_scope_verify_git_state
+    red_confirmed: false
+    red_reason: "The exit-2 outcomes pre-exist: the new test and the existing exit-2 and binding_changed cases passed against the unchanged script; no red state occurred for this change."
+  AC-5:
+    tests:
+      - tests.test_scope_verify_binding_changed.TestCommonConfigRecord
+    red_confirmed: true
+    red_reason: "Against the unchanged scope-verify.py, test_ts9_the_record_holds_path_and_length and test_a_symlinked_common_configuration_has_no_length failed because snapshot.get('common_config') was None, and the subtests of test_a_document_without_or_with_a_malformed_record_is_exit_2 failed with KeyError: 'common_config' (the 'not an object' one because compare exited 0 instead of 2)."
+  AC-6:
+    tests:
+      - tests.test_scope_verify_binding_changed.TestTrackingContract
+    red_confirmed: true
+    red_reason: "Against the unchanged scope-verify.py, test_ts10_the_docstring_states_the_record_and_the_addition failed with AssertionError: 'common_config ' not found in the docstring, and test_ts11_snapshot_and_compare_write_nothing failed with AssertionError: False is not True on binding_changed after the push."
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: "The outcome is a property of the change (standard-library imports only, no new runner failure against base_commit, version fields untouched); a search of tests/ for scope-verify.py found no test that checks it against the base commit, and no executable red exists. Checked by the final run and by the diff of the commit."

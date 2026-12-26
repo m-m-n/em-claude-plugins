@@ -1,0 +1,71 @@
+feature: foreign-branch-tracking-config
+collected_at: '2026-12-26T12:50:18+09:00'
+session_ids:
+- 01a2b024-4c5d-7278-9fde-ae4cd6ab40ee
+- 01a2b036-8499-76d3-806f-49f3247bcc64
+- 01a2b05b-b16b-71e3-a3bd-95df0c2fd67b
+- 01a2b066-2271-74da-ae0b-b0107f1a8538
+- 01a2b077-b728-7046-9573-3b751de18570
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: 'コードの事前調査を加えた最終の読みでも、1 つのスクリプトと既存テスト 1 ファイルに収まる小さな変更（score 1.16、confidence 0.84）だったため reduced とした'
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 1.03
+        confidence: 0.97
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.97
+          '2': 0.03
+          '3': 0.0
+      observed_at: '2026-12-26T11:18:53+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.16
+        confidence: 0.84
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.84
+          '2': 0.16
+          '3': 0.0
+      observed_at: '2026-12-26T11:28:04+09:00'
+    pre_survey_estimate:
+      added_test_cases_approx: 16
+      body_change_kind: new_logic
+      caller_and_dependency_count: 12
+      change_containment: single_module
+      changed_lines_approx: 340
+      changes_behavior: true
+      changes_external_contract: false
+      covering_tests_exist: true
+      files_expected:
+      - em-workflow/scripts/scope-verify.py
+      - tests/test_scope_verify_binding_changed.py
+      new_dependencies_needed: false
+      new_files_needed: false
+      new_functions_needed: true
+      spillover_modules: []
+      test_change_kind: new_behavior_tests
+      work_still_required: true
+follow_up_drafts: []
+lessons_candidates: []
