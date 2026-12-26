@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 50e70977abaab74607bf47195451c1c1dc387a34
 last_input_digest: sha256:33de67fcabe1e3e3c5eae7fcf2924f2a59842e837d6660e0957759ba66195a9a
-active_request_id: create-spec-run-0002
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -69,7 +69,7 @@ worker_runs:
   self_write_set: []
   output_digest: sha256:f0048d56cd908fea0d8feea68afafef95327dc0e5f3812c0a258c5115f68173a
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:33de67fcabe1e3e3c5eae7fcf2924f2a59842e837d6660e0957759ba66195a9a
   dispatch_digest_inputs:
     CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
@@ -88,6 +88,8 @@ worker_runs:
     tests/test_next_action.py: sha256:3f0118166257885d2496c891e72f0cda83edd799d15aea853b95d07e0f47d1ce
     tests/test_verify_pass_resolution_procedure.py: sha256:64d841413ffcdb2c2879a2187f61dce7506663c05765e5cbf359516b24de265e
     tests/test_verify_record.py: sha256:1b9cf00e9ffffae09fc5c3aa357f3e3d1dcc4645decf1f31642ff323743dc687
+  self_write_set: []
+  output_digest: sha256:966f5bbd36407ee3aac8eb01b93d08fc293727457a1bd68f936343ceb07b1686
 artifacts: []
 patches: []
 progress_fingerprint: null
