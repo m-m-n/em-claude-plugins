@@ -1,22 +1,22 @@
 schema_version: 1
 feature: merge-skip-verify-no-conflict
 phase: create-spec
-status: awaiting_answers
+status: dispatching
 generation: 1
-base_revision: 36bcb69cc4b1df6f323c7a41ff61f68cc72517e0
+base_revision: 8c73edceff061dd64c640720e78a3314ab1f9fc6
 last_input_digest: sha256:8a7870f13a8bb0da5bc8786959b16269d0ee039e184b94f37f14c87b4f03e71a
 active_request_id: null
 packets:
   create-spec-q0001:
-    status: issued
+    status: answered
     issued_at: '2026-12-26T14:58:39+09:00'
     questions:
     - question_id: requirement.base-integration
-      status: unanswered
+      status: answered
     - question_id: requirement.earlier-resolution
-      status: unanswered
+      status: answered
     - question_id: requirement.no-ci-wait
-      status: unanswered
+      status: answered
 answers:
   create-spec.feature-identity:
     packet_id: null
@@ -27,6 +27,36 @@ answers:
     - derive_from_task_description
     freeform: null
     normalized_answer: 'feature name derived from the task description: merge-skip-verify-no-conflict'
+  requirement.base-integration:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-26T15:05:07+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - keep_integration
+    freeform: null
+    normalized_answer: base の取り込みは今のまま残す。今回の取り込みにコンフリクトが無ければ、手順 10 を飛ばして PR ルートは push と CI 待ち、ローカルルートは base の移動確認へ進む。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談先: agy（1 回、応答あり）。Codex CLI と Opus の相談は使っていない; 論点: タスクの「PR をそのままマージする」と、受け入れ条件が求める検証の省略だけのどちらに合わせるか; 選ばなかった案: merge_tip_as_is（コンフリクトの有無を試すだけの判定を新しく作る必要があり、base と合わせた内容を CI が確かめる機会も減る）; 相談で出た反論: base が進んでいると取り込みコミットの push で CI がもう一度走り、その分は待つ'
+  requirement.earlier-resolution:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-26T15:05:07+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - verify_when_resolution_present
+    freeform: null
+    normalized_answer: integration の先端から base に入っていない範囲に、手順 9 の固定の件名を持つコンフリクト解消コミットがあれば、今回の取り込みにコンフリクトが無くても手順 10 を実行する。有無は merge-git.py integrate が真偽値で返す。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談先: agy（1 回、応答あり）。Codex CLI と Opus の相談は使っていない; 論点: 解消をコミットした後に検証が失敗すると、次の起動では up_to_date になり、未検証の解消がそのままマージされる。base へのマージは実際上取り消せない; 選ばなかった案: skip_by_current_outcome; 相談で出た反論: 検証に通った後の CI 失敗などから起動し直したときも、もう一度検証が走る。これは今の挙動と同じ'
+  requirement.no-ci-wait:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-26T15:05:07+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - keep_settle
+    freeform: null
+    normalized_answer: merge-ci-wait.py の 60 秒の猶予は変えない。猶予の後もチェックが 0 件なら CI 無しとみなしてマージへ進む。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談先: agy（1 回、応答あり）。Codex CLI と Opus の相談は使っていない; 論点: push の直後は CI の登録が遅れることがあり、手順 10 を省くと push から問い合わせまでの間も短くなる; 選ばなかった案: no_settle（登録前の CI を無いものとしてマージしうる）; 相談で出た反論: CI の無いリポジトリでも 60 秒待つ'
 worker_runs:
 - request_id: create-spec-run-0001
   status: needs_user_input
