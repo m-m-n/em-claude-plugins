@@ -1,11 +1,11 @@
 schema_version: 1
 feature: foreign-branch-tracking-config
 phase: create-spec
-status: initialized
+status: dispatching
 generation: 1
-base_revision: a370c5301e26775e9002aa29e5f0ad00acba32db
-last_input_digest: null
-active_request_id: null
+base_revision: 74ebbcf73b221926795060b8c5cf89c8c67dced8
+last_input_digest: sha256:dc3e766697c25526108bd14b75295367ca5dbb1528d99905d87973ba4f0e25a6
+active_request_id: create-spec-run-0001
 packets: {}
 answers:
   create-spec.feature-identity:
@@ -17,7 +17,26 @@ answers:
     - derive_from_task_description
     freeform: null
     normalized_answer: 'feature name derived from the task description: foreign-branch-tracking-config'
-worker_runs: []
+worker_runs:
+- request_id: create-spec-run-0001
+  status: dispatched
+  input_digest: sha256:dc3e766697c25526108bd14b75295367ca5dbb1528d99905d87973ba4f0e25a6
+  dispatch_digest_inputs:
+    .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/contracts/analyst-contract.md: sha256:3561accc050f278ee26c3e38c7d2af6a2134f50837a5be9e9552f8d3778e1f3a
+    em-workflow/references/phases/create-plan-phase.md: sha256:7c1ecff98d045f555cac868398320751ede7e96360f1312e253239c912d69e5a
+    em-workflow/references/phases/create-spec-phase.md: sha256:f5eab9b382d22a822f7453fa9cc20bff61a61cb806f47dbaa2360197fc246482
+    em-workflow/scripts/cleanup-task.py: sha256:ea1d62bea0d4734b358baa5e90b80c9b8a4cbe2aecdcc617e8b92762e619e0af
+    em-workflow/scripts/scope-verify.py: sha256:74ce7d26b972b1d987e67080a57041cd07e40e59addc30678bd59fdb87799612
+    em-workflow/scripts/worker-return.py: sha256:5a47e3adada83c941e2ebc7f7b21cd7f0e4f99860aa68e574d5a75d2ad39291f
+    em-workflow/skills/merge/SKILL.md: sha256:4b398761a28af8afef88053af2c8357788af5479f74fbedad8ebb5cef88ce3c8
+    feature-docs/git-binding-change-stop/SPEC.md: sha256:63c0746e42003a48b86b6b5f1ac2c7a38b2b96041f98dc98c619b26c826444b2
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_git_binding_change_stop_create_spec_docs.py: sha256:23f45f7eef5d087ceb5407212f57c2d14dff727d2efaa0dc5d5fdfaebd319475
+    tests/test_scope_verify_binding_changed.py: sha256:114af49865b228a901abafdc2c59f32580ef1ba0483c39f64ece9cb300e1f8d7
+    tests/test_scope_verify_git_state.py: sha256:47c46b9c580e3e8898b6eca2da6c891c16513de85bb7ac73317268f6935d4a0e
+    tests/test_worker_return_binding_changed.py: sha256:f3176b70386b148f142e09afd23bf507f42386e662d3d373368a04441e6e361e
 artifacts: []
 patches: []
 progress_fingerprint: null
