@@ -4,8 +4,8 @@ phase: create-spec
 status: dispatching
 generation: 1
 base_revision: 7a933272d2fd10db1c30daf68e006452c5517cc8
-last_input_digest: sha256:4796e81a8d30881756e71d82fa0294e4b50cbade49420b776285d97bbd61e3ba
-active_request_id: create-spec-run-0002
+last_input_digest: sha256:a3c854d3c8549ef168f5a9c671e0206196ff0055f250baddcaf930f945f99b61
+active_request_id: create-spec-run-0003
 packets:
   create-spec-q0001:
     status: answered
@@ -70,7 +70,7 @@ worker_runs:
   self_write_set: []
   output_digest: sha256:4ae3d923972c49ac1ec5f94ab58b510e5d7197c1665a0263db4f01a0fafcc302
 - request_id: create-spec-run-0002
-  status: dispatched
+  status: completed
   input_digest: sha256:4796e81a8d30881756e71d82fa0294e4b50cbade49420b776285d97bbd61e3ba
   dispatch_digest_inputs:
     .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
@@ -90,6 +90,13 @@ worker_runs:
     tests/test_develop_verify_record_calls.py: sha256:53c4258c410b70340ca2db6cc12eafe7275df4a211c046f101c8ee813d76a1ee
     tests/test_merge_skill_doc.py: sha256:6aee6e07821c52df4718174abb6595c15172febfd7c20166b006f6facbe055ff
     tests/test_orchestrator_stay_at_root_docs.py: sha256:2f702f89bb020d5afd3c199648c743426ab582ceac7b2a804058c935c60389d5
+  self_write_set: []
+  output_digest: sha256:21d034b4f1b6c16562eb4fe2a3bf6a8fb5a41e1a926cb780d67aa37637061b09
+- request_id: create-spec-run-0003
+  status: dispatched
+  input_digest: sha256:a3c854d3c8549ef168f5a9c671e0206196ff0055f250baddcaf930f945f99b61
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
 artifacts: []
 patches: []
 progress_fingerprint: null
