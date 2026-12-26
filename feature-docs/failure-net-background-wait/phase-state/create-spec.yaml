@@ -1,11 +1,11 @@
 schema_version: 1
 feature: failure-net-background-wait
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: e42f14bec815e7e590d1636182418bdb6724f9dd
 last_input_digest: sha256:b130daa52880f698c807e962555d0a42ef80f5782e0b7a45e7c490228cab68da
-active_request_id: create-spec-run-0003
+active_request_id: null
 packets:
   create-spec-q0001:
     status: answered
@@ -33,12 +33,8 @@ answers:
     selected_option_ids:
     - intersect
     freeform: null
-    normalized_answer: background_tasks で status が running の id が、停止したエージェント自身の記録の構造化された値
-      toolUseResult.backgroundTaskId にもあれば待機とみなす。background_tasks が無いか不正、記録が読めない、一致が無いときは、従来どおり
-      failed を記録する。
-    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy が 1 回の返答で両方の質問に答えた（codex
-      と Opus の相談は不要だった）; 選ばなかった案: any_background（並列実行中は他のエージェントや親のシェルが常に入るので、本当の失敗を見逃す）、transcript_only（実行中かどうかを確かめられない）;
-      補正: 相談の指摘を受けて、記録の全体を読むこと、診断の結果コードを足すこと、照合を journal のロックの前に行うことを加えた'
+    normalized_answer: background_tasks で status が running の id が、停止したエージェント自身の記録の構造化された値 toolUseResult.backgroundTaskId にもあれば待機とみなす。background_tasks が無いか不正、記録が読めない、一致が無いときは、従来どおり failed を記録する。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy が 1 回の返答で両方の質問に答えた（codex と Opus の相談は不要だった）; 選ばなかった案: any_background（並列実行中は他のエージェントや親のシェルが常に入るので、本当の失敗を見逃す）、transcript_only（実行中かどうかを確かめられない）; 補正: 相談の指摘を受けて、記録の全体を読むこと、診断の結果コードを足すこと、照合を journal のロックの前に行うことを加えた'
   requirement.waiting-stop-reconcile:
     packet_id: create-spec-q0001
     answered_at: '2026-12-26T11:54:45+09:00'
@@ -47,11 +43,8 @@ answers:
     selected_option_ids:
     - outstanding_rule
     freeform: null
-    normalized_answer: 待機中を示す通知は Task() の完了ではない。そのタスクは次の完了の通知まで未完了のまま --outstanding
-      に載せ、Step I.2.b の対象にしない。
-    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy が 1 回の返答で両方の質問に答えた（codex
-      と Opus の相談は不要だった）; 選ばなかった案: new_journal_event（すべての読み手の変更が要り、再開時に launched へ戻す仕組みも無い）、no_doc_change（回収手順が待機中の
-      implementer を停止しうる）; 補正: 相談の指摘を受けて、完了の通知と同時に届いた場合、batch の結果の種類、Resume の終了の証拠に数えないことを加えた'
+    normalized_answer: 待機中を示す通知は Task() の完了ではない。そのタスクは次の完了の通知まで未完了のまま --outstanding に載せ、Step I.2.b の対象にしない。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy が 1 回の返答で両方の質問に答えた（codex と Opus の相談は不要だった）; 選ばなかった案: new_journal_event（すべての読み手の変更が要り、再開時に launched へ戻す仕組みも無い）、no_doc_change（回収手順が待機中の implementer を停止しうる）; 補正: 相談の指摘を受けて、完了の通知と同時に届いた場合、batch の結果の種類、Resume の終了の証拠に数えないことを加えた'
 worker_runs:
 - request_id: create-spec-run-0001
   status: needs_user_input
