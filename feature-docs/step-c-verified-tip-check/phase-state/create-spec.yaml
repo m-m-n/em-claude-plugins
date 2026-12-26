@@ -1,7 +1,7 @@
 schema_version: 1
 feature: step-c-verified-tip-check
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 50e70977abaab74607bf47195451c1c1dc387a34
 last_input_digest: sha256:203030d4ee16965b871159d59be9e2ce81f2247fc1bc760a92c77a530588aa20

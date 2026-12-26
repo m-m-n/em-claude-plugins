@@ -1,0 +1,169 @@
+schema_version: 1
+feature: step-c-verified-tip-check
+created: '2026-12-26'
+base_branch: main
+goal: "# em-workflow develop: verify 後に integration ブランチの先端が動いたら Step C を通常完了として扱わない\n\n## やりたいこと (必須)\n\nem-workflow の develop が Step C（完了処理）に進む前に、verify が検証したコミットから integration ブランチの先端が動いていないかを確かめる。動いていたら、検証をやり直すか、完了として扱わずに止まるようにする。\n\n## 背景・なぜ (必須)\n\n- 2026-12-18、feature <code>review-cap-same-feature-rework</code>（PR #261）で起きた\n  - 全 step（verify は pass）が完了した後、main を integration ブランチにマージする（コンフリクト解消あり）コミットが入った。main には直前に <code>emit-batch-result-script</code>（PR #262）が入り、<code>em-workflow/references/batch-terminal-line.md</code> の形式が変わっていた\n  - マージ後の先端で <code>python3 -m unittest discover -s tests</code> を回すと 22825 件中 failures 13 / errors 7。main 単体では同じテストが通る\n  - <code>scripts/next-action.py</code> は workflow.yaml の status だけを見るので、そのまま <code>step_c</code> を返す。手順どおり進むと、壊れた先端のまま完了として報告される\n- 今回の実行では、Step C を中断（<code>step-c-abort</code>）して止めた\n\n## 受け入れ条件 / 完了の定義 (必須)\n\n- [ ] verify が記録したコミットと integration ブランチの先端が違うとき、Step C を通常完了として扱わない\n- [ ] その状態から、同じ feature で検証（必要なら review）をやり直して先に進む経路がある\n- [ ] 今の挙動（先端が動いても <code>step_c</code> を返す）を先にテストに落とし、失敗を確かめてから実装する\n\n## スコープ外 (任意)\n\n- PR #261 のマージ後に落ちているテストそのものの修正\n\n## 制約・前提 (任意)\n\n- 欠陥が残ったまま main にマージされる経路を作らない\n"
+parent_branch: em-workflow/step-c-verified-tip-check/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.78
+      '2': 0.22
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.1
+      '2': 0.88
+      '3': 0.02
+  at: '2026-12-26T14:54:28+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design step
+  - IMPLEMENTATION.md (only when there is one task)
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: Python / Markdown
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: 2b27a8d4650fe710769f7e97c1c592fe694d443f
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: reduced tier subtracts the design step; no UI is involved
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+  base_commit: null
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  plan: null
+  perspectives: {}
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: Verified commit is recorded
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: Verify phase passes the commit it ran on
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: Read-only tip check script
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: next-action does not answer step_c for a moved tip
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: The reverify result sends the feature back to verify
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: Step B runs the check and applies reverify
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: Step C checks again before it merges or pushes
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: A repeated retrospect keeps the implementer signals
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR9:
+    title: Schema
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: Test first
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: Read-only and bounded git use
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: Test suite and version
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
