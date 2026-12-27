@@ -584,8 +584,10 @@ class TestMixedRoundAndDeclaration(_DocTestCase):
         mixed = _labelled_paragraph(self.docs_only, LABEL_MIXED)
         self.assertRegex(
             mixed,
-            r"A round with at least one task returns `implement` and the origin "
-            r"step to `pending`, as before",
+            r"A review-sourced round with at least one task returns `implement` "
+            r"and `review` to `pending`, as before\. A verify-sourced round with "
+            r"at least one task returns `implement`, `review` and `verify` to "
+            r"`pending`",
         )
 
     def test_origin_step_only_result_is_limited_to_docs_only_rounds(self):
@@ -747,7 +749,12 @@ class TestFeatureDocsFilesRuleAndSection12(_DocTestCase):
         # new report-artifact name check (`report-name-new-file`). It is set
         # aside here, so this test keeps counting the docs-only route's three
         # bullets and a fourth docs-only bullet would still fail it.
-        others = [b for b in self.bullets if "`report-name-new-file`" not in b]
+        # verify-rework-review-rerun/task0001 adds the verify-sourced review
+        # rule (`verify-rework-review-pending`), set aside the same way.
+        set_aside = ("`report-name-new-file`", "`verify-rework-review-pending`")
+        others = [
+            b for b in self.bullets if not any(code in b for code in set_aside)
+        ]
         self.assertEqual(len(others), len(BASE_SECTION_12_BULLETS) + 3)
 
     def test_section_12_matcher_would_reject_the_base_bullet_list(self):
