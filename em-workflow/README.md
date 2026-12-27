@@ -25,7 +25,7 @@ SDD・並列実装・多観点レビューを統合した開発ワークフロ�
     │                  （チェーン全滅時のみ Claude reviewer にフォールバック）
     │                  全観点確定後、Opus 評価者が 1 体でラウンド全体を評価 → 次アクションはオーケストレーターが決定
     │                  bounded auto-fix (≤ 3 ループ) → reviews/roundN.yaml に記録
-    ├─ verify        VERIFICATION.md に基づく統合検証（ビルド / テスト / E2E）
+    ├─ verify        VERIFICATION.md に基づく統合検証（ビルド / テスト / E2E / モックと画面の照合。画面を撮れないものだけは理由を添えて人の確認に残す）
     └─ retrospect    つまずきの痕跡を retrospect.yaml へ自動収集（判断は手動コマンドで）
 ```
 

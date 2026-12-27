@@ -553,8 +553,10 @@ blocking on them:
   only to `rework-planner` output, not to a fresh `implementation-planner`
   patch).
 - No `excluded` or `tbd` requirement has a task assigned to it.
-- When `design` is `completed`, VERIFICATION.md includes a manual visual
-  comparison step.
+- When `design` is `completed`, each screen that has a mockup has in
+  VERIFICATION.md either a comparison item or a human check line with its
+  reason in the manual section (`skills/plan-writing/SKILL.md`,
+  `## Mockup Comparison Rules`).
 - Every TM-n of a `threats-identified` model is reflected per the
   plan-writing reflection rules.
 

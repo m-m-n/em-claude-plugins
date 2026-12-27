@@ -671,14 +671,13 @@ class TestCreatePlanValidatorImplementedSubset(unittest.TestCase):
             "No `excluded` or `tbd` requirement has a task assigned to it.",
             self.text,
         )
+        flat = " ".join(self.text.split())
         self.assertIn(
-            "VERIFICATION.md includes a manual visual",
-            self.text,
+            "each screen that has a mockup has in VERIFICATION.md either a "
+            "comparison item",
+            flat,
         )
-        self.assertIn(
-            "comparison step.",
-            self.text,
-        )
+        self.assertIn("or a human check line with its reason", flat)
 
     def test_optional_arguments_silently_narrow_validation(self):
         self.assertIn(
