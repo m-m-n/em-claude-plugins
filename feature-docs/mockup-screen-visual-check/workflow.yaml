@@ -1,0 +1,166 @@
+schema_version: 1
+feature: mockup-screen-visual-check
+created: '2026-12-27'
+base_branch: main
+goal: |
+  # em-workflow: モックと画面の見比べを、人の確認項目ではなく AI の検証項目にする
+
+  ## やりたいこと (必須)
+
+  em-workflow で、モックと実際の画面の見比べを、人の確認項目ではなく AI の検証項目として verify フェーズで行う。
+
+  ## 背景・なぜ (必須)
+
+  `em-workflow/agents/implementation-planner.md:89-91` は、design が `completed` の機能で「モックとの目視照合」を `VERIFICATION.md` の手作業の節に入れるよう固定で決めている。画面を画像にできるかどうかは見ていない。
+
+  そのため、画面の画像を自動で撮れる機能でも、見比べだけが人の作業として残る。personal-agent の `android-approval-and-screens` では、エミュレーターで全画面を撮るテストがあるのに、モックとの比較は実施されず、PR の「人が確かめること」に載った。personal-agent では 12 個の `VERIFICATION.md` に同じ項目がある。
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+  - [ ] 画面を画像にできる機能では、計画の担当が、モックとの見比べを `VERIFICATION.md` の手作業の節ではなく自動の検証項目として書く。比べるモックのファイルと、許される差の出どころ（SPEC.md の要件など）を挙げる
+  - [ ] verify フェーズで、モックをブラウザで描いた画像と、実際の画面の画像（Web はブラウザ、Android はエミュレーター）を AI が見比べる
+  - [ ] 許されていない差が見つかったときは、その検証項目を不合格として記録し、ほかの不合格と同じ流れで直す
+  - [ ] 画面を画像にできないときだけ、これまでどおり人の確認項目に残し、その理由を書く
+  - [ ] 見比べに、USB でつながった実機、本物のログイン情報、本物の外部サービスを使わない
+
+  ## スコープ外 (任意)
+
+  - 既存の機能の `VERIFICATION.md` の書き換え
+  - 実機と本物の外部サービスでの確認の扱いの変更
+parent_branch: em-workflow/mockup-screen-visual-check/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.06
+      '2': 0.77
+      '3': 0.17
+    description_plus_code:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.97
+      '3': 0.02
+  at: '2026-12-27T13:39:08+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design step
+  - IMPLEMENTATION.md (only when there is one task)
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: Python / Markdown
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: a22929a4e60387196abf32a09024fa0c474a9d8b
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: reduced tier subtracts the design step; the feature has no screen
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+- id: retrospect
+  status: pending
+tasks: {}
+requirements:
+  FR1:
+    title: Decision on whether a screen can be captured
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: Comparison item as an automated check in VERIFICATION.md
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: Human check only for a screen that cannot be captured
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: Comparison by an AI in the verify phase
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: A difference that is not allowed fails the item
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: A mockup that cannot be rendered goes to a human check
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: Human checks reach the pull request and the completion report
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR8:
+    title: Other documents agree with the rule
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: No physical device, real login or real external service
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: Version untouched
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: Standard library tests
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []

@@ -1,7 +1,7 @@
 schema_version: 1
 feature: mockup-screen-visual-check
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: 2b31769392824b0924eb0e586d7e571b5fc08161
 last_input_digest: sha256:6fa49fcee9f7809a65cc4e2fd4bd23da357bc968dae12b064e562588078140e6
