@@ -73,8 +73,10 @@ STEP6_MARKER = "### 6. Populate requirements mapping"
 GATE_VOCAB_MARKER = "## Gate option vocabulary"
 
 # sha256 pins, computed from the base revision.
+# The not-implemented list pin was refreshed by mockup-screen-visual-check:
+# its entry on the mockup comparison states the new rule.
 PHASE_NOT_IMPLEMENTED_SHA256 = (
-    "e67e13bba925f41d466fcffebfbae6a0db0483b933beaa5a60fbfa4ef05eaa1c"
+    "ab5ed8c1b7b1850fe78475a3782973457eb5f035749cef79c0f6c0883216fc7b"
 )
 PHASE_CANONICAL_INVOCATION_SHA256 = (
     "dc78a4e1ba2488e8dff4af9a8112aa9b0d8d5dff2cb3fa76a4fc7b6e1964f4dc"

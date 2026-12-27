@@ -181,8 +181,10 @@ REVIEW_PHASE_BASE_SHA256 = (
 # `cd` form for the orchestrator as well as the implementer.
 # Refreshed by merge-skip-verify-no-conflict: the merge skill row states that
 # the verification commands run only for a conflict resolution.
+# Refreshed by mockup-screen-visual-check: the verify line states the
+# comparison of mockups and screens and the human check for the rest.
 README_BASE_SHA256 = (
-    "2e2cb81f7d5b77dcc4e4db9b4e325ca3733bdacdd2dd5a66519b39f67d98cc93"
+    "a5b783eb750852b8ae6922f11c7d0c9ee9a4c38eac85c864de71358493d8a12d"
 )
 
 README_HOP_ANCHOR = "R2b はスキップ理由が retryable なときだけチェーンを進める"

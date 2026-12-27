@@ -277,7 +277,7 @@ Acceptance Criteria, VERIFICATION.md and review findings.
 ### Test Scenarios from SPEC.md
 | ID | Scenario | Expected Result | Test Type |
 |----|----------|-----------------|-----------|
-| TS-N | {scenario} | {outcome} | Unit/Integration |
+| TS-N | {scenario} | {outcome} | Unit/Integration/Visual comparison |
 
 ## Code Quality Verification
 - Format: {command} / Static analysis: {command}
@@ -295,12 +295,24 @@ traceability checks compare these as literal strings.
 |-------------|-------|--------------|
 | FR1 | task000N, ... | {method} |
 
+## Mockup Comparison
+{omit this section when there is no comparison item}
+
+### TS-N
+- Mockup: {mockup file}
+- Screen images:
+  - {screen image path}: {state it shows}
+- Written by: {component} / {command field}
+- Allowed differences (or the word none):
+  - {difference}: {requirement of SPEC.md or decision in DESIGN.md}
+
 ## E2E Testing
 {project E2E framework if any; otherwise omit}
 - [ ] {automatable scenario}
 
 ## Manual Testing (E2E Not Possible)
 - [ ] {human-judgment scenario}
+- [ ] {mockup file}: compare by eye, because {reason the screen cannot be captured}
 
 ## Performance / Security Verification (if applicable)
 - {requirement}: {threshold / check}
@@ -341,6 +353,40 @@ Scenario IDs follow one rule, which stays outside the template block:
 - An implementation-planner result whose VERIFICATION.md has an ID cell whose
   whole content is not exactly one ID in the TS-n form is rejected by the
   scenario-ID form check (`scenario-id-form`), and the error names the cell.
+
+## Mockup Comparison Rules
+
+These rules apply when the design step is `completed`. Each screen that has a
+mockup is either captured and compared by a comparison item, or left to a
+person as a human check line. This section owns the format of both and of the
+screen image path; other documents cite it and do not restate it.
+
+- **Capturable screen.** A screen can be captured when a command of
+  `project.components` runs a test that writes a PNG image of the screen to a
+  screen image path. For Web, the test runs in a browser. For Android, it is a
+  connected device test, which `em-workflow/scripts/run-connected-e2e.py` runs
+  on the emulator it starts. A test that this plan adds to such a command
+  counts.
+- **Missing image output.** When no test writes the image yet, the plan gives
+  the image output to a task, in its `files` and acceptance criteria.
+- **Excluded screens.** The tests that write the images use a local build and
+  test data only. A screen that needs a physical device, a real login or a real
+  external service cannot be captured.
+- **Screen image path.** The path is relative to the root of the integration
+  worktree, is inside it, and is ignored by git. The approved command writes
+  the image on every run.
+- **Comparison item.** One row of the scenario table with a TS-n ID and the
+  test type `Visual comparison`, mapped to the requirements of the screen, and
+  one entry with the same ID in the section `## Mockup Comparison`. The entry
+  holds four things: the mockup file; each screen image path with the state it
+  shows; the component and command field that write the images; and the allowed
+  differences, each with its source, or the word none.
+- **Source of an allowed difference.** The source is a requirement of SPEC.md
+  or a decision in DESIGN.md. A difference without such a source is not listed.
+- **Human check line.** A screen that cannot be captured is one checklist line
+  in the section `## Manual Testing (E2E Not Possible)` with the mockup file
+  and the reason, and it has no comparison item. A line that the verify phase
+  adds to that section also starts with the TS-n ID of the item.
 
 ## Report Artifact Names
 
@@ -388,6 +434,8 @@ restate it.
 
 ## Pre-Save Self-Verification Checklist (MANDATORY)
 
+- [ ] Each screen with a mockup has either a comparison item or a human check
+      line with a reason (`## Mockup Comparison Rules`).
 - [ ] No language-specific code blocks, library API calls, or snippets
       anywhere (IMPLEMENTATION.md AND every task plan).
 - [ ] IMPLEMENTATION.md contains only cross-task content.

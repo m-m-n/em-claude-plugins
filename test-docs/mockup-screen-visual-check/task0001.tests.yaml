@@ -1,0 +1,100 @@
+task_id: task0001
+# Baseline: python3 test/run-tests.py stopped at unit 3 of 4; the files after it
+# were run with python3 -m unittest discover -s tests -p 'test_[s-z]*.py'.
+# /tmp (tmpfs) filled up during the session; the baseline failures did not
+# recur once it had free space.
+baseline_failures:
+  - tests.test_sca_go_govulncheck_real_output.TestDirectness.test_ts4_these_go_mods_do_not_make_the_module_direct
+  - tests.test_sca_go_govulncheck_real_output.TestDirectness.test_ts4_these_requirement_forms_are_direct
+  - tests.test_sca_go_govulncheck_real_output.TestDirectness.test_ts4_trace_length_plays_no_part_for_a_directly_required_module
+  - tests.test_sca_go_govulncheck_real_output.TestFixedVersionIsScopedToTheFindingsModule.test_ts8_among_the_matching_entries_the_last_fixed_event_wins
+  - tests.test_sca_go_govulncheck_real_output.TestFixedVersionIsScopedToTheFindingsModule.test_ts8_malformed_affected_data_is_ignored_not_fatal
+  - tests.test_sca_go_govulncheck_real_output.TestFixedVersionIsScopedToTheFindingsModule.test_ts8_the_matching_entry_wins_whatever_its_position
+  - tests.test_sca_go_govulncheck_real_output.TestFixedVersionIsScopedToTheFindingsModule.test_ts8_the_unmodified_capture_advisory_names_its_own_fixed_version
+  - tests.test_sca_go_govulncheck_real_output.TestGoStreamValidity.test_ac2_an_exit_status_outside_0_and_3_is_undocumented
+  - tests.test_sca_go_govulncheck_real_output.TestGoStreamValidity.test_ac2_the_capture_with_exit_status_3_completes
+  - tests.test_scope_verify.TestCandidateOnlyCost.test_nfr2_the_pinned_sha_not_the_live_head_is_diffed
+  - tests.test_scope_verify.TestChangeSet.test_ac3_branch_advance_adds_no_entry_and_sets_head_moved
+  - tests.test_scope_verify.TestChangeSet.test_ac3_branch_advance_does_not_hide_the_workers_own_change
+  - tests.test_scope_verify.TestChangeSet.test_ac3_change_and_revert_in_the_working_tree_is_not_a_change
+  - tests.test_scope_verify.TestChangeSet.test_ac3_change_set_and_violations_are_sorted_by_path
+  - tests.test_scope_verify.TestChangeSet.test_ac3_deleted_file_entry
+  - tests.test_scope_verify.TestChangeSet.test_ac3_executable_bit_decides_mode_of_a_new_file
+  - tests.test_scope_verify.TestChangeSet.test_ac3_file_to_symlink_hashes_the_link_text
+  - tests.test_scope_verify.TestChangeSet.test_ac3_head_moved_is_false_when_the_branch_stays
+  - tests.test_scope_verify.TestChangeSet.test_ac3_ignored_new_file_is_not_in_the_change_set
+  - tests.test_scope_verify.TestChangeSet.test_ac3_index_only_change_is_a_change
+  - tests.test_scope_verify.TestChangeSet.test_ac3_linked_worktree_branch_advance_adds_no_entry
+  - tests.test_scope_verify.TestChangeSet.test_ac3_link_text_change_gives_a_new_blob
+  - tests.test_scope_verify.TestChangeSet.test_ac3_mode_only_change_is_modified_with_the_same_blob
+  - tests.test_scope_verify.TestChangeSet.test_ac3_modified_tracked_file_entry
+  - tests.test_scope_verify.TestChangeSet.test_ac3_new_untracked_file_is_created
+  - tests.test_scope_verify.TestChangeSet.test_ac3_preexisting_ignored_dir_stays_unreported_beside_new_rules
+  - tests.test_scope_verify.TestChangeSet.test_ac3_snapshot_untracked_path_now_gone_is_a_deleted_entry
+  - tests.test_scope_verify.TestChangeSet.test_ac3_snapshot_untracked_path_still_present_is_not_a_change
+  - tests.test_scope_verify.TestChangeSet.test_ac3_staged_deletion_is_deleted
+  - tests.test_scope_verify.TestChangeSet.test_ac3_staged_modification_is_in_the_change_set
+  - tests.test_scope_verify.TestChangeSet.test_ac3_symlink_deletion_entry
+  - tests.test_scope_verify.TestChangeSet.test_ac3_symlink_to_file_entry
+  - tests.test_scope_verify.TestChangeSet.test_ac3_touch_without_change_is_not_a_change
+  - tests.test_scope_verify.TestChangeSet.test_ac3_worker_added_gitignore_does_not_hide_an_undeclared_file
+  - tests.test_scope_verify.TestDigestIntegrity.test_ac7_digest_covers_non_ascii_unescaped
+  - tests.test_scope_verify.TestDigestIntegrity.test_ac7_digest_mismatch_is_exit_2_with_nothing_on_stdout
+  - tests.test_scope_verify.TestDigestIntegrity.test_ac7_malformed_digest_is_exit_2
+  - tests.test_scope_verify.TestDigestIntegrity.test_ac7_missing_digest_is_exit_2_with_nothing_on_stdout
+  - tests.test_scope_verify.TestDigestIntegrity.test_ac7_rewriting_the_snapshot_document_does_not_matter
+  - tests.test_scope_verify.TestExtendOnlyTaskMd.test_ac6_append_after_a_heading_that_ends_the_file_is_accepted
+  - tests.test_scope_verify.TestExtendOnlyTaskMd.test_ac6_append_completing_a_heading_on_the_last_line_is_a_violation
+  - tests.test_scope_verify.TestExtendOnlyTaskMd.test_ac6_appended_heading_lines_are_violations
+  - tests.test_scope_verify.TestExtendOnlyTaskMd.test_ac6_append_of_a_hash_without_a_space_is_accepted
+  - tests.test_scope_verify.TestExtendOnlyTaskMd.test_ac6_append_of_an_indented_code_line_is_accepted
+  - tests.test_scope_verify.TestExtendOnlyTaskMd.test_ac6_append_of_seven_hashes_is_accepted
+  - tests.test_scope_verify.TestExtendOnlyTaskMd.test_ac6_append_without_a_heading_is_accepted
+  - tests.test_scope_verify.TestExtendOnlyTaskMd.test_ac6_baseline_is_the_full_text
+  - tests.test_scope_verify.TestExtendOnlyTaskMd.test_ac6_changed_prefix_is_a_violation
+  - tests.test_tier_upgrade.TestUpgradeComplete.test_the_feature_name_is_the_last_segment_of_the_directory
+  - tests.test_worker_return.TestAC6AcceptedReturn.test_ac6_an_empty_self_write_set_is_recorded_as_an_empty_list
+  - tests.test_worker_return.TestAC6AcceptedReturn.test_ac6_artifact_records_follow_written_artifacts_then_the_worker_run_record
+  - tests.test_worker_return.TestAC6AcceptedReturn.test_ac6_empty_written_artifacts_hold_only_the_worker_run_record
+final_failures: []             # python3 test/run-tests.py, all 4 units passed
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_mockup_comparison_plan_docs.TestAC1PlannerBullet.test_bullet_states_the_decision_for_each_screen
+    red_confirmed: true
+    red_reason: >-
+      Before the edit: missing 'for each screen that has a mockup whether it can be captured'.
+  AC-2:
+    tests:
+      - tests.test_mockup_comparison_plan_docs.TestAC2CaptureRules.test_rules_state_when_a_screen_can_be_captured
+    red_confirmed: true
+    red_reason: >-
+      Before the edit: no section '## Mockup Comparison Rules'.
+  AC-3:
+    tests:
+      - tests.test_mockup_comparison_plan_docs.TestAC3Template.test_template_holds_the_comparison_item
+    red_confirmed: true
+    red_reason: >-
+      Before the edit: no `Visual comparison` test type.
+  AC-4:
+    tests:
+      - tests.test_mockup_comparison_plan_docs.TestAC4HumanCheck.test_template_manual_section_shows_mockup_and_reason
+      - tests.test_mockup_comparison_plan_docs.TestAC4HumanCheck.test_rules_require_mockup_and_reason
+    red_confirmed: true
+    red_reason: >-
+      Before the edit: no human check line with a mockup file and a reason, and no rule section.
+  AC-5:
+    tests:
+      - tests.test_mockup_comparison_plan_docs.TestAC5AgreeingDocuments.test_invariant_list_states_the_new_rule
+      - tests.test_mockup_comparison_plan_docs.TestAC5AgreeingDocuments.test_readme_line_states_the_new_rule
+      - tests.test_mockup_comparison_plan_docs.TestAC5AgreeingDocuments.test_no_markdown_file_of_the_plugin_keeps_the_old_rule
+      - tests.test_phase_protocols.TestCreatePlanValidatorImplementedSubset.test_section_9_marks_unimplemented_invariants_as_human_review
+    red_confirmed: true
+    red_reason: >-
+      Before the edit: the invariant list lacked the new rule, the README line lacked the comparison, and the planner agent and create-plan-phase.md kept the old rule.
+  AC-6:
+    tests:
+      - tests.test_mockup_comparison_plan_docs.TestAC6StandardLibraryOnly.test_module_imports_the_standard_library_only
+    red_confirmed: false
+    red_reason: >-
+      The new module imported the standard library only from the start, so no red state exists. The unchanged version fields were checked with git diff, and the new failures with the final run.
