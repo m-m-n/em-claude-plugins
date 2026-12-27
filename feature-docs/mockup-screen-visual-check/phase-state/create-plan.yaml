@@ -1,16 +1,16 @@
 schema_version: 1
 feature: mockup-screen-visual-check
 phase: create-plan
-status: dispatching
+status: applying_patch
 generation: 1
 base_revision: f8bb74b21aba627e1b86870e22437a3bbf4965a1
 last_input_digest: sha256:b7feb2b93eb513f42f85a7101a56f7f69384ae086e76fdc1210ae4be8b7b60ed
-active_request_id: create-plan-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-plan-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:b7feb2b93eb513f42f85a7101a56f7f69384ae086e76fdc1210ae4be8b7b60ed
   dispatch_digest_inputs:
     em-workflow/references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
@@ -23,8 +23,34 @@ worker_runs:
     em-workflow/skills/plan-writing/SKILL.md: sha256:7015b00b9cbdabd1bd1402b111c777ab7217a6779395d9ac487e56c485d3d1da
     feature-docs/mockup-screen-visual-check/SPEC.md: sha256:63200cb4774ed128718d904ca59c85a8f37a930543603cc41f3bd1d1b08022d7
     feature-docs/mockup-screen-visual-check/workflow.yaml: sha256:8f7f79e11aacd6514b0b08cfe53de5bde30488b7b7f3a7d8e517511ea6cb1261
-artifacts: []
-patches: []
+  self_write_set:
+  - feature-docs/mockup-screen-visual-check/IMPLEMENTATION.md
+  - feature-docs/mockup-screen-visual-check/THREAT-MODEL.md
+  - feature-docs/mockup-screen-visual-check/VERIFICATION.md
+  - feature-docs/mockup-screen-visual-check/tasks/task0001.md
+  - feature-docs/mockup-screen-visual-check/tasks/task0002.md
+  output_digest: sha256:9a69e57f3a966d1c5b5f81e45ccd682cedfc5f43c12f6c9e930e8182926231cc
+artifacts:
+- path: feature-docs/mockup-screen-visual-check/IMPLEMENTATION.md
+  sha256: sha256:215921911a832c6c85ae8cdc2f2e7fa1f96803acbe374c7976c07cceb60b4d19
+  produced_by: create-plan-run-0001
+- path: feature-docs/mockup-screen-visual-check/VERIFICATION.md
+  sha256: sha256:99d20df7da6c90a41a24cabd57ad33fa18f1a713beed1c1b59d5c2cd79b23af1
+  produced_by: create-plan-run-0001
+- path: feature-docs/mockup-screen-visual-check/THREAT-MODEL.md
+  sha256: sha256:5c541b2b3ed50e42204ffc0ed6593675401c30aa851e066e4bc7ac06c59e830e
+  produced_by: create-plan-run-0001
+- path: feature-docs/mockup-screen-visual-check/tasks/task0001.md
+  sha256: sha256:a525d0aa23a87f2955d4bcd8c9c995869b84d267a08fb22e7a37419d5e8bcb10
+  produced_by: create-plan-run-0001
+- path: feature-docs/mockup-screen-visual-check/tasks/task0002.md
+  sha256: sha256:7c67231d4debc4156b051f60003133c5cd8e7901ade7e3c514cdecca85dc8ac5
+  produced_by: create-plan-run-0001
+patches:
+- patch_id: create-plan-p0001
+  status: validated
+  base_input_digest: sha256:b7feb2b93eb513f42f85a7101a56f7f69384ae086e76fdc1210ae4be8b7b60ed
+  base_workflow_blob: ff7b25df702e42ba8ffc1f1b40be764feafd88df
 progress_fingerprint: null
 stale_redispatch_count: 0
 resolved_input_cache: {}
