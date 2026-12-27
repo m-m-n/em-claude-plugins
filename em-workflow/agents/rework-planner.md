@@ -175,11 +175,16 @@ You never write `workflow.yaml`. Your `completed` result carries a
 `references/workflow-patch.md`; the orchestrator validates and applies it —
 you propose the patch, you never apply it.
 
+For a verify-sourced round with at least one task, `step_patches` returns
+`implement`, `review` and `verify` to `pending`.
+
 The `expected.status` of each `step_patches` entry is the current `status`
 of the step in `workflow.yaml`'s `workflow[]` whose `id` equals the entry's
 `step_id`. The `status` of the `review:` summary block is not used for it.
 For rework that starts from review, the current values are `completed` for
-`implement` and `in_progress` for `review`.
+`implement` and `in_progress` for `review`. For rework that starts from
+verify, the current values are `completed` for `implement`, `completed` for
+`review` and `failed` for `verify`.
 
 The shape above is the one for a round that has tasks. A docs-only round (the
 round whose result corrects documents only, with no task) carries the same

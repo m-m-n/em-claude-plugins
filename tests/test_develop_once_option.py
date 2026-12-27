@@ -526,7 +526,7 @@ class TestOnceSectionCoversAllFourPhaseBoundaryKinds(unittest.TestCase):
 
     def test_verify_fail_rework_boundary_names_implement_and_verify_pending(self):
         self.assertIn(
-            "`implement` と `verify` を `pending` に戻し", self.section
+            "`implement`、`review`、`verify` を `pending` に戻し", self.section
         )
 
     def test_automatic_reentry_boundary_names_both_transitions(self):
