@@ -236,8 +236,10 @@ only the origin step to `pending`: `verify` for verify-sourced rework,
 
 **Mixed round**: a round that holds both code corrections and docs-only
 corrections. Docs-only items are corrected directly by the rework-planner;
-code items become tasks under the grouping rules of Section 4. A round with at
-least one task returns `implement` and the origin step to `pending`, as before.
+code items become tasks under the grouping rules of Section 4. A review-sourced
+round with at least one task returns `implement` and `review` to `pending`, as
+before. A verify-sourced round with at least one task returns `implement`,
+`review` and `verify` to `pending`.
 The origin-step-only result above is limited to docs-only rounds, which
 register no task.
 
@@ -281,6 +283,12 @@ SPEC-change transition (Section 10).
 **Verify-sourced rework** skips step 1 entirely and starts at step 2:
 `review.needs_rework` is a review-specific field, so verify-sourced rework
 never sets it (Section 11, Invariant 11).
+
+A verify-sourced round that registers at least one task, a round of code
+corrections only or a mixed round, returns `implement`, `review` and `verify`
+to `pending` through the `step_patches` of the rework patch. This transition
+does not write the `review:` summary block. A docs-only round returns `verify`
+only (Section 9, Docs-only correction route).
 
 **Dispatch input (step 2, all four routes)**: at every rework-planner
 dispatch the orchestrator resolves `plugin_versioning` per the
@@ -488,6 +496,18 @@ Machine-checkable rules a validator applies against the synthesis output:
     string `pending`, reports `docs-only-step-patches` once per patch, with
     a message that names the violated condition. An `implement` entry
     therefore reports both codes.
+- A verify-sourced `append_rework` patch whose `tasks_patch.entries` holds at
+  least one task returns `review` to `pending`: its `step_patches` hold an
+  entry for `review` with `set.status` equal to `pending`.
+  - A patch is verify-sourced when the `type` of `rework_source` in the input
+    envelope is `verify`, or when the `provenance.source` of at least one task
+    entry is `verify`. A malformed envelope value or provenance does not by
+    itself make a patch verify-sourced.
+  - The check is structural: it applies with and without `--dry-run-apply`,
+    and on both routes that validate the patch, the result's `workflow_patch`
+    under `--kind worker-result` and the patch under `--kind workflow-patch`.
+  - Code: `verify-rework-review-pending`, once per patch, with a message that
+    names the missing step patch.
 
 Every scenario-ID set that this section uses (the post-change set, the baseline
 set and the VERIFICATION.md diff) is read from the whole ID cells of the

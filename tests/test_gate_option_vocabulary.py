@@ -1551,8 +1551,14 @@ class TestFrozenMachineReadSurface(unittest.TestCase):
     # empty, so neither raises.
     # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
     # rationale: refresh, don't remove.
+    #
+    # Refreshed again by verify-rework-review-rerun/task0001 (FR4): a
+    # verify-sourced `append_rework` patch with a task that does not return
+    # `review` to `pending` is reported as `verify-rework-review-pending`.
+    # PINNED_VALIDATOR_TEST_LINE below is unaffected and still asserted. Same
+    # rationale: refresh, don't remove.
     VALIDATE_WORKER_OUTPUT_SHA256 = (
-        "466893e370ebd5509ea6b074ebffbdbcee53b6156cf4eb81112298c206c4e3cf"
+        "f3e40debcce040cc27397c2d5b0f6aecd907940298439eff3e85a135450db109"
     )
     # Refreshed again by goal-vs-spec-divergence/task0017 (review round 2
     # rework): TestReplanningReentrySignalHelper gains the tightened-

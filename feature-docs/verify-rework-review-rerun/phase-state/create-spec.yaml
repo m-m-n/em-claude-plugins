@@ -1,0 +1,60 @@
+schema_version: 1
+feature: verify-rework-review-rerun
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 002e98e2037d3ac4d92f829790fa4f561d4e36c5
+last_input_digest: sha256:06cf4a520e9cc4c216b5c2eddcbf538b9fafc3ea7b184e182be6b78a099ebaff
+active_request_id: null
+packets: {}
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-27T16:46:20+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - derive_from_task_description
+    freeform: null
+    normalized_answer: 'feature name derived from the task description: verify-rework-review-rerun'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:5beb63d0361a07a3329353315f1adc2c43abbff3032ba4f1943fbef2c9970eb6
+  dispatch_digest_inputs:
+    .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/agents/rework-planner.md: sha256:246b8225bf74c0521bc8da5c96e063121889e49a20d6784dbcfc076d820b647c
+    em-workflow/references/contracts/analyst-contract.md: sha256:3561accc050f278ee26c3e38c7d2af6a2134f50837a5be9e9552f8d3778e1f3a
+    em-workflow/references/review-phase.md: sha256:a91891ebc41997d1488946b5924d62ffece4505c653deea81f379b14c662b107
+    em-workflow/references/rework-task-synthesis.md: sha256:aa8106a5521f747c8dc9239f743cddf8f497431d111080fdd330d5623694deca
+    em-workflow/references/workflow-patch.md: sha256:767434ab50a41457f682d1388dcf7168ed41e7ee3121e477108c8645bfbf0ac3
+    em-workflow/scripts/next-action.py: sha256:398f1005e7d618ffd3d9ab3c2eaa41f8fb10ac2f248c20a586cdb2e859794c4a
+    em-workflow/scripts/validate-worker-output.py: sha256:466893e370ebd5509ea6b074ebffbdbcee53b6156cf4eb81112298c206c4e3cf
+    em-workflow/scripts/verify-record.py: sha256:742f7b3bca3bea98748dce601d016c9f09cd73779ba5fbc4fd1387923f27ae55
+    em-workflow/skills/develop/SKILL.md: sha256:6f17c51c73b8ddee04d73765401336dafce3a8a4b5be6eeef5c64be2b02faec4
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_develop_once_option.py: sha256:ec6cef99f9538e287ccf10705ca515a9a57f48d839b067b2df99172feb8c3fd1
+    tests/test_gate_option_vocabulary.py: sha256:9893e371c263140b9c3a3f92f883ff127eab92d7b4161622cbe268e8fdea16a9
+    tests/test_other_feature_plan_files_check.py: sha256:55b872784c7dd7188dff47f01160c4ac2b8dde1e3028c7a051721208995b9373
+    tests/test_rework_docs_only_route_doc.py: sha256:bc75561aef8a9c6f95de1f6bd77b15c6509a3d516049e8fd549788feada3d4cf
+    tests/test_rework_docs_only_validator_rules.py: sha256:34d8bf9ed623414006efeb1a930bc0abf13c48be9663d2270af853d0b53f604f
+  self_write_set: []
+  output_digest: sha256:88bbb3e709d6585c53f4ccd77664f462ccb6d47742dc35626d8351789f1f81f2
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:06cf4a520e9cc4c216b5c2eddcbf538b9fafc3ea7b184e182be6b78a099ebaff
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+  self_write_set:
+  - feature-docs/verify-rework-review-rerun/SPEC.md
+  output_digest: sha256:10e4cd63891aaa557357fec8e2df5b608970a8a824bea0bf4f64dc5d25ecd06f
+artifacts:
+- path: feature-docs/verify-rework-review-rerun/SPEC.md
+  sha256: sha256:920937d4f0f37062beac1da4ab23295f3a586c702bcf5fd890b21b9b3d49bb02
+  produced_by: create-spec-run-0002
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

@@ -3090,6 +3090,34 @@ def _docs_only_step_patches_violation(step_patches, origin_steps):
     return None
 
 
+def _is_verify_sourced_rework(envelope, entries):
+    """verify-rework-review-rerun/task0001 (FR4): True when the input
+    envelope's `rework_source.type` is `verify`, or the `provenance.source` of
+    at least one task entry is `verify`. A malformed envelope or provenance
+    value counts for neither, and never raises."""
+    if isinstance(envelope, dict):
+        rework_source = envelope.get("rework_source")
+        if isinstance(rework_source, dict) and rework_source.get("type") == "verify":
+            return True
+    for entry in entries.values():
+        provenance = entry.get("provenance") if isinstance(entry, dict) else None
+        if isinstance(provenance, dict) and provenance.get("source") == "verify":
+            return True
+    return False
+
+
+def _returns_review_to_pending(step_patches):
+    """verify-rework-review-rerun/task0001 (FR4): True when an entry of
+    `step_patches` targets `review` with `set.status` `pending`."""
+    for sp in step_patches:
+        if not isinstance(sp, dict) or sp.get("step_id") != "review":
+            continue
+        set_block = sp.get("set")
+        if isinstance(set_block, dict) and set_block.get("status") == "pending":
+            return True
+    return False
+
+
 def validate_workflow_patch(
     data,
     *,
@@ -3275,6 +3303,24 @@ def validate_workflow_patch(
         )
         if violation is not None:
             errors.append(err("docs-only-step-patches", violation))
+
+    # verify-rework-review-rerun/task0001 (FR4): a verify-sourced rework that
+    # registers a task returns review to pending. A round with no task stays
+    # with the docs-only checks above. The rule's prose is owned by
+    # references/rework-task-synthesis.md Section 12, cited not restated.
+    if (
+        operation == "append_rework"
+        and entries
+        and _is_verify_sourced_rework(envelope, entries)
+        and not _returns_review_to_pending(step_patches)
+    ):
+        errors.append(
+            err(
+                "verify-rework-review-pending",
+                "a verify-sourced append_rework patch with a task must return `review` to "
+                "`pending`: no step_patches entry for `review` has set.status 'pending'",
+            )
+        )
 
     preserve = data.get("preserve")
     if preserve is None:

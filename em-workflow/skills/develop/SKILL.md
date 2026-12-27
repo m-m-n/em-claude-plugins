@@ -1110,7 +1110,7 @@ create-plan の再実行が完了した時点で、
 書かず止まって stderr の 1 行を報告する。§8a の入口はこの昇格完了記録の有無を
 「昇格を先に完了していること」の判定条件として読み、条件を満たした
 状態で rework-planner を dispatch し、その `append_rework` パッチ
-（`references/workflow-patch.md` が定義する）で implement と verify を
+（`references/workflow-patch.md` が定義する）で implement・review・verify を
 `pending` に戻す。この昇格完了記録を消費して処理済みに更新するのは
 §8a の入口側（rework-planner が `append_rework` を書いた時点）であり、
 昇格手順の内部では行わない。`--once` を挟んだ再開も同じ入口に一本化
@@ -1420,7 +1420,7 @@ verify step の status 遷移は対話時と変わらない）:
    始める）:
    `Task(subagent_type="em-workflow:rework-planner")` を dispatch し、
    検証・適用した patch の
-   `step_patches` の中で implement / verify を `pending` に戻す（新しい
+   `step_patches` の中で implement / review / verify を `pending` に戻す（新しい
    rework task が 1 件以上 workflow.yaml へ登録されるまで戻さない — 同
    SSOT Invariant 1）。ただし rework-planner の検証済みの結果が文書のみの回
    （`${CLAUDE_PLUGIN_ROOT}/references/rework-task-synthesis.md` の
@@ -1435,7 +1435,7 @@ verify step の status 遷移は対話時と変わらない）:
    rework の系譜 cap」のとおり）。`cap_reached` が false なら
    interactive と同じ手順で rework-planner を dispatch し、
    `${CLAUDE_PLUGIN_ROOT}/references/rework-task-synthesis.md` に従って
-   patch を検証・適用して implement / verify を `pending` に戻す
+   patch を検証・適用して implement / review / verify を `pending` に戻す
    （`implement` の `pending` 復帰は同 patch の中で行う — 別書き込みには
    しない）。ただし rework-planner の検証済みの結果が文書のみの回
    （`${CLAUDE_PLUGIN_ROOT}/references/rework-task-synthesis.md` の
@@ -1820,7 +1820,7 @@ next-action が判定し、境界の `stop`（`stop_point` が null）を返し�
 |---|---|---|---|
 | 通常の step | step の `status` が `completed`（`skipped`（design 自身の skip、または tier による skip）でも可）になり、コミット済み | 次の step | `step-completed` |
 | `retrospect` | `retrospect` が `completed` に達し、コミット済み（Step C（完了処理）はここでは実行せず、独立した 1 フェーズとして次の起動に持ち越す） | Step C（完了処理） | `retrospect-completed` |
-| verify 失敗時の rework | rework パッチを適用し、`implement` と `verify` を `pending` に戻し、コミット済み | `implement` | `verify-rework` |
+| verify 失敗時の rework | rework パッチを適用し、`implement`、`review`、`verify` を `pending` に戻し、コミット済み | `implement` | `verify-rework` |
 | 自動再エントリ | ルーティングパッチを適用してコミット済み（implement I.2.c の `create-plan` → `needs_update`、rework の spec-change 遷移による `create-spec` → `needs_update`、またはアップグレード手順による `create-spec` → `needs_update` / `create-plan` → `needs_update`） | 再エントリした step | `auto-reentry` |
 | review の rework 待ちの消費 | Pending review rework のパッチを適用し、`implement` と `review` を `pending` に戻し（文書のみの回では `review` だけ）、コミット済み | `implement`（文書のみの回では `review`） | `review-rework` |
 

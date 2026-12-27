@@ -1,0 +1,60 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_verify_rework_review_rerun.TestSynthesisDocument.test_mixed_round_returns_the_three_steps
+      - tests.test_verify_rework_review_rerun.TestSynthesisDocument.test_verify_sourced_paragraph_returns_the_three_steps
+      - tests.test_verify_rework_review_rerun.TestSynthesisDocument.test_section_12_states_the_rule_and_the_code
+      - tests.test_verify_rework_review_rerun.TestSynthesisDocument.test_the_checks_fail_on_the_old_text
+      - tests.test_rework_docs_only_route_doc.TestMixedRoundAndDeclaration.test_mixed_round_with_a_task_returns_implement_and_the_origin_step
+    red_confirmed: true
+    red_reason: "before the document change the three TestSynthesisDocument paragraph and section checks and the changed mixed round check failed (False is not true / regex did not match)"
+  AC-2:
+    tests:
+      - tests.test_verify_rework_review_rerun.TestDevelopSkill.test_each_place_names_the_three_steps
+      - tests.test_verify_rework_review_rerun.TestDevelopSkill.test_each_check_fails_on_the_old_text
+      - tests.test_develop_once_option.TestOnceSectionCoversAllFourPhaseBoundaryKinds.test_verify_fail_rework_boundary_names_implement_and_verify_pending
+    red_confirmed: true
+    red_reason: "before the skill change all four places failed (interactive, batch, boundary-row, after-upgrade) and the changed boundary row check failed"
+  AC-3:
+    tests:
+      - tests.test_verify_rework_review_rerun.TestReworkPlannerDefinition.test_states_the_three_steps_of_a_verify_sourced_round
+      - tests.test_verify_rework_review_rerun.TestReworkPlannerDefinition.test_states_the_current_values_of_a_verify_sourced_round
+      - tests.test_verify_rework_review_rerun.TestReworkPlannerDefinition.test_the_checks_fail_on_the_old_text
+    red_confirmed: true
+    red_reason: "before the agent definition change both sentence checks failed (sentence not found in the section)"
+  AC-4:
+    tests:
+      - tests.test_verify_rework_review_rerun.TestValidatorRule.test_recognized_through_the_provenance_alone
+      - tests.test_verify_rework_review_rerun.TestValidatorRule.test_recognized_through_the_envelope_alone
+      - tests.test_verify_rework_review_rerun.TestValidatorRule.test_review_step_patch_with_another_status_is_reported
+      - tests.test_verify_rework_review_rerun.TestValidatorRule.test_malformed_step_patches_are_reported_without_raising
+      - tests.test_verify_rework_review_rerun.TestValidatorRuleCli.test_cli_reports_the_code_on_both_kinds
+      - tests.test_verify_rework_review_rerun.TestValidatorRule.test_patch_that_returns_review_is_not_reported
+      - tests.test_verify_rework_review_rerun.TestValidatorRule.test_review_sourced_patch_is_not_reported
+      - tests.test_verify_rework_review_rerun.TestValidatorRule.test_complete_verify_sourced_patch_has_no_error_at_all
+      - tests.test_verify_rework_review_rerun.TestValidatorRule.test_round_without_a_task_is_left_to_the_docs_only_checks
+      - tests.test_verify_rework_review_rerun.TestValidatorRule.test_malformed_values_neither_recognize_nor_raise
+    red_confirmed: true
+    red_reason: "before the validator change the reporting tests failed with 0 != 1 errors of the code; the not-reported and malformed-value tests passed before the change"
+  AC-5:
+    tests:
+      - tests.test_verify_rework_review_rerun.TestStepOrderAfterRework.test_selects_implement_then_review_then_verify
+      - tests.test_verify_rework_review_rerun.TestStepOrderAfterRework.test_verify_rework_commit_still_ends_the_once_turn
+    red_confirmed: false
+    red_reason: "next-action is not changed by this task, so these checks hold before and after it; no red state occurred for this change"
+  AC-6:
+    tests:
+      - tests.test_rework_docs_only_validator_rules
+      - tests.test_rework_planner_docs_only_doc
+      - tests.test_develop_docs_only_rework_doc
+    red_confirmed: false
+    red_reason: "the docs-only behavior is unchanged; a dedicated new module is out of scope, but the existing docs-only tests detect a change of it; no red state occurred for this change"
+  AC-7:
+    tests:
+      - tests.test_verify_rework_review_rerun
+      - tests.test_other_feature_plan_files_check.TestValidatorBytePin.test_the_pin_equals_the_sha256_of_the_validator
+    red_confirmed: true
+    red_reason: "the new module was run before the change and its document and validator checks failed; verify-record.py and the version fields are not in the change set"
