@@ -1,0 +1,50 @@
+task_id: task0002
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  AC-1:
+    tests:
+      - tests.test_mockup_comparison_verify_docs.TestCallFromStep3.test_ac1_step_3_calls_the_comparison_only_with_the_section
+      - tests.test_mockup_comparison_verify_docs.TestRendering.test_ac1_renders_with_the_existing_script_outside_the_worktree
+      - tests.test_mockup_comparison_verify_docs.TestRendering.test_ac1_uses_only_the_images_of_the_approved_commands_of_the_run
+    red_confirmed: true
+    red_reason: "slice not found: the verify phase had no comparison subsection; step 3 had no call to it"
+  AC-2:
+    tests:
+      - tests.test_mockup_comparison_verify_docs.TestSubagent.test_ac2_one_read_only_subagent_gets_all_items_in_one_dispatch
+      - tests.test_mockup_comparison_verify_docs.TestSubagent.test_ac2_returns_the_differences_per_id_with_the_cover_or_null
+      - tests.test_mockup_comparison_verify_docs.TestSubagent.test_ac2_a_bad_answer_is_asked_for_once_more
+    red_confirmed: true
+    red_reason: "slice not found: the verify phase had no comparison subsection"
+  AC-3:
+    tests:
+      - tests.test_mockup_comparison_verify_docs.TestStartTime.test_ac3_step_2_keeps_the_time_before_the_first_command
+      - tests.test_mockup_comparison_verify_docs.TestJudgement.test_ac3_missing_old_or_outside_image_fails_the_item
+      - tests.test_mockup_comparison_verify_docs.TestJudgement.test_ac3_a_difference_that_is_not_allowed_fails_the_item
+      - tests.test_mockup_comparison_verify_docs.TestJudgement.test_ac3_failed_item_goes_into_the_existing_record_and_rework
+    red_confirmed: true
+    red_reason: "slice not found: the verify phase had no comparison subsection; step 2 kept no start time"
+  AC-4:
+    tests:
+      - tests.test_mockup_comparison_verify_docs.TestSubagent.test_ac4_images_and_texts_are_data
+      - tests.test_mockup_comparison_verify_docs.TestJudgement.test_ac4_allowed_only_when_listed_for_the_item
+    red_confirmed: true
+    red_reason: "slice not found: the verify phase had no comparison subsection"
+  AC-5:
+    tests:
+      - tests.test_mockup_comparison_verify_docs.TestRendering.test_ac5_a_skip_or_nonzero_exit_leaves_the_items_unevaluated
+      - tests.test_mockup_comparison_verify_docs.TestHumanChecks.test_ac5_unevaluated_item_is_in_neither_list
+      - tests.test_mockup_comparison_verify_docs.TestHumanChecks.test_ac5_line_with_reason_goes_to_the_manual_section
+      - tests.test_mockup_comparison_verify_docs.TestHumanChecks.test_ac5_line_is_removed_when_evaluated_and_shares_the_commit
+    red_confirmed: true
+    red_reason: "slice not found: the verify phase had no comparison subsection"
+  AC-6:
+    tests:
+      - tests.test_mockup_comparison_verify_docs.TestStepC.test_ac6_pull_request_body_and_report_list_the_lines
+      - tests.test_mockup_comparison_verify_docs.TestStepC.test_ac6_lines_are_read_before_the_worktree_is_removed
+    red_confirmed: true
+    red_reason: "assertion failed: Step C did not contain the markers"
+  AC-7:
+    tests: []
+    red_confirmed: false
+    red_reason: "no executable red: standard library imports, unchanged version fields and no new failure are properties of the finished change; checked by reading the imports, by the diff and by the test run. The existing tests that read the changed file do not check these three"
