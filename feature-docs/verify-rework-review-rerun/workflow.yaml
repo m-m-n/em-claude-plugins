@@ -1,0 +1,239 @@
+schema_version: 1
+feature: verify-rework-review-rerun
+created: '2026-12-27'
+base_branch: main
+goal: '# em-workflow develop: verify 不合格後の rework で直したコードが review を受けずに PR になる
+
+
+  ## 現象 (必須)
+
+
+  verify が不合格になり、rework task でコードを直したとき、<code>implement</code> と <code>verify</code> だけが <code>pending</code> に戻り、<code>review</code> は <code>completed</code> のまま残る。rework task の差分は、どのレビュアーにも見られないまま PR になる。
+
+
+  <code>auto_merge: true</code> のプロジェクトでは、その差分がレビュー無しで base branch に入る。
+
+
+  ## 再現手順 (必須)
+
+
+  1. <code>/em-workflow:develop --batch</code> で、review が <code>completed</code> になった後の verify を不合格にする
+
+  2. 自動 rework が rework task を登録し、<code>implement</code> と <code>verify</code> を <code>pending</code> に戻す
+
+  3. implement と verify の 2 回目が合格し、retrospect と PR 作成まで進む
+
+  4. <code>workflow.yaml</code> の <code>review</code> の <code>completed_at_commit</code> と <code>reviews/</code> を見る。rework task のマージより前のコミットのままで、新しいラウンドの記録が無い
+
+
+  実例: emterm の <code>mux-alt-screen-osc8-restore</code>（2026-12-27）
+
+
+  - 14:49 JST review round 1 が完了（対象の先端は <code>6acd06bd</code>）
+
+  - 14:58 JST verify round 1 が TS-10 で不合格
+
+  - 15:11 JST rework の task0002 をマージ（<code>8156abf9</code>）。<code>link_shadow.rs</code> とそのテストを変更
+
+  - 15:15 JST verify round 2 が合格。review は再実行されていない
+
+  - PR: [https://github.com/m-m-n/emterm/pull/10](https://github.com/m-m-n/emterm/pull/10)
+
+
+  後から task0002 の差分を読むと、リンクを追跡している間、出力のかたまりごとに画面の全セルを走査する処理が増えていた。60 行 × 200 列の画面では、1 回あたり約 0.13 ミリ秒かかる（変更前は 256 バイトのかたまりで約 0.002 ミリ秒）。verify は合格していて、この点は報告されていない。
+
+
+  ## 期待する挙動 (必須)
+
+
+  verify 起点の rework でコードが変わったときは、その差分がレビューを受けてから PR になる。
+
+
+  ## 完了の定義 (必須)
+
+
+  - [ ] 再現手順で現象が起きない
+
+  - [ ] 再発を検出するテストがある
+
+  - [ ] verify 起点の rework task をマージした後、PR 作成の前に、rework の差分を対象に含む review のラウンドが実行され、<code>reviews/</code> に記録される
+
+  - [ ] interactive と batch の両方で同じ動きになる
+
+  - [ ] 文書のみの回（Docs-only correction route）は、これまでどおり <code>verify</code> だけを <code>pending</code> に戻す
+
+  - [ ] verify の rework の上限（系譜 cap と hard cap）は変わらない
+
+
+  ## 該当箇所 (任意)
+
+
+  em-workflow 1.7.30 で確認した。
+
+
+  - <code>em-workflow/skills/develop/SKILL.md:1423</code> — interactive。patch の <code>step_patches</code> で implement / verify を <code>pending</code> に戻す
+
+  - <code>em-workflow/skills/develop/SKILL.md:1438</code> — batch の自動 rework。同じく implement / verify だけを戻す
+
+  - <code>em-workflow/references/rework-task-synthesis.md</code> Section 9 — 「A round with at least one task returns <code>implement</code> and the origin step to <code>pending</code>」。verify 起点では origin step が <code>verify</code> なので、<code>review</code> が含まれない
+
+  - <code>em-workflow/references/rework-task-synthesis.md</code> Section 10 — Verify-sourced rework の遷移
+
+
+  ## 実害・発生条件 (任意)
+
+
+  - review が完了した後の verify が不合格になり、コードを直す rework task が 1 件以上登録されたときに発生する
+
+  - <code>event-dispatch.yaml</code> または <code>auto-dispatch.yaml</code> で <code>auto_merge: true</code> のプロジェクトでは、レビューを受けていないコードが、人の確認も無いまま base branch に入る
+
+  '
+parent_branch: em-workflow/verify-rework-review-rerun/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.58
+      '2': 0.42
+      '3': 0.0
+    description_plus_code:
+      '0': 0.0
+      '1': 0.53
+      '2': 0.47
+      '3': 0.0
+  at: '2026-12-27T16:29:19+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design step
+  - IMPLEMENTATION.md (single task)
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: Python / Markdown
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: 97ad90e15fb1438a56ff99b1397e9d5f4e7f610c
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: reduced tier subtracts the design step; no UI is involved
+- id: create-plan
+  artifacts:
+  - VERIFICATION.md
+  - THREAT-MODEL.md
+  - tasks/
+  status: pending
+- id: implement
+  status: pending
+- id: review
+  status: pending
+- id: verify
+  status: pending
+  result: null
+  round: 0
+  passed_ids: []
+  failed_items: []
+- id: retrospect
+  status: pending
+tasks: {}
+review:
+  status: pending
+  rounds_completed: 0
+  plan: null
+  perspectives: {}
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: State transition of a verify-sourced round with a task
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR2:
+    title: Develop skill
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR3:
+    title: rework-planner definition
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR4:
+    title: Validator rule
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR5:
+    title: Order of the steps after the rework
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR6:
+    title: Docs-only round
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  FR7:
+    title: Regression tests
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR1:
+    title: Standard library tests
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR2:
+    title: Caps unchanged
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+  NFR3:
+    title: Version untouched
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks: []
+    tests: []
+batch:
+  review_rework_count: 0
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2
