@@ -3,9 +3,9 @@ feature: mockup-screen-visual-check
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 525e3e478f243fac61090e05ecd9abace93ec8c2
-last_input_digest: sha256:aa90c078d44b8a2145aae9a2147a35f09a76108abe919d66c41340f4aa92c139
-active_request_id: null
+base_revision: 2b31769392824b0924eb0e586d7e571b5fc08161
+last_input_digest: sha256:6fa49fcee9f7809a65cc4e2fd4bd23da357bc968dae12b064e562588078140e6
+active_request_id: create-spec-run-0003
 packets:
   create-spec-q0001:
     status: answered
@@ -126,6 +126,12 @@ worker_runs:
     tests/test_designer_visual_review_docs.py: sha256:4fad009a85a24caac5f34b404ee66a62d9a0c00d4a6791ac66fd7881efd3cf80
   self_write_set: []
   output_digest: sha256:c713661f09b3acc6d7224d442c42ef99a9b6b7ec62d5ab4779afbc7908567f41
+- request_id: create-spec-run-0003
+  status: dispatched
+  input_digest: sha256:6fa49fcee9f7809a65cc4e2fd4bd23da357bc968dae12b064e562588078140e6
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/spec-document.md: sha256:a9a7c6c0e99228cfe7dd1c1cee215465167d488009e6748046e8ab26fd93b469
 artifacts: []
 patches: []
 progress_fingerprint: null
