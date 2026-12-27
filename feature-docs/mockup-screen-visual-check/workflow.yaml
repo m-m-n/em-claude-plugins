@@ -83,7 +83,7 @@ workflow:
   base_commit: 668c2a7dc0c5f4b3d12669750206c31858567e7e
   completed_at_commit: 1d9c87941b09314ea92d86192e888face2aa3199
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
 - id: retrospect
@@ -137,6 +137,18 @@ tasks:
     status: merged
     notes: null
     branch: em-workflow/mockup-screen-visual-check/task0002
+review:
+  status: in_progress
+  rounds_completed: 0
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - spec
+    discretionary: []
+    cross_validation: false
+  residual_critical_high: 0
+  needs_rework: false
 requirements:
   FR1:
     title: Decision on whether a screen can be captured
