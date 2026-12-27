@@ -3,9 +3,9 @@ feature: verify-rework-review-rerun
 phase: create-spec
 status: dispatching
 generation: 1
-base_revision: 267ae2e5d01db07c6296cc67340692bb08b1c146
-last_input_digest: sha256:5beb63d0361a07a3329353315f1adc2c43abbff3032ba4f1943fbef2c9970eb6
-active_request_id: null
+base_revision: 90213a648665f2fe10c51447fc67adea4edd34ad
+last_input_digest: sha256:06cf4a520e9cc4c216b5c2eddcbf538b9fafc3ea7b184e182be6b78a099ebaff
+active_request_id: create-spec-run-0002
 packets: {}
 answers:
   create-spec.feature-identity:
@@ -41,6 +41,11 @@ worker_runs:
     tests/test_rework_docs_only_validator_rules.py: sha256:34d8bf9ed623414006efeb1a930bc0abf13c48be9663d2270af853d0b53f604f
   self_write_set: []
   output_digest: sha256:88bbb3e709d6585c53f4ccd77664f462ccb6d47742dc35626d8351789f1f81f2
+- request_id: create-spec-run-0002
+  status: dispatched
+  input_digest: sha256:06cf4a520e9cc4c216b5c2eddcbf538b9fafc3ea7b184e182be6b78a099ebaff
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
 artifacts: []
 patches: []
 progress_fingerprint: null
