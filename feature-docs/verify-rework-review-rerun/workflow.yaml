@@ -169,7 +169,7 @@ workflow:
   failed_items: []
   verified_commit: 59ea72c523b5434fe08bdf1aace4fb4fc3d8a42e
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: Return review to pending in a verify-sourced rework
