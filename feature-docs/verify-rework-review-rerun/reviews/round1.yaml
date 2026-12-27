@@ -1,0 +1,158 @@
+round: 1
+executed_at: '2026-12-27T17:41:07+09:00'
+scope:
+  review_mode: diff
+  base_commit: fafeedba3d5ede36e0078ec6c4b32d22c0a0b09a
+  head_commit: 9b2c2033ad042d44677b5d43d44f84f040e4b51b
+  changed_files:
+  - em-workflow/agents/rework-planner.md
+  - em-workflow/references/rework-task-synthesis.md
+  - em-workflow/scripts/validate-worker-output.py
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/verify-rework-review-rerun/task0001.tests.yaml
+  - tests/test_develop_once_option.py
+  - tests/test_gate_option_vocabulary.py
+  - tests/test_rework_docs_only_route_doc.py
+  - tests/test_verify_rework_review_rerun.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - architecture
+  - spec
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#fallback
+  perspective: comprehensive
+  role: fallback
+  source: claude
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#fallback
+  perspective: security
+  role: fallback
+  source: claude
+  status: completed
+- run_id: architecture#0
+  perspective: architecture
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#1
+  perspective: architecture
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: architecture#fallback
+  perspective: architecture
+  role: fallback
+  source: claude
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#fallback
+  perspective: spec
+  role: fallback
+  source: claude
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: 663fa6bfd60786cd
+  severity: medium
+  category: security
+  file: em-workflow/scripts/validate-worker-output.py
+  line: 3109
+  title: 'TM-1: review の step_patches が重複すると、review が pending に戻らない patch も検証を通る'
+  description: '`_returns_review_to_pending` は、`step_id` が `review` で `set.status` が `pending` のエントリが 1 件でもあれば True を返す。一方、`apply_patch` は `step_patches` を順に適用し、同じ step には最後のエントリの値が残る。そのため `review` → `pending` の後に `review` → `completed`（または `skipped`）が並ぶ patch では、適用後の `review` が `pending` にならないのに `verify-rework-review-pending` が報告されない。評価者がコードを読んで次を確認した。(1) `validate_workflow_patch` の `step_patches` の検査は、`step_id` の有無・型・存在と、`set` のキーが `status` だけであることしか見ておらず、`step_id` の重複も `set.status` の値も検査しない。(2) `--dry-run-apply` の `expected.status` の照合は、全エントリを適用前の workflow と比べるため、重複した 2 件とも通る。(3) 適用後の検査は `preserve` と task の必須フィールドだけで、step の status を見ない。(4) `references/workflow-patch.md` の `step_patches` の節と適用規則 1〜18 に、step の重複を禁じる記述は無い。結果として、verify 由来の rework task のコードがレビューを経ずに verify へ進みうる。実装は FR4 の文言（`pending` にするエントリが無いときに報告する）には一致しているため、SPEC 違反ではなく、SPEC の Security Considerations（review が戻るかどうかは validator が決める）に対する抜けである。rework-planner はリポジトリの内容とテスト出力を読むため、第三者由来の文章が供給経路になりうる。その経路が実在するかは確定できないので、protocol の規定に従い到達可能として扱った。通常の rework-planner の出力では重複は起きず、成立には worker が細工した文章に従う必要があるため、severity は medium とする。'
+  suggestion: '`_returns_review_to_pending` を、`step_id` が `review` のエントリが 1 件以上あり、そのすべての `set.status` が `pending` のときだけ True を返すように変える（`set` が mapping でないエントリは `pending` ではないものとして数える）。エラーメッセージを、`pending` 以外にする `review` エントリがある場合にも合う文に直し、`em-workflow/references/rework-task-synthesis.md` Section 12 の規則の文も同じ条件に揃える。`tests/test_verify_rework_review_rerun.py` の `TestValidatorRule` に、`review` が `pending` と `completed` で重複する patch を両方の並び順で拒否するケースを足す。validator の内容が変わるので、`tests/test_gate_option_vocabulary.py` の `VALIDATE_WORKER_OUTPUT_SHA256` も更新する。'
+  reproduction: '入力: `operation` が `append_rework`、task エントリが 1 件（`provenance.source` は `verify`）で、`step_patches` に implement → pending、review → pending、review → completed、verify → pending をこの順に並べた patch。`expected.status` は現在の値（implement と review は completed、verify は failed）にする。供給者: rework-planner が読むリポジトリの内容またはテスト出力に、この形の patch を書かせる指示を混ぜた第三者。経路: rework-planner の結果の `workflow_patch` が `--kind worker-result`（または `--kind workflow-patch`）で `validate_workflow_patch` に渡り、`_returns_review_to_pending` が 2 番目のエントリで True を返す。結果: `verify-rework-review-pending` が報告されず、`apply_patch` の結果では review が completed のまま残るため、implement の後に review が選ばれず verify に進む。コードの読解による確認であり、実行はしていない。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:security
+  confidence: 85
+  resolution: unresolved
+  resolution_reason: medium のため自動修正の対象外
+evaluation:
+  round_summary: 'primary の 8 run（agy と codex）はすべて rate_limited で skipped となり、4 観点とも Claude の fallback 1 run だけで完了した。報告された指摘は security の medium 1 件で、critical / high は無い。この指摘の reproduction はコードの読解で最後まで追跡でき、reproduced と判定して medium のまま残した。観点ごとの確認状況: comprehensive = corroborated（validator の新しい 2 関数と呼び出し箇所、回帰テスト、next-action の step 選択を読み、不具合は見つからなかった。固定された validator の SHA-256 は現在のファイルと一致する）。architecture = corroborated（rework-task-synthesis.md の Section 9 / 10 / 12、develop SKILL.md の 4 箇所、rework-planner.md、validator の契約は一致し、workflow-patch.md が定める append_rework の対象 step とも矛盾しない）。spec = corroborated（FR1〜FR7 に対応する変更を確認した。em-workflow/ 配下の差分は 4 ファイルだけで、next-action.py、verify-record.py、plugin.json は変わっていない。AC5 / TS-8 のテスト全件実行と base との比較は、評価者も行っていない）。security = corroborated（上記の 1 件を確認し、ほかの指摘は無い）。security の reviewer が未確認とした点も確かめた。review-phase.md の Phase R0 では、`review.rework_pending_round` が無い状態で review が始まると新しいラウンドになり、対象は `git diff {base_commit} HEAD` の統合差分全体なので、rework の差分もレビュー対象に入る。読み取り上限の 10 ファイルに達したため、test-docs/verify-rework-review-rerun/task0001.tests.yaml、tests/test_develop_once_option.py、tests/test_rework_docs_only_route_doc.py は読んでいない。reviewer の出力に指示の注入の試みは無かった。'
+  recommended_action: complete
+  action_rationale: critical / high の指摘は無く、残るのは medium 1 件だけである。medium は Phase R4 の自動修正の対象外で、完了条件の residual_critical_high にも数えない。4 観点とも fallback の run が完了しており、評価者の確認とも食い違わないため、もう 1 ラウンド回す理由は無い。medium の指摘は修正が小さいので、記録に残して後続で直す価値がある。
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-verify-rework-review-rerun-20261227T084056Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null
