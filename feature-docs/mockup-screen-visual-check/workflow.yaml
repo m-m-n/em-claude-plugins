@@ -1,0 +1,303 @@
+schema_version: 1
+feature: mockup-screen-visual-check
+created: '2026-12-27'
+base_branch: main
+goal: |
+  # em-workflow: モックと画面の見比べを、人の確認項目ではなく AI の検証項目にする
+
+  ## やりたいこと (必須)
+
+  em-workflow で、モックと実際の画面の見比べを、人の確認項目ではなく AI の検証項目として verify フェーズで行う。
+
+  ## 背景・なぜ (必須)
+
+  `em-workflow/agents/implementation-planner.md:89-91` は、design が `completed` の機能で「モックとの目視照合」を `VERIFICATION.md` の手作業の節に入れるよう固定で決めている。画面を画像にできるかどうかは見ていない。
+
+  そのため、画面の画像を自動で撮れる機能でも、見比べだけが人の作業として残る。personal-agent の `android-approval-and-screens` では、エミュレーターで全画面を撮るテストがあるのに、モックとの比較は実施されず、PR の「人が確かめること」に載った。personal-agent では 12 個の `VERIFICATION.md` に同じ項目がある。
+
+  ## 受け入れ条件 / 完了の定義 (必須)
+
+  - [ ] 画面を画像にできる機能では、計画の担当が、モックとの見比べを `VERIFICATION.md` の手作業の節ではなく自動の検証項目として書く。比べるモックのファイルと、許される差の出どころ（SPEC.md の要件など）を挙げる
+  - [ ] verify フェーズで、モックをブラウザで描いた画像と、実際の画面の画像（Web はブラウザ、Android はエミュレーター）を AI が見比べる
+  - [ ] 許されていない差が見つかったときは、その検証項目を不合格として記録し、ほかの不合格と同じ流れで直す
+  - [ ] 画面を画像にできないときだけ、これまでどおり人の確認項目に残し、その理由を書く
+  - [ ] 見比べに、USB でつながった実機、本物のログイン情報、本物の外部サービスを使わない
+
+  ## スコープ外 (任意)
+
+  - 既存の機能の `VERIFICATION.md` の書き換え
+  - 実機と本物の外部サービスでの確認の扱いの変更
+parent_branch: em-workflow/mockup-screen-visual-check/integration
+tier: reduced
+tier_decision:
+  by: orchestrator
+  confidence:
+    description_only:
+      '0': 0.0
+      '1': 0.06
+      '2': 0.77
+      '3': 0.17
+    description_plus_code:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.97
+      '3': 0.02
+  at: '2026-12-27T13:39:08+09:00'
+  reductions:
+  - REQUIREMENTS.md
+  - design step
+  - IMPLEMENTATION.md (only when there is one task)
+project:
+  license: none
+  design_system:
+    kind: none
+    paths: []
+  components:
+    main:
+      language: Python / Markdown
+      build_command: ''
+      test_command: python3 test/run-tests.py
+      format_command: ''
+      e2e_test_command: ''
+workflow:
+- id: create-spec
+  artifacts:
+  - SPEC.md
+  status: completed
+  completed_at_commit: a22929a4e60387196abf32a09024fa0c474a9d8b
+- id: design
+  artifacts:
+  - DESIGN.md
+  - design/
+  status: skipped
+  skipped_reason: reduced tier subtracts the design step; the feature has no screen
+- id: create-plan
+  artifacts:
+  - IMPLEMENTATION.md
+  - VERIFICATION.md
+  - tasks/
+  status: completed
+  completed_at_commit: f159bf46353aa67866f8b82d02f7f4908135d09e
+- id: implement
+  status: completed
+  base_commit: 668c2a7dc0c5f4b3d12669750206c31858567e7e
+  completed_at_commit: 1d9c87941b09314ea92d86192e888face2aa3199
+- id: review
+  status: completed
+  completed_at_commit: f2127b6341d5c893ebdccd948ebb4df97dc3f021
+- id: verify
+  status: completed
+  completed_at_commit: 708674518544f7b99929bba9c7b9044cb818a636
+  result: pass
+  round: 1
+  passed_ids:
+  - TS-1
+  - TS-2
+  - TS-3
+  - TS-4
+  - TS-5
+  - TS-6
+  - TS-7
+  - TS-8
+  - AC1
+  - AC2
+  - AC3
+  - AC4
+  - AC5
+  - FR1
+  - FR2
+  - FR3
+  - FR4
+  - FR5
+  - FR6
+  - FR7
+  - FR8
+  - NFR1
+  - NFR2
+  - NFR3
+  - TM-1
+  failed_items: []
+  verified_commit: cd311a1589777d4e6bd23b1871428af82330a126
+- id: retrospect
+  status: completed
+  completed_at_commit: 0d5ec9b5d56797f9c7efc7390d03a0c15b0d79ca
+tasks:
+  task0001:
+    title: Plan the comparison as an automated item
+    plan: tasks/task0001.md
+    files:
+    - tests/test_mockup_comparison_plan_docs.py
+    - em-workflow/agents/implementation-planner.md
+    - em-workflow/skills/plan-writing/SKILL.md
+    - em-workflow/references/phases/create-plan-phase.md
+    - em-workflow/README.md
+    - tests/test_phase_protocols.py
+    - tests/test_other_feature_docs_create_plan_docs.py
+    - tests/test_scenario_id_planner_docs.py
+    - tests/test_cyber_policy_refused_routing_em_workflow.py
+    skills: []
+    domains: []
+    complexity: medium
+    requirements:
+    - FR1
+    - FR2
+    - FR3
+    - FR8
+    - NFR1
+    - NFR2
+    - NFR3
+    status: merged
+    notes: null
+    branch: em-workflow/mockup-screen-visual-check/task0001
+  task0002:
+    title: Compare in the verify phase and report the human checks
+    plan: tasks/task0002.md
+    files:
+    - tests/test_mockup_comparison_verify_docs.py
+    - em-workflow/skills/develop/SKILL.md
+    skills: []
+    domains:
+    - input-handling
+    complexity: medium
+    requirements:
+    - FR4
+    - FR5
+    - FR6
+    - FR7
+    - NFR1
+    - NFR2
+    - NFR3
+    status: merged
+    notes: null
+    branch: em-workflow/mockup-screen-visual-check/task0002
+review:
+  status: completed
+  rounds_completed: 1
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - spec
+    discretionary: []
+    cross_validation: false
+  perspectives:
+    comprehensive: completed
+    security: completed
+    spec: completed
+  residual_critical_high: 0
+  needs_rework: false
+requirements:
+  FR1:
+    title: Decision on whether a screen can be captured
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+  FR2:
+    title: Comparison item as an automated check in VERIFICATION.md
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-1
+    - TS-2
+  FR3:
+    title: Human check only for a screen that cannot be captured
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-2
+  FR4:
+    title: Comparison by an AI in the verify phase
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-3
+  FR5:
+    title: A difference that is not allowed fails the item
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-4
+  FR6:
+    title: A mockup that cannot be rendered goes to a human check
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-5
+  FR7:
+    title: Human checks reach the pull request and the completion report
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0002
+    tests:
+    - TS-6
+  FR8:
+    title: Other documents agree with the rule
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    tests:
+    - TS-7
+  NFR1:
+    title: No physical device, real login or real external service
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-1
+    - TS-3
+  NFR2:
+    title: Version untouched
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-8
+  NFR3:
+    title: Standard library tests
+    status: ok
+    tbd_reason: null
+    excluded_reason: null
+    tasks:
+    - task0001
+    - task0002
+    tests:
+    - TS-8
+batch:
+  review_rework_count: 0
+  review_rework:
+    finding_counts: {}
+  verify_rework:
+    rounds: 0
+    failed_id_counts: {}
+  infra_resume:
+    rounds: 0
+    cap: 2

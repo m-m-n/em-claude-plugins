@@ -86,9 +86,14 @@ implementation references (strict separation):
   token-to-platform translation (e.g. tokens.yaml → Compose Theme) as an
   explicit task so token values reach the platform's theming mechanism
   instead of being scattered as literals.
-- When the design step is `completed`, include a mockup visual-comparison
-  item (モックとの目視照合) in VERIFICATION.md's manual-verification
-  section, listing the mockup files to compare against.
+- When the design step is `completed`, decide for each screen that has a
+  mockup whether it can be captured, as `skills/plan-writing/SKILL.md`,
+  section "Mockup Comparison Rules", defines it. For a screen that can be
+  captured, write the comparison as an automated item of VERIFICATION.md (a
+  `Visual comparison` row and its entry); when no test writes the screen image
+  yet, give the image output to a task. A screen that needs a physical device,
+  a real login or a real external service cannot be captured: it stays a human
+  check, with its reason, in the manual section.
 - Surface DESIGN.md "Open items" touching this feature as open questions
   in your report.
 

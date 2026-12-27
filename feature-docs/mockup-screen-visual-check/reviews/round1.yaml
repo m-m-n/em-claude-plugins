@@ -1,0 +1,350 @@
+round: 1
+executed_at: '2026-12-27T15:57:17+09:00'
+scope:
+  review_mode: diff
+  base_commit: 668c2a7dc0c5f4b3d12669750206c31858567e7e
+  head_commit: 597d76825220138a4922858bb29d1aa8008a9175
+  changed_files:
+  - em-workflow/README.md
+  - em-workflow/agents/implementation-planner.md
+  - em-workflow/references/phases/create-plan-phase.md
+  - em-workflow/skills/develop/SKILL.md
+  - em-workflow/skills/plan-writing/SKILL.md
+  - test-docs/mockup-screen-visual-check/task0001.tests.yaml
+  - test-docs/mockup-screen-visual-check/task0002.tests.yaml
+  - tests/test_cyber_policy_refused_routing_em_workflow.py
+  - tests/test_mockup_comparison_plan_docs.py
+  - tests/test_mockup_comparison_verify_docs.py
+  - tests/test_phase_protocols.py
+  - tests/test_scenario_id_planner_docs.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  - spec
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#fallback
+  perspective: comprehensive
+  role: fallback
+  source: claude
+  status: completed
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: skipped
+  skip_reason: harness_unavailable
+- run_id: security#fallback
+  perspective: security
+  role: fallback
+  source: claude
+  status: completed
+- run_id: spec#0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#fallback
+  perspective: spec
+  role: fallback
+  source: claude
+  status: completed
+- run_id: comprehensive#loop1.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#loop1.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop1.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop1.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#loop1.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop1.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop1.fallback
+  perspective: comprehensive
+  role: fallback
+  source: claude
+  status: completed
+- run_id: security#loop1.fallback
+  perspective: security
+  role: fallback
+  source: claude
+  status: completed
+- run_id: spec#loop1.fallback
+  perspective: spec
+  role: fallback
+  source: claude
+  status: completed
+- run_id: comprehensive#loop2.0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#loop2.0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop2.0
+  perspective: spec
+  role: primary
+  source: agy
+  model: gemini-4-neon
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop2.1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#loop2.1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: spec#loop2.1
+  perspective: spec
+  role: primary
+  source: codex
+  model: gpt-6.2-sol
+  effort: xhigh
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#loop2.fallback
+  perspective: comprehensive
+  role: fallback
+  source: claude
+  status: completed
+- run_id: security#loop2.fallback
+  perspective: security
+  role: fallback
+  source: claude
+  status: completed
+- run_id: spec#loop2.fallback
+  perspective: spec
+  role: fallback
+  source: claude
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings:
+- stable_id: c301161ff3d57b54
+  severity: high
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1564
+  title: モック画像の描画条件（全状態を並べた 1280px 幅）を比較 subagent に伝えないため、正しい画面が fail になりうる
+  description: '読解で前提を確認した。`render-mockups.py` は WIDTH=1280 固定で、`?state=` を付けずにモックを開く。`designer.md` は、クエリが無いとき全状態のセクションを横に並べて表示すると定め、SPEC.md が触れる状態（empty / error / loading / boundary）を必須としている。そのため、状態を持つ画面のモック画像には通常、複数の状態が同時に写る。一方、画面画像は 1 枚ごとに特定の状態を示す。この前提は SPEC.md の Assumptions にも書かれているが、手順 3 で subagent に渡すのは ID、モックの画像、画面画像とその状態、許される差分だけで、モック画像の描画条件も、何を差分と数えるかも伝えない。
+
+
+    subagent が「ほかの状態のセクションが画面に無い」「幅や並びが違う」を差分として返すと、手順 4 の「それ以外の差分が 1 つでもある項目は fail」により必ず fail になる。plan-writing の規則では、許される差分には SPEC.md の要件か DESIGN.md の決定という出典が要るので、描画条件による差を計画側で逃がすこともできない。batch では実装に問題が無くても rework が回り、同じ ID が 2 回 fail すると系譜 cap に達して verify が `failed` のまま残る。
+
+
+    引き金になる条件（複数の状態を持つモック）は通常の使い方で毎回そろうため high とした。subagent が実際にどの程度この差分を挙げるかは確認していない。'
+  suggestion: '手順 3 の「許される差分。」の直後に、次の内容を足す: 「モックの画像は、全状態のセクションを並べて幅 1280px で描いたものであることも伝える。画面画像は、それが示す状態に当たるセクションとだけ比べさせ、ほかの状態のセクションが画面に無いことと、描画幅の違いだけによる差は差分に数えさせない」。要素の欠落、順序、文言、色などの差は今までどおり差分として返させ、FR5 の判定は緩めない。既存の「ID、モックの画像、画面画像とそれぞれが示す状態、許される差分」の並びはテストが照合しているので崩さない。tests/test_mockup_comparison_verify_docs.py の TestSubagent に、この記述を確かめるケースを足す。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:comprehensive
+  confidence: 72
+  resolution: fixed
+  resolution_reason: auto-applied loop 1
+- stable_id: a7a379d55fa348e7
+  severity: medium
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1764
+  title: --pr なしの batch では、人が確認する行が構造化結果に入らず評価者に届かない
+  description: '読解で確認した。Step C は人が確認する行を PR の本文と 3. の終了報告に載せると定める。batch の最後のメッセージは構造化結果だけで、`references/batch-terminal-line.md` は `detail` に全文で運ぶ対象を `references/batch-mode.md` の `## Reporting` が列挙する監査項目としている。この列挙にも audit-item source map にも、VERIFICATION.md の `## Manual Testing (E2E Not Possible)` の行は無い。
+
+
+    `--pr` なしの batch は「ブランチを残す」に固定され、PR の本文も無い。そのため、行は最後より前のメッセージの終了報告と、残したブランチの VERIFICATION.md にしか残らない。batch-mode.md はこの報告を人の評価者に届く唯一の確認面としており、画面を撮れない項目や評価しなかった項目があっても、評価者には残った確認が伝わらない。FR7 の文言（PR の本文と終了報告）は満たすが、SPEC.md の Objectives「人に残された比較とその理由が見える」をこの経路では果たせない。'
+  suggestion: '`references/batch-mode.md` の `## Reporting` の列挙に「VERIFICATION.md の `## Manual Testing (E2E Not Possible)` の各行（理由つき）」を足し、audit-item source map に保存元として `feature-docs/{feature}/VERIFICATION.md` の同節を 1 行足す。develop/SKILL.md の Step C 3. にある監査項目の括弧内の列挙にも「人が確認する項目」を足す。batch-mode.md は今回の変更ファイルに入っていないので、この文書の内容を固定しているテストがあれば同じ変更で直す。'
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:comprehensive
+  confidence: 75
+  resolution: unresolved
+  resolution_reason: medium は auto-fix の対象外
+- stable_id: e989eac6168026ac
+  severity: medium
+  category: security
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1553
+  title: VERIFICATION.md 由来の画像パスとモックのパスを、エスケープも検査もせずにコマンドラインに載せる
+  description: '読解で確認した。手順 1 は画面画像のパスを `stat -c %Y` とシンボリックリンクの解決に、手順 2 はモックのパスを `render-mockups.py` の引数に使う。どちらも VERIFICATION.md の自由記述から取る文字列だが、シェル用のエスケープも、コマンド行に載せる前の文字の検査も求めていない。plan-writing の `Screen image path` の規則も、相対パス・worktree の中・git の無視対象を定めるだけで、文字を制限しない。パスにコマンド置換が入っていて orchestrator がそのままコマンド行に書くと、Step A.5 で承認されていないコマンドが動く。同じファイルには対策の前例がある。`integration-refresh.py` の呼び出しは値を 1 つの引数として丸ごとエスケープすると定め、verify の手順 3 は component 名を正規表現で検査してから Bash を呼ぶ。
+
+
+    あわせて、画面画像にある「リンクを解決した先が worktree の外なら fail」の検査がモックのパスには無い。`render-mockups.py` は `is_file()` だけを見て、`resolve()` した先を `file://` で開く。worktree の外を指すパスやリンクの中身も画像になって subagent に渡り、差分の文が `failed_items` の `note` を経てコミットに入りうる。
+
+
+    供給者は、THREAT-MODEL.md の TB-1 が挙げるタスク記述の作者または clone 元リポジトリの作者。その経路が無いとは読解だけでは決められないので、攻撃者入力の条件では落とさない。細工された文字列を planner がパスとして書き写し、orchestrator が展開される形で書くことが前提になるため、medium とした。'
+  suggestion: 手順 1 の前に、画面画像とモックの両方のパスに共通の規則を足す。(1) 制御文字を含むパスの項目は、そのパスをコマンド行に書かずに fail にする。(2) コマンドに渡すパスは絶対パスにし、それぞれ 1 つの引数として丸ごとシェル用にエスケープする（同じファイルの `integration-refresh.py` の呼び出しと同じ規則）。(3) モックのパスも、シンボリックリンクを解決した先が integration worktree の外に出る項目は fail にし、`render-mockups.py` に渡さない。tests/test_mockup_comparison_verify_docs.py に、この 3 点の記述を確かめるケースを足す。
+  reproduction: '静的な確認による(実行はしていない)。入力の供給者は、タスク記述の作者(batch で渡される外部タスクの本文など)または clone 元リポジトリの作者。
+
+    1. 供給者が、画面画像の出力先またはモックのファイル名として、コマンド置換を含む文字列をタスク記述やリポジトリのファイル名に入れる。
+
+    2. planner がそれを VERIFICATION.md の `## Mockup Comparison` の `Screen images` または `Mockup` の値に書く。plan-writing の規則に文字の制限は無い。
+
+    3. verify フェーズで orchestrator が手順 1 の `stat -c %Y <パス>` または手順 2 の `render-mockups.py ... <パス>` を組み立てて Bash で実行する。
+
+    4. 結果: ファイルの確認や描画より先にシェルがコマンド置換を評価し、承認一覧に無いコマンドが動く。
+
+    モックの範囲外参照は、`Mockup` の値を worktree の外のファイルか、それを指すシンボリックリンクにすると、手順 1 の範囲検査の対象にならず、`render-mockups.py` の `is_file()` を通って描画されることを、手順 1・2 とスクリプトの読解で確認できる。'
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:security
+  confidence: 65
+  resolution: unresolved
+  resolution_reason: medium は auto-fix の対象外
+- stable_id: 4db9ce23f88ff5fb
+  severity: high
+  category: comprehensive
+  file: em-workflow/skills/develop/SKILL.md
+  line: 1571
+  title: モックの例示データとテストデータの値の違いが「許されない差分」になり、データを表示する画面の比較が fail になる
+  description: 比較の指示は、差分に数えないものを「ほかの状態のセクションが無いこと」と「描画幅の違い」の 2 つに限り、文言の差は差分として返させる。モックには例示データ（人名、日付、件数、一覧の中身など）が入り、画面画像にはテストデータが写る。implementer は `feature-docs/*/design/mockups/` と DESIGN.md を読むことを禁じられており（em-workflow/agents/implementer.md の Hard constraints）、planner と plan-writing にも、テストデータをモックの例示データに揃える規則は無い。そのため両者の値は普通は一致しない。Android の端末画像では、OS のステータスバーなども同じ理由で差分になりうる。許される差分として逃がすこともできない。plan-writing の規則は、出所が SPEC.md の要件か DESIGN.md の決定である差分しか書かせず、例示データの違いにはその出所が無い。手順 4. は許されない差分が 1 つでもあれば fail にするので、データを表示する画面では、実装が正しくても項目が fail になりやすい。batch では不要な自動 rework が走り、同じ ID の 2 回目の fail で系譜 cap に達して verify が `failed` のまま終わる。
+  suggestion: 差分に数えさせないものに、モックの例示データ（人名、日付、件数、一覧の中身など）とテストデータの値の違いと、端末のステータスバーなど OS が描く部分を足す。要素の欠落、順序、見出しやボタンなどの固定の文言、色などの差は差分として返させる。
+  reproduction: null
+  reproduction_alternates: []
+  reproduction_overflow: false
+  sources:
+  - claude:comprehensive
+  confidence: 60
+  resolution: fixed
+  resolution_reason: auto-applied loop 2
+evaluation:
+  round_summary: '3 観点とも primary の run は skipped（rate_limited または harness_unavailable）で、Claude の fallback だけが完了した。報告された指摘は high 1 件と medium 2 件で、3 件とも前提を読解で確認し、報告どおりの severity で残した。critical は無い。評価者が独自に起こした指摘も、落とした指摘も無い。
+
+
+    観点ごとの確認状況:
+
+    - comprehensive: corroborated。差分全体と render-mockups.py、designer.md、batch-mode.md、batch-terminal-line.md の該当箇所を読み、2 件の根拠を確かめた。verify 中の VERIFICATION.md の編集が Step C の再確認を `moved` にしないことも、verified-tip.py が feature-docs/{feature}/ 配下を比較から外すことで確かめた。
+
+    - security: corroborated。reproduction のうち、文字の制限・エスケープの規則・モックの範囲検査が無いことと、render-mockups.py が worktree の外のファイルも開くことは読解で確認した。シェルで展開されるかどうかは orchestrator が組み立てるコマンドの形によるので、読解では確定できない。TM-1 の対策は手順 3 と 4 に記述がある。
+
+    - spec: corroborated。FR1〜FR8 と NFR1 は差分の記述と対応しており、欠落は見つからなかった。version のファイルは変更ファイルに含まれない。spec の reviewer が指摘にしなかった点（subagent の返答が 2 回とも不正な項目を人の確認に回すことと AC4 の文言の食い違い）は、起きる条件が重なる場合に限られるので、指摘に加えない判断に同意する。
+
+
+    テストは評価者としては実行していない。5 つのテストモジュールの成功は reviewer の報告による。test/run-tests.py の全体（TS-8）は、spec の reviewer が実行していないと明記しており、ほかの reviewer の報告にも実行の記載が無い。reviewer の出力に、指示の埋め込みは見当たらなかった。'
+  recommended_action: auto_fix
+  action_rationale: high の 1 件は、develop/SKILL.md の手順 3 に描画条件と比べ方を数行足し、対応する文書テストを 1 件足せば直る。設計や SPEC.md の変更は要らない。security の medium も同じ節への追記で直るので、一緒に直すのが効率的である。batch の報告経路の medium は、変更ファイルに入っていない batch-mode.md に触れるため、範囲に含めるかは orchestrator の判断になる。
+dismissed_sites: []
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 2
+  applied_total: 2
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-mockup-screen-visual-check-20261227T065707Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null

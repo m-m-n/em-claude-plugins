@@ -1,0 +1,146 @@
+schema_version: 1
+feature: mockup-screen-visual-check
+phase: create-spec
+status: completed
+generation: 1
+base_revision: 2b31769392824b0924eb0e586d7e571b5fc08161
+last_input_digest: sha256:6fa49fcee9f7809a65cc4e2fd4bd23da357bc968dae12b064e562588078140e6
+active_request_id: null
+packets:
+  create-spec-q0001:
+    status: answered
+    issued_at: '2026-12-27T13:42:14+09:00'
+    questions:
+    - question_id: requirement.item-placement
+      status: answered
+    - question_id: requirement.comparer
+      status: answered
+    - question_id: requirement.capture-source
+      status: answered
+    - question_id: requirement.missing-image
+      status: answered
+    - question_id: requirement.human-report
+      status: answered
+answers:
+  create-spec.feature-identity:
+    packet_id: null
+    answered_at: '2026-12-27T13:42:13+09:00'
+    source: batch-decision-table
+    answer_mode: single_select
+    selected_option_ids:
+    - derive_from_task_description
+    freeform: null
+    normalized_answer: 'feature name derived from the task description: mockup-screen-visual-check'
+  requirement.item-placement:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-27T13:42:15+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - scenario_row_and_section
+    freeform: null
+    normalized_answer: 見比べの項目はシナリオ表の TS-n の行として書き、同じ ID の詳細を別の節に書く。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy は終了コード 75（利用上限）、Codex（gpt-6.3-astra）が 1 回で回答; Opus の相談: 行っていない; Codex の案と一致。選ばなかった案: section_only（検証 ID の抽出はシナリオ表だけを見るので、不合格の修正タスクへの対応づけが別に要る）'
+  requirement.comparer:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-27T13:42:15+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - read_only_subagent
+    freeform: null
+    normalized_answer: 読み取り専用のサブエージェントを 1 回起動し、差と許される根拠を JSON で受け取る。合否の判断と記録はオーケストレーターが行う。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy は終了コード 75（利用上限）、Codex（gpt-6.3-astra）が 1 回で回答; Opus の相談: 行っていない; Codex の案と一致。選ばなかった案: orchestrator（画像がメインの文脈に積み上がる）'
+  requirement.capture-source:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-27T13:42:15+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - approved_command_output
+    freeform: null
+    normalized_answer: 承認済みコマンドのテスト（今回の計画で足すものを含む）が、git 管理外の場所に画面の画像を書けるときに、画像にできると判断する。Web はブラウザ、Android は run-connected-e2e.py が起動するエミュレーターを使う。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy は終了コード 75（利用上限）、Codex（gpt-6.3-astra）が 1 回で回答; Opus の相談: 行っていない; Codex の案と一致。選ばなかった案: new_capture_script（承認と端末選択の規則をもう 1 組持つことになる）'
+  requirement.missing-image:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-27T13:42:15+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - screen_fails_mock_unevaluated
+    freeform: null
+    normalized_answer: 画面の画像が無い・今回の実行より古いのは不合格。モックを描けないときは評価せず、合格にも不合格にも入れず、理由付きで人の確認に回す。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy は終了コード 75（利用上限）、Codex（gpt-6.3-astra）が 1 回で回答; Opus の相談: 行っていない; Codex の案と一致。選ばなかった案: both_fail（ブラウザが無い環境は実装の修正で直らない）、both_human（画像の出力の不具合が見逃される）'
+  requirement.human-report:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-27T13:42:15+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - verification_doc_and_reports
+    freeform: null
+    normalized_answer: 人の確認に回した項目は VERIFICATION.md の手作業の節に理由付きで書き、PR 本文と終了報告に載せる。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy は終了コード 75（利用上限）、Codex（gpt-6.3-astra）が 1 回で回答; Opus の相談: 行っていない; Codex は verify_step_field（workflow.yaml への保存）を勧めた。別の起動でも復元できることが理由だったが、VERIFICATION.md も integration ブランチにコミットされ同じ条件を満たすので、記録スクリプトとスキーマの変更が要らないこちらを選んだ。verified-tip.py は feature-docs の変更を検証済みの内容の変化に数えないことをコードで確かめた'
+worker_runs:
+- request_id: create-spec-run-0001
+  status: needs_user_input
+  input_digest: sha256:08725d08c198b74b722f1be9f403f6cafb07137c147086028759b659aa4718d5
+  dispatch_digest_inputs:
+    .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/README.md: sha256:939a4e1f5dd93770e1498052d0e052b970808e0a37b1faaa6ec70f517b597cba
+    em-workflow/agents/designer.md: sha256:896d0a26d29ad0a48b002874e08dfb552346b067519dfe8caa6e86c49e9d41da
+    em-workflow/agents/implementation-planner.md: sha256:e986ee0c8016a448e594a966d98a31e8e080b31e95b37ed00f76187b1d5d74d7
+    em-workflow/references/contracts/analyst-contract.md: sha256:3561accc050f278ee26c3e38c7d2af6a2134f50837a5be9e9552f8d3778e1f3a
+    em-workflow/references/phases/create-plan-phase.md: sha256:7c1ecff98d045f555cac868398320751ede7e96360f1312e253239c912d69e5a
+    em-workflow/references/rework-task-synthesis.md: sha256:aa8106a5521f747c8dc9239f743cddf8f497431d111080fdd330d5623694deca
+    em-workflow/scripts/render-mockups.py: sha256:f90185e7030e99d32543eade12cbef04e5bd5cff034b8e70be64be8a0f194107
+    em-workflow/scripts/run-connected-e2e.py: sha256:17dcb946bbf308c58e2d00e3e965aef2f504532b5471774fa4920a6c7ff2aa08
+    em-workflow/scripts/verified-tip.py: sha256:d82625a711f47b287fb355a2beba776c13b9d7f899a04a403f6b5f1c70c4c108
+    em-workflow/scripts/verify-record.py: sha256:742f7b3bca3bea98748dce601d016c9f09cd73779ba5fbc4fd1387923f27ae55
+    em-workflow/skills/develop/SKILL.md: sha256:2d128cc9a8ff753602f9cde8bef83e353646697c52a6eaa14422794e3a2fa802
+    em-workflow/skills/plan-writing/SKILL.md: sha256:7015b00b9cbdabd1bd1402b111c777ab7217a6779395d9ac487e56c485d3d1da
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_designer_visual_review_docs.py: sha256:4fad009a85a24caac5f34b404ee66a62d9a0c00d4a6791ac66fd7881efd3cf80
+  self_write_set: []
+  output_digest: sha256:7d4c2fe1d829c95b26f244f68bf3195011c2f57bd7bff34a62f7ce0e52fe18e3
+- request_id: create-spec-run-0002
+  status: completed
+  input_digest: sha256:aa90c078d44b8a2145aae9a2147a35f09a76108abe919d66c41340f4aa92c139
+  dispatch_digest_inputs:
+    .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/README.md: sha256:939a4e1f5dd93770e1498052d0e052b970808e0a37b1faaa6ec70f517b597cba
+    em-workflow/agents/designer.md: sha256:896d0a26d29ad0a48b002874e08dfb552346b067519dfe8caa6e86c49e9d41da
+    em-workflow/agents/implementation-planner.md: sha256:e986ee0c8016a448e594a966d98a31e8e080b31e95b37ed00f76187b1d5d74d7
+    em-workflow/references/contracts/analyst-contract.md: sha256:3561accc050f278ee26c3e38c7d2af6a2134f50837a5be9e9552f8d3778e1f3a
+    em-workflow/references/phases/create-plan-phase.md: sha256:7c1ecff98d045f555cac868398320751ede7e96360f1312e253239c912d69e5a
+    em-workflow/references/rework-task-synthesis.md: sha256:aa8106a5521f747c8dc9239f743cddf8f497431d111080fdd330d5623694deca
+    em-workflow/scripts/render-mockups.py: sha256:f90185e7030e99d32543eade12cbef04e5bd5cff034b8e70be64be8a0f194107
+    em-workflow/scripts/run-connected-e2e.py: sha256:17dcb946bbf308c58e2d00e3e965aef2f504532b5471774fa4920a6c7ff2aa08
+    em-workflow/scripts/verified-tip.py: sha256:d82625a711f47b287fb355a2beba776c13b9d7f899a04a403f6b5f1c70c4c108
+    em-workflow/scripts/verify-record.py: sha256:742f7b3bca3bea98748dce601d016c9f09cd73779ba5fbc4fd1387923f27ae55
+    em-workflow/skills/develop/SKILL.md: sha256:2d128cc9a8ff753602f9cde8bef83e353646697c52a6eaa14422794e3a2fa802
+    em-workflow/skills/plan-writing/SKILL.md: sha256:7015b00b9cbdabd1bd1402b111c777ab7217a6779395d9ac487e56c485d3d1da
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_designer_visual_review_docs.py: sha256:4fad009a85a24caac5f34b404ee66a62d9a0c00d4a6791ac66fd7881efd3cf80
+  self_write_set: []
+  output_digest: sha256:c713661f09b3acc6d7224d442c42ef99a9b6b7ec62d5ab4779afbc7908567f41
+- request_id: create-spec-run-0003
+  status: completed
+  input_digest: sha256:6fa49fcee9f7809a65cc4e2fd4bd23da357bc968dae12b064e562588078140e6
+  dispatch_digest_inputs:
+    em-workflow/references/contracts/spec-writer-contract.md: sha256:1c79b0b5775e7b0757604d3bb54e2158a8551884ab403bc4ae28140f69dab1e9
+    em-workflow/references/templates/spec-document.md: sha256:a9a7c6c0e99228cfe7dd1c1cee215465167d488009e6748046e8ab26fd93b469
+  self_write_set:
+  - feature-docs/mockup-screen-visual-check/SPEC.md
+  output_digest: sha256:5ce0dbf21239186b14e475416d1ff12b56ebddbf8f6c520b342782d167a245a0
+artifacts:
+- path: feature-docs/mockup-screen-visual-check/SPEC.md
+  sha256: sha256:63200cb4774ed128718d904ca59c85a8f37a930543603cc41f3bd1d1b08022d7
+  produced_by: create-spec-run-0003
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

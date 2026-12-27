@@ -1,0 +1,96 @@
+feature: mockup-screen-visual-check
+collected_at: '2026-12-27T16:19:46+09:00'
+session_ids:
+- 01a2b5c9-897f-7107-a0b8-de6529d9f39b
+- 01a2b5e3-d65d-7286-b66e-98897a276700
+- 01a2b630-aac8-77b6-9f85-af53c8c7a202
+- 01a2b64c-38a1-74e2-886d-adb0d14ccf35
+- 01a2b65d-d3c9-7569-91de-48cefcf61f73
+signals:
+  review_critical_high:
+  - stable_id: c301161ff3d57b54
+    category: comprehensive
+    file: em-workflow/skills/develop/SKILL.md
+    title: モック画像の描画条件（全状態を並べた 1280px 幅）を比較 subagent に伝えないため、正しい画面が fail になりうる
+    resolution: fixed
+  - stable_id: 4db9ce23f88ff5fb
+    category: comprehensive
+    file: em-workflow/skills/develop/SKILL.md
+    title: モックの例示データとテストデータの値の違いが「許されない差分」になり、データを表示する画面の比較が fail になる
+    resolution: fixed
+  conflict_reworks: []
+  file_prediction_misses: []
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: reduced
+    rationale: "最終の読み（description_plus_code）は 2.01（confidence 0.97）で、複数のモジュールにまたがる新しい手順の追加と読み、reduced とした。"
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 2.1
+        confidence: 0.77
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.06
+          '2': 0.77
+          '3': 0.17
+      observed_at: '2026-12-27T13:37:24+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 2.01
+        confidence: 0.97
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.0
+          '1': 0.01
+          '2': 0.97
+          '3': 0.02
+      observed_at: '2026-12-27T13:39:03+09:00'
+    pre_survey_estimate:
+      files_expected:
+      - em-workflow/agents/implementation-planner.md
+      - em-workflow/references/phases/create-plan-phase.md
+      - em-workflow/skills/plan-writing/SKILL.md
+      - em-workflow/skills/develop/SKILL.md
+      - tests/test_phase_protocols.py
+      - tests/test_designer_visual_review_docs.py
+      changed_lines_approx: 150
+      new_functions_needed: false
+      new_files_needed: false
+      new_dependencies_needed: false
+      covering_tests_exist: false
+      spillover_modules:
+      - em-workflow/agents/designer.md
+      - em-workflow/scripts/render-mockups.py
+      - em-workflow/scripts/run-connected-e2e.py
+      - em-workflow/scripts/verify-record.py
+      - em-workflow/references/command-execution-protocol.md
+      - em-workflow/references/workflow-schema.md
+      - em-workflow/references/rework-task-synthesis.md
+      work_still_required: true
+      test_change_kind: new_behavior_tests
+      added_test_cases_approx: 8
+      body_change_kind: new_logic
+      change_containment: multiple_modules
+      caller_and_dependency_count: 7
+      changes_external_contract: false
+      changes_behavior: true
+follow_up_drafts: []
+lessons_candidates:
+- "レビューの high 2 件は、どちらも比較の手順でサブエージェントに渡す前提の不足だった（モックの画像の描画条件、例示データとテストデータの値の違い）。仕様の Assumptions に書いた前提が、サブエージェントへの指示に写っていなかった。"
+- "/tmp の空き不足で、implement 中の承認済みテストコマンドが途中で失敗した。空きが戻った後の再実行と verify での通し実行は成功した。"
+- "レビューの 3 観点とも agy と Codex が使えず、Claude の fallback だけで行った。別系統のモデルによる確認は入っていない。"
+- "task0002 は journal に failed（merged イベントなしで停止）と記録された約 6 分後に merged になった。実装担当の完了報告は、それより前に送った報告を誤送信としている。"
