@@ -1,0 +1,66 @@
+schema_version: 2
+feature: mockup-screen-visual-check
+tier: reduced
+bases:
+- basis: description_only
+  score:
+    type: score
+    score: 2.1
+    confidence: 0.77
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.06
+      '2': 0.77
+      '3': 0.17
+  observed_at: '2026-12-27T13:37:24+09:00'
+- basis: description_plus_code
+  score:
+    type: score
+    score: 2.01
+    confidence: 0.97
+    legend:
+      '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+      '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+      '2': New logic, a change reaching across several modules, or a change to an external contract.
+      '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+    probabilities:
+      '0': 0.0
+      '1': 0.01
+      '2': 0.97
+      '3': 0.02
+  observed_at: '2026-12-27T13:39:03+09:00'
+pre_survey_estimate:
+  files_expected:
+  - em-workflow/agents/implementation-planner.md
+  - em-workflow/references/phases/create-plan-phase.md
+  - em-workflow/skills/plan-writing/SKILL.md
+  - em-workflow/skills/develop/SKILL.md
+  - tests/test_phase_protocols.py
+  - tests/test_designer_visual_review_docs.py
+  changed_lines_approx: 150
+  new_functions_needed: false
+  new_files_needed: false
+  new_dependencies_needed: false
+  covering_tests_exist: false
+  spillover_modules:
+  - em-workflow/agents/designer.md
+  - em-workflow/scripts/render-mockups.py
+  - em-workflow/scripts/run-connected-e2e.py
+  - em-workflow/scripts/verify-record.py
+  - em-workflow/references/command-execution-protocol.md
+  - em-workflow/references/workflow-schema.md
+  - em-workflow/references/rework-task-synthesis.md
+  work_still_required: true
+  test_change_kind: new_behavior_tests
+  added_test_cases_approx: 8
+  body_change_kind: new_logic
+  change_containment: multiple_modules
+  caller_and_dependency_count: 7
+  changes_external_contract: false
+  changes_behavior: true
+decided_at: '2026-12-27T13:39:08+09:00'
