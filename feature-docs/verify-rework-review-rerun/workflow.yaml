@@ -144,7 +144,7 @@ workflow:
   base_commit: fafeedba3d5ede36e0078ec6c4b32d22c0a0b09a
   completed_at_commit: 6d890593d5be08756fd1f3ae22b58c17a360061b
 - id: review
-  status: pending
+  status: in_progress
 - id: verify
   status: pending
   result: null
@@ -186,9 +186,16 @@ tasks:
     status: merged
     branch: em-workflow/verify-rework-review-rerun/task0001
 review:
-  status: pending
+  status: in_progress
   rounds_completed: 0
-  plan: null
+  plan:
+    floor:
+    - comprehensive
+    - security
+    - architecture
+    - spec
+    discretionary: []
+    cross_validation: false
   perspectives: {}
   residual_critical_high: 0
   needs_rework: false
