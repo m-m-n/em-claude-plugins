@@ -1,9 +1,9 @@
 schema_version: 1
 feature: verify-rework-review-rerun
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
-base_revision: 90213a648665f2fe10c51447fc67adea4edd34ad
+base_revision: 002e98e2037d3ac4d92f829790fa4f561d4e36c5
 last_input_digest: sha256:06cf4a520e9cc4c216b5c2eddcbf538b9fafc3ea7b184e182be6b78a099ebaff
 active_request_id: null
 packets: {}
