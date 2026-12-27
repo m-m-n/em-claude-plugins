@@ -112,9 +112,9 @@ tasks:
     - NFR1
     - NFR2
     - NFR3
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/mockup-screen-visual-check/task0001
   task0002:
     title: Compare in the verify phase and report the human checks
     plan: tasks/task0002.md
@@ -133,9 +133,9 @@ tasks:
     - NFR1
     - NFR2
     - NFR3
-    status: pending
+    status: in_progress
     notes: null
-    branch: null
+    branch: em-workflow/mockup-screen-visual-check/task0002
 requirements:
   FR1:
     title: Decision on whether a screen can be captured
