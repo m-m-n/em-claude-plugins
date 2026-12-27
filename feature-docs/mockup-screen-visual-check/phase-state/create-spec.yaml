@@ -8,19 +8,19 @@ last_input_digest: sha256:08725d08c198b74b722f1be9f403f6cafb07137c147086028759b6
 active_request_id: null
 packets:
   create-spec-q0001:
-    status: issued
+    status: answered
     issued_at: '2026-12-27T13:42:14+09:00'
     questions:
     - question_id: requirement.item-placement
-      status: issued
+      status: answered
     - question_id: requirement.comparer
-      status: issued
+      status: answered
     - question_id: requirement.capture-source
-      status: issued
+      status: answered
     - question_id: requirement.missing-image
-      status: issued
+      status: answered
     - question_id: requirement.human-report
-      status: issued
+      status: answered
 answers:
   create-spec.feature-identity:
     packet_id: null
@@ -31,6 +31,56 @@ answers:
     - derive_from_task_description
     freeform: null
     normalized_answer: 'feature name derived from the task description: mockup-screen-visual-check'
+  requirement.item-placement:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-27T13:42:15+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - scenario_row_and_section
+    freeform: null
+    normalized_answer: 見比べの項目はシナリオ表の TS-n の行として書き、同じ ID の詳細を別の節に書く。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy は終了コード 75（利用上限）、Codex（gpt-6.3-astra）が 1 回で回答; Opus の相談: 行っていない; Codex の案と一致。選ばなかった案: section_only（検証 ID の抽出はシナリオ表だけを見るので、不合格の修正タスクへの対応づけが別に要る）'
+  requirement.comparer:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-27T13:42:15+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - read_only_subagent
+    freeform: null
+    normalized_answer: 読み取り専用のサブエージェントを 1 回起動し、差と許される根拠を JSON で受け取る。合否の判断と記録はオーケストレーターが行う。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy は終了コード 75（利用上限）、Codex（gpt-6.3-astra）が 1 回で回答; Opus の相談: 行っていない; Codex の案と一致。選ばなかった案: orchestrator（画像がメインの文脈に積み上がる）'
+  requirement.capture-source:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-27T13:42:15+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - approved_command_output
+    freeform: null
+    normalized_answer: 承認済みコマンドのテスト（今回の計画で足すものを含む）が、git 管理外の場所に画面の画像を書けるときに、画像にできると判断する。Web はブラウザ、Android は run-connected-e2e.py が起動するエミュレーターを使う。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy は終了コード 75（利用上限）、Codex（gpt-6.3-astra）が 1 回で回答; Opus の相談: 行っていない; Codex の案と一致。選ばなかった案: new_capture_script（承認と端末選択の規則をもう 1 組持つことになる）'
+  requirement.missing-image:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-27T13:42:15+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - screen_fails_mock_unevaluated
+    freeform: null
+    normalized_answer: 画面の画像が無い・今回の実行より古いのは不合格。モックを描けないときは評価せず、合格にも不合格にも入れず、理由付きで人の確認に回す。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy は終了コード 75（利用上限）、Codex（gpt-6.3-astra）が 1 回で回答; Opus の相談: 行っていない; Codex の案と一致。選ばなかった案: both_fail（ブラウザが無い環境は実装の修正で直らない）、both_human（画像の出力の不具合が見逃される）'
+  requirement.human-report:
+    packet_id: create-spec-q0001
+    answered_at: '2026-12-27T13:42:15+09:00'
+    source: batch-codex-consultation
+    answer_mode: single_select
+    selected_option_ids:
+    - verification_doc_and_reports
+    freeform: null
+    normalized_answer: 人の確認に回した項目は VERIFICATION.md の手作業の節に理由付きで書き、PR 本文と終了報告に載せる。
+    resolution_note: 'gate: create-spec.requirement-clarification; 相談: agy は終了コード 75（利用上限）、Codex（gpt-6.3-astra）が 1 回で回答; Opus の相談: 行っていない; Codex は verify_step_field（workflow.yaml への保存）を勧めた。別の起動でも復元できることが理由だったが、VERIFICATION.md も integration ブランチにコミットされ同じ条件を満たすので、記録スクリプトとスキーマの変更が要らないこちらを選んだ。verified-tip.py は feature-docs の変更を検証済みの内容の変化に数えないことをコードで確かめた'
 worker_runs:
 - request_id: create-spec-run-0001
   status: needs_user_input
