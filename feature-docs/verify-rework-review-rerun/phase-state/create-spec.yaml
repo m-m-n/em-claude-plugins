@@ -5,7 +5,7 @@ status: dispatching
 generation: 1
 base_revision: 267ae2e5d01db07c6296cc67340692bb08b1c146
 last_input_digest: sha256:5beb63d0361a07a3329353315f1adc2c43abbff3032ba4f1943fbef2c9970eb6
-active_request_id: create-spec-run-0001
+active_request_id: null
 packets: {}
 answers:
   create-spec.feature-identity:
@@ -19,7 +19,7 @@ answers:
     normalized_answer: 'feature name derived from the task description: verify-rework-review-rerun'
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:5beb63d0361a07a3329353315f1adc2c43abbff3032ba4f1943fbef2c9970eb6
   dispatch_digest_inputs:
     .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
@@ -39,6 +39,8 @@ worker_runs:
     tests/test_other_feature_plan_files_check.py: sha256:55b872784c7dd7188dff47f01160c4ac2b8dde1e3028c7a051721208995b9373
     tests/test_rework_docs_only_route_doc.py: sha256:bc75561aef8a9c6f95de1f6bd77b15c6509a3d516049e8fd549788feada3d4cf
     tests/test_rework_docs_only_validator_rules.py: sha256:34d8bf9ed623414006efeb1a930bc0abf13c48be9663d2270af853d0b53f604f
+  self_write_set: []
+  output_digest: sha256:88bbb3e709d6585c53f4ccd77664f462ccb6d47742dc35626d8351789f1f81f2
 artifacts: []
 patches: []
 progress_fingerprint: null
