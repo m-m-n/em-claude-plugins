@@ -336,6 +336,8 @@ def prohibited_hits(form):
     if not tokens:
         return hits
     head, rest = tokens[0], tokens[1:]
+    if head == "git" and rest[:1] == ["-C"]:
+        rest = rest[2:]
     if "--no-verify" in tokens:
         hits.append("no-verify")
     if head == "git" and rest:
@@ -492,6 +494,10 @@ def nearest_previous_cd(blocks, index):
     return None
 
 
+WORKTREE_REMOVE_FORM = 'git -C "<project_root>" worktree remove "<worktree_path>"'
+BRANCH_DELETE_FORM = 'git -C "<project_root>" branch -d em-workflow/<feature>/integration'
+
+
 class TestDirectCommandForms(SkillCase):
     def locate(self, line):
         blocks = bash_blocks(self.text)
@@ -559,14 +565,37 @@ class TestDirectCommandForms(SkillCase):
         self.assertRegex(body, r"作成も reset もしない")
 
     def test_ac2_worktree_remove_uses_the_literal_path_without_force_from_the_root(self):
-        self.assert_form_right_after_cd(
-            'git worktree remove "<worktree_path>"',
-            'cd "<project_root>"',
-        )
-        removals = [f for f in command_forms(self.text) if f.startswith("git worktree remove")]
-        self.assertTrue(removals)
-        for form in removals:
-            self.assertEqual(prohibited_hits(form), [], form)
+        removals = [f for f in command_forms(self.text) if "worktree remove" in f]
+        self.assertEqual(removals, [WORKTREE_REMOVE_FORM])
+        self.assertEqual(prohibited_hits(WORKTREE_REMOVE_FORM), [])
+
+    def test_the_cleanup_never_changes_the_working_directory(self):
+        # After `gh pr merge` the session's working directory is the worktree,
+        # and Claude Code then tells it not to cd to the original repository
+        # root. A cleanup that starts with that cd was skipped altogether.
+        body = self.section("15. ")
+        forms = [f for b in bash_blocks(body) for f in b.body if f]
+        self.assertEqual([f for f in forms if re.search(r"\bcd\b", f)], [])
+        git_forms = [f for f in forms if f.startswith("git ")]
+        self.assertEqual(len(git_forms), 3)
+        for form in git_forms:
+            self.assertTrue(form.startswith('git -C "<project_root>" '), form)
+
+    def test_the_cleanup_is_mandatory_from_inside_the_worktree(self):
+        body = self.section("15. ")
+        self.assertIn("作業ディレクトリが integration worktree のままでも", body)
+        self.assertIn("省かない", body)
+
+    def test_a_call_not_run_because_the_worktree_is_gone_is_issued_again(self):
+        body = self.section("15. ")
+        self.assertIn("no longer exists", body)
+        self.assertIn("同じ呼び出しをもう一度", body)
+
+    def test_the_working_directory_rule_names_the_cleanup_form(self):
+        rule = [l for l in self.text.split("\n") if l.startswith("- **作業ディレクトリ**")]
+        self.assertEqual(len(rule), 1)
+        self.assertIn('`git -C "<project_root>"`', rule[0])
+        self.assertIn("手順 15", rule[0])
 
     def test_ac2_local_merge_runs_in_the_main_tree_with_no_ff_no_edit(self):
         # unattended-merge-medium-fixes task0001 AC-1: the integration-tip read
@@ -689,6 +718,9 @@ class TestForbiddenForms(SkillCase):
             "git push --delete origin x": "push-not-plain",
             'git worktree remove --force "p"': "forced-worktree-removal",
             'git worktree remove -f "p"': "forced-worktree-removal",
+            'git -C "r" worktree remove --force "p"': "forced-worktree-removal",
+            'git -C "r" branch -D x': "branch-deletion",
+            'git -C "r" pull origin main': "pull-not-ff-only",
             "git branch -D x": "branch-deletion",
             "git branch -d x": "branch-deletion",
             "git branch --delete x": "branch-deletion",
@@ -709,12 +741,12 @@ class TestForbiddenForms(SkillCase):
             self.assertIn(label, prohibited_hits(form), form)
 
     def test_the_integration_branch_is_deleted_only_after_the_worktree_removal(self):
-        delete_form = "git branch -d em-workflow/<feature>/integration"
+        delete_form = BRANCH_DELETE_FORM
         forms = [f for b in bash_blocks(self.text) for f in b.body]
         self.assertEqual(forms.count(delete_form), 1)
         cleanup = self.text[self.text.index("### 15. 後片付け") :]
         self.assertLess(
-            cleanup.index('git worktree remove "<worktree_path>"'),
+            cleanup.index(WORKTREE_REMOVE_FORM),
             cleanup.index(delete_form),
         )
         self.assertIn("`worktree_removed` が true のときだけ", cleanup)
@@ -3276,7 +3308,7 @@ class TestLocalBaseFastForward(SkillCase):
     tree is fast-forwarded with `git pull --ff-only`; a main tree that is not
     ready, or a failed pull, leaves the result unchanged."""
 
-    PULL = "git pull --ff-only <remote> <base_branch>"
+    PULL = 'git -C "<project_root>" pull --ff-only <remote> <base_branch>'
     MAIN_TREE = (
         'python3 ${CLAUDE_PLUGIN_ROOT}/scripts/merge-git.py main-tree '
         '--project-root "<project_root>" --base <base_branch>'
@@ -3291,11 +3323,8 @@ class TestLocalBaseFastForward(SkillCase):
     def test_the_pull_runs_from_the_project_root_after_a_main_tree_check(self):
         blocks = bash_blocks(self.text)
         index = [i for i, b in enumerate(blocks) if b.body == [self.PULL]][0]
-        cd = nearest_previous_cd(blocks, index)
-        self.assertIsNotNone(cd)
-        self.assertEqual(cd.body, ['cd "<project_root>"'])
         cleanup_start = [
-            i for i, b in enumerate(blocks) if b.body == ['git worktree remove "<worktree_path>"']
+            i for i, b in enumerate(blocks) if b.body == [WORKTREE_REMOVE_FORM]
         ][0]
         checks = [
             i
