@@ -1,0 +1,44 @@
+schema_version: 1
+feature: direct-tier-wording-replacement
+phase: create-spec
+status: completed
+generation: 1
+base_revision: a3cd9563b3a4a551e7cb7f10c70f8180c581db30
+last_input_digest: sha256:15f21df9708702d699cd0cb9e7ad4a30d85a2bd702b11a2b675a668bab6690b1
+active_request_id: null
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-spec-run-0001
+  status: completed
+  input_digest: sha256:15f21df9708702d699cd0cb9e7ad4a30d85a2bd702b11a2b675a668bab6690b1
+  output_digest: sha256:d7fac091c68e5967b2d776d58199c37d735f76378db2dcaafd50cbd58e5796b6
+  dispatch_digest_inputs:
+    .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
+    .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
+    CLAUDE.md: sha256:89e0309dc43417704c6885e087ff9c681888cbe94f4f451380a6949884321ff5
+    em-workflow/references/contracts/analyst-contract.md: sha256:3561accc050f278ee26c3e38c7d2af6a2134f50837a5be9e9552f8d3778e1f3a
+    em-workflow/references/pre-survey-output-schema.json: sha256:85f4aef480b47fac294adabbfb62e59e529e8f0f5c438f92286b992ad1e7a0c4
+    em-workflow/references/templates/task-document.md: sha256:6cf0dfe6153e6226aead396c690cd610b155cf39722a384b67431805adc9a1a2
+    em-workflow/references/tier-rules.yaml: sha256:31ed7e62b24af3dcf064f3b03ed72331a30ba38ec0123d7ecc7698a355ebb286
+    em-workflow/scripts/tier.py: sha256:9bc209b75795773e844e04591cc93e30c4126ca676c419899a34e79d74e2a2c2
+    em-workflow/skills/develop/SKILL.md: sha256:bb25b00eb8b1a14f277a50dd9b34707f265c63f8e63c72c406f6076eaf21f217
+    test/README.md: sha256:e333de190a42244312d97bf3842a6c1cf9e991591340fea4139e0ec3d0bce35f
+    tests/test_develop_tier_script_calls.py: sha256:804b231019504d3bb8800cfef960ed95bd48f70f3846983fa9e8476af210295a
+    tests/test_develop_tier_staged_procedure.py: sha256:896d4c7c692acbef88917b81e11b63cc1e57971a35ffd951fa95491b876d6323
+    tests/test_tier_decision_step_a.py: sha256:02d9b99892135cf7d55e9255d719ef4da68cdc64e61f8f723402cd80672b36a1
+    tests/test_tier_evaluator_contract.py: sha256:b39d928a1488270bfe2adceb637de9cbc3e48009f1b358eb0118dc010b4556e3
+    tests/test_tier_request.py: sha256:29d81029a3800eadbe057f90f36246a593a2651af15e686d70de7784f1f72911
+    tests/test_tier_rules.py: sha256:a59526935d6a6ba09c2de307c5711dee58c2956ba40eb9630f79f4cf18230548
+    tests/test_tier_rules_buckets_codex_facts.py: sha256:0ed6f70f36257b82c8a9a29cdca7257db5d0145268d2f5e8f80f5b0dac09a4ec
+    tests/test_tier_size_bands.py: sha256:214a638d449320e1eb94682350a0361c610e9e40835c37ac39d6706c8696cb16
+  self_write_set: []
+artifacts:
+- path: feature-docs/direct-tier-wording-replacement/TASK.md
+  sha256: sha256:715306044c0709dfc17cd4d7ed31ea705a1c74efdfd75741361f30564122ab05
+  produced_by: orchestrator
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null

@@ -16,7 +16,10 @@ IMPLEMENTATION.md "Test module convention").
 Covers task0002 Acceptance Criteria:
 - AC-1: `question_set` defines exactly four bucket descriptions keyed "0"
   to "3"; bucket 1 names the rule-addition + test-addition combination;
-  bucket 0 excludes both test changes and new logic.
+  bucket 0 covers wording-only replacements (any number of files or
+  modules, test expectations included) and rule-text changes, and excludes
+  new logic; bucket 2 does not cover wording-only replacements
+  (feature-docs/direct-tier-wording-replacement).
 - AC-2: the `question_set` comment states the descriptions are passed to
   both Jev calls (description-only and final) and no longer assigns the
   bucket wording to an external skill.
@@ -151,6 +154,32 @@ def extract_banner_section(text, key):
     return "\n".join(lines[start:end])
 
 
+BUCKET_0_PATTERNS = (
+    r"rule-text change",
+    r"no new logic",
+    r"only replaces wording",
+    r"how many files or modules",
+    r"expected text to the new wording",
+)
+BUCKET_2_PATTERNS = (
+    r"New logic",
+    r"across several modules",
+    r"external contract",
+    r"wording-only replacement does not count",
+)
+PREVIOUS_BUCKET_0 = (
+    "Only a wording or rule-text change: no new logic, and no test change."
+)
+PREVIOUS_BUCKET_2 = (
+    "New logic, a change reaching across several modules, or a change to an "
+    "external contract."
+)
+
+
+def missing_patterns(description, patterns):
+    return [p for p in patterns if not re.search(p, description)]
+
+
 # ---------------------------------------------------------------------------
 # AC-1: exactly four bucket descriptions keyed "0" to "3"
 # ---------------------------------------------------------------------------
@@ -196,19 +225,23 @@ class TestBucketDescriptionsStructure(unittest.TestCase):
         self.assertRegex(desc, r"rule addition")
         self.assertRegex(desc, r"test addition")
 
-    def test_bucket_0_excludes_test_changes_and_new_logic(self):
-        desc = self.bucket_descriptions["0"]
-        self.assertRegex(desc, r"no new logic")
-        self.assertRegex(desc, r"no test")
+    def test_bucket_0_covers_wording_replacements_and_excludes_new_logic(self):
+        self.assertEqual(missing_patterns(self.bucket_descriptions["0"], BUCKET_0_PATTERNS), [])
 
-    def test_bucket_0_matcher_would_fail_on_a_forged_description_naming_new_logic(self):
-        forged = "a change that includes new logic and a new test"
-        self.assertNotRegex(forged, r"no new logic")
-        self.assertNotRegex(forged, r"no test")
-        # Non-vacuity: the real bucket-0 description does exclude both.
-        desc = self.bucket_descriptions["0"]
-        self.assertRegex(desc, r"no new logic")
-        self.assertRegex(desc, r"no test")
+    def test_bucket_0_matcher_would_fail_on_the_previous_description(self):
+        self.assertEqual(
+            missing_patterns(PREVIOUS_BUCKET_0, BUCKET_0_PATTERNS),
+            list(BUCKET_0_PATTERNS[2:]),
+        )
+
+    def test_bucket_2_leaves_out_wording_only_replacements(self):
+        self.assertEqual(missing_patterns(self.bucket_descriptions["2"], BUCKET_2_PATTERNS), [])
+
+    def test_bucket_2_matcher_would_fail_on_the_previous_description(self):
+        self.assertEqual(
+            missing_patterns(PREVIOUS_BUCKET_2, BUCKET_2_PATTERNS),
+            [BUCKET_2_PATTERNS[-1]],
+        )
 
 
 # ---------------------------------------------------------------------------

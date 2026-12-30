@@ -31,14 +31,17 @@ question_set:
   instructions: "How large is the change needed to complete this task?"
   bucket_descriptions:
     "0": >-
-      Only a wording or rule-text change: no new logic, and no test
-      change.
+      Only a wording or rule-text change: no new logic, and no test change
+      beyond updating expected text to the new wording. A change that only
+      replaces wording belongs here no matter how many files or modules it
+      touches.
     "1": >-
       A rule addition combined with a test addition, or a small change
       spread across a few files together with a small test change.
     "2": >-
-      New logic, a change reaching across several modules, or a change
-      to an external contract.
+      New logic, a change reaching across several modules (a wording-only
+      replacement does not count, however many modules it spans), or a
+      change to an external contract.
     "3": >-
       A broad cross-cutting change: new files, new modules, a new
       dependency, or a change to the architecture.
