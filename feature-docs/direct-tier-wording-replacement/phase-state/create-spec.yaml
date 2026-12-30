@@ -1,7 +1,7 @@
 schema_version: 1
 feature: direct-tier-wording-replacement
 phase: create-spec
-status: dispatching
+status: completed
 generation: 1
 base_revision: a3cd9563b3a4a551e7cb7f10c70f8180c581db30
 last_input_digest: sha256:15f21df9708702d699cd0cb9e7ad4a30d85a2bd702b11a2b675a668bab6690b1
