@@ -110,11 +110,17 @@ workflow:
   status: completed
   completed_at_commit: 3a2c027b3e415b56a42beb8af8b1d8befe1b8784
 - id: verify
-  status: in_progress
-  result: null
-  round: 0
-  passed_ids: []
-  verified_commit: null
+  status: completed
+  completed_at_commit: 008cf9e2231089c2271c82a5b35855e20d6d07b1
+  result: pass
+  round: 1
+  passed_ids:
+  - ER-1
+  - ER-2
+  - ER-3
+  - ER-4
+  - ER-5
+  verified_commit: 008cf9e2231089c2271c82a5b35855e20d6d07b1
   failed_items: []
 - id: retrospect
   status: pending
