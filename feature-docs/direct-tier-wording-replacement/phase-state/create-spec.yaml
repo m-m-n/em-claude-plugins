@@ -5,14 +5,14 @@ status: dispatching
 generation: 1
 base_revision: a3cd9563b3a4a551e7cb7f10c70f8180c581db30
 last_input_digest: sha256:15f21df9708702d699cd0cb9e7ad4a30d85a2bd702b11a2b675a668bab6690b1
-active_request_id: create-spec-run-0001
+active_request_id: null
 packets: {}
 answers: {}
 worker_runs:
 - request_id: create-spec-run-0001
-  status: dispatched
+  status: completed
   input_digest: sha256:15f21df9708702d699cd0cb9e7ad4a30d85a2bd702b11a2b675a668bab6690b1
-  output_digest: null
+  output_digest: sha256:d7fac091c68e5967b2d776d58199c37d735f76378db2dcaafd50cbd58e5796b6
   dispatch_digest_inputs:
     .claude/rules/core-plugin-version-bump.md: sha256:734f7f1836e4cf211455d917405a2748071265aa4f615a6414c193896df00b2b
     .claude/rules/hook-tests.md: sha256:f33122657b1ece98589609a6529632f859640c6f08c7474b08e35f609ff860e1
@@ -32,7 +32,11 @@ worker_runs:
     tests/test_tier_rules.py: sha256:a59526935d6a6ba09c2de307c5711dee58c2956ba40eb9630f79f4cf18230548
     tests/test_tier_rules_buckets_codex_facts.py: sha256:0ed6f70f36257b82c8a9a29cdca7257db5d0145268d2f5e8f80f5b0dac09a4ec
     tests/test_tier_size_bands.py: sha256:214a638d449320e1eb94682350a0361c610e9e40835c37ac39d6706c8696cb16
-artifacts: []
+  self_write_set: []
+artifacts:
+- path: feature-docs/direct-tier-wording-replacement/TASK.md
+  sha256: sha256:715306044c0709dfc17cd4d7ed31ea705a1c74efdfd75741361f30564122ab05
+  produced_by: orchestrator
 patches: []
 progress_fingerprint: null
 stale_redispatch_count: 0
