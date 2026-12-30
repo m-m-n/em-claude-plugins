@@ -123,7 +123,7 @@ workflow:
   verified_commit: 008cf9e2231089c2271c82a5b35855e20d6d07b1
   failed_items: []
 - id: retrospect
-  status: pending
+  status: in_progress
 tasks:
   task0001:
     title: 文言を置き換えるだけのタスクを direct tier で実行する
