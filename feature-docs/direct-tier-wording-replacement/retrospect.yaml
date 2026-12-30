@@ -1,0 +1,76 @@
+feature: direct-tier-wording-replacement
+collected_at: '2026-12-30T23:03:54+09:00'
+session_ids:
+- 01a2c742-efe2-731d-bf97-98d78547bec5
+signals:
+  review_critical_high: []
+  conflict_reworks: []
+  file_prediction_misses:
+  - task: task0001
+    files:
+    - 'test-docs/tier-decision-staged-jev/task0002.tests.yaml is outside expected_files: one test ID was updated because the bucket 0 test it named was renamed; without the change test_tests_yaml_id_resolution fails (ER-5)'
+    - 'tests/test_decide_tier_nonfinite_rule_guard.py: the expected non-comment digest of tier-rules.yaml was refreshed because the bucket 0 and bucket 2 descriptions changed'
+    - 'tests/test_tier_rules_buckets_codex_facts.py: the forged negative test for the old bucket 0 check was replaced by negative tests that use the previous bucket 0 and bucket 2 descriptions'
+  verification_failures: []
+  discretionary_perspectives: []
+  declined_findings: []
+  tier_decision:
+    tier: minimal
+    rationale: 最終の読み（description_plus_code）は、ルール文の変更と小さなテストの変更が数ファイルに広がる変更とみてバケット 1 を 0.97 とし、minimal になった。
+    bases:
+    - basis: description_only
+      score:
+        type: score
+        score: 0.75
+        confidence: 0.66
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.3
+          '1': 0.66
+          '2': 0.04
+          '3': 0.0
+      observed_at: '2026-12-30T21:15:17+09:00'
+    - basis: description_plus_code
+      score:
+        type: score
+        score: 1.02
+        confidence: 0.97
+        legend:
+          '0': 'Only a wording or rule-text change: no new logic, and no test change.'
+          '1': A rule addition combined with a test addition, or a small change spread across a few files together with a small test change.
+          '2': New logic, a change reaching across several modules, or a change to an external contract.
+          '3': 'A broad cross-cutting change: new files, new modules, a new dependency, or a change to the architecture.'
+        probabilities:
+          '0': 0.01
+          '1': 0.97
+          '2': 0.02
+          '3': 0.0
+      observed_at: '2026-12-30T21:16:27+09:00'
+    pre_survey_estimate:
+      added_test_cases_approx: 4
+      body_change_kind: wording_or_rule_addition
+      caller_and_dependency_count: 3
+      change_containment: multiple_modules
+      changed_lines_approx: 40
+      changes_behavior: false
+      changes_external_contract: false
+      covering_tests_exist: true
+      files_expected:
+      - em-workflow/references/tier-rules.yaml
+      - em-workflow/skills/develop/SKILL.md
+      - tests/test_tier_rules_buckets_codex_facts.py
+      - tests/test_tier_size_bands.py
+      new_dependencies_needed: false
+      new_files_needed: false
+      new_functions_needed: false
+      spillover_modules: []
+      test_change_kind: extend_existing_one_to_one
+      work_still_required: true
+follow_up_drafts: []
+lessons_candidates:
+- tier-rules.yaml の説明文を直すと、内容のダイジェストを固定するテストの期待値も更新が要る。事前調査の files_expected には、このテストが挙がっていなかった。
+- テストの名前を変えると、過去の feature の test-docs に記録されたテスト ID も更新が要る。計画の対象ファイルには挙がらず、実装の最後の全件テストで見つかった。
