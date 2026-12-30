@@ -1,0 +1,104 @@
+round: 1
+executed_at: '2026-12-30T22:42:55+09:00'
+scope:
+  review_mode: diff
+  base_commit: d343075c9392ae4d73344a9be8187af1bb42e707
+  head_commit: 3a2c027b3e415b56a42beb8af8b1d8befe1b8784
+  changed_files:
+  - em-workflow/references/tier-rules.yaml
+  - em-workflow/skills/develop/SKILL.md
+  - test-docs/direct-tier-wording-replacement/task0001.tests.yaml
+  - test-docs/tier-decision-staged-jev/task0002.tests.yaml
+  - tests/test_decide_tier_nonfinite_rule_guard.py
+  - tests/test_tier_rules_buckets_codex_facts.py
+  - tests/test_tier_size_bands.py
+  deleted_files: []
+plan:
+  floor:
+  - comprehensive
+  - security
+  discretionary: []
+  cross_validation: false
+perspective_runs:
+- run_id: comprehensive#0
+  perspective: comprehensive
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: security#0
+  perspective: security
+  role: primary
+  source: agy
+  model: gemini-4-carbon
+  effort: high
+  status: skipped
+  skip_reason: rate_limited
+- run_id: comprehensive#1
+  perspective: comprehensive
+  role: primary
+  source: codex
+  model: gpt-6.3-astra
+  effort: high
+  status: completed
+- run_id: security#1
+  perspective: security
+  role: primary
+  source: codex
+  model: gpt-6.2-astra
+  effort: xhigh
+  status: completed
+- run_id: evaluator
+  role: evaluator
+  source: claude
+  status: completed
+findings: []
+evaluation:
+  round_summary: '完了した 2 件の run（comprehensive#1、security#1）を評価した。comprehensive#0 と security#0 は rate_limited で skipped となり、指摘は無い。critical / high の報告は 0 件。
+
+
+    coverage:
+
+    - comprehensive: corroborated。差分全体、direct フローの節、tier.py の該当部分、事前調査のスキーマ、TASK.md を読み、ER-1 から ER-4 の記述が入っていることを確かめた。tier-rules.yaml のダイジェストを再計算し、テストの期待値 94ecafe0... と一致した。改名したテストの旧名への参照は残っていない。独自の指摘は無い。
+
+    - security: corroborated。空の結果を差分と THREAT-MODEL.md に照らして確かめた。変更は固定文とテストだけで、入力・権限・コマンド・送信先は増えていない。レビュー役に差分をデータとして扱わせる指示も残っている。
+
+
+    comprehensive#1 の medium 1 件（test_change_kind に期待文の更新だけを表す値が無い）は findings に入れなかった。列挙値に専用の値が無いことは事実だが、tier.py はこの値を必須フィールドとして確かめて code_survey に渡すだけで、値による分岐や比較は無い。tier が誤る具体的な経路は示されていない。実例の polite-app-text では extend_existing_one_to_one が選ばれ、workflow.yaml の goal はそれを文言だけの変更を示す結果として扱っている。TASK.md は codex_output_schema を変えないと定めており、提案どおりの修正は承認済みの範囲から外れる。
+
+
+    残る不確かさ: この値が Jev の読みをバケット 0 から遠ざけるかどうかは、コードを読むだけでは分からない。TASK.md が PR に書くと定めた人の確認項目（polite-app-text の事前調査の結果を入力にした判定が direct になる）で確かめられる。direct にならなければ、列挙値の見直しを別タスクで検討する。
+
+
+    テストは実行していないため、ER-5 の全件成功はこの評価では確かめていない。レビュー出力に指示の埋め込みは見つからなかった。'
+  recommended_action: complete
+  action_rationale: 残る指摘が無く、critical / high の報告も無い。dispatch された 2 つの観点はどちらも完了した run があり、独自の確認とも一致した。唯一の medium は tier を誤らせる具体的な経路が示されておらず、提案された修正は TASK.md が変えないと定めた codex_output_schema に触れるため、自動修正の対象にしない。
+dismissed_sites:
+- file: em-workflow/references/tier-rules.yaml
+  line: 34
+  run_id: comprehensive#1
+  reason: no realistic occurrence
+dismissed_sites_dropped: []
+auto_fix:
+  loops_run: 0
+  applied_total: 0
+  termination: clean
+residual_critical_high: 0
+rework_required: false
+unreviewed_perspectives: []
+partially_reviewed_perspectives: []
+triage_filing:
+  executed: true
+  branch: report
+  filed: []
+  appended: []
+  duplicates_suppressed: []
+  report_path: tmp/sca-triage-direct-tier-wording-replacement-20261230T134237Z.md
+  failed_package: null
+  failure_reason: null
+  malformed_findings: []
+  listing_dropped_count: 0
+  unattempted_packages: []
+rework_cap: null
