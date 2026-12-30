@@ -1,0 +1,33 @@
+task_id: task0001
+baseline_failures: []
+final_failures: []
+acceptance_tests:
+  ER-1:
+    tests:
+      - tests.test_tier_rules_buckets_codex_facts.TestBucketDescriptionsStructure.test_bucket_0_covers_wording_replacements_and_excludes_new_logic
+    red_confirmed: true
+    red_reason: "missing_patterns listed 'only replaces wording', 'how many files or modules' and 'expected text to the new wording' for the unchanged bucket 0 description"
+  ER-2:
+    tests:
+      - tests.test_tier_rules_buckets_codex_facts.TestBucketDescriptionsStructure.test_bucket_2_leaves_out_wording_only_replacements
+    red_confirmed: true
+    red_reason: "missing_patterns listed 'wording-only replacement does not count' for the unchanged bucket 2 description"
+  ER-3:
+    tests:
+      - tests.test_tier_size_bands.TestDocuments.test_direct_review_step_counts_wording_replacement_as_no_behavior_change
+    red_confirmed: true
+    red_reason: "the expected behavior_changed sentence was not found in the direct flow review step"
+  ER-4:
+    tests:
+      - tests.test_tier_size_bands.TestDocuments.test_direct_change_step_lists_the_wording_replacement_order
+    red_confirmed: true
+    red_reason: "-1 unexpectedly found: none of the four procedure sentences were in the direct flow change step"
+  ER-5:
+    tests:
+      - tests.test_tier_rules_buckets_codex_facts.TestBucketDescriptionsStructure.test_bucket_0_covers_wording_replacements_and_excludes_new_logic
+      - tests.test_tier_rules_buckets_codex_facts.TestBucketDescriptionsStructure.test_bucket_2_leaves_out_wording_only_replacements
+      - tests.test_tier_size_bands.TestDocuments.test_direct_change_step_lists_the_wording_replacement_order
+      - tests.test_tier_size_bands.TestDocuments.test_direct_review_step_counts_wording_replacement_as_no_behavior_change
+      - tests.test_decide_tier_nonfinite_rule_guard.TestAC5DocstringAndComments.test_only_comment_and_blank_lines_differ_from_the_base_revision
+    red_confirmed: true
+    red_reason: "all five failed before the definitions and the procedure were changed (Ran 99 tests, failures=5); the digest test failed because its expected digest was moved to the new descriptions first"

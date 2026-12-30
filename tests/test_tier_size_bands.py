@@ -185,6 +185,26 @@ class TestDocuments(unittest.TestCase):
                        "`feature-docs/{feature}/` 以外"):
             self.assertIn(needed, body)
 
+    def test_direct_change_step_lists_the_wording_replacement_order(self):
+        body = re.sub(r"\s", "", section(DEVELOP, "## direct フロー"))
+        step = body[body.index("1.**変更**"):body.index("2.**レビュー**")]
+        positions = [step.find(needed) for needed in (
+            "文言の置き換えでは、次の順に行う",
+            "(1)対象の文言を洗い出し、from/toのリストを作る",
+            "(2)同じリストで、本体、テスト、文書を置換する",
+            "(3)置換後に、古い文言が残っていないことを検索で確かめる",
+        )]
+        self.assertNotIn(-1, positions)
+        self.assertEqual(positions, sorted(positions))
+
+    def test_direct_review_step_counts_wording_replacement_as_no_behavior_change(self):
+        body = re.sub(r"\s", "", section(DEVELOP, "## direct フロー"))
+        step = body[body.index("2.**レビュー**"):body.index("3.**判定**")]
+        item = step[step.index("`behavior_changed`:"):step.index("`matches_request`:")]
+        self.assertIn(
+            "コメントと文書の文言の変更、および利用者に見える文と"
+            "それに合わせたテストの期待文の置き換えはfalse", item)
+
     def test_merge_reads_the_task_document_when_there_is_no_spec(self):
         text = (PLUGIN / "skills" / "merge" / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("`SPEC.md` も `TASK.md` も読めない", text)

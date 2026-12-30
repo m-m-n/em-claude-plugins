@@ -6,7 +6,7 @@ acceptance_tests:
     tests:
       - tests.test_tier_rules_buckets_codex_facts.TestBucketDescriptionsStructure.test_exactly_four_keys_0_to_3
       - tests.test_tier_rules_buckets_codex_facts.TestBucketDescriptionsStructure.test_bucket_1_names_rule_addition_and_test_addition
-      - tests.test_tier_rules_buckets_codex_facts.TestBucketDescriptionsStructure.test_bucket_0_excludes_test_changes_and_new_logic
+      - tests.test_tier_rules_buckets_codex_facts.TestBucketDescriptionsStructure.test_bucket_0_covers_wording_replacements_and_excludes_new_logic
     red_confirmed: true
     red_reason: >-
       Before tier-rules.yaml gained the bucket_descriptions mapping,

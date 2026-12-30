@@ -647,8 +647,10 @@ def non_comment_digest(text):
 # Refreshed again by feature-docs/tier-size-bands when the threshold rows and
 # the jev_only_usable action changed, and by
 # feature-docs/pre-survey-sonnet-fallback (question text, pre-survey routes).
+# Refreshed again by feature-docs/direct-tier-wording-replacement (bucket 0
+# and bucket 2 descriptions).
 BASE_NON_COMMENT_DIGEST = (
-    "91a323a66932e98470c651e25add795baedc42fea89f98498f9592b2cd476e0f"
+    "94ecafe02a1755b21ddee18f1a9af8b5d347a93c7d02c7b0fdf44801f514996a"
 )
 
 
