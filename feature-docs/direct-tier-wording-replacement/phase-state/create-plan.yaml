@@ -1,0 +1,33 @@
+schema_version: 1
+feature: direct-tier-wording-replacement
+phase: create-plan
+status: dispatching
+generation: 1
+base_revision: 020be363537aeb14fea90b798682538ba677dc67
+last_input_digest: sha256:6e8e17a2252513a794a1043d37181d9c0efc2209b5fb98b1647da0e3249cf40f
+active_request_id: create-plan-run-0001
+packets: {}
+answers: {}
+worker_runs:
+- request_id: create-plan-run-0001
+  status: dispatched
+  input_digest: sha256:6e8e17a2252513a794a1043d37181d9c0efc2209b5fb98b1647da0e3249cf40f
+  output_digest: null
+  dispatch_digest_inputs:
+    feature-docs/direct-tier-wording-replacement/TASK.md: sha256:715306044c0709dfc17cd4d7ed31ea705a1c74efdfd75741361f30564122ab05
+    feature-docs/direct-tier-wording-replacement/workflow.yaml: sha256:cd1c559f447ee1b1364620bf9f6bcf726ee77ca84f40e52dffb9e24a069acfe8
+    plugin:references/contracts/planner-contract.md: sha256:4dc432fddac95c4e76d065e2a73a79a7417378369d14a7d99b540575e4c1394e
+    plugin:references/impl-skills.yaml: sha256:6b372678cdbbeb88b30c34d151c843e1a7072dd021a2ef1ac5fbaafae0bd67c2
+    plugin:references/license-compat.md: sha256:52a07c5d0199a693958d0c9ec4768e8aa248cf95bdb9172dec75296aac5980be
+    plugin:references/review-rules.yaml: sha256:56fbc7788c9bf3d2ccd2ef0be569a94e1854e12c177dcc5fa69b96ee4b95c931
+    plugin:references/templates/task-plan.md: sha256:4eb40754ca14acd0d952444c9efffd346e2823a91487b0d995ca1e826c48b748
+    plugin:references/templates/threat-model.md: sha256:8451e3052cf1aadb14b4797bc3db1a57fa9260e45774d3ac1734e0eef70fb895
+    plugin:references/workflow-schema.md: sha256:a11614e5522d1a5c188470131ac499fc9a6a682779804ce4384c91b15b944369
+    plugin:skills/plan-writing/SKILL.md: sha256:4a7a55d918f9b36bf2346ecf31abd02d24ec717b3979aa0d8fd5b68b22bc22f4
+artifacts: []
+other_feature_doc_fixes: []
+patches: []
+progress_fingerprint: null
+stale_redispatch_count: 0
+resolved_input_cache: {}
+last_error: null
