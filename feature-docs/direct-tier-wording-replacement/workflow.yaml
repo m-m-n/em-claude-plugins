@@ -126,12 +126,13 @@ tasks:
     - tests/test_tier_rules_buckets_codex_facts.py
     - tests/test_tier_size_bands.py
     - tests/test_decide_tier_nonfinite_rule_guard.py
+    - "test-docs/tier-decision-staged-jev/task0002.tests.yaml"
     skills: []
     domains:
     - config-infra
     complexity: low
     requirements: []
-    status: in_progress
+    status: merged
     branch: em-workflow/direct-tier-wording-replacement/task0001
     notes: null
 review:
